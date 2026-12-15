@@ -1,4 +1,5 @@
-// スティックの 玉：すきとおった ガラスの 玉（上は くらい 灰・下は 銀色・あいだに 虹色の 光の 波）。ふちは 線なし・まわりへ ぼやけて とける
+// スティックの 玉：すきとおった 白い ガラスの 玉（上は うすい 白・下は 真珠の 白・あいだに 虹色の 光の 波・全体に うすい 虹の 膜）。ふちは 線なし・まわりへ ぼやけて とける
+// こさは TUNE.orbA（12/15 しょーくん「透明度もっと上げて」「白基調で虹っぽく」）
 // 押している 向きに 光の 波が よって うねる（たおすほど 大きく 速く・玉も 少し そちらへ）。キャンバス 1まい（毎こま 描く）
 let cv = null, g = null, size = 0, ang = Math.PI / 2, off = .12, amp = .05, ph = 0, lx = 0, ly = 0, glow = 0;
 const turn = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
@@ -6,8 +7,8 @@ const turn = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2;
 export function mountOrb(el) { cv = document.createElement('canvas'); cv.className = 'orb'; el.appendChild(cv); g = cv.getContext('2d'); }
 
 // st：stick.state()（on・x・y〔-1〜1〕・k たおした 強さ）・R：玉の 半径（点）
-export function drawOrb(dt, st, R) {
-  if (!g) return;
+export function drawOrb(dt, st, R, A = .55) {
+  if (!g) return; cv.style.opacity = A;
   const dpr = Math.min(2, window.devicePixelRatio || 1), S = Math.ceil(R * 2 + 28);
   if (S !== size) { size = S; cv.width = cv.height = S * dpr; cv.style.width = cv.style.height = S + 'px'; cv.style.margin = `${-S / 2}px 0 0 ${-S / 2}px`; }
   const k = st.on ? st.k : 0, f = q => Math.min(1, dt * q);
@@ -21,18 +22,20 @@ export function drawOrb(dt, st, R) {
   g.save(); g.rotate(ang - Math.PI / 2);
   const wave = x => R * off + R * amp * Math.sin(x / R * 3.1 + ph) + R * amp * .55 * Math.sin(x / R * 5.3 - ph * 1.4);
   const edge = () => { for (let x = R + 2; x >= -R - 2; x -= 3) g.lineTo(x, wave(x)); };
-  let gr = g.createLinearGradient(0, -R, 0, R * off); gr.addColorStop(0, 'rgba(24,26,32,.62)'); gr.addColorStop(1, 'rgba(78,82,92,.4)');
+  let gr = g.createLinearGradient(0, -R, 0, R * off); gr.addColorStop(0, 'rgba(255,255,255,.34)'); gr.addColorStop(1, 'rgba(236,244,255,.2)');
   g.fillStyle = gr; g.beginPath(); g.moveTo(-R - 2, -R - 2); g.lineTo(R + 2, -R - 2); edge(); g.closePath(); g.fill();
-  gr = g.createLinearGradient(0, R * off, 0, R); gr.addColorStop(0, 'rgba(238,241,246,.46)'); gr.addColorStop(1, 'rgba(170,176,188,.56)');
+  gr = g.createLinearGradient(0, R * off, 0, R); gr.addColorStop(0, 'rgba(255,255,255,.62)'); gr.addColorStop(1, 'rgba(226,234,248,.7)');
   g.fillStyle = gr; g.beginPath(); g.moveTo(-R - 2, R + 2); g.lineTo(R + 2, R + 2); edge(); g.closePath(); g.fill();
   // 虹色の 光の 波（白い 光 → 赤み と 青み を 上下に ずらす → まん中は 白）
   const line = dy => { g.beginPath(); for (let x = -R - 2; x <= R + 2; x += 3) { const y = wave(x) + dy; x === -R - 2 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); };
   g.lineCap = 'round'; g.lineJoin = 'round';
   g.save(); g.shadowColor = 'rgba(255,255,255,.95)'; g.shadowBlur = 10 + 8 * k; g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = R * (.08 + .05 * k); line(0); g.restore();
-  g.lineWidth = R * .04; g.strokeStyle = 'rgba(255,132,96,.6)'; line(-R * .035); g.strokeStyle = 'rgba(255,222,140,.55)'; line(-R * .012);
-  g.strokeStyle = 'rgba(96,176,255,.6)'; line(R * .035); g.strokeStyle = 'rgba(150,240,220,.45)'; line(R * .055);
+  g.lineWidth = R * .045;   // 虹（赤・橙・黄・緑・青・紫を 少しずつ ずらす）
+  [['255,120,150', -.075], ['255,170,90', -.05], ['255,226,110', -.025], ['130,230,150', .025], ['110,180,255', .05], ['180,140,255', .075]].forEach(([c, d]) => { g.strokeStyle = `rgba(${c},.75)`; line(R * d); });
   g.lineWidth = R * .02; g.strokeStyle = 'rgba(255,255,255,.95)'; line(0);
   g.restore();
+  // うすい 虹の 膜（ゆっくり 回る）
+  if (g.createConicGradient) { gr = g.createConicGradient(ph * .15, 0, 0); ['255,150,180', '255,220,140', '150,235,170', '130,200,255', '190,160,255', '255,150,180'].forEach((c, i) => gr.addColorStop(i / 5, `rgba(${c},.22)`)); g.fillStyle = gr; g.fillRect(-R, -R, R * 2, R * 2); }
   // ガラスの つや（回さない）：左上の 光・下の 照りかえし
   gr = g.createRadialGradient(-R * .34, -R * .46, 0, -R * .34, -R * .46, R * .55); gr.addColorStop(0, 'rgba(255,255,255,.32)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(-R, -R, R * 2, R * 2);

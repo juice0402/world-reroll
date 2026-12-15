@@ -10,7 +10,7 @@ export const WORDS = {
   kind: { sword: '剣', greatsword: '大剣', staff: '杖', bow: '弓', shield: '盾' },
   slot: { weapon: '武器', armor: '防具', acc: '装飾品', custom: 'カスタム', skill: '自動スキル', special: '必殺技' },
   name: {
-    ironSword: '鉄の剣', amberBlade: 'こはくの大剣', oakStaff: 'かしの杖', shortBow: '小さな弓', roundShield: 'まる盾',
+    ironSword: '鉄の剣', amberBlade: 'こはくの大剣', oakStaff: '樫の杖', shortBow: '木の弓', roundShield: '鉄の盾',
     cloth: '布の服', ironMail: '鉄のよろい', mageRobe: '星の衣', furCoat: '毛皮のコート',
     luckyCharm: '会心のお守り', featherPin: '羽のピン', heartLocket: 'ハートのロケット', bellCharm: '呼び鈴', frostRing: '霜の指輪', venomFang: '毒の牙',
     sharp: '研ぎすまし', quick: '早業', keen: '急所ねらい', heavy: '重い一撃', plain: '無の刃', echo: '会心のこだま', wide: 'ひろがり', swift: '身軽',
@@ -42,7 +42,9 @@ export const WORDS = {
   add: '{s} {sign}{v}', mul: '{s} {sign}{v}%', conv: '{from}の{v}%を{to}にたす', vs: 'こおった敵へ {s} +{v}', elemFx: 'ふつうの攻撃が{e}になる',
   flag: { solo: '召喚は1体だけ・へった数ぶん強く（1体ごとに +70%）' },
   // 拠点
+  body: { kuro: 'くろ', kon: 'こん', ao: 'あお', midori: 'みどり', cha: 'ちゃ', hai: 'はい', murasaki: 'むらさき', pink: 'ピンク' },   // 体の 色
   ui: {
+    settings: '設定', bodyColor: 'からだの 色',
     gear: '装備', tree: 'ツリー', go: '出撃', detail: 'くわしく', close: 'とじる', empty: 'なし', unlock: '解放', equip: 'つける', remove: 'はずす',
     move: 'ここにうつす', using: 'つけている', usedAt: '{w}にはめている', need: 'いる素材', notEnough: '素材がたりない', points: 'のこり {n} 点', reset: '振り直し',
     take: '取得', drop: 'はずす', locked: '下の点を取ると取れる', solo: 'ソロで出撃', pair: 'ペアは通信のあとで', last: '前回の成績',

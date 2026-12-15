@@ -13,7 +13,7 @@ import { bit } from './bits.js';
 import { ctx } from './state.js';
 
 const GROUND = .12;   // 地面の 上（でこぼこの 上）
-const tex = draw => { const c = document.createElement('canvas'); c.width = c.height = 128; draw(c.getContext('2d')); const t = new T.CanvasTexture(c); return t; };
+export const tex = draw => { const c = document.createElement('canvas'); c.width = c.height = 128; draw(c.getContext('2d')); const t = new T.CanvasTexture(c); return t; };
 const radial = (g, stops) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [o, s] of stops) r.addColorStop(o, s); g.fillStyle = r; g.fillRect(0, 0, 128, 128); };
 const TEX = {
   shadow: () => tex(g => radial(g, [[0, 'rgba(0,0,0,1)'], [.5, 'rgba(0,0,0,.85)'], [1, 'rgba(0,0,0,0)']])),
@@ -27,7 +27,7 @@ const TEX = {
 
 // 板の むれ描き（flat：地面に ねかせる）
 const PLANE = new T.PlaneGeometry(1, 1), q = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), p = new T.Vector3(), s = new T.Vector3(), m = new T.Matrix4(), c = new T.Color();
-function decals(map, cap, add, flat, opacity = 1) {
+export function decals(map, cap, add, flat, opacity = 1) {
   const mt = new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity, blending: add ? T.AdditiveBlending : T.NormalBlending, color: add ? 0xffffff : 0x1c2430 });
   const im = new T.InstancedMesh(PLANE, mt, cap); im.frustumCulled = false; im.renderOrder = add ? 3 : 2; im.count = 0;
   if (add) im.setColorAt(0, c.set(0xffffff));
@@ -41,7 +41,7 @@ function decals(map, cap, add, flat, opacity = 1) {
       if (add) { c.set(col).multiplyScalar(a); im.setColorAt(k, c); }
       k++;
     },
-    end() { im.count = k; im.instanceMatrix.needsUpdate = true; if (add && im.instanceColor) im.instanceColor.needsUpdate = true; },
+    end() { im.count = k; im.visible = k > 0; im.instanceMatrix.needsUpdate = true; if (add && im.instanceColor) im.instanceColor.needsUpdate = true; },
   };
 }
 

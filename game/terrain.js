@@ -60,6 +60,13 @@ export function buildSide(i, dim, seed, W, H, split) {
     for (const [x, z] of cells) kind[z * hw + x] = K.MOUNT;
     mounts.push({ cells, own });
   }
+  // 石の アーチ（草原・設定画 07）：柱 2本〔通れない〕と 上の 梁。あいだの マスは くぐれる
+  const arches = [];
+  for (let n = 0, tries = 0; D.arch && n < D.arch.n && tries < 60; tries++) {
+    const ax = (i === 0 ? 1 : HW) + (rnd() * (HW - 6) | 0), az = 6 + (rnd() * (H - 12) | 0);
+    if (![0, 1, 2].every(d => okCell(ax + d, az))) continue;
+    kind[az * hw + ax] = K.MOUNT; kind[az * hw + ax + 2] = K.MOUNT; arches.push([ax, az]); n++;
+  }
   // まん中から 行けない 地面は 山に する（とじこめられた 所を のこさない）
   const seen = new Uint8Array(hw * H), q = [];
   for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) if (nearC(lx, lz) && kind[lz * hw + lx] === K.GROUND && Math.abs(lz - H / 2) < H * .3) { seen[lz * hw + lx] = 1; q.push(lz * hw + lx); }
@@ -85,6 +92,21 @@ export function buildSide(i, dim, seed, W, H, split) {
     return Math.max(0, 1 - d / .8);
   };
   const W8 = D.water, falls = [], ponds = [];
+  // 島の ふち（設定画 07）：厚みの ある 石レンガ（段ごとに ずれる）と たれる つた（氷原は 雪）
+  const RM = D.rim, BR = .22;
+  const rimAt = (x, z) => !inside(x + s, z) || !inside(x - s, z) || !inside(x, z + s) || !inside(x, z - s);
+  function wall(x, z, dp) {
+    for (let j = 0; j < 4; j++) {
+      const id = Math.floor((x * .9 + z * .9) / .62 + (j % 2) * .5), h = noise(id * 3.1, j * 7.3, sd + 61), w = s * (.97 + h * .06);
+      push(x, -.5 - BR * (j + .5), z, w, BR - .012, w, 0, RM.brick[Math.floor(h * RM.brick.length * .999)], 0);
+    }
+    const bot = -.5 - BR * 4; if (dp + .5 > -bot + .1) push(x, (bot - .5 - dp) / 2, z, s * .94, .5 + dp + bot, s * .94, 0, D.deep, 0);
+    if (RM.vine && noise(x * .9, z * .9, sd + 63) > 1 - RM.p) {   // つた：上から たれる・長さは いろいろ
+      const len = .25 + noise(x * 2.1, z * 2.1, sd + 65) * .75, c = RM.vine[Math.floor(noise(x * 3, z * 3, sd + 67) * RM.vine.length * .999)];
+      push(x, -.5 - len / 2 + .02, z, s * 1.06, len, s * 1.06, 0, c, 0);
+      if (len > .5) push(x, -.5 - len + .04, z, s * 1.12, .1, s * 1.12, 0, mix(c, 0xffffff, .15), 0);
+    }
+  }
 
   // 地面と 池（上は 小さな ボクセル・土は ふちだけ 小さく）
   for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) {
@@ -101,10 +123,11 @@ export function buildSide(i, dim, seed, W, H, split) {
         if (u === 0 && v === 0) ponds.push([cx(lx), cz(lz)]);
       } else {
         const rel = r > 1 ? noise(x * .7, z * .7, sd + 3) * .07 + rnd() * .035 : rnd() * .08;
-        let c = pal(D.top, x, z, 1); c = dark(c, shadeAt(lx, lz, x, z)); const wt = wetAt(lx, lz, x, z); if (wt > 0) c = mix(c, D.bank, wt * .75);
-        push(x, (rel - .5) / 2, z, s, .5 + rel, s, 0, c, 1);
+        let c = pal(D.top, x, z, 1), rl = rel; c = dark(c, shadeAt(lx, lz, x, z)); const wt = wetAt(lx, lz, x, z); if (wt > 0) c = mix(c, D.bank, wt * .75);
+        if (D.ripple) { const q = (x * .8 + z * .45) * D.ripple.k + noise(x * .3, z * .3, sd + 51) * 1.4; const fq = q - Math.floor(q); if (fq < .22) c = mix(c, D.ripple.c, D.ripple.a); else if (fq < .36) c = mix(c, 0xfff4dc, D.ripple.a * .3); }   // 砂の ななめの さざ波（うすい かげの すじと 日の あたる すじ・見やすさ優先で うすく）
+        push(x, (rl - .5) / 2, z, s, .5 + rl, s, 0, c, 1);
       }
-      if (edge || r === 1) { const dp = depthAt(x, z); push(x, -.75, z, s, .5, s, 0, pal(D.soil, x, z, 2), 0); push(x, -1 - (dp - .5) / 2, z, s, Math.max(.2, dp - .5), s, 0, D.deep, 0); }
+      if (edge || r === 1) { const dp = depthAt(x, z); if (RM && rimAt(x, z)) wall(x, z, dp); else { push(x, -.75, z, s, .5, s, 0, pal(D.soil, x, z, 2), 0); push(x, -1 - (dp - .5) / 2, z, s, Math.max(.2, dp - .5), s, 0, D.deep, 0); } }
     }
     if (!edge && r > 1) { const x = cx(lx), z = cz(lz), dp = depthAt(x, z); push(x, -.75, z, 1, .5, 1, 0, pal(D.soil, x, z, 2), 0); push(x, -1 - (dp - .5) / 2, z, 1, Math.max(.2, dp - .5), 1, 0, D.deep, 0); }
   }
@@ -162,6 +185,18 @@ export function buildSide(i, dim, seed, W, H, split) {
     const tops = terrace(cells, (d, x, z) => .55 + d * s * 1.15 + noise(x * 1.3, z * 1.3, sd + 11) * .45, { side: (x, z) => pal(MT.rock, x, z, 5), top: (x, z) => MT.cap || pal(MT.rock, x, z, 6) });
     const t = tops.reduce((a, b) => (b[2] > a[2] ? b : a), [0, 0, 0]);
     if (t[2] > 0 && rnd() < MT.top[1]) model(MT.top[0], t[0], t[1], t[2]);
+  }
+  for (const [ax, az] of arches) {   // 石の アーチ：台・柱（石を 積む）・柱の 頭・梁と かなめ石・苔
+    const AR = D.arch, st = (k) => AR.stone[k % AR.stone.length];
+    for (const d of [0, 2]) {
+      const x = cx(ax + d), z = cz(az); push(x, .12, z, .86, .24, .86, 0, st(1), 2);
+      for (let k = 0; k < 4; k++) push(x + (k % 2 ? .02 : -.02), .24 + .3 * (k + .5), z, .58, .29, .58, 0, st(k), 2);
+      push(x, 1.55, z, .78, .2, .78, 0, st(2), 2);
+    }
+    const mx = cx(ax + 1), z = cz(az);
+    for (let k = -3; k <= 3; k++) push(mx + k * .4, 1.8 + (Math.abs(k) < 2 ? .04 : 0), z, .38, .3, .66, 0, st(k + 3), 2);   // 梁（石を ならべる）
+    push(mx, 1.83, z + .01, .3, .38, .7, 0, AR.key || st(0), 2);   // かなめ石
+    push(mx - .7, 1.98, z, .9, .08, .5, 0, AR.moss, 2); push(cx(ax + 2), 1.5, z + .3, .3, .5, .06, 0, AR.moss, 2);   // 苔と たれる つた
   }
   const HL = D.hill, hc = [];
   for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) if (kind[lz * hw + lx] === K.HILL) hc.push([lx, lz]);

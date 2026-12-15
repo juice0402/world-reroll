@@ -7,6 +7,7 @@ import { WEAPONS } from './data/weapons.js';
 import { GEAR } from './data/gear.js';
 import { ICON_MODEL, ICON_OF } from './data/iconmodels.js';
 import { buildPenguin, dress } from './penguin.js';
+import { posePenguin } from './poses.js';
 
 const S = 96;   // 1まいの 大きさ（点）
 let R = null, scene = null, cam = null, hold = null;
@@ -34,7 +35,7 @@ function build(id, tint) {
     inner.position.y = -(y0 + y1) / 2; if (w !== 'shield') inner.scale.set(1.9, 1, 1.9);   // アイコンでは 少し 太く
     const tilt = new T.Group(); tilt.add(inner); tilt.rotation.z = w === 'shield' ? 0 : -.75; g.add(tilt); span = (y1 - y0) * (w === 'shield' ? 1.1 : .78);
   } else if (kind === 'armor') {
-    const pg = buildPenguin(false); dress(pg, { weapon: 'ironSword', armor: id, acc: [] }); pg.wg.visible = false; pg.g.position.y = -.62; g.add(pg.g); span = 1.2;
+    const pg = buildPenguin(false); dress(pg, { weapon: 'ironSword', armor: id, acc: [] }); pg.noWeapon = true; posePenguin(pg, { t: 0 }); pg.g.position.y = -.62; g.add(pg.g); span = 1.2;
   } else if (kind === 'mini') {
     for (const b of MINI) bx(g, b[0], b[1], b[2], b[3], b[4] - .3, b[5], b[6], null, false); span = .7;
   } else {
