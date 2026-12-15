@@ -11,6 +11,8 @@ export const GEAR = {
     slot: 'weapon', kind: 'shield', cost: { sand: 20, frost: 10 },
     fx: [{ t: 'add', s: 'def', v: 10 }, { t: 'add', s: 'guard', v: 15 }, { t: 'on', ev: 'hurt', cd: .8, act: { do: 'nova', of: 'def', pow: 120, r: 2.2 } }],
   },
+  leatherFlipper: { slot: 'weapon', kind: 'flipper', cost: { leaf: 8 }, fx: [{ t: 'add', s: 'aspd', v: 5 }] },   // FP01 革の フリッパー（無属性の 速い パンチ）
+  woodSled: { slot: 'weapon', kind: 'sled', cost: { leaf: 12 }, fx: [{ t: 'add', s: 'mspd', v: 5 }] },               // SL01 木の ソリ（歩いた 距離で 体あたり）
   // 防具
   cloth: { slot: 'armor', cost: null, fx: [{ t: 'add', s: 'hp', v: 20 }] },
   ironMail: { slot: 'armor', cost: { sand: 25 }, fx: [{ t: 'add', s: 'def', v: 18 }, { t: 'add', s: 'mspd', v: -8 }] },
@@ -23,5 +25,11 @@ export const GEAR = {
   bellCharm: { slot: 'acc', cost: { sand: 15, frost: 10 }, fx: [{ t: 'add', s: 'summon', v: 1 }, { t: 'add', s: 'sumPow', v: 15 }] },
   frostRing: { slot: 'acc', cost: { frost: 20, core: 1 }, fx: [{ t: 'elem', v: 'ice' }, { t: 'add', s: 'dmgIce', v: 15 }] },
   venomFang: { slot: 'acc', cost: { leaf: 20, gleaf: 1 }, fx: [{ t: 'on', ev: 'hit', p: .3, cd: .2, act: { do: 'poison', sec: 4 } }] },
+  // 変換の 装飾（指南書 41 の D22〜D28・変換の 前の 値から 別枠に 足す・上限つき）
+  ironCrest: { slot: 'acc', cost: { sand: 20 }, fx: [{ t: 'conv', from: 'def', to: 'atk', v: 30, cap: 40 }] },              // D22 防御 → 攻撃
+  wallPrism: { slot: 'acc', cost: { frost: 20 }, fx: [{ t: 'conv', from: 'atk', to: 'barrier', v: 150, cap: 60 }] },        // D23 攻撃 → バリア
+  lifeChorus: { slot: 'acc', cost: { leaf: 15, frost: 10 }, fx: [{ t: 'conv', from: 'hp', to: 'sumPow', v: 20, cap: 60 }] }, // D24 最大HP → 召喚獣
+  mendEdge: { slot: 'acc', cost: { leaf: 20 }, fx: [{ t: 'conv', from: 'heal', to: 'atk', v: 60, cap: 40 }] },               // D25 回復 → 攻撃
+  ironSpring: { slot: 'acc', cost: { sand: 15, leaf: 10 }, fx: [{ t: 'conv', from: 'def', to: 'heal', v: 30, cap: 25 }] },   // D28 防御 → 回復
 };
 export const GEAR_IDS = Object.keys(GEAR);

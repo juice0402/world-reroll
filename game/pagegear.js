@@ -1,10 +1,10 @@
 // 装備まわりの ページ（設定画 20・24・25）：装備 → 変更の 一覧 → くわしく（つけた 姿・数字・比べ・カスタム）→ カスタム
 // 解放は お店で。ここは つけるだけ（まだの 物は お店へ 案内）
-import { SAVE, HOLE_OWNER } from './build.js';
+import { SAVE, HOLE_OWNER, calc } from './build.js';
 import { GEAR } from './data/gear.js';
 import { CUSTOMS, SPECIALS } from './data/kit.js';
 import { WORDS, nameOf, fill } from './data/words.js';
-import { lines, actLine } from './describe.js';
+import { lines, actLine, needNotes } from './describe.js';
 import { iconImg, iconSpin } from './icons.js';
 import { GY } from './glyphs.js';
 import { KEEPER_IDS } from './keepers.js';
@@ -62,6 +62,7 @@ export function detPage() {
   if (GEAR[id] && GEAR[id].slot === 'weapon') rows.push(...wpnRows(GEAR[id].kind));
   if (SPECIALS[id]) rows.push([U.cdSec.replace(' {n}秒', ''), d.cd + '秒'], ['', actLine(d.act)]);
   for (const l of lines(d.fx)) rows.push(['', l]);
+  for (const l of needNotes(d.fx, calc(SAVE))) rows.push(['', '※ ' + l]);   // 条件が たりない 効果
   const diff = own && id !== now ? diffOf(k, id) : [];
   const hs = gearSlot ? holesOf(k) : [];
   const cus = hs.length ? `<div class="lb"><b>${U.custom}</b><i></i></div><div class="cus2">${hs.map((h, i) => { const c = SAVE.custom[h]; return `<button type="button" class="card cslot" data-a="cus" data-k="${k}" data-h="${i}">${c ? iconImg(c) : `<span class="pl">${GY.plus}</span>`}<b>${c ? esc(nameOf(c)) : U.unset}</b></button>`; }).join('')}</div>` : '';

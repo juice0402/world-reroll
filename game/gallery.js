@@ -43,8 +43,8 @@ const PAGES = {
     ['師匠', kp('master', -.3), kpA], ['旅人と 装着点', () => { const pg = buildPenguin(true); dress(pg, TRAVELER); showSockets(pg); pg.g.rotation.y = -.6; return pg; }, (o, t, dt) => posePenguin(o, { t, dt })]],
   gear: [
     ['鉄の 剣', () => weapon('sword'), spin], ['鉄の 盾', () => weapon('shield'), spin], ['樫の 杖', () => weapon('staff'), spin], ['木の 弓', () => weapon('bow'), spin],
-    ['盾を 持つ', peng(gear('roundShield')), (o, t, dt) => posePenguin(o, { t, dt })],
-    ['杖を 持つ', peng(gear('oakStaff')), (o, t, dt) => posePenguin(o, { t, dt })],
+    ['フリッパー', peng(gear('leatherFlipper')), (o, t, dt) => { const u = loop(t, .5) * .5; posePenguin(o, { t, dt, sw: u < .2 ? 1 - u / .2 : 0, side: Math.floor(t / .5) & 1 }); }],
+    ['ソリ', peng(gear('woodSled'), -.9), (o, t, dt) => posePenguin(o, { t, dt, mv: 1, mom: .8 })],
   ],
 };
 export const GAL_PAGES = Object.keys(PAGES);

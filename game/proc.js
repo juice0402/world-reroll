@@ -12,23 +12,30 @@ import { blast, cutCircle } from './grass.js';
 import { spawnWave } from './combat.js';
 import { ctx } from './state.js';
 
-const EVS = ['tick', 'move', 'attack', 'lowhp', 'hit', 'kill', 'hurt', 'status', 'heal', 'overheal', 'barrierBreak'];
+const EVS = ['tick', 'move', 'attack', 'lowhp', 'hpCross', 'hit', 'crit', 'sumHit', 'kill', 'hurt', 'blocked', 'status', 'heal', 'overheal', 'barrierBreak', 'ultimate'];
+const DEF_TAGS = { hit: ['direct'], crit: ['direct'] };   // 書かなければ 武器の 直接だけ（指南書 42 の DirectHit）
 const ELEM_STAT = { none: 'dmgNone', ice: 'dmgIce', poison: 'dmgPoison' };
 const TIMED = { tick: 1, move: 1, lowhp: 1 };
-let H = {}, budget = 0, lx = 0, lz = 0, galeK = 0;
+let H = {}, budget = 0, lx = 0, lz = 0, galeK = 0, low = false;
 const later = [];
 
 export function initProc() {
   H = {}; for (const e of EVS) H[e] = [];
   for (const h of ctx.B.hooks) H[h.fx.ev].push({ fx: h.fx, src: h.src, cdT: 0, acc: 0 });
-  later.length = 0; lx = ctx.P.pos.x; lz = ctx.P.pos.z;
+  later.length = 0; lx = ctx.P.pos.x; lz = ctx.P.pos.z; low = false;
   ctx.REP = { dmg: {}, fires: {}, kills: 0, healed: 0, barrier: 0, capped: 0, deep: 0 };
 }
 
 const need = (n, d) => n === 'crit' ? !!d.crit : n === 'frz' ? !!(d.e && d.e.frz > 0) : n === 'psn' ? !!(d.e && d.e.psn > 0) : true;
-function ready(h, d) {
+const hasAll = (want, tags) => !want || want.every(t => tags && tags.includes(t));
+function ready(h, d, depth) {
   const fx = h.fx;
-  if (h.cdT > ctx.t || (fx.need && !need(fx.need, d)) || (fx.p && Math.random() >= fx.p)) return false;
+  if (h.cdT > ctx.t || (fx.need && !need(fx.need, d))) return false;
+  if (!hasAll(fx.tags || DEF_TAGS[fx.ev], d.tags) || (fx.notTags && d.tags && fx.notTags.some(t => d.tags.includes(t)))) return false;   // タグ
+  if (fx.gen && depth + 1 > fx.gen) return false;   // 世代の 上限
+  if (fx.perAtk && d.aid != null) { if (h.aid !== d.aid) { h.aid = d.aid; h.n = 0; } if (h.n >= fx.perAtk) return false; }   // 1回の 攻撃で 何回まで
+  if (fx.p && Math.random() >= fx.p) return false;
+  if (fx.perAtk && d.aid != null) h.n++;
   h.cdT = ctx.t + (fx.cd || .05); return true;
 }
 function fire(h, d, depth) {
@@ -44,7 +51,7 @@ export function emit(ev, d = {}, depth = 0) {
   for (const h of L) {
     if (h.fx.every && ev === 'attack') { if (++h.acc < h.fx.every) continue; h.acc = 0; }
     else if (TIMED[ev]) continue;
-    if (ready(h, d)) fire(h, d, depth + 1);
+    if (ready(h, d, depth)) fire(h, d, depth + 1);
   }
 }
 
@@ -53,11 +60,11 @@ export function doAct(a, d, depth, src, origin) {
   const P = ctx.P, S = ctx.B.S, tg = (a.at === 'target' || (!a.at && d.e)) && d.e;
   const x = tg ? d.e.x : P.pos.x, z = tg ? d.e.z : P.pos.z;
   const base = a.of === 'amt' ? (d.amt || 0) : S[a.of || 'atk'] || 0, v = base * (a.pow || 0) / 100;
-  const o = { src, depth, origin }, dur = 1 + S.dur / 100;
+  const o = { src, depth, origin, aid: d.aid }, dur = 1 + S.dur / 100;
   switch (a.do) {
     case 'nova': {
       const r = (a.r || 2) * (1 + S.area / 100);
-      foesNear(x, z, r, (e, dd) => { const L = dd || 1; o.kx = (e.x - x) / L * (a.big ? 6 : 2.5); o.kz = (e.z - z) / L * (a.big ? 6 : 2.5); dmgFoe(e, v, o); return false; });
+      let n = 0; foesNear(x, z, r, (e, dd) => { const L = dd || 1; o.kx = (e.x - x) / L * (a.big ? 6 : 2.5); o.kz = (e.z - z) / L * (a.big ? 6 : 2.5); dmgFoe(e, v, o); return a.max && ++n >= a.max; });   // max：何体まで
       blast(x, z, r);   // 草が 外へ たおれる（大きい 衝撃は 切れる）
       if (a.big) {
         cutCircle(x, z, r * .8);
@@ -96,7 +103,8 @@ export function doAct(a, d, depth, src, origin) {
   }
 }
 
-// 敵に 当てる（ふつうの 攻撃・効果・召喚 みんな ここ）。o：{ src, depth, origin, elem?, kx?, kz?, noCrit?, noHit? }
+// 敵に 当てる（ふつうの 攻撃・効果・召喚 みんな ここ）。o：{ src, depth, origin, aid?, elem?, kx?, kz?, noCrit?, noHit?, summon?, proj?, move? }
+// きっかけの タグ：depth 0 の ふつうの 攻撃＝direct・召喚獣＝summon・ほか＝secondary。属性・会心・弾・ソリの 体あたりも
 export function dmgFoe(e, base, o) {
   if (e.hp <= 0) return false;
   const B = ctx.B, S = B.S, elem = o.elem || 'none';
@@ -108,7 +116,12 @@ export function dmgFoe(e, base, o) {
   const killed = hitFoe(e, dmg, o.kx || 0, o.kz || 0, o.origin === 'sp' ? 'sp' : 'atk', meta);
   if (isCrit) bit(e.x, .9, e.z, 0, 3, 0, 0xffe08a, .16, .3, 6);
   if (o.depth === 0 && S.leech > 0) healP(dmg * S.leech / 100, 0, o.origin);
-  if (!o.noHit) emit('hit', { e, amt: dmg, crit: isCrit, origin: o.origin }, o.depth);
+  if (!o.noHit) {
+    const tags = [o.summon ? 'summon' : o.depth === 0 && o.origin !== 'sp' ? 'direct' : 'secondary', elem];
+    if (isCrit) tags.push('crit'); if (o.proj) tags.push('projectile'); if (o.move) tags.push('movement');
+    const d = { e, amt: dmg, crit: isCrit, origin: o.origin, aid: o.aid, tags };
+    emit('hit', d, o.depth); if (isCrit) emit('crit', d, o.depth); if (o.summon) emit('sumHit', d, o.depth);
+  }
   return killed;
 }
 // たおした（main の onKill から）
@@ -143,9 +156,10 @@ export function addBarrier(amt) {
 export function updProc(dt) {
   budget = TUNE.procBudget;
   const P = ctx.P; if (P.down) return;
-  const run = (h, add) => { h.acc += add; if (h.acc >= h.fx.every) { h.acc -= h.fx.every; if (ready(h, {})) fire(h, {}, 1); } };
+  const run = (h, add) => { h.acc += add; if (h.acc >= h.fx.every) { h.acc -= h.fx.every; if (ready(h, {}, 0)) fire(h, {}, 1); } };
   for (const h of H.tick) run(h, dt);
-  const low = P.hp < P.max * .3; for (const h of H.lowhp) if (low) run(h, dt); else h.acc = 0;
+  const lo = P.hp < P.max * .3; for (const h of H.lowhp) if (lo) run(h, dt); else h.acc = 0;
+  if (lo && !low) { low = true; emit('hpCross', {}, 0); } else if (low && P.hp > P.max * .5) low = false;   // 下まわった しゅんかんに 1回（5割まで もどったら また）
   const mv = Math.hypot(P.pos.x - lx, P.pos.z - lz); lx = P.pos.x; lz = P.pos.z;
   if (mv < 2) for (const h of H.move) run(h, mv);
   if (P.galeT > 0) {

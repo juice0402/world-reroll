@@ -7,10 +7,12 @@ export const WORDS = {
     summon: '召喚数', sumPow: '召喚獣の強さ', guard: 'ガード', leech: 'HP吸収', dmgNone: '無属性ダメージ', dmgIce: '氷ダメージ', dmgPoison: '毒ダメージ',
   },
   elem: { none: '無属性', ice: '氷', poison: '毒' },
-  kind: { sword: '剣', greatsword: '大剣', staff: '杖', bow: '弓', shield: '盾' },
+  kind: { sword: '剣', greatsword: '大剣', staff: '杖', bow: '弓', shield: '盾', flipper: 'フリッパー', sled: 'ソリ' },
   slot: { weapon: '武器', armor: '防具', acc: '装飾品', custom: 'カスタム', skill: '自動スキル', special: '必殺技' },
   name: {
-    ironSword: '鉄の剣', amberBlade: 'こはくの大剣', oakStaff: '樫の杖', shortBow: '木の弓', roundShield: '鉄の盾',
+    ironSword: '鉄の剣', amberBlade: 'こはくの大剣', oakStaff: '樫の杖', shortBow: '木の弓', roundShield: '鉄の盾', leatherFlipper: '革のフリッパー', woodSled: '木のソリ',
+    ironCrest: '鐵魂の紋章', wallPrism: '魔壁のプリズム', lifeChorus: '生命の群像', mendEdge: '癒命の刃飾り', ironSpring: '鉄泉のしずく',
+    echoHit: '反響撃', frostMark: '氷結の印', autoWall: '自動防壁', healFlash: '癒しの閃光', sprite: '小精霊召喚', move: '体あたり',
     cloth: '布の服', ironMail: '鉄のよろい', mageRobe: '星の衣', furCoat: '毛皮のコート',
     luckyCharm: '会心のお守り', featherPin: '羽のピン', heartLocket: 'ハートのロケット', bellCharm: '呼び鈴', frostRing: '霜の指輪', venomFang: '毒の牙',
     sharp: '研ぎすまし', quick: '早業', keen: '急所ねらい', heavy: '重い一撃', plain: '無の刃', echo: '会心のこだま', wide: 'ひろがり', swift: '身軽',
@@ -36,8 +38,9 @@ export const WORDS = {
   node: { h4: 'あふれる守り', d4: '守りを攻めに' },   // ツリーの 点で 長い 物だけ 短い 名前（取ると 全文が 出る）
   // 効果の 説明
   ev: {
-    hit: '当てたとき', kill: 'たおしたとき', hurt: 'ダメージを受けたとき', tick: '{n}秒ごと', move: '{n}マス歩くごと', status: '状態異常にしたとき',
-    lowhp: 'HPが3割より少ないあいだ {n}秒ごと', attack: '{n}回攻撃するごと', heal: '回復したとき', overheal: '回復があふれたとき', barrierBreak: 'バリアが割れたとき',
+    hit: '武器で当てたとき', kill: 'たおしたとき', hurt: 'HPにダメージを受けたとき', tick: '{n}秒ごと', move: '{n}マス歩くごと', status: '状態異常にしたとき',
+    lowhp: 'HPが3割より少ないあいだ {n}秒ごと', attack: '{n}回攻撃するごと', heal: 'HPを回復できたとき', overheal: '回復があふれたとき', barrierBreak: 'バリアが割れたとき',
+    crit: '武器でクリティカルのとき', sumHit: '召喚獣が当てたとき', blocked: 'ガードかバリアで受けたとき', hpCross: 'HPが3割を下まわったしゅんかん', ultimate: '必殺技を使ったとき',
   },
   need: { crit: 'クリティカルで', frz: 'こおった敵を', psn: '毒の敵を' },
   of: { atk: '攻撃力', def: '防御力', hp: '最大HP', heal: '回復力', amt: 'その量' },
@@ -48,7 +51,8 @@ export const WORDS = {
     cdr: '必殺技の待ち −{sec}秒',
   },
   atTarget: 'その敵の', atTargetO: 'その敵を', atArea: 'まわり{r}マスの敵を', atSelf: '',
-  chance: '{p}%で', cd: '{cd}秒に1回まで',
+  chance: '{p}%で', cd: '{cd}秒に1回まで', perAtk: '1回の攻撃で{n}回まで', gen: '{n}段めまで', maxT: '・{n}体まで', capT: '（{n}まで）',
+  anyHit: '（効果の攻撃でも）', notNow: 'いまの装備では効かない：{w}', needShot: '弾を出す武器かスキルで効く', needSum: '召喚獣がいると効く',
   add: '{s} {sign}{v}', mul: '{s} {sign}{v}%', conv: '{from}の{v}%を{to}にたす', vs: 'こおった敵へ {s} +{v}', elemFx: 'ふつうの攻撃が{e}になる',
   flag: { solo: '召喚は1体だけ・へった数ぶん強く（1体ごとに +70%）' },
   // 拠点

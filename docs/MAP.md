@@ -17,8 +17,9 @@
 - main.js：拠点 ⇔ 出撃（ctx.mode 'base'／'battle'・startRun で ビルドを 計算 ctx.B・finishRun で 素材と たおした 数を 持ちかえる〔Phase 2 の 仮：たおれても ぜんぶ〕・goBase）・拠点では base3d の 場面だけ 描く・光（日なた あたたかく・かげ 青み・TUNE.expo）と 見ている 所の 少し 奥からの もや（TUNE.haze）・空の グラデーション・ctx.paused（確かめ用：止めて 撮る）・つなぐ・1こまの 動き tick（ロール → 床 → 主人公 → 敵 → 攻撃 → 落とし物 → かけら → 空 → カメラ → 表示）・あるく 入力（TUNE.stick 1 スティック／0 長押し → ctx.hold.vec）・画面合わせ layout（スティックの 大きさと 高さ・お知らせと ヒントは スティックの 上 --sb）・もう一度 newRun・調整パネルの ボタン・設定を うつす applyOpt（音・スティックの 濃さ・エフェクト軽減 ctx.lite）・一時停止 setPause／pauseView（右上の ボタン・裏に 回ると 自動・戦闘に戻る／設定／冒険を終了は 2回 押す）・冒険の おわり endRun → res・?dev=1 の window.__ctx・__step(こま)
 - state.js：ctx（P 主人公・R ロール・B ビルド〔build.js の calc〕・REP 成績・bag 素材・mode・onKill・onDot・onRare）
 - build.js：セーブ（localStorage world-reroll.save.v1：素材・解放 own・装備 gear・カスタム 8つ・スキル 3つ・必殺技・ツリー・たおした数 exp・前回の 成績）と ステータスの 計算 calc（もと → add → mul → conv → 上限）。**いちばん上に 効果の 書き方**。解放 unlock・カスタムは 1か所だけ setCustom・試しの ビルド applyBuild・ツリーの ポイント（exp ÷ TUNE.spExp・TUNE.spMax まで）
-- proc.js：きっかけで 動く 効果（emit・doAct）・当てる dmgFoe（会心・属性・HP吸収）・こおる freeze・毒 poison／dot・回復 healP（あふれは overheal）・バリア addBarrier・毎こま updProc（時間・歩いた・HPが 少ない・疾風・あとで 動く）・成績 ctx.REP。連鎖は TUNE.chainMax 段・1こま TUNE.procBudget まで
-- describe.js：効果の データ → 説明の 文（data/words.js から）
+- proc.js：きっかけで 動く 効果（emit・doAct・指南書 42 の 共通イベント〔attack・hit・crit・sumHit・kill・hurt＝HP に とどいた とき・blocked・barrierBreak・heal・overheal・status・move・tick・lowhp・hpCross・ultimate〕・hit の タグ〔direct・secondary・summon・属性・crit・projectile・movement〕・効果の tags／notTags・perAtk〔攻撃ID ごと〕・gen〔世代〕・act.max〔何体まで〕）・当てる dmgFoe（会心・属性・HP吸収）・こおる freeze・毒 poison／dot・回復 healP（あふれは overheal）・バリア addBarrier・毎こま updProc（時間・歩いた・HPが 少ない・疾風・あとで 動く）・成績 ctx.REP。連鎖は TUNE.chainMax 段・1こま TUNE.procBudget まで
+- describe.js：効果の データ → 説明の 文（data/words.js から）・条件が たりない 効果の ひとこと needNotes（弾が ない・召喚が ない）
+- sled.js：ソリ（勢い P.mom・動いている あいだの 体あたり ram〔タグ movement〕・しぶき・ふつうの 攻撃の 勢いボーナス sledBonus）
 - summon.js：召喚の こぺん（むれ描き 1つ・召喚数まで・つつく）
 - penguin.js：ペンギンの 形（設定画 17：たまご型の ボクセルを InstancedMesh 1つ・表面の 箱だけ・φ と t で 色〔おなか・顔・頭の 黒の さかい・ほお〕・目は 体の ボクセルに 黒を ぬる〔出っぱらない・eyeCells〕と 平たい ハイライト・とじた 目〔白で おおって shut へ・blink ー・squint ＞＜〕・くちばし・ひれ・足・杖の 先の 光 pg.tip）・装着点 rig（指南書 44：pg.S の head_top・face・neck・torso_front・back・acc_1／acc_2・wing_R_grip／wing_L_grip・foot_R／foot_L・torso・head〔論理の 頭〕。数は data/models.js の PENGUIN.sock）・つける attach(pg, 装着点, fn)・確かめの 点 showSocketsと 装備の 見た目 dress（旅人 cloth＝赤い マフラーの 輪と なびく 尾・ななめがけの ベルト・留め具・腰の ポーチ／none＝素体）。必殺技の 準備の 金の ふち（体を 少し 大きく して 先に 描く hull）・きらめき・ダウンの 星。体の 表面の 点 surf(φ, t)
 - poses.js：ポーズ posePenguin（指南書 38。下半身〔歩き・前かがみの ばね・曲がる 慣性〕と 上半身〔ひれ・武器・ひねり〕を 重ねる。待機の まばたき・首かしげ・持ち直しは 1羽ごとに ばらばら pg.L・呼吸・速さで 歩はば・武器ごとの ため ch〔剣 ひく・盾 胸へ・杖 先に 光 pg.tip・弓 ひく〕と 攻撃 sw・被弾 hurt〔目 ＞＜〕・盾で 受ける guard・必殺技の ため spW → 解放 spR・ダウン・起きる getup・すわる sit〔冒険終了〕・帰還 cheer・拠点で 武器を 前に hold）。部品の 回転と 大きさだけ。主人公・拠点・店主・アイコン・見本で 同じ
@@ -61,12 +62,12 @@
 ## game/data/（中身は ここに 1行 足して ふやす）
 - tune.js：数字 ぜんぶ（仕様書の 仮の 値）と 調整パネルの 行 TUNE_UI
 - stats.js：基本の 8つと とくべつな 数（もとの 値・見せ方・上限）
-- gear.js：装備（武器 5・防具 4・装飾品 6）・kit.js：カスタム・自動スキル・必殺技・tree.js：5本の 道・builds.js：試しの ビルド 5つ（無属性・盾アタッカー・魔法タンク・召喚・こはくの 大剣）
+- gear.js：装備（武器 7〔革の フリッパー FP01・木の ソリ SL01 を 足した〕・防具 4・装飾品 11〔変換の D22 防御→攻撃・D23 攻撃→バリア・D24 HP→召喚獣・D25 回復→攻撃・D28 防御→回復・上限 cap つき〕）・kit.js：カスタム・自動スキル・必殺技・tree.js：5本の 道・builds.js：試しの ビルド 7つ（無属性・盾アタッカー・魔法タンク・召喚・こはくの 大剣・回復フリッパー・滑走ソリ）・kit.js の スキルに 指南書 41 の S01 反響撃・S05 氷結の印・S09 自動防壁・S14 癒しの閃光・S25 小精霊召喚
 - iconmodels.js：アイコンの 模型（宝石・ハート・鈴・指輪・羽・牙・十字・星・雪の 結晶・波・足あと・しずく・泡・爆発・風・うず・山・剣・矢・わかれ矢・砂時計・くつ・盾・葉・石・かけら）と id → 模型・色（カスタム・素材・ツリーの 点も）・道の 色 PATH_C
 - words.js：ことばの 表（名前・ステータス・効果の 文の かた・拠点の 字）。言語ごとに ファイルを 足せる 形
 - dims.js：世界（草原・砂漠・氷原）。色・かざり・世界で 色を かえる 敵（いまは きのこ）・わく 敵の 重み（草原 ハチ・イノシシ／砂漠 フェネック・砂サソリ／氷原 雪うさぎ・氷ゴーレム＋きのこ 少し）・島の ふち rim・アーチ arch・さざ波 ripple・素材
 - foes.js：敵の 行動と 形（設定画 10：イノシシ 突進・ハチ 飛ぶ・砂サソリ かたい・フェネック 速い・雪うさぎ はねる・氷ゴーレム 大きく 遅い・きのこ 撃つ）。こま A／B（model・model2）と poses（wind 予備動作・hit 攻撃・quirk しぐさ・wind2／hit2）・攻め方 atk（指南書 38：ハチ 突っこむ・サソリ はさむ と 尾で 刺す〔1回おき〕・フェネック とびかかる・うさぎ はねて ぶつかる・ゴーレム たたきつける）・しぐさ quirk・たおれ方 die・色 pal・動き look。こまの 並び foeFrames
-- weapons.js：武器の 種類（剣・大剣・杖・弓・盾 の 動き・mult・形）
+- weapons.js：武器の 種類（剣・大剣・杖・弓・盾・フリッパー twin〔左右 かわりばんこ〕・ソリ sled〔glide：勢いと 体あたりの 数〕の 動き・mult・形）
 - models.js：かざり（ルピナス・石の 小片も）・ペンギンの 寸法と 色（PENGUIN）・武器（設定画 13：鉄の 剣・鉄の 盾・樫の 杖・木の 弓・こはくの 大剣）・防具と 装飾品の 見た目・こぺん・落とし物・かけら・弾・矢・斬撃の 形
 
 ## tools/

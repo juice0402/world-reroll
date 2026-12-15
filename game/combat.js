@@ -13,6 +13,7 @@ import { arcFx, burnFx } from './fx16.js';
 import { sfx } from './sound.js';
 import { dmgFoe, doAct, emit } from './proc.js';
 import { cutArc, cutCircle } from './grass.js';
+import { updSled, sledBonus } from './sled.js';
 import { ctx } from './state.js';
 
 const BL = [], SW = {};
@@ -42,16 +43,18 @@ export function updCombat(dt) {
     // 次の 一撃までの ため（剣を ひく・盾を 胸へ・杖の 先に 光・弓を ひく〔game/poses.js〕）。ねらう 敵が いない ときは ほどく
     P.ch = tg ? Math.max(0, Math.min(1, 1 - P.atkT * W.rate)) : Math.max(0, P.ch - dt * 4);
     if (P.spW > 0) { if ((P.spW -= dt) <= 0) release(P, B); }   // 必殺技の ため → 解放
+    if (W.sled) updSled(dt);   // ソリの 勢いと 体あたり（game/sled.js）
     if (tg && P.atkT <= 0) {
-      P.atkT = 1 / W.rate; P.swing = 1; P.ch = 0;
-      const dmg = S.atk * W.mult, o = { src: B.weapon, depth: 0, origin: 'atk', elem: B.elem };
+      P.atkT = 1 / W.rate; P.swing = 1; P.ch = 0; if (W.twin) P.side = 1 - (P.side || 0);   // フリッパーは 左右 かわりばんこ
+      const aid = ctx.aid = (ctx.aid || 0) + 1;   // 攻撃ID（1回の 攻撃で 何回まで・指南書 42）
+      const dmg = S.atk * W.mult * sledBonus(), o = { src: B.weapon, depth: 0, origin: 'atk', elem: B.elem, aid, proj: W.kind === 'bolt' ? 1 : 0 };
       if (W.kind === 'arc') slash(P, W, dmg, area, o);
       else {
         const n = 1 + S.split, left = 1 + (W.pierce || 0) + S.pierce;
         for (let k = 0; k < n; k++) shot(x, z, P.aim + (k - (n - 1) / 2) * .21, W.speed, W.range, W.shot, left, dmg, o);
         sfx('shot');
       }
-      emit('attack', {}, 0);
+      emit('attack', { aid }, 0);
     }
   }
   for (const k in SW) SW[k].begin();
@@ -94,6 +97,9 @@ function slash(P, W, dmg, area, o) {
   if (W.bash) {   // 盾：前へ 押し出す 面の 衝撃波（金）と 吹き飛ぶ かけら
     pushFx(x, z, P.aim, reach, 0xffd87a); sfx('guard');
     for (let k = 0; k < 4; k++) { const a = P.aim - half * .7 + half * 1.4 * Math.random(), r = reach * (.7 + Math.random() * .3); bit(x + Math.sin(a) * r, .55, z + Math.cos(a) * r, Math.sin(a) * 3, 1.2, Math.cos(a) * 3, 0xe8d6b0, .12, .35, 8); }
+  } else if (W.twin) {   // フリッパー：こぶしの 先に 白い ぽふっ（弧は 出さない）
+    const s = P.side ? 1 : -1, px = x + Math.sin(P.aim) * reach * .7 + Math.cos(P.aim) * s * .12, pz = z + Math.cos(P.aim) * reach * .7 - Math.sin(P.aim) * s * .12;
+    for (let k = 0; k < 4; k++) bit(px, .55, pz, Math.sin(P.aim + (Math.random() - .5) * 1.6) * 2.5, .8 + Math.random(), Math.cos(P.aim + (Math.random() - .5) * 1.6) * 2.5, 0xfff8ea, .09, .18, 4);
   } else arcFx(x, z, P.aim, reach, half, fire ? 'fire' : 'none');   // 白い 細い 弧（炎は 橙）と 細かい かけら（game/fx16.js）
   sfx('swing');
 }
@@ -118,6 +124,7 @@ function release(P, B) {
   P.spR = 0;
   const R = ctx.REP; R.fires[B.special] = (R.fires[B.special] || 0) + 1;
   doAct(SPECIALS[B.special].act, {}, 1, B.special, 'sp');
+  emit('ultimate', { sp: B.special, origin: 'sp' }, 1);   // 必殺技を 使った（指南書 42 の UltimateActivated）
   const x = P.pos.x, z = P.pos.z, c = SP_COL[B.special] || 0xfff1d0;
   if (B.special === 'blast') {   // 外へ 向かう 波：地面の かけらが 外へ とぶ
     for (let k = 0; k < (ctx.lite ? 10 : 22); k++) { const a = k / 22 * Math.PI * 2, v = 6 + Math.random() * 3; bit(x + Math.sin(a) * .5, .2, z + Math.cos(a) * .5, Math.sin(a) * v, 1.5 + Math.random() * 2, Math.cos(a) * v, Math.random() < .5 ? 0xffe2a0 : 0xc9a46a, .16, .55, 10); }
