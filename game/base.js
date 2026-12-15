@@ -25,7 +25,7 @@ for (const m in BOSS_MATS) MAT_IDS.push(m);   // ボスと 中ボスの 固有�
 for (const m in SPECIAL_MATS) MAT_IDS.push(m);   // 星のかけら
 const RARE = new Set(Object.values(DIMS).map(D => D.rare.id));
 export const UI = { page: 'home', slot: 'weapon', pick: null, hole: 0, cpick: null, shop: 'smith', tab: 0, spick: null, node: 'a1', wk: 'all', said: '', saidT: 0, start: 0, rsel: [], rArm: 0 };
-let O = {}, hist = [], lastPage = '';
+let O = {}, hist = [], lastPage = '', lastKey = '';
 export const basePage = () => UI.page;
 
 export function mountBase(o) {
@@ -128,7 +128,12 @@ export function render() {
   $('bX').innerHTML = p === 'tree' ? `<span class="ptx">${U.pts}<b>${pointsLeft()}</b></span>` : p === 'gear' ? `<button type="button" class="mini" data-a="stats">${GY.stats}<span>${U.stats}</span></button>`
     : p === 'shop' ? `<button type="button" class="mini" data-a="mats">${iconImg('leaf')}<span>${U.mats}</span></button>` : '';
   if (p === 'gear') $('bX').insertAdjacentHTML('afterbegin', `<button type="button" class="mini" data-a="presets">${GY.redo}<span>${U.presetT}</span></button>`);
-  const pg = $('bpage'); pg.innerHTML = PAGES[p]();
+  // 同じ ページ・同じ タブで えらび直す ときは 一覧の 送り位置を そのまま（下の 品を えらんでも 先頭に もどらない）
+  const pg = $('bpage'), SC = '.scroll,.pnl,#sList', key = [p, UI.shop, UI.tab, UI.wk, UI.slot, UI.hole].join(':');
+  const keep = key === lastKey ? [...pg.querySelectorAll(SC)].map(e => e.scrollTop) : null, top = b.scrollTop;
+  pg.innerHTML = PAGES[p]();
+  if (keep) { pg.querySelectorAll(SC).forEach((e, i) => { if (keep[i]) e.scrollTop = keep[i]; }); b.scrollTop = top; } else if (p !== lastPage) b.scrollTop = 0;
+  lastKey = key;
   if (p !== lastPage) { pg.classList.remove('enter'); void pg.offsetWidth; pg.classList.add('enter'); lastPage = p; }
 }
 
@@ -202,9 +207,11 @@ function onClick(e) {
 // 救済枠：えらんだ 素材を 持ちかえる（えらべる 数より 少ない ときは もう一度 押して 確定・えらばなかった 物は なくなる）
 function keepRescue(btn) {
   const P = SAVE.pend; if (!P) return; const s = (UI.rsel || []).filter(m => P.bag[m]);
-  if (s.length < Math.min(P.slots, Object.keys(P.bag).length) && !UI.rArm) { UI.rArm = 1; sfx('warn'); render(); return; }
+  const short = s.length < Math.min(P.slots, Object.keys(P.bag).length);
+  if (short && !UI.rArm) { UI.rArm = performance.now(); sfx('warn'); render(); return; }
+  if (short && performance.now() - UI.rArm < 300) return;   // 確認を 出してから 0.3秒は 受けない（2度押しで 素材を なくさない）
   const kept = {}; for (const m of s) { SAVE.mats[m] = (SAVE.mats[m] || 0) + P.bag[m]; kept[m] = P.bag[m]; }
-  if (SAVE.last) { SAVE.last.bag = kept; SAVE.last.got = Object.values(kept).reduce((a, b) => a + b, 0); }
+  if (SAVE.last) { const lost = {}; for (const m in P.bag) if (!kept[m]) lost[m] = P.bag[m]; Object.assign(SAVE.last, { bag: kept, lost, got: Object.values(kept).reduce((a, b) => a + b, 0) }); }   // lost は 持ちかえれなかった 分だけ
   SAVE.pend = null; UI.rsel = []; UI.rArm = 0; save(); chime(); burst(btn); render();
 }
 // プリセット（3つ）：装備・カスタム・スキル・必殺技・ツリーを まとめて 保存／呼び出す（解放して いない 物は 呼び出さない）
@@ -213,7 +220,10 @@ function preset(a, i) {
   if (a === 'psave') { SAVE.presets[i] = JSON.parse(JSON.stringify({ gear: SAVE.gear, custom: SAVE.custom, skills: SAVE.skills, special: SAVE.special, tree: SAVE.tree })); save(); chime(); toast(fill(U.pSaved, { n: i + 1 })); }
   else { const p = SAVE.presets[i]; if (!p) return; const ids = [p.gear.weapon, p.gear.armor, ...(p.gear.acc || []), ...p.custom, ...p.skills, p.special].filter(Boolean);
     if (ids.some(id => !SAVE.own[id])) { toast(U.pLocked); sfx('hurt'); return; }
-    Object.assign(SAVE, JSON.parse(JSON.stringify(p))); save(); sfx('equip'); toast(fill(U.pLoaded, { n: i + 1 })); }
+    const was = JSON.stringify({ gear: SAVE.gear, custom: SAVE.custom, skills: SAVE.skills, special: SAVE.special, tree: SAVE.tree });
+    Object.assign(SAVE, JSON.parse(JSON.stringify(p)));
+    if (pointsLeft() < 0) { Object.assign(SAVE, JSON.parse(was)); toast(U.pPts); sfx('hurt'); }   // ツリーの ポイントが たりない ときは 前の まま
+    else { save(); sfx('equip'); toast(fill(U.pLoaded, { n: i + 1 })); } }
   openSheet('presets'); render();
 }
 

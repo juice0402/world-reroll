@@ -21,18 +21,19 @@ export function createStick({ stage, el, charAt, onTapChar, dirs = () => 0, dead
   stage.addEventListener('pointerdown', e => {
     if (!on()) return;
     try { stage.setPointerCapture(e.pointerId); } catch (_) { }
-    const [x, y] = rel(e), [cx, cy, R] = orb(); H.used = true;
-    if (pid == null && Math.hypot(x - cx, y - cy) < R * grab()) { pid = e.pointerId; aim(x, y); return; }
-    const [px, py] = charAt();
-    if (Math.hypot(x - px, y - py) < dead() * 1.2) taps.set(e.pointerId, { sx: x, sy: y, t: performance.now(), moved: false });
+    const [x, y] = rel(e), [cx, cy, R] = orb(), [px, py] = charAt(); H.used = true;
+    const nearChar = Math.hypot(x - px, y - py) < dead() * 1.2, tap = () => taps.set(e.pointerId, { sx: x, sy: y, t: performance.now(), moved: false });
+    // スティックと キャラの 近くが かさなる 所（横の 画面・小さい 画面）：みじかく はなせば キャラを たたく・動かせば スティック
+    if (pid == null && Math.hypot(x - cx, y - cy) < R * grab()) { pid = e.pointerId; if (nearChar) tap(); else aim(x, y); return; }
+    if (nearChar) tap();
   });
   stage.addEventListener('pointermove', e => {
-    if (e.pointerId === pid) { const [x, y] = rel(e); aim(x, y); return; }
-    const p = taps.get(e.pointerId); if (!p) return;
-    const [x, y] = rel(e); if (Math.hypot(x - p.sx, y - p.sy) > 14) p.moved = true;
+    const p = taps.get(e.pointerId), [x, y] = rel(e);
+    if (p && Math.hypot(x - p.sx, y - p.sy) > 14) p.moved = true;
+    if (e.pointerId === pid && (!p || p.moved)) aim(x, y);
   });
   const end = e => {
-    if (e.pointerId === pid) { pid = null; kx = ky = 0; show(); return; }
+    if (e.pointerId === pid) { pid = null; kx = ky = 0; show(); }
     const p = taps.get(e.pointerId); if (!p) return; taps.delete(e.pointerId);
     if (e.type === 'pointerup' && !p.moved && performance.now() - p.t < 350 && on()) onTapChar && onTapChar();
   };

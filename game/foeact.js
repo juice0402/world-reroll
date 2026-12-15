@@ -35,7 +35,7 @@ export function stepAttack(e, d, dt, P) {
     if (LUNGE[A.kind] && !e.done && !P.down && Math.hypot(P.pos.x - e.x, P.pos.z - e.z) < d.r + .4) { e.done = true; hurt(d.dmg * (A.mult || 1) * (e.pow || 1) * TUNE.enemyDmg); }
     if (e.mt <= 0) {
       e.mode = 'rec'; e.mt = e.mw = A.rec;
-      if (A.area) slamAt(e, d, e.x, e.z, A.area, d.dmg * (A.mult || 1));   // 大きな 着地は まわりへ 衝撃
+      if (A.area && A.kind !== 'slam') slamAt(e, d, e.x, e.z, A.area, d.dmg * (A.mult || 1));   // 大きな 着地は まわりへ 衝撃（たたきつけは 予告の 所だけ・2度 当てない）
       if ((A.kind === 'leap' || A.kind === 'pounce') && close(e, 8)) burst(e.x, .1, e.z, 0xe8e0d0, 4, 1.5, .1, .35);   // 着地の けむり
     }
   } else if (e.mode === 'rec' && e.mt <= 0) {

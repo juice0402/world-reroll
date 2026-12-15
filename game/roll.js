@@ -20,7 +20,7 @@ import { ctx } from './state.js';
 export function initRoll(first = 0, base = 1, start = 0) {
   ctx.R = { roll: start, start, gauge: 0, phase: 'hunt', next: first, side: first, t: 0, warn: TUNE.warnSec, cands: [], pick: null, base, seed: base * 1000 + 100, beep: 0, post: false, resoOn: false, bossKills: 0 };
 }
-export function addKill() { const R = ctx.R; if (R.phase === 'hunt') R.gauge += TUNE.perKill / 100; }
+export function addKill() { const R = ctx.R; if (R.phase === 'hunt') R.gauge = Math.min(1, R.gauge + TUNE.perKill / 100); }
 export function fillGauge() { const R = ctx.R; if (R.phase === 'hunt') R.gauge = 1; }
 export function choose(i) {
   const R = ctx.R; if (R.phase !== 'warn' || !R.cands[i]) return;
@@ -59,7 +59,9 @@ export function updRoll(dt) {
   const R = ctx.R; R.t += dt;
   if (R.phase === 'hunt') { R.gauge = Math.min(1, R.gauge + dt / TUNE.gaugeSec); if (R.gauge >= 1) startWarn(); }
   else if (R.phase === 'boss') {   // ボスを たおすまで すすまない（時間では ロールしない）
-    if (!bossAlive()) { R.post = true; R.bossKills++; ctx.onBossDown && ctx.onBossDown(R.roll); startWarn(); }
+    // たおした しらせ（R.bossDown・game/adventure.js の onBigKill）で すすむ。出せなかった・いなくなった ボスは 出しなおす（いないのを たおした ことに しない）
+    if (R.bossDown) { R.bossDown = false; R.post = true; R.bossKills++; startWarn(); }
+    else if (!bossAlive() && BOSSES[R.pick]) spawnBoss(R.pick, R.side);
   } else if (R.phase === 'warn') {
     const left = R.warn - R.t;
     if (left <= 3 && Math.ceil(left) !== R.beep) { R.beep = Math.ceil(left); sfx('warn'); }
@@ -69,12 +71,12 @@ export function updRoll(dt) {
     if (sideState(R.side) === 'gone') { R.seed++; rebuildSide(R.side, BOSSES[R.pick] ? BOSSES[R.pick].dim : R.pick, R.seed); Object.assign(R, { phase: 'build', t: 0 }); sfx('build'); }
   } else if (R.phase === 'build') {
     if (sideState(R.side) === 'ok') {
-      const boss = BOSSES[R.pick];
+      const boss = BOSSES[R.pick]; R.roll++;   // 新しい 側の 敵・ボス・宝箱は 新しい ロールの 強さで
       if (boss) spawnBoss(R.pick, R.side);
       else if (R.pick === 'home') placePortal(R.side);
       else { const D = DIMS[R.pick] || {}; wave(R.side, Math.round(TUNE.waveBurst * (D.burst || 1))); if (D.chests) spawnChests(R.side, D.chests); }
       dust(R.side, 36);
-      Object.assign(R, { phase: boss ? 'boss' : 'hunt', t: 0, roll: R.roll + 1, gauge: boss ? 1 : 0, next: 1 - R.side, cands: [], post: false, pick: boss ? R.pick : null });
+      Object.assign(R, { phase: boss ? 'boss' : 'hunt', t: 0, gauge: boss ? 1 : 0, next: 1 - R.side, cands: [], post: false, pick: boss ? R.pick : null });
       checkReso(R.side);
     }
   }
