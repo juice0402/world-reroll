@@ -16,6 +16,7 @@ import { makeCombat, updCombat, clearCombat, special } from './combat.js';
 import { initRoll, updRoll, addKill, fillGauge } from './roll.js';
 import { mountHud, updHud, note, tip, devInfo } from './hud.js';
 import { applyScene } from './scenes.js';
+import { makeFx3d, updFx3d, clearFx3d, ring } from './fx3d.js';
 import { DIMS } from './data/dims.js';
 import { ctx } from './state.js';
 
@@ -25,25 +26,30 @@ if (qs.has('res')) TUNE.res = +qs.get('res');   // 確かめ用（?res=2 など�
 const stage = createStage(stageEl, { sea: 0x9cc6e0, sky: 0xdde8f3, ground: 0x8c8068, hemi: 1.05, sun: 2.7, sunColor: 0xffe8c8 });
 stage.seaMesh.visible = false; stage.shadowBox(24);
 // 光：日なたは あたたかく・かげは 青みに（コントラスト）・遠くは 空の 色に うすく とける（もや）
-stage.scene.fog = new T.Fog(0x9cc6e0, 60, 120);
+stage.scene.fog = new T.Fog(0xb4d4e8, 60, 120);
+{ // 空は 上が こく 下が うすい グラデーション
+  const c = document.createElement('canvas'); c.width = 2; c.height = 256; const g = c.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 256);
+  l.addColorStop(0, '#6fa3cf'); l.addColorStop(.55, '#a8cde5'); l.addColorStop(1, '#dce9f0'); g.fillStyle = l; g.fillRect(0, 0, 2, 256);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; stage.scene.background = t;
+}
 const fwd = new T.Vector3();
 const cam = createCamera(stage.cam), vox = createVoxBatch(stage.scene);
 Object.assign(ctx, { stage, scene: stage.scene, cam, stageEl, rnd: makeRnd(fixedScene ? 7 : (Date.now() % 100000) + 1), shake: 0 });
 
-makeSky(ctx.rnd); makeBits(); makeFoes(); makeDrops(); makeCombat(); makePlayer();
+makeSky(ctx.rnd); makeBits(); makeFoes(); makeDrops(); makeCombat(); makePlayer(); makeFx3d();
 const v3 = new T.Vector3(), focus = new T.Vector3();
 ctx.hold = createHold({
   stage: stageEl, dirs: () => TUNE.dirs, dead: () => TUNE.dead,
   charAt: () => cam.project(v3.set(ctx.P.pos.x, .5, ctx.P.pos.z)),
   onTapChar: () => special(),
 });
-ctx.onKill = (e, src) => { addKill(); spawnDrop(e.x, e.z, e.dim); if (src !== 'sp') ctx.P.spT = Math.max(0, ctx.P.spT - TUNE.spPerKill); };
+ctx.onKill = (e, src) => { ring(e.x, e.z, .25, 1.15, .3, 0xffffff, .55); addKill(); spawnDrop(e.x, e.z, e.dim); if (src !== 'sp') ctx.P.spT = Math.max(0, ctx.P.spT - TUNE.spPerKill); };
 ctx.onRare = it => note(`${it.name} ×1 獲得`);
 
 // はじめから（もう一度）
 let runN = 0;
 function newRun() {
-  runN++; clearFoes(); clearDrops(); clearBits(); clearCombat();
+  runN++; clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d();
   initField('grass', 'desert', fixedScene ? 1 : runN + (Date.now() % 997));
   initRoll(0); resetPlayer(-1.5, 6); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
   layout(); cam.follow(target(), 1);
@@ -74,7 +80,7 @@ mountTunePanel({
 function tick(dt) {
   ctx.t += dt;
   if (!ctx.P.down) updRoll(dt);
-  updField(dt); updPlayer(dt); updFoes(dt); updCombat(dt); updDrops(dt); updBits(dt); updSky(dt);
+  updField(dt); updPlayer(dt); updFoes(dt); updCombat(dt); updDrops(dt); updFx3d(dt); updBits(dt); updSky(dt);
   cam.follow(target(), Math.min(1, dt * TUNE.camK));
   if (ctx.shake > 0) { ctx.shake = Math.max(0, ctx.shake - dt); const k = ctx.shake * .6; cam.frust(cam.cx + (Math.random() - .5) * k, cam.cy + (Math.random() - .5) * k); }
   const f = ctx.P.pos;   // 影は 主人公の まわり
@@ -88,10 +94,11 @@ function tick(dt) {
 
 const pace = createPace(stage.renderer, { adapt: !fixedScene });
 let errN = 0, fpsN = 0, fpsT = 0, fps = 60;
+// ctx.paused：確かめ用（止めて 撮る・描くのは つづける）
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = pace.step(now); if (dt < 0) return;
-  try { tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) location.reload(); }
+  try { if (!ctx.paused) tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) location.reload(); }
   vox.sync(); stage.renderer.render(stage.scene, stage.cam);
   if (isDev) { fpsN++; fpsT += dt; if (fpsT >= .5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; devInfo(fps, { foes: foeCount(), drops: dropCount(), bits: bitCount() }); } }
 }

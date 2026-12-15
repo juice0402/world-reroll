@@ -7,6 +7,7 @@ import { BOLT } from './data/models.js';
 import { foesNear, nearest, hitFoe } from './enemies.js';
 import { walkAt } from './field.js';
 import { bit, burst } from './bits.js';
+import { ring, slashFx } from './fx3d.js';
 import { sfx } from './sound.js';
 import { ctx } from './state.js';
 
@@ -46,9 +47,10 @@ function slash(P, W) {
     if (Math.abs(a) <= half) { const dx = e.x - x, dz = e.z - z, L = Math.hypot(dx, dz) || 1; hitFoe(e, W.dmg * TUNE.atkDmg, dx / L * W.knock * 8, dz / L * W.knock * 8, 'atk'); }
     return false;
   });
-  for (let k = 0; k <= 8; k++) {   // 切った あとの 白い すじ
-    const a = P.aim - half + (half * 2) * k / 8, r = W.reach * .8;
-    bit(x + Math.sin(a) * r, .55, z + Math.cos(a) * r, Math.sin(a) * 1.5, 0, Math.cos(a) * 1.5, 0xf4f1e6, .16, .18, 0);
+  slashFx(x, z, P.aim, W.reach);   // 切った あとの 三日月の すじ
+  for (let k = 0; k < 4; k++) {   // 先の ほうに 小さな きらめき
+    const a = P.aim - half * .7 + half * 1.4 * Math.random(), r = W.reach * (.7 + Math.random() * .3);
+    bit(x + Math.sin(a) * r, .55, z + Math.cos(a) * r, Math.sin(a) * 2, .5, Math.cos(a) * 2, 0xfff4dc, .1, .22, 0);
   }
   sfx('swing');
 }
@@ -61,6 +63,7 @@ export function special() {
   foesNear(x, z, R, (e, d) => { const L = d || 1; hitFoe(e, TUNE.spDmg * TUNE.atkDmg, (e.x - x) / L * 6, (e.z - z) / L * 6, 'sp'); return false; });
   for (let k = 0; k < 36; k++) { const a = k / 36 * Math.PI * 2; bit(x, .4, z, Math.sin(a) * R * 2.4, 1.5, Math.cos(a) * R * 2.4, k % 2 ? 0xffe2a0 : 0xfff6e0, .26, .42, 2); }
   burst(x, .6, z, 0xffd27a, 24, 7, .22, .7);
+  ring(x, z, .4, R, .45, 0xffe2a0, 1); ring(x, z, .2, R * .6, .3, 0xffffff, .8);   // 衝撃の 輪
   ctx.shake = .35; sfx('boom');
   return true;
 }

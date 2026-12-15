@@ -10,6 +10,7 @@ import { sfx } from './sound.js';
 import { ctx } from './state.js';
 
 const CAP = 360, L = [];
+export const drops = L;
 let sw = null;
 export function makeDrops() { sw = createSwarm(ctx.scene, GEM, CAP, { mat: { emissive: 0x1c1c1c } }); }
 export function clearDrops() { L.length = 0; }

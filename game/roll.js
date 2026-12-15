@@ -8,6 +8,7 @@ import { fallSide, wave } from './enemies.js';
 import { fallDrops } from './drops.js';
 import { setDown } from './player.js';
 import { sfx } from './sound.js';
+import { dust } from './fx3d.js';
 import { ctx } from './state.js';
 
 export function initRoll(first = 0) {
@@ -31,7 +32,7 @@ function collapse() {
   if (!R.pick) R.pick = R.cands[ctx.rnd() * R.cands.length | 0];
   collapseSide(R.side); fallSide(R.side); fallDrops(R.side);
   if (!P.down && sideOf(P.pos.x) === R.side) setDown('fall');
-  Object.assign(R, { phase: 'fall', t: 0 }); ctx.shake = .45; sfx('rumble');
+  Object.assign(R, { phase: 'fall', t: 0 }); ctx.shake = .45; sfx('rumble'); dust(R.side, 70);
 }
 
 export function updRoll(dt) {
@@ -45,7 +46,7 @@ export function updRoll(dt) {
     if (R.t >= TUNE.fallSec) { R.seed++; rebuildSide(R.side, R.pick, R.seed); Object.assign(R, { phase: 'build', t: 0 }); sfx('build'); }
   } else if (R.phase === 'build') {
     if (sideState(R.side) === 'ok') {
-      wave(R.side, TUNE.waveBurst);
+      wave(R.side, TUNE.waveBurst); dust(R.side, 36);
       Object.assign(R, { phase: 'hunt', t: 0, roll: R.roll + 1, gauge: 0, next: 1 - R.side, cands: [], pick: null });
     }
   }
