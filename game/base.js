@@ -1,5 +1,5 @@
-// 拠点：メニューは 3つ（装備・ツリー・出撃）。歩きまわらない・NPC なし。装備の 画面は ペンギンが 主役（まわりに 枠）
-// 解放した 物は すぐ つけられる。ふりなおしは 無料。字は data/words.js・効果の 文は describe.js
+// 拠点：ホーム（装備・スキルツリー・出撃）→ 装備／スキルツリー。歩きまわらない・NPC なし。画面の 中身は basepages.js
+// ここは 枠の 出し入れ・下から 出る 一覧・タップの ふりわけ・成績。解放した 物は すぐ つけられる。ふりなおしは 無料
 import { SAVE, save, calc, unlock, canPay, setCustom, pointsLeft, HOLE_OWNER } from './build.js';
 import { GEAR, GEAR_IDS } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS, CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
@@ -10,26 +10,28 @@ import { DIMS } from './data/dims.js';
 import { WORDS, nameOf, fill } from './data/words.js';
 import { lines, actLine, statText } from './describe.js';
 import { sfx } from './sound.js';
+import { iconImg } from './icons.js';
+import { homePage, gearPage, treePage } from './basepages.js';
 
-const $ = id => document.getElementById(id), U = WORDS.ui;
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const $ = id => document.getElementById(id), U = WORDS.ui;
+export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const MATS = {}; for (const k in DIMS) { const D = DIMS[k]; MATS[D.drop.id] = D.drop; MATS[D.rare.id] = Object.assign({ rare: 1 }, D.rare); }
-let page = 'gear', sheetFor = null, O = {};
+let page = 'home', sheetFor = null, O = {};
+export const UI = { sel: 'weapon', node: 'a1' };   // 装備で えらんでいる 枠・ツリーで えらんでいる 点
 export const basePage = () => page;
 
 export function mountBase(o) {
   O = o;
-  $('bTabs').innerHTML = ['gear', 'tree', 'go'].map(p => `<button type="button" data-a="tab" data-p="${p}">${U[p]}</button>`).join('');
   $('base').addEventListener('click', onClick);
 }
 export function showBase(p) { if (p) page = p; $('base').hidden = false; render(); }
 export function hideBase() { $('base').hidden = true; closeSheet(); }
 
 // どの 枠か：weapon armor acc0 acc1 skill0〜2 special hole0〜7
-const slotWord = k => k === 'acc0' ? WORDS.slot.acc + '1' : k === 'acc1' ? WORDS.slot.acc + '2' : k.startsWith('skill') ? WORDS.slot.skill + (+k[5] + 1)
+export const slotWord = k => k === 'acc0' ? WORDS.slot.acc + '1' : k === 'acc1' ? WORDS.slot.acc + '2' : k.startsWith('skill') ? WORDS.slot.skill + (+k[5] + 1)
   : k.startsWith('hole') ? slotWord(HOLE_OWNER[+k.slice(4)]) + 'の' + U.hole : WORDS.slot[k];
-function cur(k) {
+export function cur(k) {
   const g = SAVE.gear;
   if (k === 'weapon' || k === 'armor') return g[k];
   if (k.startsWith('acc')) return g.acc[+k[3]];
@@ -59,11 +61,11 @@ function put(k, id) {
   save();
 }
 const removable = k => k !== 'weapon' && k !== 'special';
-const dataOf = id => GEAR[id] || CUSTOMS[id] || SKILLS[id] || SPECIALS[id];
+export const dataOf = id => GEAR[id] || CUSTOMS[id] || SKILLS[id] || SPECIALS[id];
 
 const costHtml = cost => Object.keys(cost).map(m => { const have = SAVE.mats[m] || 0, M = MATS[m] || { name: m, c: 0x888888 };
   return `<span class="mt${have >= cost[m] ? '' : ' short'}"><i style="background:${hex(M.c)}"></i>${esc(M.name)} ${have}/${cost[m]}</span>`; }).join('');
-function wpnLines(kind) {
+export function wpnLines(kind) {
   const W = WEAPONS[kind];
   let s = fill(U.wpn, { kind: WORDS.kind[kind], rate: W.rate, mult: Math.round(W.mult * 100) });
   s += W.kind === 'arc' ? fill(U.reach, { r: W.reach }) : fill(U.range, { r: W.range });
@@ -78,13 +80,14 @@ function card(k, id) {
   if (!own) btn = canPay(d.cost) ? `<button type="button" data-a="unlock" data-id="${id}">${U.unlock}</button>` : `<span class="st">${U.notEnough}</span>`;
   else if (on) btn = removable(k) ? `<button type="button" class="sub" data-a="off">${U.remove}</button>` : `<span class="st">${U.using}</span>`;
   else btn = `<button type="button" data-a="pick" data-id="${id}">${other ? U.move : U.equip}</button>`;
-  return `<div class="it${on ? ' on' : ''}${own ? '' : ' lock'}"><div class="ih"><b>${esc(nameOf(id))}</b>${other ? `<small>${fill(U.usedAt, { w: slotWord(other) })}</small>` : ''}</div>` +
+  return `<div class="it${on ? ' on' : ''}${own ? '' : ' lock'}"><div class="ih">${iconImg(id, d.fx)}<b>${esc(nameOf(id))}</b>${other ? `<small>${fill(U.usedAt, { w: slotWord(other) })}</small>` : ''}</div>` +
     `<ul>${[...info, ...fx].map(l => `<li>${esc(l)}</li>`).join('')}</ul><div class="ia">${!own && d.cost ? costHtml(d.cost) : ''}${btn}</div></div>`;
 }
 
 function openSheet(k) {
   sheetFor = k; $('sheet').hidden = false;
   if (k === 'stats') { $('sTitle').textContent = U.stats; $('sList').innerHTML = statsHtml(); return; }
+  if (k === 'last') { $('sTitle').textContent = U.last; $('sList').innerHTML = SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`; return; }
   $('sTitle').textContent = slotWord(k);
   $('sList').innerHTML = listFor(k).map(id => card(k, id)).join('');
 }
@@ -101,12 +104,16 @@ function onClick(e) {
   const a = b.dataset.a, id = b.dataset.id;
   if (a === 'tab') { page = b.dataset.p; sfx('pickCard'); closeSheet(); render(); }
   else if (a === 'slot') { sfx('pickCard'); openSheet(b.dataset.k); }
+  else if (a === 'sel') { const k = b.dataset.k; if (UI.sel === k) openSheet(k); else { UI.sel = k; sfx('pickCard'); render(); } }
+  else if (a === 'change') { sfx('pickCard'); openSheet(UI.sel); }
+  else if (a === 'last') openSheet('last');
+  else if (a === 'nsel') { UI.node = id; sfx('pickCard'); render(); }
+  else if (a === 'take') toggleNode(UI.node);
   else if (a === 'close') closeSheet();
   else if (a === 'stats') openSheet('stats');
   else if (a === 'pick') { put(sheetFor, id); sfx('build'); closeSheet(); render(); }
   else if (a === 'off') { put(sheetFor, null); sfx('swing'); closeSheet(); render(); }
   else if (a === 'unlock') { if (unlock(id)) { put(sheetFor, id); sfx('rare'); O.toast && O.toast(nameOf(id) + ' ' + U.unlock); } closeSheet(); render(); }
-  else if (a === 'node') toggleNode(id);
   else if (a === 'reset') { SAVE.tree = {}; save(); sfx('swing'); render(); }
   else if (a === 'solo') O.onGo && O.onGo();
 }
@@ -120,38 +127,15 @@ function toggleNode(id) {
   save(); render();
 }
 
-// 描く
+// 描く（中身は basepages.js）
+export const matsHtml = () => Object.keys(MATS).filter(m => SAVE.mats[m]).map(m => `<span class="mt"><i style="background:${hex(MATS[m].c)}"></i>${esc(MATS[m].name)} ${SAVE.mats[m]}</span>`).join('');
 export function render() {
-  for (const b of $('bTabs').children) b.classList.toggle('on', b.dataset.p === page);
-  for (const p of ['gear', 'tree', 'go']) $('p_' + p).hidden = p !== page;
-  $('bMats').innerHTML = Object.keys(MATS).filter(m => SAVE.mats[m]).map(m => `<span class="mt"><i style="background:${hex(MATS[m].c)}"></i>${esc(MATS[m].name)} ${SAVE.mats[m]}</span>`).join('') || `<span class="st">${U.noMats}</span>`;
-  if (page === 'gear') gearPage(); else if (page === 'tree') treePage(); else goPage();
+  for (const p of ['home', 'gear', 'tree']) $('p_' + p).hidden = p !== page;
+  $('base').dataset.p = page;
+  $('bTitle').textContent = page === 'home' ? '' : U[page === 'tree' ? 'treeT' : 'gear'];
+  $('bMats').innerHTML = matsHtml();
+  if (page === 'home') homePage(); else if (page === 'gear') gearPage(); else treePage();
 }
-function slotHtml(k) {
-  const id = cur(k), holes = HOLE_OWNER.map((o, h) => o === k ? h : -1).filter(h => h >= 0);
-  return `<div class="slot"><button type="button" class="sb" data-a="slot" data-k="${k}"><small>${slotWord(k)}</small><b>${id ? esc(nameOf(id)) : U.empty}</b></button>` +
-    holes.map(h => { const c = SAVE.custom[h]; return `<button type="button" class="hole${c ? ' on' : ''}${id ? '' : ' off'}" data-a="slot" data-k="hole${h}"><i></i>${c ? esc(nameOf(c)) : U.free}</button>`; }).join('') + '</div>';
-}
-function gearPage() {
-  $('gL').innerHTML = slotHtml('weapon') + slotHtml('armor');
-  $('gR').innerHTML = slotHtml('acc0') + slotHtml('acc1');
-  $('gSk').innerHTML = [0, 1, 2].map(i => { const id = SAVE.skills[i]; return `<button type="button" class="sk" data-a="slot" data-k="skill${i}"><small>${slotWord('skill' + i)}</small><b>${id ? esc(nameOf(id)) : U.empty}</b></button>`; }).join('') +
-    `<button type="button" class="sk sp" data-a="slot" data-k="special"><small>${WORDS.slot.special}</small><b>${esc(nameOf(SAVE.special))}</b></button>`;
-  const B = calc();
-  $('gSt').innerHTML = `<div class="sg">${BASE8.map(k => `<div class="sr"><span>${WORDS.stat[k]}</span><b>${statText(k, B.S[k])}</b></div>`).join('')}</div><button type="button" class="sub" data-a="stats">${U.detail}</button>`;
-}
-function treePage() {
-  const left = pointsLeft();
-  $('p_tree').innerHTML = `<div class="thead"><b>${fill(U.points, { n: left })}</b><small>${fill(U.exp, { n: SAVE.exp })}</small><button type="button" class="sub" data-a="reset">${U.reset}</button></div>` +
-    `<div class="tcols">${TREE.map(p => `<div class="tcol"><div class="tnodes">${p.nodes.slice().reverse().map(n => {
-      const on = SAVE.tree[n.id], can = n.i === 0 || SAVE.tree[p.nodes[n.i - 1].id];
-      return `<button type="button" class="nd ${on ? 'on' : can ? 'can' : 'lock'}" data-a="node" data-id="${n.id}">${n.pt > 1 ? `<em>${fill(U.pt, { n: n.pt })}</em>` : ''}${WORDS.node[n.id] ? esc(WORDS.node[n.id]) : lines(n.fx).map(esc).join('<br>')}</button>`;
-    }).join('')}</div><b class="tpath">${WORDS.path[p.id]}</b></div>`).join('')}</div>`;
-}
-function goPage() {
-  $('p_go').innerHTML = `<div class="gobox"><h4>${U.last}</h4>${SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`}<button type="button" class="big" data-a="solo">${U.solo}</button><p class="st">${U.pair}</p></div>`;
-}
-
 // 成績（戦いの あと・拠点の 出撃で 前回の 分）
 export function summarize(R, run) {
   const dmg = Object.entries(R.dmg).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => [k, Math.round(v)]);
@@ -167,6 +151,8 @@ export function repHtml(r) {
 }
 // ペンギンを 置く 画面の 所（base3d の view へ）
 export function stageRect() {
-  const r = $('bStage').getBoundingClientRect(), h = window.innerHeight;
-  return page === 'gear' && r.height > 0 ? [r.top + r.height / 2, r.height, true, r.width] : page === 'go' ? [h * .27, h * .4, true, window.innerWidth * .5] : [h * .4, h * .5, false];
+  const el = page === 'home' ? $('hStage') : page === 'gear' ? $('bStage') : null, h = window.innerHeight;
+  if (!el) return [h * .4, h * .5, false];
+  const r = el.getBoundingClientRect();
+  return r.height > 0 ? [r.top + r.height * .5, r.height, true, r.width * (page === 'home' ? .4 : 1)] : [h * .4, h * .5, false];
 }

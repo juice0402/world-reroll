@@ -30,6 +30,8 @@ import { mountBase, showBase, hideBase, render as renderBase, summarize, repHtml
 import { makeBase3d } from './base3d.js';
 import { makeGrass, updGrass, clearGrass } from './grass.js';
 import { mountOrb, drawOrb } from './orb.js';
+import { iconURL } from './icons.js';
+import { makeSeam, updSeam } from './seam.js';
 import { ctx } from './state.js';
 
 const $ = id => document.getElementById(id);
@@ -48,7 +50,7 @@ const fwd = new T.Vector3();
 const cam = createCamera(stage.cam), vox = createVoxBatch(stage.scene);
 Object.assign(ctx, { stage, scene: stage.scene, cam, stageEl, rnd: makeRnd(fixedScene ? 7 : (Date.now() % 100000) + 1), shake: 0 });
 
-makeSky(ctx.rnd); makeBits(); makeFoes(); makeDrops(); makeCombat(); makePlayer(); makeFx3d(); makeSummons(); makeGrass();
+makeSky(ctx.rnd); makeBits(); makeFoes(); makeDrops(); makeCombat(); makePlayer(); makeFx3d(); makeSummons(); makeGrass(); makeSeam();
 loadSave(); ctx.B = calc(); applyLook(); ctx.mode = 'base';
 const base3d = makeBase3d(stage.scene.background);
 const v3 = new T.Vector3(), focus = new T.Vector3();
@@ -65,7 +67,12 @@ ctx.onKill = (e, src, meta) => {
   onKilled(e, meta);
 };
 ctx.onDot = dot;
-ctx.onRare = it => note(`${it.name} ×1 獲得`);
+ctx.onRare = it => note(`${it.name} ×1 獲得`, iconURL('gem', it.c));
+// ねらいの 切りかえ（近くの 敵 ⇔ ボス優先）
+ctx.tgt = 'near';
+const tgtShow = () => { const b = $('tgtBtn'); b.classList.toggle('boss', ctx.tgt === 'boss'); b.querySelector('b').textContent = ctx.tgt === 'boss' ? 'ボス優先' : '近く'; };
+$('tgtBtn').addEventListener('click', () => { ctx.tgt = ctx.tgt === 'boss' ? 'near' : 'boss'; tgtShow(); note(ctx.tgt === 'boss' ? 'ねらい：ボス優先' : 'ねらい：近くの敵'); });
+tgtShow();
 
 // 出撃（もう一度）：ビルドを 計算して 体に うつす
 let runN = 0, runDone = false;
@@ -108,7 +115,7 @@ function rebuild() {
 }
 
 mountHud(startRun);
-$('toBase').addEventListener('click', () => goBase('gear'));
+$('toBase').addEventListener('click', () => goBase('home'));
 mountBase({ onGo: startRun, toast: s => note(s) });
 mountTunePanel({
   btn: $('tuneBtn'), tune: TUNE, rows: TUNE_UI, label: 'WORLD REROLL の調整', toast: s => note(s), onChange: layout,
@@ -120,7 +127,7 @@ mountTunePanel({
     ['素材 +50', () => { for (const k in DIMS) { const D = DIMS[k]; SAVE.mats[D.drop.id] = (SAVE.mats[D.drop.id] || 0) + 50; SAVE.mats[D.rare.id] = (SAVE.mats[D.rare.id] || 0) + 3; } save(); rebuild(); }],
     ['ポイント たっぷり', () => { SAVE.exp = Math.max(SAVE.exp, TUNE.spMax * TUNE.spExp); save(); rebuild(); }],
     ['セーブを 消す', () => { try { localStorage.removeItem('world-reroll.save.v1'); } catch (_) { } location.reload(); }],
-    [WORDS.ui.home, () => goBase('go')], ['必殺技 すぐ', () => { ctx.P.spT = 0; }],
+    [WORDS.ui.home, () => goBase('home')], ['必殺技 すぐ', () => { ctx.P.spT = 0; }],
     ['めずらしい 素材', () => spawnDrop(ctx.P.pos.x + 1.5, ctx.P.pos.z, ctx.R.side === 0 ? 'grass' : 'desert', 'rare')],
     ['たおれる', () => setDown('hp')], ['作りなおす', startRun],
   ],
@@ -130,7 +137,7 @@ mountTunePanel({
 function tick(dt) {
   ctx.t += dt;
   if (!ctx.P.down) updRoll(dt);
-  updField(dt); updPlayer(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updDrops(dt); updFx3d(dt); updBits(dt); updSky(dt);
+  updField(dt); updPlayer(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updSeam(); updDrops(dt); updFx3d(dt); updBits(dt); updSky(dt);
   if (ctx.P.down && ctx.P.downT > 1.1) finishRun();
   cam.follow(target(), Math.min(1, dt * TUNE.camK));
   if (ctx.shake > 0) { ctx.shake = Math.max(0, ctx.shake - dt); const k = ctx.shake * .6; cam.frust(cam.cx + (Math.random() - .5) * k, cam.cy + (Math.random() - .5) * k); }
@@ -161,10 +168,10 @@ function frame(now) {
 
 new ResizeObserver(layout).observe(stageEl);
 ctx.useBuild = b => { applyBuild(b); startRun(); };
-const BASE_SCENES = { base: 'gear', tree: 'tree', go: 'go', sheet: 'gear', stats: 'gear' };
+const BASE_SCENES = { home: 'home', base: 'gear', tree: 'tree', sheet: 'gear', stats: 'gear' };
 if (fixedScene && BASE_SCENES[sceneName]) applyScene(sceneName, null, () => goBase(BASE_SCENES[sceneName]));
 else if (fixedScene) { startRun(); applyScene(sceneName, n => { for (let i = 0; i < n; i++) tick(.05); }); }
-else goBase('gear');
+else goBase('home');
 $('loading').hidden = true; window.__boot = performance.now();
 if (isDev) { window.__ctx = ctx; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; window.__tune = TUNE; window.__newRun = startRun; window.__goBase = goBase; window.__SAVE = SAVE; window.__applyBuild = applyBuild; }
 requestAnimationFrame(frame);

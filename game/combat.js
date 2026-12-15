@@ -36,7 +36,7 @@ export function updCombat(dt) {
   if (!P.down) {
     P.atkT -= dt * TUNE.atkRate * S.aspd / 100;
     const area = 1 + S.area / 100, reach = W.kind === 'arc' ? W.reach * area + .4 : W.range, x = P.pos.x, z = P.pos.z;
-    const tg = nearest(x, z, reach);
+    const tg = pick(x, z, reach);
     if (tg) { P.aim = Math.atan2(tg.x - x, tg.z - z); P.aimT = 0; }
     if (tg && P.atkT <= 0) {
       P.atkT = 1 / W.rate; P.swing = 1;
@@ -68,6 +68,14 @@ export function updCombat(dt) {
     SW[b.m].put(b.x, .6, b.z, b.a, s, 1, 1, null, 0, 0, b.m === 'bolt' ? b.t * 10 : 0);
   }
   for (const k in SW) SW[k].end();
+}
+
+// ねらう 敵：ふつうは いちばん 近い 敵。ボス優先（ctx.tgt 'boss'）なら とどく 中の ボス → いなければ いちばん かたい 敵
+function pick(x, z, r) {
+  if (ctx.tgt !== 'boss') return nearest(x, z, r);
+  let best = null, bv = -1;
+  foesNear(x, z, r, e => { const v = (e.d.boss ? 1e6 : 0) + e.max; if (v > bv) { bv = v; best = e; } return false; });
+  return best;
 }
 
 // 剣・大剣・盾：向いた 方の 扇の 中を ぜんぶ 切る

@@ -18,7 +18,8 @@ export function mountHud(onAgain) {
   $('again').addEventListener('click', onAgain);
   const g = $('guide'); for (let i = 0; i < 8; i++) { const s = document.createElement('i'); g.appendChild(s); }
 }
-export function note(text) { const n = $('note'); n.textContent = text; n.classList.add('on'); noteT = 2.6; }
+// 下の まん中の 帯（icon：画像の URL があれば 左に）
+export function note(text, icon) { const n = $('note'); n.textContent = ''; if (icon) { const im = document.createElement('img'); im.src = icon; im.alt = ''; n.appendChild(im); } n.appendChild(document.createTextNode(text)); n.classList.add('on'); noteT = 2.6; }
 export function tip(text, sec = 6) { const t = $('tip'); t.textContent = text; t.hidden = false; tipT = sec; }
 
 const scr = (x, y, z) => ctx.cam.project(v3.set(x, y, z));
@@ -26,8 +27,8 @@ const scr = (x, y, z) => ctx.cam.project(v3.set(x, y, z));
 export function updHud(dt) {
   const R = ctx.R, P = ctx.P, w = ctx.stageEl.clientWidth, h = ctx.stageEl.clientHeight;
   // ゲージ
-  set($('rollN'), 'roll', 'ロール ' + R.roll);
-  $('gFill').style.transform = `scaleX(${R.gauge.toFixed(3)})`;
+  set($('rollN'), 'roll', String(R.roll % 10).padStart(2, '0') + ' / 10');   // ボスまでの ロール（10ごと）
+  $('gFill').style.transform = `scaleX(${R.gauge.toFixed(3)})`; $('gauge').style.setProperty('--g', (R.gauge * 100).toFixed(1) + '%');
   $('gauge').classList.toggle('full', R.phase !== 'hunt');
   let bag = 0; for (const k in ctx.bag) bag += ctx.bag[k];
   set($('bagN'), 'bag', '素材 ' + bag);
