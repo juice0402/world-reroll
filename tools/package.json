@@ -1,0 +1,6 @@
+{
+  "name": "world-reroll-tools",
+  "private": true,
+  "description": "three.js を小さくする道具（node slim-three.mjs）だけが使う",
+  "devDependencies": { "three": "0.187.0", "esbuild": "0.25.12" }
+}
