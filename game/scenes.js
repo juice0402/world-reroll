@@ -1,6 +1,7 @@
 // 場面（?scene=名前）：遊んで 待たなくても たしかめられる。tools/shot.py が 撮る
 // 拠点：base 装備（無属性の ビルド）／sheet カスタムの 一覧／stats くわしく／tree ツリー（魔法タンク）／go 出撃
 // ビルドで 戦う：b_plain b_shield b_mage b_summon b_amber（敵 60体・3秒）
+// drop 札が 落ちてくる とちゅう／signs 札が つるされた／choose 札を えらんだ
 // start ふつう／walk スティックを 右上に たおして あるく／choose 3つから えらぶ／danger くずれる 側に いる／fall 落ちる／build 組み上がる／horde 敵 200体／staff 杖／dead たおれた
 import { fillGauge, choose } from './roll.js';
 import { wave, foes } from './enemies.js';
@@ -23,6 +24,8 @@ export function applyScene(name, step, toBase) {
   const run = (sec) => step(Math.round(sec / .05));
   if (name === 'start') { wave(0, 10); wave(1, 10); run(1.2); }
   else if (name === 'choose') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(.8); fillGauge(); run(1.5); choose(1); run(.2); }
+  else if (name === 'drop') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(.6); fillGauge(); run(.45); }
+  else if (name === 'signs') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(.6); fillGauge(); run(1.6); }
   else if (name === 'danger') { P.pos.set(-4, 0, 5); wave(0, 12); wave(1, 8); run(.6); fillGauge(); run(R.warn ? 4.6 : 4.6); }
   else if (name === 'fall') { P.pos.set(3, 0, 5); wave(0, 16); run(.6); fillGauge(); run(.1); choose(2); run(ctx.R.warn - .1 + .55); }
   else if (name === 'build') { P.pos.set(3, 0, 5); wave(0, 6); fillGauge(); run(.1); choose(0); run(ctx.R.warn + 1.8 + .9); }

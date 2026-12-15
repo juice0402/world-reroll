@@ -36,8 +36,10 @@
 - grass.js：動く 草むら（dims.js の flora）。風で そよぐ・主人公と 敵が 通ると 押されて ゆれる・剣の 扇 cutArc と 大きな 衝撃 cutCircle で 切れて TUNE.regrow 秒で 生えなおす・衝撃 blast で 外へ たおれる・花は 花びらが 舞う。片側が 作りかわると 作りなおす（くずれる 側は 落ちる・組み上がる 側は あとから 生える）。見えている あたりだけ 描く（むれ描き 2つ・影なし）
 - orb.js：スティックの ガラスの 玉（キャンバス 1まい・押す 向きに 虹色の 光の 波が よって うねる）
 - bits.js：かけら（当たり・たおした・剣の すじ・必殺技）。むれ描き 1つ
-- hud.js：上の ゲージと 3つの 世界・くずれる 側の 赤み・にげて・方向の ガイド（長押しの ときだけ・画面の はしに・360度なら おしている 向きに 1つ・8方向なら 8つ）・小さな 体力（へったときだけ）・めずらしい 素材の 1行・たおれた・?dev=1 の こまの 速さ
-- scenes.js：?scene= の 場面（拠点 base sheet stats tree go・ビルドで 戦う b_plain b_shield b_mage b_summon b_amber・start walk choose danger fall build horde staff drops dead）
+- signs.js：3つから えらぶ 札（横木に ロープで つるした 縦長の 札が 上から ばねで ビヨーンと 落ちる・ゆれる・えらぶと 光って ほかは 上へ・くずれ はじめると ぜんぶ 上へ）
+- signart.js：札の 挿絵（世界ごとの 20×26 の ドット絵を コードで・ART に 世界の 名前で 足す）
+- hud.js：上の ゲージと 札（signs.js を 呼ぶ）・くずれる 側の 赤み・にげて・方向の ガイド（長押しの ときだけ・画面の はしに・360度なら おしている 向きに 1つ・8方向なら 8つ）・小さな 体力（へったときだけ）・めずらしい 素材の 1行・たおれた・?dev=1 の こまの 速さ
+- scenes.js：?scene= の 場面（drop signs〔札〕・拠点 base sheet stats tree go・ビルドで 戦う b_plain b_shield b_mage b_summon b_amber・start walk choose danger fall build horde staff drops dead）
 - sky.js：島の 下を 流れる 雲
 - sound.js：コードの 短い 音（曲は まだ）
 - style.css：画面の 見た目（#vig：まわりを 少し くらく・右上から ひだまり／#stick：見えない さわる 場所〔.ring で 丸〕と 指の 所の 光の オーラ）

@@ -20,19 +20,25 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #gauge.full #gFill{background:var(--gold)}
 #bagN{color:var(--sub);font-variant-numeric:tabular-nums}
 
-/* 3つの 世界（戦いを 止めない・画面を おおわない） */
-#cards{margin-top:6px;pointer-events:auto}
-.ctop{display:flex;align-items:center;gap:10px;margin-bottom:5px;font-size:12px}
-.ctop b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap}
-#cards.r .ctop{flex-direction:row-reverse}
-.tbar{flex:1;height:3px;background:rgba(255,255,255,.25)}
-#cTime{display:block;height:100%;background:var(--red);transform-origin:left}
-#cRow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.card{display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 8px;font:inherit;font-size:13px;color:var(--ink);background:var(--pl);border:1px solid var(--ln);border-radius:3px;cursor:pointer;text-align:left}
-.card.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:rgba(52,48,30,.86)}
-.card b{font-weight:800}
-/* 世界の 小さな 箱（上の 面と 横の 面） */
-.sw{flex:none;width:22px;height:22px;background:linear-gradient(var(--t) 0 58%,var(--s) 58% 100%);border:1px solid rgba(0,0,0,.35)}
+/* 3つの 世界：横木に ロープで つるした 縦長の 札（game/signs.js が 落とす・ゆらす）。札の 外は 戦いを さわれる */
+#signs{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 46px);z-index:3;pointer-events:none;visibility:hidden}
+#signs.on{visibility:visible}
+#signs .beam{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 10px 4px;background:linear-gradient(#8c6644,#6b4c31);border:2px solid #45301f;border-radius:3px;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+#signs .beam b{font-size:13px;color:#fbf0d6;letter-spacing:.04em;text-shadow:0 1px 0 rgba(0,0,0,.45);white-space:nowrap}
+#signs .tbar{align-self:stretch;height:4px;background:rgba(0,0,0,.28)}
+#sgTime{display:block;height:100%;background:#e8836a;transform-origin:left}
+#signs .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 4px;margin-top:16px}
+.sign{position:relative;padding:0;font:inherit;color:inherit;background:none;border:0;cursor:pointer;pointer-events:auto;transform-origin:50% -16px;will-change:transform}
+.sign.out{pointer-events:none}
+.rope{position:absolute;width:3px;background:repeating-linear-gradient(160deg,#d9c08c 0 3px,#a8865a 3px 5px)}
+.rope.l{left:20%}.rope.r{right:20%}
+.board{position:relative;display:flex;flex-direction:column;gap:4px;padding:5px;background:linear-gradient(#7d5a3a,#674930);border:3px solid #45301f;border-radius:4px;box-shadow:0 8px 14px rgba(20,24,20,.3)}
+.board::before,.board::after{content:'';position:absolute;top:3px;width:6px;height:6px;border-radius:50%;background:#c9a24e;box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.board::before{left:calc(20% - 4px)}.board::after{right:calc(20% - 4px)}
+.board canvas{display:block;width:100%;aspect-ratio:20/26;image-rendering:pixelated;border:2px solid #3a281a;margin-top:6px}
+.board b{display:block;text-align:center;font-size:16px;font-weight:800;color:#f6e9c8;letter-spacing:.12em;text-shadow:0 1px 0 rgba(0,0,0,.5);padding:1px 0}
+.sign.on .board{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 22px rgba(255,220,140,.75)}
+.sign.on .board b{color:var(--gold)}
 
 /* くずれる 側の 赤み（--x が 境目の 画面の 位置） */
 #danger{position:absolute;top:0;bottom:0;z-index:1;pointer-events:none;--x:50%}
