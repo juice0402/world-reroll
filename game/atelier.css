@@ -7,13 +7,13 @@
 @media (max-height:720px){.pnl.shop.at{height:calc(66dvh + 12px);gap:7px;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}}
 
 /* タブ：えらんだ 方は 解放と 同じ 金の 面（角は 9） */
-.atabs{display:flex;gap:3px}
+.atabs{display:flex;gap:3.2%}   /* タブ・一覧・素材の すきまは 同じ（2つの タブの さかいが 一覧の 2こ目と 3こ目の さかいに そろう） */
 .atabs button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:12px;font-size:clamp(16px,2.2dvh,22px)!important;letter-spacing:.13em;color:var(--iv);border-radius:9px;border:1px solid #d3c7b080;background:linear-gradient(145deg,#ffffff0d,#0002);box-shadow:inset 0 0 10px #0003}
 .atabs .gy{width:1.25em;height:1.25em}
 .atabs .on,.gold.oct{background:linear-gradient(110deg,#d1a564,#fff2cb 48%,#d7ae71);color:#301f13!important;border:1px solid #ffefc4;box-shadow:inset 0 1px 3px #fff,0 0 15px #ffc26733;font-weight:800}
 
 /* 一覧：1段に 4こ（5こ目からは 横に 送る・選んだ 品は 見える 所に）。光が 切れない よう 少し 外へ */
-.arow{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 3 * 3.2%) / 4);gap:3.2%;overflow-x:auto;overflow-y:hidden;margin:-6px -6px;padding:6px;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain}
+.arow{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 3 * 3.2%) / 4);gap:3.2%;overflow-x:auto;overflow-y:hidden;margin:-6px -6px;padding:6px;scroll-padding-inline:6px;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain}
 .arow::-webkit-scrollbar{display:none}
 .acell{position:relative;min-width:0;padding:0;border-radius:9px;border:1px solid #d3c7b080;background:linear-gradient(145deg,#49464e,#292a35);box-shadow:inset 0 0 10px #0003;scroll-snap-align:start;overflow:hidden}
 .acell .ic{position:absolute;inset:10%;width:80%;height:80%;object-fit:contain;filter:drop-shadow(0 4px 3px #120e17a6)}
@@ -32,7 +32,7 @@
 /* 必要素材：アイコン・名前・所持／必要。タップで 入手先 */
 .afoot{display:flex;flex-direction:column;gap:6px}
 .afoot .lb{margin:0}
-.acost{flex:1;min-height:0;display:flex;gap:3%}
+.acost{flex:1;min-height:0;display:flex;gap:3.2%}
 .amat{flex:1;min-width:0;display:flex;align-items:center;gap:7%;padding:0 6px 0 0;text-align:left;color:var(--iv);border-radius:9px;border:1px solid #d3c7b080;background:linear-gradient(125deg,#ffffff0c,#b9864312);box-shadow:inset 0 0 10px #0003;font-size:clamp(12px,1.6dvh,17px)!important}
 .amat .ic{flex:none;width:39%;max-width:64px;height:94%;object-fit:contain;border-right:1px solid #fff3}
 .amat span{display:flex;flex-direction:column;min-width:0}
