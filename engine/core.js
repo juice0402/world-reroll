@@ -1,5 +1,5 @@
 // ボクセルエンジン：描く部品（レンダラー・光・海・箱・まとめ描き）
-import * as T from '../assets/three.31b3f69d.js';
+import * as T from '../assets/three.83291478.js';
 export { T };
 
 export const BOX = new T.BoxGeometry(1, 1, 1);

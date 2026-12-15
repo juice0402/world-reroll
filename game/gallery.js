@@ -1,7 +1,8 @@
 // 見本の ページ（調整パネルの「見本」・?scene=pose／foe／gear）：ペンギンの ポーズ・敵・武器を 小さな 浮き島に ならべて 見る
 // 2列 × 3段。名前は HTML（#gal）。同じ レンダラーで べつの 場面を 描く（拠点の 見本と 同じ やり方）
 import { T, bx } from '../engine/core.js';
-import { buildPenguin, dress } from './penguin.js';
+import { buildPenguin, dress, showSockets } from './penguin.js';
+import { buildKeeper, animKeeper } from './keepers.js';
 import { posePenguin } from './poses.js';
 import { FOES } from './data/foes.js';
 import { foeModel } from './foelook.js';
@@ -11,6 +12,8 @@ const TRAVELER = { weapon: 'ironSword', armor: 'cloth', acc: [] };
 const GT = (() => { const v = new URLSearchParams(location.search).get('gt'); return v == null ? null : +v; })();
 const peng = (gear = TRAVELER, ry = -.5) => () => { const pg = buildPenguin(true); dress(pg, gear); pg.g.rotation.y = ry; return pg; };
 const loop = (t, len) => (t % len) / len;
+const kp = (id, ry) => () => { const pg = buildKeeper(id); showSockets(pg); pg.g.rotation.y = ry; return pg; };
+const kpA = (o, t, dt) => animKeeper(o, t, dt);
 const gear = w => ({ weapon: w, armor: 'cloth', acc: [] });
 // 攻撃の くりかえし（len 秒ごとに 1回：ため ch 0→1 → 攻撃 sw 1→0）
 const atk = (len) => (o, t, dt) => { const u = loop(t, len), p = Math.min(1, u * len / .2); posePenguin(o, { t, dt, sw: u * len < .2 ? 1 - p : 0, ch: u * len < .2 ? 0 : (u * len - .2) / (len - .2) }); };
@@ -35,6 +38,9 @@ const PAGES = {
   foe: ['boar', 'bee', 'scorpion', 'fennec', 'bunny', 'golem'].filter(k => FOES[k]).map(k => [FOES[k].name || k, () => foeModel(k), (o, t, dt) => o.anim(t, dt)]),
   foe2: [['boar', 'wind', '踏み鳴らす'], ['bee', 'wind', 'ひく'], ['scorpion', 'wind', 'はさみ'], ['scorpion', 'wind2', '尾'], ['fennec', 'wind', 'かまえ'], ['golem', 'wind', '腕上げ']]
     .map(([k, f, n]) => [`${FOES[k].name} ${n}`, () => foeModel(k, f), (o, t, dt) => o.anim(t, dt)]),
+  // 装着点の 確かめ（指南書 44・?scene=rig）：色の 点＝装着点（赤 頭の てっぺん・黄 顔・緑 首・青 胸〜おなかの 前・紫 背中・橙 装飾品・白 握り）
+  rig: [['鍛冶ペン 前', kp('smith', -.15), kpA], ['鍛冶ペン 横', kp('smith', -1.45), kpA], ['スキル屋', kp('scholar', -.3), kpA], ['宝石屋', kp('jeweler', -.3), kpA],
+    ['師匠', kp('master', -.3), kpA], ['旅人と 装着点', () => { const pg = buildPenguin(true); dress(pg, TRAVELER); showSockets(pg); pg.g.rotation.y = -.6; return pg; }, (o, t, dt) => posePenguin(o, { t, dt })]],
   gear: [
     ['鉄の 剣', () => weapon('sword'), spin], ['鉄の 盾', () => weapon('shield'), spin], ['樫の 杖', () => weapon('staff'), spin], ['木の 弓', () => weapon('bow'), spin],
     ['盾を 持つ', peng(gear('roundShield')), (o, t, dt) => posePenguin(o, { t, dt })],

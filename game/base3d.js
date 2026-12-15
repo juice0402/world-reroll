@@ -51,7 +51,7 @@ function island() {
 
 export function makeBase3d() {
   const scene = new T.Scene();
-  scene.add(new T.HemisphereLight(0xe4eef8, 0x8c8068, 1.2));
+  const hemi = new T.HemisphereLight(0xe4eef8, 0x8c8068, 1.2); scene.add(hemi);
   const sun = new T.DirectionalLight(0xffe8c8, 2.6); sun.position.set(-3, 6, 4); sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
   const sc = sun.shadow.camera; sc.left = sc.bottom = -3.2; sc.right = sc.top = 3.2; sc.near = 1; sc.far = 20; sc.updateProjectionMatrix();
@@ -67,7 +67,19 @@ export function makeBase3d() {
     const m = new T.Sprite(new T.SpriteMaterial({ map: ctex, transparent: true, opacity: .85, depthWrite: false })); m.position.set(x, y, z); m.scale.set(s * 1.6, s, 1); m.userData.v = v; scene.add(m); return m;
   });
   const cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 60);
-  let t = 0, mode = 'pen', bgKey = '';
+  let t = 0, mode = 'pen', bgKey = '', lit = '';
+  // 場所ごとの 光（指南書 43）：[空の 色, 地面の 色, 環境光, 主光源の 色, 強さ, 向き]。鍛冶屋は 炉（game/shop3d.js の 点の 光）と 右の 窓からの 涼しい 昼光
+  const LIGHT = {
+    pen: [0xe4eef8, 0x8c8068, 1.2, 0xffe8c8, 2.6, [-3, 6, 4]],
+    smith: [0xcad8e6, 0x6e5444, .8, 0xd8e9f6, 1.7, [3, 6, 3]],
+    scholar: [0xf2e8da, 0x7a6252, 1.05, 0xffe6c4, 2.1, [2.5, 6, 4]],
+    jeweler: [0xeaeef4, 0x6c6672, 1.05, 0xf6f4f0, 2.2, [-2, 6, 4]],
+    master: [0xe8f2fb, 0x8c8068, 1.25, 0xfff0d6, 2.7, [-3, 7, 3]],
+  };
+  function light(id) {
+    if (lit === id) return; lit = id; const L = LIGHT[id] || LIGHT.pen;
+    hemi.color.setHex(L[0]); hemi.groundColor.setHex(L[1]); hemi.intensity = L[2]; sun.color.setHex(L[3]); sun.intensity = L[4]; sun.position.set(...L[5]);
+  }
   return {
     scene, cam, pg,
     // うしろの 景色（画面の 大きさと ぼかし）
@@ -75,6 +87,7 @@ export function makeBase3d() {
     // 画面の 大きさと、置く 所（cy：上からの 点・hh：高さ・cw：はば）・m：'pen' ペンギン／'shop:〇〇' お店／'none'
     view(w, h, cy, hh, cw, m = 'pen') {
       mode = m; const shop = m.startsWith('shop:');
+      light(shop ? m.slice(5) : 'pen');
       isl.visible = m === 'pen'; shops.show(shop ? m.slice(5) : null);
       const [W, H, ty, dist, elev] = shop ? [5.2, 3.3, .75, 10, 3.2] : [3.7, 4.1, -.3, 9.5, 3.2];
       const ppu = Math.max(30, Math.min(cw * (shop ? .96 : .88) / W, hh * .98 / H, shop ? 400 : 170));

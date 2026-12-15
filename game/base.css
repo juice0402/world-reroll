@@ -183,11 +183,14 @@ canvas.ic{display:block}
 
 /* お店：上に 舞台・ひとこと */
 .sst{position:relative;flex:none;height:clamp(200px,34vh,330px);margin:-8px -14px 0}
-.say{position:absolute;left:14px;top:52px;max-width:56%;padding:8px 12px;font-size:12px;font-weight:700;line-height:1.45;color:#2a2216;background:#fbf4e2;border:1px solid #d9c08a;border-radius:12px;box-shadow:0 4px 12px rgba(10,14,20,.25)}
-.say::after{content:'';position:absolute;right:22px;bottom:-7px;width:12px;height:12px;background:#fbf4e2;border-right:1px solid #d9c08a;border-bottom:1px solid #d9c08a;transform:rotate(45deg)}
+.say{position:absolute;left:50%;bottom:30px;max-width:calc(100% - 48px);padding:6px 12px;font-size:14px;font-weight:600;line-height:1.4;color:var(--iv,#f5f1e7);background:rgba(34,43,54,.75);border:1px solid rgba(243,222,178,.2);border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;transform:translateX(-50%);animation:say 5.2s ease forwards}
+@keyframes say{0%{opacity:0;transform:translate(-50%,4px)}4%{opacity:1;transform:translate(-50%,0)}88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
 .pnl.shop{flex:1;min-height:0;margin-top:-20px;overflow-y:auto}
 .pnl>*:not(.scroll){flex:none}
-.pnl.shop .scroll{flex:none;max-height:186px}
+.pnl.shop{gap:10px}
+.pnl.shop .scroll{flex:none;max-height:200px}
+.pnl.shop .scroll .cell.sm{height:96px;min-height:0;justify-content:flex-start}
+.pnl.shop .scroll.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent);padding-bottom:14px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .mc{display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(255,255,255,.045);border:1px solid rgba(242,235,218,.1);border-radius:10px}
 .mc .ic{width:34px;height:34px}
