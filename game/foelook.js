@@ -32,13 +32,14 @@ export function foeMotion(d, s) {
     if (d.quirk === 'sniff') { f = (t * 9 | 0) & 1 ? 4 : 0; rx = .05; }                  // 鼻を くんくん
     else if (d.quirk === 'click') f = (t * 7 | 0) & 1 ? 4 : 0;                          // はさみを カチカチ
     else if (d.quirk === 'ear') f = u < .25 || (u > .45 && u < .6) ? 4 : 0;             // 耳を ぴくっ（2回）
+    else if (d.quirk === 'tilt') rz += Math.sin(u * Math.PI) * .25;                    // 首を かしげる
   }
   const kind = d.act === 'charge' ? 'charge' : d.act === 'shoot' ? 'aim' : A.kind;
   if (mode === 'wind') {
     const e = ease(Math.min(1, k * 1.4)), w = s.alt ? 5 : 2;
     if (kind === 'charge') { f = (t * 8 | 0) & 1 ? 2 : 3; rx = .12; oz = -.06 * e; sx = 1.05; }        // 前足を 踏み鳴らす・頭を 下げる
     else if (kind === 'dive') { oz = -.5 * e; y += .15 * e; rx = -.4 * e; f = (t * 30 | 0) & 1; }       // うしろへ ひく
-    else if (kind === 'pinch' || kind === 'sting') { f = w; rx = -.1 * e; sy = 1 + .05 * e; rz += Math.sin(t * 40) * .02 * e; }
+    else if (kind === 'pinch' || kind === 'sting' || kind === 'bite') { f = w; rx = -.1 * e; sy = 1 + .05 * e; rz += Math.sin(t * 40) * .02 * e; }
     else if (kind === 'pounce') { f = 2; sy = 1 - .2 * e; sx = 1 + .08 * e; oz = -.08 * e; }            // 低く かまえる
     else if (kind === 'leap') { f = 2; sy = 1 - .3 * e; sx = 1 + .15 * e; y = 0; }                    // ちぢむ
     else if (kind === 'slam') { f = 2; rx = -.18 * e; sy = 1 + .05 * e; rz += Math.sin(t * 30) * .015 * e; }   // 腕を ふり上げる
@@ -46,7 +47,7 @@ export function foeMotion(d, s) {
   } else if (mode === 'hit') {
     const j = Math.sin(Math.min(1, k) * Math.PI);
     if (kind === 'dive') { rx = .5; y = Math.max(.25, y - .2); f = (t * 30 | 0) & 1; }
-    else if (kind === 'pinch') { f = 3; oz = .12 * (1 - k); }
+    else if (kind === 'pinch' || kind === 'bite') { f = 3; oz = .12 * (1 - k); }
     else if (kind === 'sting') { f = 6; rx = .1; }
     else if (kind === 'pounce') { f = 3; y = j * (A.hop || .3); rx = -.25 + .5 * k; }
     else if (kind === 'leap') { f = 3; y = j * (A.hop || .5); rx = -.2 + .4 * k; sy = 1 + .1 * j; }

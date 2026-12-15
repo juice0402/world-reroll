@@ -70,6 +70,7 @@ mountOrb($('stick'));
 ctx.onKill = (e, src, meta) => {
   ring(e.x, e.z, .25, 1.15, .3, 0xffffff, .55); addKill(); spawnDrop(e.x, e.z, e.dim);
   if (e.big) onBigKill(e);   // ボス・中ボス：固有の 素材と 加点（game/adventure.js）
+  if (e.d.loot) for (let k = 0; k < e.d.loot; k++) spawnDrop(e.x, e.z, e.dim, k ? 'drop' : 'rare');   // 宝箱
   const P = ctx.P; if (src !== 'sp' && P.spT > 0 && P.spCut > 0) { const c = Math.min(TUNE.spPerKill, P.spCut, P.spT); P.spT -= c; P.spCut -= c; }
   onKilled(e, meta);
 };

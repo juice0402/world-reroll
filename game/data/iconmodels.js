@@ -49,6 +49,9 @@ export const ICON_OF = {
   backlash: ['star', 0xe8836a], smite: ['cross', 0xe8836a], lifebond: ['heart', 0xc9b3ff], pack: ['mini'], partner: ['heart', 0xffd27a], chill: ['flake', 0x9fe4ff],
   frostEdge: ['swordIc', 0x9fe4ff], plague: ['drop', 0x8fd06a], pierce: ['arrow', 0xd8dde2], split: ['split', 0xd8dde2], leech: ['fang', 0xd8644a], focus: ['hourglass', 0x9fe4ff], linger: ['hourglass', 0xc9b3ff],
   // 素材
+  ember: ['chunk', 0xff8a40], magma: ['gem', 0xff4a20], wood: ['chunk', 0xa07040], spiritLeaf: ['leafIc', 0x9ff0a0], gemShard: ['shard', 0x9fc8ff], prism: ['gem', 0xf0b0ff], starShard: ['star', 0xfff3a0],
+  lifeDrop: ['drop', 0xe8836a], crystalEye: ['gem', 0xc9a0f0], amberFang: ['fang', 0xff9f3a], ripplePin: ['wave', 0x9fc8ff], thankBell: ['bell', 0x9ff0a0], magnetStone: ['chunk', 0xd8dde2], starGuard: ['star', 0xfff3a0],
+  killShock: ['boom', 0xff8a40], killBreath: ['cross', 0x9ff0a0],
   horn: ['fang', 0xf2ead8], stormTail: ['feather', 0xf0c27a], giantCore: ['shard', 0x6fd8ff], royalJelly: ['drop', 0xffd25a], scorpShell: ['shieldIc', 0x8a5a3c], snowFur: ['feather', 0xf4f8fb],
   hornCrest: ['fang', 0xe8b04a], stormBand: ['wind', 0xf0c27a], giantHeart: ['gem', 0x6fd8ff], queenNectar: ['drop', 0xff9ad8], shellGuard: ['shieldIc', 0xf0c040], snowCharm: ['bubble', 0xf4f8fb],
     leaf: ['leafIc', 0x9ccc6a], sand: ['chunk', 0xe0b878], frost: ['shard', 0xa8e0f5], gleaf: ['leafIc', 0xffd25a], amber: ['gem', 0xff9f3a], core: ['flake', 0xd6f3ff],

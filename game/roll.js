@@ -5,13 +5,13 @@
 // 安全：警告は いつも 3秒 以上（ゲージが 急に たまっても、えらぶ・にげる 時間を のこす）
 // ロール番号：R.roll は 組み上がった 回数（開始難易度の ぶんから）。ボスの ロールも 1つ・ボスの あとの 3択は 次の ふつうの ロール（二重に 数えない）
 import { TUNE } from './data/tune.js';
-import { DIM_IDS } from './data/dims.js';
+import { DIMS, DIM_IDS, ADV_IDS, TREASURE_IDS, CHOICE_W } from './data/dims.js';
 import { BOSSES, BOSS_IDS } from './data/bosses.js';
 import { warnSide, collapseSide, rebuildSide, sideState, sideOf } from './field.js';
 import { fallSide, wave } from './enemies.js';
 import { fallDrops } from './drops.js';
 import { setDown } from './player.js';
-import { spawnBoss, checkReso, placePortal, bossAlive } from './adventure.js';
+import { spawnBoss, checkReso, placePortal, bossAlive, spawnChests } from './adventure.js';
 import { sfx } from './sound.js';
 import { dust } from './fx3d.js';
 import { ctx } from './state.js';
@@ -27,13 +27,23 @@ export function choose(i) {
   R.pick = R.cands[i]; sfx('pickCard');
 }
 export const isBossPick = id => !!BOSSES[id];
+// 1まいごとに 種類（ふつう・有利・お宝）を 重みで えらぶ（すすんだ ロールで 有利と お宝が 少し ふえる・同じ 世界は 2まい 出さない）
+function pickWorlds(n, taken = []) {
+  const R = ctx.R, w = CHOICE_W.find(r => R.roll + 1 <= r[0]), out = [];
+  for (let k = 0; k < n; k++) {
+    const v = ctx.rnd() * (w[1] + w[2] + w[3]), pool = v < w[1] ? DIM_IDS : v < w[1] + w[2] ? ADV_IDS : TREASURE_IDS;
+    const free = pool.filter(id => !out.includes(id) && !taken.includes(id)), list = free.length ? free : DIM_IDS.filter(id => !out.includes(id));
+    out.push(list[ctx.rnd() * list.length | 0]);
+  }
+  return out;
+}
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = ctx.rnd() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 function startWarn() {
-  const R = ctx.R, normal = shuffle(DIM_IDS.slice());
-  const cands = R.post ? shuffle(['home', ...normal.slice(0, 2)])   // ボスの あと：帰還の地は かならず
+  const R = ctx.R;
+  const cands = R.post ? shuffle(['home', ...pickWorlds(2)])   // ボスの あと：帰還の地は かならず
     : (R.roll + 1) % 10 === 0 ? shuffle(BOSS_IDS.slice()).slice(0, 3)   // 10ロールめ：ボスを えらぶ
-      : normal.slice(0, 3);
+      : pickWorlds(3);
   Object.assign(R, { phase: 'warn', t: 0, side: R.next, warn: Math.max(3, TUNE.warnSec), cands, pick: null, beep: 0, gauge: 1 });
   warnSide(R.side, R.warn); sfx('warn');
 }
@@ -62,7 +72,7 @@ export function updRoll(dt) {
       const boss = BOSSES[R.pick];
       if (boss) spawnBoss(R.pick, R.side);
       else if (R.pick === 'home') placePortal(R.side);
-      else wave(R.side, TUNE.waveBurst);
+      else { const D = DIMS[R.pick] || {}; wave(R.side, Math.round(TUNE.waveBurst * (D.burst || 1))); if (D.chests) spawnChests(R.side, D.chests); }
       dust(R.side, 36);
       Object.assign(R, { phase: boss ? 'boss' : 'hunt', t: 0, roll: R.roll + 1, gauge: boss ? 1 : 0, next: 1 - R.side, cands: [], post: false, pick: boss ? R.pick : null });
       checkReso(R.side);

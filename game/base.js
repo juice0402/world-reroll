@@ -7,7 +7,7 @@ import { CUSTOMS, SKILLS, SPECIALS, CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from '.
 import { TREE, NODES } from './data/tree.js';
 import { WEAPONS } from './data/weapons.js';
 import { BASE8, STAT_IDS, STATS } from './data/stats.js';
-import { DIMS } from './data/dims.js';
+import { DIMS, SPECIAL_MATS } from './data/dims.js';
 import { BOSS_MATS } from './data/bosses.js';
 import { WORDS, nameOf, fill } from './data/words.js';
 import { lines, actLine, statText } from './describe.js';
@@ -22,6 +22,7 @@ export const $ = id => document.getElementById(id), U = WORDS.ui;
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const MAT_IDS = []; for (const k in DIMS) for (const m of [DIMS[k].drop.id, DIMS[k].rare.id]) if (!MAT_IDS.includes(m)) MAT_IDS.push(m);
 for (const m in BOSS_MATS) MAT_IDS.push(m);   // ボスと 中ボスの 固有の 素材
+for (const m in SPECIAL_MATS) MAT_IDS.push(m);   // 星のかけら
 const RARE = new Set(Object.values(DIMS).map(D => D.rare.id));
 export const UI = { page: 'home', slot: 'weapon', pick: null, hole: 0, cpick: null, shop: 'smith', tab: 0, spick: null, node: 'a1', wk: 'all', said: '', saidT: 0, start: 0, rsel: [], rArm: 0 };
 let O = {}, hist = [], lastPage = '';
@@ -101,7 +102,8 @@ export function wpnLines(kind) {
 }
 // 素材の カード（アイコン・名前・持っている数／いる数）
 export const matCard = (m, need) => { const have = SAVE.mats[m] || 0, ok = need == null || have >= need;
-  return `<div class="mc${ok ? '' : ' short'}${RARE.has(m) ? ' rare' : ''}">${iconImg(m)}<span><small>${esc(nameOf(m))}</small><b>${need == null ? have : `${have}/${need}`}</b></span></div>`; };
+  const src = !ok && WORDS.from[m] ? `<em class="src">${esc(fill(WORDS.fromT, { w: WORDS.from[m] }))}</em>` : '';   // たりない ときは 入手先
+  return `<div class="mc${ok ? '' : ' short'}${RARE.has(m) ? ' rare' : ''}">${iconImg(m)}<span><small>${esc(nameOf(m))}</small><b>${need == null ? have : `${have}/${need}`}</b>${src}</span></div>`; };
 // 比べる：今と、k に id を つけた とき（ふえた・へった ステータス）
 export function diffOf(k, id) {
   const f = famOf(k); if (f === 'custom' || f === 'special') return [];

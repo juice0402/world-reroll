@@ -17,7 +17,7 @@ export function clearDrops() { L.length = 0; }
 
 export function spawnDrop(x, z, dim, force) {
   const D = DIMS[dim]; if (!D || L.length >= CAP) return;
-  const rare = force === 'rare' || (!force && ctx.rnd() < TUNE.rareRate);
+  const rare = force === 'rare' || (!force && ctx.rnd() < TUNE.rareRate * (D.rareMul || 1));   // 宝石の楽園は めずらしい 素材が よく 出る
   if (!rare && !force && ctx.rnd() > TUNE.dropRate) return;
   const it = rare ? D.rare : D.drop, a = ctx.rnd() * 6.28, v = 1 + ctx.rnd() * 1.4;
   L.push({ x, z, y: .5, vy: 4.5, vx: Math.cos(a) * v, vz: Math.sin(a) * v, it, rare, t: 0, mag: false, fall: false, pal: { a: it.c, w: 0xffffff } });
