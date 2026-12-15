@@ -14,31 +14,30 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 
 /* 上：ロールの ゲージ（満タンで 金に 光る） */
 #hud{position:absolute;left:0;right:0;top:0;z-index:3;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 0;pointer-events:none}
-#gauge{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--pl);border:1px solid var(--ln);border-radius:3px;padding:6px 10px;font-size:12px;letter-spacing:.02em}
-#gauge .bar{height:6px;background:rgba(242,238,227,.14);overflow:hidden}
-#gFill{display:block;height:100%;background:var(--ink);transform-origin:left;transform:scaleX(0)}
-#gauge.full #gFill{background:var(--gold)}
-#bagN{color:var(--sub);font-variant-numeric:tabular-nums}
+#gauge{display:flex;flex-direction:column;align-items:center;gap:5px;padding:2px 22px 0}
+#rollN{font-size:15px;font-weight:700;letter-spacing:.1em;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65);font-variant-numeric:tabular-nums}
+#gauge .bar{position:relative;width:100%;height:4px;background:rgba(18,22,28,.5);border-radius:2px;box-shadow:0 0 0 1px rgba(255,240,200,.28)}
+#gFill{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#b89040,#ffeebc);box-shadow:0 0 8px rgba(255,220,140,.7);transform-origin:left;transform:scaleX(0)}
+#gDot{position:absolute;top:50%;left:var(--g,0%);width:10px;height:10px;margin:-5px 0 0 -5px;transform:rotate(45deg);background:#fff6dc;box-shadow:0 0 8px #ffe2a0,0 0 0 1px rgba(120,90,30,.5)}
+#gauge.full #gFill{background:linear-gradient(90deg,#e8836a,#ffd9a0)}
 
-/* 3つの 世界：横木に ロープで つるした 縦長の 札（game/signs.js が 落とす・ゆらす）。札の 外は 戦いを さわれる */
-#signs{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 46px);z-index:3;pointer-events:none;visibility:hidden}
+/* 3つの 世界：上に 挿絵つきの カード 3まいと のこり 秒（game/signs.js が 落とす・はずませる）。カードの 外は 戦いを さわれる */
+#signs{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 50px);z-index:3;pointer-events:none;visibility:hidden}
 #signs.on{visibility:visible}
-#signs .beam{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 10px 4px;background:linear-gradient(#8c6644,#6b4c31);border:2px solid #45301f;border-radius:3px;box-shadow:0 3px 0 rgba(0,0,0,.2)}
-#signs .beam b{font-size:13px;color:#fbf0d6;letter-spacing:.04em;text-shadow:0 1px 0 rgba(0,0,0,.45);white-space:nowrap}
-#signs .tbar{align-self:stretch;height:4px;background:rgba(0,0,0,.28)}
-#sgTime{display:block;height:100%;background:#e8836a;transform-origin:left}
-#signs .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 4px;margin-top:16px}
-.sign{position:relative;padding:0;font:inherit;color:inherit;background:none;border:0;cursor:pointer;pointer-events:auto;transform-origin:50% -16px;will-change:transform}
+#signs .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 58px;gap:7px;align-items:start}
+.sign{position:relative;display:flex;flex-direction:column;padding:4px;font:inherit;color:#f6efdc;cursor:pointer;pointer-events:auto;transform-origin:50% 0;will-change:transform;
+  background:linear-gradient(180deg,rgba(48,54,62,.94),rgba(26,30,36,.95));border:1px solid rgba(226,191,106,.75);border-radius:6px;box-shadow:inset 0 0 0 2px rgba(20,24,30,.7),inset 0 0 0 3px rgba(226,191,106,.22),0 6px 16px rgba(10,16,24,.4)}
 .sign.out{pointer-events:none}
-.rope{position:absolute;width:3px;background:repeating-linear-gradient(160deg,#d9c08c 0 3px,#a8865a 3px 5px)}
-.rope.l{left:20%}.rope.r{right:20%}
-.board{position:relative;display:flex;flex-direction:column;gap:4px;padding:5px;background:linear-gradient(#7d5a3a,#674930);border:3px solid #45301f;border-radius:4px;box-shadow:0 8px 14px rgba(20,24,20,.3)}
-.board::before,.board::after{content:'';position:absolute;top:3px;width:6px;height:6px;border-radius:50%;background:#c9a24e;box-shadow:0 1px 0 rgba(0,0,0,.4)}
-.board::before{left:calc(20% - 4px)}.board::after{right:calc(20% - 4px)}
-.board canvas{display:block;width:100%;aspect-ratio:20/26;image-rendering:pixelated;border:2px solid #3a281a;margin-top:6px}
-.board b{display:block;text-align:center;font-size:16px;font-weight:800;color:#f6e9c8;letter-spacing:.12em;text-shadow:0 1px 0 rgba(0,0,0,.5);padding:1px 0}
-.sign.on .board{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 22px rgba(255,220,140,.75)}
-.sign.on .board b{color:var(--gold)}
+.sign canvas{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;image-rendering:pixelated;border-radius:3px}
+.sign b{display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 0 2px;font-size:15px;font-weight:800;letter-spacing:.1em;border-top:1px solid rgba(226,191,106,.35);margin-top:4px}
+.sign b .ic{width:16px;height:16px}
+.sign.on{border-color:#ffd27a;box-shadow:inset 0 0 0 2px rgba(20,24,30,.7),0 0 0 2px #ffd27a,0 0 22px rgba(255,214,140,.8)}
+.sign.on b{color:#ffd27a}
+.sign.dim{opacity:.5}
+#signs .tm{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;color:#f6efdc;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#signs .tm b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;border-bottom:1px solid rgba(255,240,200,.6);padding:0 2px 2px}
+#signs .tm small{font-size:12px;font-weight:800;color:#ffb39e}
+#signs .tm.hot b{color:#ff9a7e}
 
 /* くずれる 側の 赤み（--x が 境目の 画面の 位置） */
 #danger{position:absolute;top:0;bottom:0;z-index:1;pointer-events:none;--x:50%}
@@ -73,7 +72,8 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #hpb.low i{background:var(--red)}
 
 /* めずらしい 素材の 1行・はじめの ヒント */
-#note{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + var(--sb,22px));z-index:3;transform:translate(-50%,8px);opacity:0;transition:opacity .25s,transform .25s;white-space:nowrap;background:var(--pl);border:1px solid var(--gold);border-radius:3px;padding:6px 14px;font-size:13px;pointer-events:none}
+#note{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + var(--sb,22px));z-index:3;display:flex;align-items:center;gap:10px;transform:translate(-50%,8px);opacity:0;transition:opacity .25s,transform .25s;white-space:nowrap;padding:9px 22px;font-size:15px;font-weight:700;letter-spacing:.06em;color:#f6efdc;background:linear-gradient(180deg,rgba(46,52,58,.9),rgba(26,30,36,.92));border:1px solid rgba(226,191,106,.7);border-radius:6px;box-shadow:inset 0 0 0 3px rgba(20,24,30,.6),inset 0 0 0 4px rgba(226,191,106,.25),0 4px 14px rgba(10,16,24,.35);pointer-events:none}
+#note img{width:22px;height:22px;image-rendering:pixelated}
 #note.on{opacity:1;transform:translate(-50%,0)}
 #tip{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + var(--sb,22px) + 42px);z-index:3;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none}
 
@@ -90,7 +90,11 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #loading button{margin-top:14px;font:inherit;color:#fff;background:rgba(0,0,0,.2);border:1px solid #fff;border-radius:3px;padding:10px 22px;cursor:pointer}
 
 /* 確かめ用（?dev=1） */
-#tuneBtn{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5;font:inherit;font-size:12px;font-weight:800;min-height:36px;padding:0 12px;color:var(--ink);background:var(--pl);border:1px solid var(--ln);border-radius:3px}
+#tgtBtn{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:56px;height:56px;padding:0;color:#f6efdc;background:linear-gradient(180deg,rgba(46,52,58,.88),rgba(26,30,36,.9));border:1px solid rgba(226,191,106,.6);border-radius:8px;cursor:pointer}
+#tgtBtn svg{width:24px;height:24px}
+#tgtBtn b{font-size:10px;font-weight:800;white-space:nowrap}
+#tgtBtn.boss{color:#ffd27a;border-color:#ffd27a;box-shadow:0 0 12px rgba(255,210,122,.5)}
+#tuneBtn{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5;font:inherit;font-size:12px;font-weight:800;min-height:36px;padding:0 12px;color:var(--ink);background:var(--pl);border:1px solid var(--ln);border-radius:3px}
 #devInfo{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:3;font:11px/1.3 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
 #tune{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:7;width:min(calc(100% - 24px),440px);max-height:62%;overflow:auto;background:#f6f3ea;color:#20261f;padding:12px 14px;border-radius:3px;font:600 14px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
 #tune h2{margin:0 0 4px;font-size:15px;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px}
