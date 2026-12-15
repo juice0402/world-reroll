@@ -240,5 +240,5 @@ else if (fixedScene && BASE_SCENES[sceneName]) applyScene(sceneName, null, () =>
 else if (fixedScene) { startRun(); applyScene(sceneName, n => { for (let i = 0; i < n; i++) tick(.05); }); }
 else goBase(SAVE.pend ? 'res' : 'home');   // 救済を えらぶ とちゅうで 閉じた ときは その 画面から
 $('loading').hidden = true; window.__boot = performance.now();
-if (isDev) { window.__ctx = ctx; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; window.__tune = TUNE; window.__newRun = startRun; window.__goBase = goBase; window.__SAVE = SAVE; window.__applyBuild = applyBuild; ctx.portalAt = portalAt; }
+if (isDev) { window.__ctx = ctx; window.__base3d = base3d; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; window.__tune = TUNE; window.__newRun = startRun; window.__goBase = goBase; window.__SAVE = SAVE; window.__applyBuild = applyBuild; ctx.portalAt = portalAt; }
 requestAnimationFrame(frame);
