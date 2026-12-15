@@ -6,6 +6,7 @@ import { buildPenguin, dress } from './penguin.js';
 import { posePenguin } from './poses.js';
 import { backdrop } from './backdrop.js';
 import { makeShops } from './shop3d.js';
+import { SHOP_LOOK } from './data/shops.js';
 import { mix } from './noise.js';
 
 // 浮き島（設定画 04）：草の 上・ふちは 石レンガ（ずれて 積む・四角い 渦の 刻印）・たれる つた・花と ルピナス・下は 細く なる 石
@@ -101,7 +102,8 @@ export function makeBase3d() {
       sun.shadow.normalBias=active?.009:.03;
       light(active?'morning':shop ? m.slice(5) : 'pen');
       isl.visible = m === 'pen'; shops.show(shop ? m.slice(5) : null);
-      const [W, H, ty, dist, elev] = m === 'shop:smith' || m === 'shop:scholar' ? [5.08, 3.47, 1.03, 10, 2.75] : shop ? [5.2, 3.3, .75, 10, 3.2] : [3.7, 4.1, -.3, 9.5, active?2.55:3.2];
+      const [W, H, ty, dist, elev] = shop && SHOP_LOOK[m.slice(5)].stage ?   // 45 の 朝の 舞台は どれも 鍛冶屋と 同じ わく（data/shops.js）
+        [5.08, 3.47, 1.03, 10, 2.75] : shop ? [5.2, 3.3, .75, 10, 3.2] : [3.7, 4.1, -.3, 9.5, active?2.55:3.2];
       const ppu = Math.max(30, Math.min(cw * (shop ? .96 : .88) / W, hh * .98 / H, shop ? 400 : 170));
       cam.position.set(0, ty + elev, dist); cam.lookAt(0, ty, 0);
       cam.left = -w / 2 / ppu; cam.right = w / 2 / ppu; cam.top = cy / ppu; cam.bottom = cam.top - h / ppu; cam.updateProjectionMatrix();

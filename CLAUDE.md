@@ -10,6 +10,7 @@
 - 数字は game/data/tune.js の 表だけ。しょーくんは ?dev=1 の 調整パネルから「WORLD REROLL の調整 {…}」を 貼ってくる → その 数字を 表に 写す
 - 中身（世界・敵・武器・装備・カスタム・スキル・ツリー・形）は game/data/ の 表に 1行 足して ふやす（効果の 書き方は game/build.js の いちばん上・名前は data/words.js）。ゲームの 直しで engine/ を 読まない
 - 確かめは tools/shot.py（?scene=… の 場面を スマホの 大きさで 1枚に ならべる）と tools/perf.py。遊んで 待たない
+- お店の 見た目（指南書 45 の 朝の 舞台・46 の 画面）を 広げる ときは docs/SHOPS.md の 手順・表は game/data/shops.js・点検は tools/shopcheck.py
 - 1ファイル 400行まで。絵は コードだけ（箱を 積む）。base64 を 埋めこまない
 - 出口は index.html＋assets/（three.js も assets/ に 置く・CDN に しない）
 - たくさん 出る 物（敵・弾・落とし物・かけら）は engine/swarm.js の むれ描き。地面は 片側ごとに InstancedMesh 1つ

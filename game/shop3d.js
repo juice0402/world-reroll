@@ -21,6 +21,8 @@ import { T, bx, batch, makeRnd } from '../engine/core.js';
 import { buildKeeper, animKeeper } from './keepers.js';
 import { forge } from './forge.js';
 import { study } from './study.js';
+import { SHOP_LOOK } from './data/shops.js';
+const MORNING = { forge, study };   // 指南書 45 の 朝の 舞台（data/shops.js の stage の 名前 → 作る 関数）
 import { dark, mix } from './noise.js';
 
 const glowMat = (c, e) => new T.MeshStandardMaterial({ color: c, emissive: e ?? c, emissiveIntensity: 1, roughness: .7 });
@@ -79,7 +81,7 @@ export function makeShops(scene) {
   const S = {}; let cur = null;
   return {
     show(id) {
-      if (id && !S[id]) { S[id] = id === 'smith' ? forge() : id === 'scholar' ? study() : stage(id); scene.add(S[id].g); }
+      if (id && !S[id]) { const mk = MORNING[SHOP_LOOK[id].stage]; S[id] = mk ? mk() : stage(id); scene.add(S[id].g); }
       for (const k in S) S[k].g.visible = k === id; cur = id && S[id];
     },
     upd(dt, t) {

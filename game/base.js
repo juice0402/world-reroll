@@ -150,8 +150,8 @@ export function stageInfo() {
   if (p === 'det' && UI.pick && GEAR[UI.pick]) { const k = UI.slot; gear = JSON.parse(JSON.stringify(SAVE.gear)); if (k.startsWith('acc')) gear.acc[+k[3]] = UI.pick; else gear[k] = UI.pick; }
   if (!el || mode === 'none') return { mode: 'none', blur, cy: h * .4, hh: h * .5, cw: 300, gear, pose };
   const r = el.getBoundingClientRect();
-  if (el.dataset.full) {   // 指南書 46：工房は 画面の 上から 板の 12点 下まで（36%）・見本と 同じ 大きさ（よこ 4.22 か 高さ 1.39 分の 3.03 の 広い 方）
-    const b = r.bottom + 12, ppu = r.width / Math.max(4.22, 3.03 * r.width / b);
+  if (el.dataset.full) {   // 指南書 46：工房は 画面の 上 36%（720 以下は 34%）・見本と 同じ 大きさ（よこ 4.22 か 高さ 1.39 分の 3.03 の 広い 方）。下の 画面の 形に よらず どの お店も 同じ わく（data/shops.js の stage）
+    const b = h * (h <= 720 ? .34 : .36), ppu = r.width / Math.max(4.22, 3.03 * r.width / b);
     return { mode, blur, cy: b / 2 + .13 * ppu, hh: ppu * 3.47 / .98 + 1, cw: ppu * 5.08 / .96, gear, pose };
   }
   return { mode, blur, cy: r.top + r.height * (mode === 'pen' ? .56 : .5), hh: r.height, cw: r.width * (+el.dataset.cw || 1), gear, pose };

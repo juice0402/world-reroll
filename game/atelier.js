@@ -1,18 +1,20 @@
-// お店の 新しい 画面（指南書 46・いまは 鍛冶屋だけ）：上 36% に 工房・金の タブ・横 1段の 一覧（5こ目からは 横に 送る）・えらんだ 品の 展示（苔の 台座の 上で 回る・指で 回せる）・必要素材・八角の 金の「解放」
-// 解放は 店主の 金づちの 一打に 合わせる：押してから 0.42秒 より 先の 打点を 予約 →「仕上げの一打…」（品物の 変更と 再押下は とめる）→ 当たった こまで 1回だけ 解放 → 展示が 0.78秒で 1回転・あたたかい 光と 火花 24
+// お店の 新しい 画面（指南書 46・どの お店かは data/shops.js の ui46・広げる 手順は docs/SHOPS.md）：上 36% に 工房・金の タブ・横 1段の 一覧（5こ目からは 横に 送る）・えらんだ 品の 展示（苔の 台座の 上で 回る・指で 回せる）・必要素材・八角の 金の「解放」
+// 解放は 店主の 動きの 打点に 合わせる（shops.js の beat・鍛冶屋は 金づち 1.2秒）：押してから 0.42秒 より 先の 打点を 予約 → 待つ 字（words.js の wait・品物の 変更と 再押下は とめる）→ 当たった こまで 1回だけ 解放 → 展示が 0.78秒で 1回転・あたたかい 光と 火花 24。beat 0 は 0.42秒 あと
 // 素材を 使うのは 当たった こまの 1回だけ（build.js の unlock）。とちゅうで 画面を はなれたら 何も 使わずに やめる
 import { T, batch } from '../engine/core.js';
 import { SAVE } from './build.js';
 import { WORDS, nameOf, fill } from './data/words.js';
-import { lines, wnote } from './describe.js';
+import { lines, wnote, actLine } from './describe.js';
 import { GEAR } from './data/gear.js';
+import { SPECIALS } from './data/kit.js';
+import { SHOP_LOOK } from './data/shops.js';
 import { iconImg, iconModel } from './icons.js';
 import { GY } from './glyphs.js';
 import { CLOCK } from './forge.js';
 import { U, UI, esc, dataOf, SHOP_TABS, canBuy, render, finishUnlock } from './base.js';
 
-export const ATELIER = { smith: 1 };   // 46 の 形に した お店（ほかの お店は 鍛冶屋を 確かめて から）
-const TAB_GY = { weapon: GY.sword, armor: GY.shield };
+export const ATELIER = new Proxy({}, { get: (_, k) => !!(SHOP_LOOK[k] && SHOP_LOOK[k].ui46) });   // 46 の 形の お店（表を その場で かえても 効く＝点検の 道具が 試しに 広げられる）
+const TAB_GY = { weapon: GY.sword, armor: GY.shield, acc: GY.plus, custom: GY.gear, skill: GY.tree, special: GY.redo };   // タブの しるし
 const FX = { pend: null, at: 0, from: 0, t: 0, shine: -9, turn: 0, held: null, pid: null, cur: '' };
 export const forging = () => !!FX.pend;
 
@@ -22,15 +24,16 @@ export function atelierPage(sayHtml) {
   const tabs = SHOP_TABS[UI.shop], ti = Math.min(UI.tab, tabs.length - 1), [, ids] = tabs[ti], busy = !!FX.pend;
   const pick = UI.spick && ids.includes(UI.spick) ? UI.spick : ids.find(id => !SAVE.own[id]) || ids[0];
   const d = dataOf(pick), own = !!SAVE.own[pick], cost = d.cost || {};
-  const tabH = tabs.length > 1 ? `<div class="atabs">${tabs.map(([t], i) => `<button type="button" class="${i === ti ? 'on' : ''}" data-a="tab" data-i="${i}"${busy ? ' disabled' : ''}>${TAB_GY[t] || ''}<span>${WORDS.tab[t]}</span></button>`).join('')}</div>` : '';
+  const tabH = `<div class="atabs">${tabs.map(([t], i) => `<button type="button" class="${i === ti ? 'on' : ''}" data-a="tab" data-i="${i}"${busy ? ' disabled' : ''}>${TAB_GY[t] || ''}<span>${WORDS.tab[t]}</span></button>`).join('')}</div>`;   // タブが 1つでも 段は 出す（5段の 高さの 比が ずれない）
   const cells = ids.map(id => `<button type="button" class="acell${id === pick ? ' sel' : ''}" data-a="spick" data-id="${id}" aria-label="${esc(nameOf(id))}" aria-pressed="${id === pick}"${busy ? ' disabled' : ''}>${iconImg(id, dataOf(id).fx)}${SAVE.own[id] ? `<span class="ck">${GY.check}</span>` : canBuy(id) ? '<span class="can"></span>' : ''}</button>`).join('');
-  const sub = [wnote(GEAR, pick), ...lines(d.fx).slice(0, 2)].filter(Boolean).map(l => `<span>${esc(l)}</span>`).join('');
+  const sub = (SPECIALS[pick] ? [actLine(d.act), fill(U.cdSec, { n: d.cd })] : [wnote(GEAR, pick), ...lines(d.fx).slice(0, 2)]).filter(Boolean).map(l => `<span>${esc(l)}</span>`).join('');
+  const [waitL, waitB] = WORDS.wait[UI.shop] || WORDS.wait.smith;
   const miss = Object.keys(cost).find(m => (SAVE.mats[m] || 0) < cost[m]);
-  const tip = busy ? U.lastHit : own ? U.unlocked : miss ? fill(U.leftN, { m: nameOf(miss), n: cost[miss] - (SAVE.mats[miss] || 0) }) : '';
+  const tip = busy ? waitL : own ? U.unlocked : miss ? fill(U.leftN, { m: nameOf(miss), n: cost[miss] - (SAVE.mats[miss] || 0) }) : '';
   const mats = Object.keys(cost).map(m => { const have = SAVE.mats[m] || 0, short = !own && have < cost[m];
     return `<button type="button" class="amat" data-a="matinfo" data-id="${m}">${iconImg(m)}<span><small>${esc(nameOf(m))}</small><strong class="${short ? 'short' : ''}">${own ? fill(U.usedN, { n: cost[m] }) : `${have} / ${cost[m]}`}</strong></span></button>`; }).join('');
   const btn = own ? `<button type="button" class="glass awear" data-a="wear" data-id="${pick}">${U.wear}${GY.next}</button>`
-    : `<button type="button" class="gold oct${canBuy(pick) ? '' : ' off'}" data-a="unlock" data-id="${pick}"${busy ? ' disabled' : ''}>${busy ? U.forging : U.unlock}</button>`;
+    : `<button type="button" class="gold oct${canBuy(pick) ? '' : ' off'}" data-a="unlock" data-id="${pick}"${busy ? ' disabled' : ''}>${busy ? waitB : U.unlock}</button>`;
   return `<div id="st3d" class="sst at" data-full="1">${sayHtml}</div>
     <div class="pnl shop at">${tabH}<div class="arow">${cells}</div>
       <div class="ashow"><canvas id="aShow" data-id="${pick}" aria-label="${esc(U.spinHint)}"></canvas><div class="ainfo"><h3>${esc(nameOf(pick))}</h3><p>${sub}</p><span class="atip" role="status">${esc(tip)}</span></div></div>
@@ -48,7 +51,8 @@ export function matInfo(m) {
 export function forgeAt(id) {
   if (FX.pend) return;
   UI.spick = id;   // 解放した 品を えらんだ まま（つぎの 品へ 飛ばない）
-  FX.pend = id; FX.from = FX.t; FX.at = Math.ceil((CLOCK.t + .42) / 1.2) * 1.2;   // 店主の 金づちは 1.2秒 ごとに 当たる（forge.js）
+  const p = SHOP_LOOK[UI.shop].beat;   // 打点の 周期（鍛冶屋は 金づち 1.2秒・forge.js の CLOCK）
+  FX.pend = id; FX.from = FX.t; FX.at = p ? Math.ceil((CLOCK.t + .42) / p) * p : Infinity;
   render();
 }
 
@@ -87,7 +91,7 @@ export function updAtelier(dt) {
   FX.t += dt;
   if (FX.pend) {
     if (UI.page !== 'shop' || !ATELIER[UI.shop]) FX.pend = null;   // 画面を はなれた：何も 使わずに やめる
-    else if (CLOCK.t >= FX.at || FX.t - FX.from > 2) { const id = FX.pend; FX.pend = null; if (finishUnlock(id, null, true)) FX.shine = FX.t; }   // 当たった こま（工房が 止まって いても 2秒で）
+    else if (CLOCK.t >= FX.at || (FX.at === Infinity && FX.t - FX.from >= .42) || FX.t - FX.from > 2) { const id = FX.pend; FX.pend = null; if (finishUnlock(id, null, true)) FX.shine = FX.t; }   // 当たった こま（工房が 止まって いても 2秒で）
   }
   const cv = document.getElementById('aShow'); if (!cv || !cv.offsetParent) return;
   if (!R2) init();
