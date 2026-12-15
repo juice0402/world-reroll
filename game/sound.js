@@ -18,6 +18,12 @@ const S = {
   ready: [{ f: 990, f2: 1320, d: .12, type: 'sine' }, .08, .3],
   pickCard: [{ f: 660, f2: 990, d: .07, type: 'triangle' }, .09, .05],
   boing: [{ f: 140, f2: 420, d: .22, type: 'triangle' }, .12, .12],
+  tap: [{ f: 900, f2: 1150, d: .035, type: 'sine' }, .05, .02],
+  back: [{ f: 700, f2: 460, d: .05, type: 'sine' }, .05, .02],
+  equip: [{ f: 520, f2: 1040, d: .09, type: 'triangle' }, .09, .05],
+  c1: [{ f: 784, f2: 784, d: .12, type: 'triangle' }, .09, .01], c2: [{ f: 988, f2: 988, d: .12, type: 'triangle' }, .09, .01], c3: [{ f: 1319, f2: 1568, d: .28, type: 'triangle' }, .1, .01],
 };
 export function sfx(n) { const s = S[n]; if (!s) return; if (n === 'crack') s[0].f = 200 + Math.random() * 420; A.tone(n, s[0], s[1], s[2]); }
 export const audio = A;
+// 解放・取得の ちいさな ファンファーレ（3つの 音）
+export function chime() { sfx('c1'); setTimeout(() => sfx('c2'), 90); setTimeout(() => sfx('c3'), 180); }

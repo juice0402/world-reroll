@@ -146,6 +146,7 @@ const MOTE = { grass: [0xf3e7a6, .06, .35, .25], desert: [0xe2c99a, .07, 2.2, .0
 function updMotes(dt) {
   const P = ctx.P, pal = {}; MO.begin();
   for (const o of motes) {
+    if (ctx.lite) break;   // エフェクト軽減（設定）
     o.t += dt;
     if (o.t >= o.life) {   // 生まれかわる
       o.x = P.pos.x + (Math.random() - .5) * 18; o.z = P.pos.z - 4 + (Math.random() - .5) * 26; o.y = .4 + Math.random() * 3;

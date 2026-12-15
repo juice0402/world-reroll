@@ -25,22 +25,16 @@
   <button type="button" id="tgtBtn" aria-label="ねらいを かえる"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg><b></b></button>
   <button type="button" id="tuneBtn">調整</button>
   <div id="devInfo" hidden></div>
-  <div id="over" hidden>
-    <div class="box"><b>たおれた…</b><p id="overMsg"></p><div id="overRep"></div><div class="row"><button type="button" id="toBase">拠点へ</button><button type="button" id="again" class="sub">もう一度出撃</button></div></div>
-  </div>
+  <button type="button" id="pauseBtn" aria-label="一時停止"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  <div id="pause" hidden><div class="pbox" id="pbox"></div></div>
   <div id="base" hidden>
-    <header class="bh">
-      <button type="button" class="gl back" data-a="tab" data-p="home" aria-label="もどる">‹</button>
-      <div class="logo"><svg viewBox="0 0 40 24" aria-hidden="true"><ellipse cx="20" cy="14" rx="17" ry="5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M13 7l7-4 7 4v8l-7 4-7-4z" fill="currentColor" opacity=".9"/><path d="M13 7l7 4 7-4M20 11v8" fill="none" stroke="#1d2430" stroke-width="1.2"/></svg><span>WORLD REROLL</span><i></i></div>
-      <b id="bTitle"></b>
-      <div id="bMats"></div>
-    </header>
-    <section id="p_home" class="bp"></section>
-    <section id="p_gear" class="bp" hidden></section>
-    <section id="p_tree" class="bp" hidden></section>
-    <div id="sheet" hidden><div class="sbox"><div class="shead"><b id="sTitle"></b><button type="button" class="sub" data-a="close">とじる</button></div><div id="sList"></div></div></div>
+    <header class="bh"><button type="button" class="glass back" data-a="back" aria-label="もどる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><i class="vl"></i><b id="bTitle"></b><span id="bX"></span></header>
+    <main id="bpage"></main>
+    <div id="sheet" hidden><div class="sbox"><div class="shead"><b id="sTitle"></b><button type="button" class="glass" data-a="close">とじる</button></div><div id="sList"></div></div></div>
+    <div id="btoast" role="status"></div>
   </div>
-  <div id="gal" hidden><div class="cells"></div><nav class="gl"><button type="button" data-g="pose">ペンギン</button><button type="button" data-g="foe">敵</button><button type="button" data-g="gear">武器</button><button type="button" class="sub">もどる</button></nav></div>
+  <div id="burst" aria-hidden="true"></div>
+  <div id="gal" hidden><div class="cells"></div><nav class="glass"><button type="button" data-g="pose">ペンギン</button><button type="button" data-g="foe">敵</button><button type="button" data-g="gear">武器</button><button type="button" class="sub">もどる</button></nav></div>
   <div id="loading">よみこみ中…</div>
 </div>
 <script src="game/boot.js"></script>

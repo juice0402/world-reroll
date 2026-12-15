@@ -1,5 +1,6 @@
-// 拠点：ホーム（装備・スキルツリー・出撃）→ 装備／スキルツリー。歩きまわらない・NPC なし。画面の 中身は basepages.js
-// ここは 枠の 出し入れ・下から 出る 一覧・タップの ふりわけ・成績。解放した 物は すぐ つけられる。ふりなおしは 無料
+// 拠点：ページの 切りかえ・タップの ふりわけ・解放と つけかえ・成績。ページの 中身は basepages.js・pagegear.js・pageshop.js
+// ページ：home ホーム／gear 装備／chg 変更の 一覧／det くわしく／cus カスタム／tree スキルツリー／shop お店／go 出撃／set 設定
+// 素材で 解放するのは お店だけ（12/15 しょーくん）。装備の 画面は つけるだけ。カスタムは 枠に おぼえる
 import { SAVE, save, calc, unlock, canPay, setCustom, pointsLeft, HOLE_OWNER } from './build.js';
 import { GEAR, GEAR_IDS } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS, CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
@@ -7,31 +8,41 @@ import { TREE, NODES } from './data/tree.js';
 import { WEAPONS } from './data/weapons.js';
 import { BASE8, STAT_IDS, STATS } from './data/stats.js';
 import { DIMS } from './data/dims.js';
-import { PENGUIN } from './data/models.js';
 import { WORDS, nameOf, fill } from './data/words.js';
 import { lines, actLine, statText } from './describe.js';
-import { sfx } from './sound.js';
+import { sfx, chime } from './sound.js';
 import { iconImg } from './icons.js';
-import { homePage, gearPage, treePage } from './basepages.js';
+import { GY } from './glyphs.js';
+import { homePage, goPage, diffPage, setPage, resPage } from './basepages.js';
+import { gearPage, chgPage, detPage, cusPage } from './pagegear.js';
+import { shopPage, treePage } from './pageshop.js';
 
 export const $ = id => document.getElementById(id), U = WORDS.ui;
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const hex = c => '#' + c.toString(16).padStart(6, '0');
-const MATS = {}; for (const k in DIMS) { const D = DIMS[k]; MATS[D.drop.id] = D.drop; MATS[D.rare.id] = Object.assign({ rare: 1 }, D.rare); }
-let page = 'home', sheetFor = null, O = {};
-export const UI = { sel: 'weapon', node: 'a1' };   // 装備で えらんでいる 枠・ツリーで えらんでいる 点
-export const basePage = () => page;
+export const MAT_IDS = []; for (const k in DIMS) MAT_IDS.push(DIMS[k].drop.id, DIMS[k].rare.id);
+const RARE = new Set(Object.values(DIMS).map(D => D.rare.id));
+export const UI = { page: 'home', slot: 'weapon', pick: null, hole: 0, cpick: null, shop: 'smith', tab: 0, spick: null, node: 'a1', wk: 'all', said: '', saidT: 0 };
+let O = {}, hist = [], lastPage = '';
+export const basePage = () => UI.page;
 
 export function mountBase(o) {
-  O = o;
-  $('base').addEventListener('click', onClick);
+  O = o; $('base').addEventListener('click', onClick); $('pause').addEventListener('click', onClick);
+  for (const el of [$('base'), $('pause')]) el.addEventListener('input', onRange);
 }
-export function showBase(p) { if (p) page = p; $('base').hidden = false; render(); }
+// つまみ（効果音・スティックの 濃さ）：動かすと すぐ うつす
+function onRange(e) {
+  const t = e.target; if (t.dataset.a !== 'range') return;
+  SAVE.opt = Object.assign({}, SAVE.opt, { [t.dataset.k]: +t.value }); save(); t.style.setProperty('--p', ((t.value - t.min) / (t.max - t.min) * 100).toFixed(0) + '%');
+  O.onOpt && O.onOpt(true);
+}
+export function showBase(p) { if (p) { UI.page = p; hist = []; } $('base').hidden = false; render(); }
 export function hideBase() { $('base').hidden = true; closeSheet(); }
 
 // どの 枠か：weapon armor acc0 acc1 skill0〜2 special hole0〜7
+export const famOf = k => k.startsWith('acc') ? 'acc' : k.startsWith('skill') ? 'skill' : k.startsWith('hole') ? 'custom' : k;
 export const slotWord = k => k === 'acc0' ? WORDS.slot.acc + '1' : k === 'acc1' ? WORDS.slot.acc + '2' : k.startsWith('skill') ? WORDS.slot.skill + (+k[5] + 1)
   : k.startsWith('hole') ? slotWord(HOLE_OWNER[+k.slice(4)]) + 'の' + U.hole : WORDS.slot[k];
+export const holesOf = k => HOLE_OWNER.map((o, h) => o === k ? h : -1).filter(h => h >= 0);
 export function cur(k) {
   const g = SAVE.gear;
   if (k === 'weapon' || k === 'armor') return g[k];
@@ -40,15 +51,13 @@ export function cur(k) {
   if (k === 'special') return SAVE.special;
   return SAVE.custom[+k.slice(4)];
 }
-function listFor(k) {
-  if (k === 'weapon' || k === 'armor') return GEAR_IDS.filter(id => GEAR[id].slot === k);
-  if (k.startsWith('acc')) return GEAR_IDS.filter(id => GEAR[id].slot === 'acc');
-  if (k.startsWith('skill')) return SKILL_IDS;
-  if (k === 'special') return SPECIAL_IDS;
-  return CUSTOM_IDS;
+export function listFor(k) {
+  const f = famOf(k);
+  if (f === 'weapon' || f === 'armor' || f === 'acc') return GEAR_IDS.filter(id => GEAR[id].slot === f);
+  return f === 'skill' ? SKILL_IDS : f === 'special' ? SPECIAL_IDS : CUSTOM_IDS;
 }
 // ほかの 枠で 使っているか（同じ 物は 1か所だけ）
-function where(k, id) {
+export function where(k, id) {
   const fam = k.startsWith('acc') ? ['acc', SAVE.gear.acc] : k.startsWith('skill') ? ['skill', SAVE.skills] : k.startsWith('hole') ? ['hole', SAVE.custom] : null;
   if (!fam) return null; const i = fam[1].indexOf(id); return i >= 0 && fam[0] + i !== k ? fam[0] + i : null;
 }
@@ -61,11 +70,26 @@ function put(k, id) {
   else setCustom(+k.slice(4), id);
   save();
 }
-const removable = k => k !== 'weapon' && k !== 'special';
+export const removable = k => k !== 'weapon' && k !== 'special';
 export const dataOf = id => GEAR[id] || CUSTOMS[id] || SKILLS[id] || SPECIALS[id];
-
-const costHtml = cost => Object.keys(cost).map(m => { const have = SAVE.mats[m] || 0, M = MATS[m] || { name: m, c: 0x888888 };
-  return `<span class="mt${have >= cost[m] ? '' : ' short'}"><i style="background:${hex(M.c)}"></i>${esc(M.name)} ${have}/${cost[m]}</span>`; }).join('');
+// どの お店で 解放するか
+export const shopOf = id => GEAR[id] ? (GEAR[id].slot === 'acc' ? 'jeweler' : 'smith') : CUSTOMS[id] ? 'jeweler' : SKILLS[id] ? 'scholar' : 'master';
+export const SHOP_TABS = {
+  smith: [['weapon', GEAR_IDS.filter(id => GEAR[id].slot === 'weapon')], ['armor', GEAR_IDS.filter(id => GEAR[id].slot === 'armor')]],
+  scholar: [['skill', SKILL_IDS]], jeweler: [['acc', GEAR_IDS.filter(id => GEAR[id].slot === 'acc')], ['custom', CUSTOM_IDS]], master: [['special', SPECIAL_IDS]],
+};
+// みじかい 説明（名前の 下の 1行）
+export function tagOf(id) {
+  const d = dataOf(id); if (!d) return '';
+  if (SPECIALS[id]) return fill(U.cdSec, { n: d.cd });
+  const l = lines(d.fx)[0] || '';
+  return GEAR[id] && GEAR[id].slot === 'weapon' ? WORDS.kind[GEAR[id].kind] + (l ? '・' + l : '') : l;
+}
+// 武器の 数字（行に）
+export function wpnRows(kind) {
+  const W = WEAPONS[kind], r = [[U.kind, WORDS.kind[kind]], [U.rate, fill(U.rateV, { n: W.rate })], [U.mult, fill(U.multV, { n: Math.round(W.mult * 100) })], [U.reachT, fill(U.reachV, { n: W.kind === 'arc' ? W.reach : W.range })]];
+  if (W.pierce) r.push([U.pierceT, W.pierce]); return r;
+}
 export function wpnLines(kind) {
   const W = WEAPONS[kind];
   let s = fill(U.wpn, { kind: WORDS.kind[kind], rate: W.rate, mult: Math.round(W.mult * 100) });
@@ -73,79 +97,119 @@ export function wpnLines(kind) {
   if (W.pierce) s += fill(U.pierceW, { n: W.pierce });
   return [s];
 }
-function card(k, id) {
-  const d = dataOf(id), own = !!SAVE.own[id], on = cur(k) === id, other = own && where(k, id);
-  const info = GEAR[id] && GEAR[id].slot === 'weapon' ? wpnLines(GEAR[id].kind) : SPECIALS[id] ? [fill(U.cdSec, { n: d.cd }), actLine(d.act)] : [];
-  const fx = SPECIALS[id] ? [] : lines(d.fx);
-  let btn;
-  if (!own) btn = canPay(d.cost) ? `<button type="button" data-a="unlock" data-id="${id}">${U.unlock}</button>` : `<span class="st">${U.notEnough}</span>`;
-  else if (on) btn = removable(k) ? `<button type="button" class="sub" data-a="off">${U.remove}</button>` : `<span class="st">${U.using}</span>`;
-  else btn = `<button type="button" data-a="pick" data-id="${id}">${other ? U.move : U.equip}</button>`;
-  return `<div class="it${on ? ' on' : ''}${own ? '' : ' lock'}"><div class="ih">${iconImg(id, d.fx)}<b>${esc(nameOf(id))}</b>${other ? `<small>${fill(U.usedAt, { w: slotWord(other) })}</small>` : ''}</div>` +
-    `<ul>${[...info, ...fx].map(l => `<li>${esc(l)}</li>`).join('')}</ul><div class="ia">${!own && d.cost ? costHtml(d.cost) : ''}${btn}</div></div>`;
+// 素材の カード（アイコン・名前・持っている数／いる数）
+export const matCard = (m, need) => { const have = SAVE.mats[m] || 0, ok = need == null || have >= need;
+  return `<div class="mc${ok ? '' : ' short'}${RARE.has(m) ? ' rare' : ''}">${iconImg(m)}<span><small>${esc(nameOf(m))}</small><b>${need == null ? have : `${have}/${need}`}</b></span></div>`; };
+// 比べる：今と、k に id を つけた とき（ふえた・へった ステータス）
+export function diffOf(k, id) {
+  const f = famOf(k); if (f === 'custom' || f === 'special') return [];
+  const S1 = JSON.parse(JSON.stringify(SAVE));
+  if (k === 'weapon' || k === 'armor') S1.gear[k] = id; else if (f === 'acc') { const j = S1.gear.acc.indexOf(id); if (j >= 0) S1.gear.acc[j] = null; S1.gear.acc[+k[3]] = id; }
+  else { const j = S1.skills.indexOf(id); if (j >= 0) S1.skills[j] = null; S1.skills[+k[5]] = id; }
+  const a = calc().S, b = calc(S1).S, out = [];
+  for (const s of STAT_IDS) { const d = b[s] - a[s]; if (Math.abs(d) > .05) out.push([s, d]); }
+  return out.sort((x, y) => BASE8.includes(y[0]) - BASE8.includes(x[0])).slice(0, 4);
+}
+export const diffHtml = list => list.length ? list.map(([s, d]) => `<span class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : '−'}${esc(WORDS.stat[s])} ${statText(s, Math.abs(d))}</span>`).join('') : `<span class="st">${U.same}</span>`;
+
+// ページの 行き来
+export function nav(p, patch) { hist.push(UI.page); UI.page = p; Object.assign(UI, patch || {}); sfx('tap'); closeSheet(); render(); }
+function back() { UI.page = hist.pop() || 'home'; sfx('back'); closeSheet(); render(); }
+
+const TITLE = { diff: () => U.diffT, gear: () => U.gear, chg: () => fill(U.chgT, { s: WORDS.tab[famOf(UI.slot)] }), det: () => fill(U.detT, { s: WORDS.tab[famOf(UI.slot)] }), cus: () => U.cusT, tree: () => U.treeT, shop: () => WORDS.shop[UI.shop], go: () => U.goT, set: () => U.setT };
+const PAGES = { diff: diffPage, res: resPage, home: homePage, gear: gearPage, chg: chgPage, det: detPage, cus: cusPage, tree: treePage, shop: shopPage, go: goPage, set: setPage };
+export function render() {
+  const p = UI.page, b = $('base'); b.dataset.p = p; $('app').classList.toggle('athome', p === 'home');
+  $('bTitle').textContent = TITLE[p] ? TITLE[p]() : '';
+  $('bX').innerHTML = p === 'tree' ? `<span class="ptx">${U.pts}<b>${pointsLeft()}</b></span>` : p === 'gear' ? `<button type="button" class="mini" data-a="stats">${GY.stats}<span>${U.stats}</span></button>`
+    : p === 'shop' ? `<button type="button" class="mini" data-a="mats">${iconImg('leaf')}<span>${U.mats}</span></button>` : '';
+  const pg = $('bpage'); pg.innerHTML = PAGES[p]();
+  if (p !== lastPage) { pg.classList.remove('enter'); void pg.offsetWidth; pg.classList.add('enter'); lastPage = p; }
 }
 
+// どこに 3D を 描くか（main.js の 1こまで 見る）：mode・ぼかし・置く 所・着せる 装備
+export function stageInfo() {
+  const p = UI.page, el = $('st3d'), h = window.innerHeight;
+  const mode = p === 'shop' ? 'shop:' + UI.shop : el && el.dataset.m === 'pen' ? 'pen' : 'none';
+  const blur = p === 'res' ? 'dusk' : p === 'home' || p === 'go' || p === 'diff' || p === 'set' ? 'soft' : 'deep', pose = p === 'res' ? 'tired' : '';
+  let gear = SAVE.gear;
+  if (p === 'det' && UI.pick && GEAR[UI.pick]) { const k = UI.slot; gear = JSON.parse(JSON.stringify(SAVE.gear)); if (k.startsWith('acc')) gear.acc[+k[3]] = UI.pick; else gear[k] = UI.pick; }
+  if (!el || mode === 'none') return { mode: 'none', blur, cy: h * .4, hh: h * .5, cw: 300, gear, pose };
+  const r = el.getBoundingClientRect();
+  return { mode, blur, cy: r.top + r.height * (mode === 'pen' ? .56 : .5), hh: r.height, cw: r.width * (+el.dataset.cw || 1), gear, pose };
+}
+
+// 解放（お店で）：素材を はらって 店主が よろこぶ・きらきら
+function doUnlock(id, btn) {
+  if (!unlock(id)) { sfx('hurt'); toast(U.short); return; }
+  chime(); O.react && O.react(); burst(btn); UI.said = 1; UI.saidT = performance.now();
+  toast(fill(U.gotIt, { n: nameOf(id) })); render();
+}
+export function toast(s) { const t = $('btoast'); t.textContent = s; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); }
+function burst(el) {
+  const r = (el || $('bpage')).getBoundingClientRect(), box = $('burst');
+  for (let i = 0; i < 16; i++) { const s = document.createElement('i'), a = i / 16 * Math.PI * 2, d = 50 + Math.random() * 50; s.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d - 20}px`; box.appendChild(s); setTimeout(() => s.remove(), 800); }
+}
+
+function onClick(e) {
+  const b = e.target.closest('[data-a]'); if (!b) { if (e.target.id === 'sheet') closeSheet(); return; }
+  const a = b.dataset.a, id = b.dataset.id, k = b.dataset.k;
+  if (a === 'back') back();
+  else if (a === 'nav') nav(b.dataset.p, b.dataset.p === 'shop' ? { shop: id, tab: 0, spick: null, said: '' } : b.dataset.p === 'chg' ? { slot: k, pick: cur(k), wk: 'all' } : null);
+  else if (a === 'sel') { UI.slot = k; nav('chg', { pick: cur(k), wk: 'all' }); }
+  else if (a === 'pick') { UI.pick = id; sfx('tap'); render(); }
+  else if (a === 'see') nav('det', { pick: id || UI.pick });
+  else if (a === 'equip') { put(UI.slot, id); sfx('equip'); toast(nameOf(id)); if (UI.page === 'det') back(); else render(); }
+  else if (a === 'off') { put(UI.slot, null); sfx('back'); render(); }
+  else if (a === 'wk') { UI.wk = k; sfx('tap'); render(); }
+  else if (a === 'cus') nav('cus', { slot: k, hole: +b.dataset.h || 0, cpick: null });
+  else if (a === 'hole') { UI.hole = +b.dataset.h; UI.cpick = null; sfx('tap'); render(); }
+  else if (a === 'cpick') { UI.cpick = UI.cpick === id ? null : id; sfx('tap'); render(); }
+  else if (a === 'cset') { setCustom(holesOf(UI.slot)[UI.hole], id); UI.cpick = null; sfx('equip'); render(); }
+  else if (a === 'coff') { setCustom(holesOf(UI.slot)[UI.hole], null); UI.cpick = null; sfx('back'); render(); }
+  else if (a === 'toshop') nav('shop', { shop: shopOf(id), tab: Math.max(0, SHOP_TABS[shopOf(id)].findIndex(t => t[1].includes(id))), spick: id, said: '' });
+  else if (a === 'tab') { UI.tab = +b.dataset.i; UI.spick = null; sfx('tap'); render(); }
+  else if (a === 'spick') { UI.spick = id; sfx('tap'); render(); }
+  else if (a === 'unlock') doUnlock(id, b);
+  else if (a === 'wear') { const f = GEAR[id] ? (GEAR[id].slot === 'acc' ? 'acc0' : GEAR[id].slot) : SKILLS[id] ? 'skill0' : SPECIALS[id] ? 'special' : null; if (f) nav('chg', { slot: f, pick: id, wk: 'all' }); else nav('cus', { slot: 'weapon', hole: 0, cpick: id }); }
+  else if (a === 'nsel') { UI.node = id; sfx('tap'); render(); }
+  else if (a === 'take') toggleNode(UI.node, b);
+  else if (a === 'reset') { SAVE.tree = {}; save(); sfx('back'); render(); }
+  else if (a === 'stats') openSheet('stats');
+  else if (a === 'mats') openSheet('mats');
+  else if (a === 'last') openSheet('last');
+  else if (a === 'close') closeSheet();
+  else if (a === 'body') { SAVE.body = id; save(); sfx('tap'); O.onOpt && O.onOpt(); render(); }
+  else if (a === 'opt') { SAVE.opt = Object.assign({}, SAVE.opt, { [k]: +b.dataset.v }); save(); O.onOpt && O.onOpt(); sfx('tap'); render(); }
+  else if (a === 'solo') { sfx('equip'); O.onGo && O.onGo(); }
+  else if (a === 'home') { sfx('back'); showBase('home'); }
+  else if (a === 'pback') O.onPauseBack && O.onPauseBack();
+  else if (a === 'pair') toast(U.pairSoon);
+}
+
+function toggleNode(id, btn) {
+  const n = NODES[id], path = TREE.find(p => p.id === n.path).nodes;
+  if (SAVE.tree[id]) { for (const m of path) if (m.i >= n.i) delete SAVE.tree[m.id]; sfx('back'); }
+  else if (n.i > 0 && !SAVE.tree[path[n.i - 1].id]) { toast(U.locked); sfx('hurt'); return; }
+  else if (pointsLeft() < n.pt) { toast(fill(U.points, { n: pointsLeft() })); sfx('hurt'); return; }
+  else { SAVE.tree[id] = 1; chime(); burst(btn); toast(lines(n.fx).join(' / ')); }
+  save(); render();
+}
+
+// 下から 出る 板（ステータス・素材・前回の 成績）
 function openSheet(k) {
-  sheetFor = k; $('sheet').hidden = false;
-  if (k === 'stats') { $('sTitle').textContent = U.stats; $('sList').innerHTML = statsHtml(); return; }
-  if (k === 'settings') { $('sTitle').textContent = U.settings; $('sList').innerHTML = setHtml(); return; }
-  if (k === 'last') { $('sTitle').textContent = U.last; $('sList').innerHTML = SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`; return; }
-  $('sTitle').textContent = slotWord(k);
-  $('sList').innerHTML = listFor(k).map(id => card(k, id)).join('');
+  $('sheet').hidden = false; sfx('tap');
+  const T = { stats: U.stats, mats: U.matsT, last: U.lastT }[k]; $('sTitle').textContent = T;
+  $('sList').innerHTML = k === 'stats' ? statsHtml() : k === 'mats' ? `<div class="mgrid">${MAT_IDS.map(m => matCard(m)).join('')}</div>` : SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`;
 }
-// 設定：からだの 色（えらぶと すぐ 拠点の ペンギンが かわる）
-function setHtml() {
-  const hx = c => '#' + c.toString(16).padStart(6, '0');
-  return `<h4>${U.bodyColor}</h4><div class="sw">${Object.keys(PENGUIN.bodies).map(id => `<button type="button" data-a="body" data-id="${id}" class="${SAVE.body === id ? 'on' : ''}"><i style="background:${hx(PENGUIN.bodies[id])}"></i><span>${WORDS.body[id]}</span></button>`).join('')}</div>`;
-}
-function closeSheet() { sheetFor = null; $('sheet').hidden = true; }
+function closeSheet() { $('sheet').hidden = true; }
 function statsHtml() {
   const B = calc(), row = k => `<div class="sr"><span>${WORDS.stat[k]}</span><b>${statText(k, B.S[k])}</b></div>`;
   const sp = STAT_IDS.filter(k => !BASE8.includes(k) && B.S[k] !== STATS[k].base);
   return `<div class="sg">${BASE8.map(row).join('')}</div>` + (sp.length ? `<h4>${U.special}</h4><div class="sg">${sp.map(row).join('')}</div>` : '') +
     `<div class="sr"><span>${U.elemRow}</span><b>${WORDS.elem[B.elem]}</b></div>`;
 }
-
-function onClick(e) {
-  const b = e.target.closest('[data-a]'); if (!b) { if (e.target.id === 'sheet') closeSheet(); return; }
-  const a = b.dataset.a, id = b.dataset.id;
-  if (a === 'tab') { page = b.dataset.p; sfx('pickCard'); closeSheet(); render(); }
-  else if (a === 'slot') { sfx('pickCard'); openSheet(b.dataset.k); }
-  else if (a === 'sel') { const k = b.dataset.k; if (UI.sel === k) openSheet(k); else { UI.sel = k; sfx('pickCard'); render(); } }
-  else if (a === 'change') { sfx('pickCard'); openSheet(UI.sel); }
-  else if (a === 'last') openSheet('last');
-  else if (a === 'settings') { sfx('pickCard'); openSheet('settings'); }
-  else if (a === 'body') { SAVE.body = id; save(); sfx('pickCard'); openSheet('settings'); }
-  else if (a === 'nsel') { UI.node = id; sfx('pickCard'); render(); }
-  else if (a === 'take') toggleNode(UI.node);
-  else if (a === 'close') closeSheet();
-  else if (a === 'stats') openSheet('stats');
-  else if (a === 'pick') { put(sheetFor, id); sfx('build'); closeSheet(); render(); }
-  else if (a === 'off') { put(sheetFor, null); sfx('swing'); closeSheet(); render(); }
-  else if (a === 'unlock') { if (unlock(id)) { put(sheetFor, id); sfx('rare'); O.toast && O.toast(nameOf(id) + ' ' + U.unlock); } closeSheet(); render(); }
-  else if (a === 'reset') { SAVE.tree = {}; save(); sfx('swing'); render(); }
-  else if (a === 'solo') O.onGo && O.onGo();
-}
-
-function toggleNode(id) {
-  const n = NODES[id], path = TREE.find(p => p.id === n.path).nodes;
-  if (SAVE.tree[id]) { for (const m of path) if (m.i >= n.i) delete SAVE.tree[m.id]; sfx('swing'); }
-  else if (n.i > 0 && !SAVE.tree[path[n.i - 1].id]) { O.toast && O.toast(U.locked); return; }
-  else if (pointsLeft() < n.pt) { O.toast && O.toast(fill(U.points, { n: pointsLeft() })); return; }
-  else { SAVE.tree[id] = 1; sfx('build'); O.toast && O.toast(lines(n.fx).join(' / ')); }
-  save(); render();
-}
-
-// 描く（中身は basepages.js）
-export const matsHtml = () => Object.keys(MATS).filter(m => SAVE.mats[m]).map(m => `<span class="mt"><i style="background:${hex(MATS[m].c)}"></i>${esc(MATS[m].name)} ${SAVE.mats[m]}</span>`).join('');
-export function render() {
-  for (const p of ['home', 'gear', 'tree']) $('p_' + p).hidden = p !== page;
-  $('base').dataset.p = page;
-  $('bTitle').textContent = page === 'home' ? '' : U[page === 'tree' ? 'treeT' : 'gear'];
-  $('bMats').innerHTML = matsHtml();
-  if (page === 'home') homePage(); else if (page === 'gear') gearPage(); else treePage();
-}
-// 成績（戦いの あと・拠点の 出撃で 前回の 分）
+// 成績（戦いの あと・出撃の 前回の 分）
 export function summarize(R, run) {
   const dmg = Object.entries(R.dmg).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => [k, Math.round(v)]);
   const fires = Object.entries(R.fires).sort((a, b) => b[1] - a[1]).slice(0, 6);
@@ -153,15 +217,12 @@ export function summarize(R, run) {
 }
 export function repHtml(r) {
   const K = U.rk, row = (a, b) => `<div class="sr"><span>${esc(a)}</span><b>${esc(b)}</b></div>`;
-  return `<div class="rep"><p class="st">${fill(U.roll, { n: r.roll })}・${fill(U.kills, { n: r.kills })}・${fill(U.got, { n: r.got })}</p>` +
-    `<h5>${K.dmg}</h5><div class="sg">${r.dmg.map(([k, v]) => row(nameOf(k), v)).join('')}</div>` +
+  const bag = r.bag ? Object.keys(r.bag).filter(m => r.bag[m] > 0) : [];
+  return `<div class="rep"><div class="big3"><span><small>${U.roll.replace(' {n}', '')}</small><b>${r.roll}</b></span><span><small>${K.kills}</small><b>${r.kills}</b></span><span><small>${U.mats}</small><b>${r.got}</b></span></div>` +
+    (bag.length ? `<div class="mgrid">${bag.map(m => `<div class="mc${RARE.has(m) ? ' rare' : ''}">${iconImg(m)}<span><small>${esc(nameOf(m))}</small><b>+${r.bag[m]}</b></span></div>`).join('')}</div>` : '') +
+    (r.dmg.length ? `<h5>${K.dmg}</h5><div class="sg">${r.dmg.map(([k, v]) => row(nameOf(k), v)).join('')}</div>` : '') +
     (r.fires.length ? `<h5>${K.fires}</h5><div class="sg">${r.fires.map(([k, v]) => row(nameOf(k), v + '回')).join('')}</div>` : '') +
     `<div class="sg">${row(K.healed, r.healed)}${row(K.barrier, r.barrier)}${row(K.capped, r.capped + '回')}</div></div>`;
 }
-// ペンギンを 置く 画面の 所（base3d の view へ）
-export function stageRect() {
-  const el = page === 'home' ? $('hStage') : page === 'gear' ? $('bStage') : null, h = window.innerHeight;
-  if (!el) return [h * .4, h * .5, false];
-  const r = el.getBoundingClientRect();
-  return r.height > 0 ? [r.top + r.height * .5, r.height, true, r.width * (page === 'home' ? .4 : 1)] : [h * .4, h * .5, false];
-}
+export const canBuy = id => canPay(dataOf(id).cost);
+export { actLine };

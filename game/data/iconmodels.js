@@ -21,6 +21,15 @@ export const ICON_MODEL = {
   boom: [[.36, .36, .36, 0, 0, 0, 0xffe28a], ...[0, .785, 1.57, 2.36, 3.14, 3.93, 4.71, 5.5].map((a, i) => [i % 2 ? .3 : .46, .14, .14, Math.cos(a) * (i % 2 ? .38 : .44), Math.sin(a) * (i % 2 ? .38 : .44), 0, 'c', a]), [.2, .2, .4, 0, 0, 0, 0xfff6dc]],
   wind: [...Array.from({ length: 7 }, (_, i) => [.18, .08, .1, -.42 + i * .14, .3 + Math.sin(i * .9) * .06, 0, 'c']), ...Array.from({ length: 6 }, (_, i) => [.18, .08, .1, -.3 + i * .14, 0 + Math.sin(i * .9 + 1) * .06, 0, W]), ...Array.from({ length: 5 }, (_, i) => [.18, .08, .1, -.36 + i * .14, -.3 + Math.sin(i * .9 + 2) * .06, 0, 'c'])],
   spiral: spiral('c'),
+  swordIc: [[.15, .62, .08, 0, .14, 0, 'c'], [.09, .1, .08, 0, .5, 0, 'c'], [.06, .56, .09, 0, .14, 0, W], [.44, .08, .12, 0, -.2, 0, G], [.08, .22, .08, 0, -.35, 0, D], [.12, .1, .12, 0, -.48, 0, G]],
+  arrow: [[.06, .8, .06, 0, -.02, 0, 0x8a6240], [.2, .1, .08, 0, .38, 0, 'c'], [.12, .1, .08, 0, .46, 0, 'c'], [.05, .08, .08, 0, .53, 0, 'c'], [.16, .14, .04, 0, -.38, 0, W]],
+  split: [-.6, 0, .6].flatMap(a => [[.05, .6, .05, Math.sin(-a) * .1, .0 + Math.cos(a) * .1 - .1, 0, 0xd8cfb8, a], [.16, .1, .07, Math.sin(-a) * .38, Math.cos(a) * .38 - .1, 0, 'c', a]]).concat([[.12, .12, .1, 0, -.42, 0, G]]),
+  hourglass: [[.52, .08, .52, 0, .42, 0, G], [.52, .08, .52, 0, -.42, 0, G], [.36, .18, .36, 0, .26, 0, 'c'], [.22, .1, .22, 0, .12, 0, 'c'], [.08, .08, .08, 0, 0, 0, 'c'], [.22, .1, .22, 0, -.12, 0, 'c'], [.36, .18, .36, 0, -.26, 0, 'c'], [.05, .8, .05, .22, 0, .22, G], [.05, .8, .05, -.22, 0, -.22, G]],
+  boot: [[.42, .1, .66, 0, -.4, .08, D], [.36, .2, .5, 0, -.26, .1, 'c'], [.32, .5, .32, 0, .06, -.06, 'c'], [.38, .1, .38, 0, .34, -.06, W]],
+  shieldIc: [[.62, .46, .12, 0, .16, 0, 'c'], [.46, .2, .12, 0, -.15, 0, 'c'], [.26, .14, .12, 0, -.31, 0, 'c'], [.68, .06, .14, 0, .4, 0, G], [.16, .16, .14, 0, .1, .02, W]],
+  leafIc: [[.05, .5, .05, 0, -.2, 0, 0x7a5638, .3], [.34, .16, .06, -.04, .02, 0, 'c', .5], [.42, .16, .06, .02, .18, 0, 'c', .5], [.34, .14, .06, .08, .33, 0, 'c', .5], [.2, .1, .06, .12, .44, 0, 'c', .5], [.3, .03, .07, .02, .2, 0, W, .5]],
+  chunk: [[.46, .34, .4, 0, -.06, 0, 'c'], [.3, .24, .3, .14, .2, .04, 'c'], [.22, .2, .24, -.2, .14, -.06, 'c'], [.12, .1, .1, -.08, .32, .1, W]],
+  shard: [[.2, .7, .2, 0, 0, 0, 'c', .2], [.14, .44, .14, .2, -.12, .06, 'c', -.35], [.12, .36, .12, -.2, -.16, -.04, 'c', .5], [.06, .4, .06, -.03, .06, .1, W, .2]],
   mountain: [[.8, .2, .5, 0, -.3, 0, 0x8d9aa6], [.6, .2, .44, -.05, -.1, 0, 0x99a5af], [.4, .2, .36, -.08, .1, 0, 0x99a5af], [.22, .18, .24, -.1, .28, 0, W], [.36, .3, .3, .3, -.2, 0, 0x7f8c98], [.16, .14, .16, .3, -.02, 0, W]],
 };
 // id → [模型, 色]（武器は 'weapon'・防具は 'armor'・こぺんは 'mini'）
@@ -32,4 +41,16 @@ export const ICON_OF = {
   mend: ['cross', 0x7fc76a], callPen: ['mini'], lastStand: ['heart', 0xf09a7a],
   blast: ['boom', 0xe8836a], heal: ['cross', 0x7fc76a], barrier: ['bubble', 0x9fd8ff], gale: ['wind', 0xd8f0ff], vortex: ['spiral', 0xb9a0f4],
   atk: ['weaponOf:sword'], def: ['weaponOf:shield'], spd: ['feather', 0xa8e0b0], odd: ['star', 0xc9b3ff],
+  // カスタム（設定画 15・25：中身が わかる 形）
+  sharp: ['swordIc', 0xe8836a], quick: ['wind', 0xffd27a], keen: ['star', 0xffe28a], heavy: ['boom', 0xf2b05a], plain: ['swordIc', 0xf4f0e6], echo: ['wave', 0x7fc8ff],
+  wide: ['bubble', 0xf4c88a], swift: ['boot', 0x9fd8a8], wall: ['shieldIc', 0x7fa6d8], bulwark: ['shieldIc', 0xe8836a], arcane: ['bubble', 0x9fd8ff], overflow: ['drop', 0x9fd8ff],
+  backlash: ['star', 0xe8836a], smite: ['cross', 0xe8836a], lifebond: ['heart', 0xc9b3ff], pack: ['mini'], partner: ['heart', 0xffd27a], chill: ['flake', 0x9fe4ff],
+  frostEdge: ['swordIc', 0x9fe4ff], plague: ['drop', 0x8fd06a], pierce: ['arrow', 0xd8dde2], split: ['split', 0xd8dde2], leech: ['fang', 0xd8644a], focus: ['hourglass', 0x9fe4ff], linger: ['hourglass', 0xc9b3ff],
+  // 素材
+  leaf: ['leafIc', 0x9ccc6a], sand: ['chunk', 0xe0b878], frost: ['shard', 0xa8e0f5], gleaf: ['leafIc', 0xffd25a], amber: ['gem', 0xff9f3a], core: ['flake', 0xd6f3ff],
 };
+// ツリーの 点（道の 色で）
+export const PATH_C = { atk: 0xe8935a, def: 0x6f9fe0, heal: 0x7cc56a, spd: 0x4fc3b0, odd: 0xa98be0 };
+const NODE_M = { a1: 'swordIc', a2: 'star', a3: 'boom', a4: 'swordIc', d1: 'heart', d2: 'shieldIc', d3: 'shieldIc', d4: 'swordIc', h1: 'cross', h2: 'fang', h3: 'bubble', h4: 'drop', s1: 'boot', s2: 'wind', s3: 'spiral', s4: 'hourglass', o1: 'hourglass', o2: 'wave', o3: 'heart', o4: 'split' };
+const NODE_P = { a: 'atk', d: 'def', h: 'heal', s: 'spd', o: 'odd' };
+for (const id in NODE_M) ICON_OF[id] = [NODE_M[id], PATH_C[NODE_P[id[0]]]];

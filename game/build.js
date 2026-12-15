@@ -27,7 +27,7 @@ const fresh = () => ({
   own: { ironSword: 1, cloth: 1, luckyCharm: 1, sharp: 1, quick: 1, shock: 1, blast: 1 },
   gear: { weapon: 'ironSword', armor: 'cloth', acc: ['luckyCharm', null] },
   custom: [null, null, null, null, null, null, null, null], skills: ['shock', null, null], special: 'blast', tree: {},
-  last: null, body: 'kuro',
+  last: null, body: 'kuro', opt: { snd: 1, orb: 1 },
 });
 export let SAVE = fresh();
 export function loadSave() {

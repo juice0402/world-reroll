@@ -8,8 +8,9 @@ import { GEAR } from './data/gear.js';
 import { ICON_MODEL, ICON_OF } from './data/iconmodels.js';
 import { buildPenguin, dress } from './penguin.js';
 import { posePenguin } from './poses.js';
+import { keeperPortrait } from './keepers.js';
 
-const S = 96;   // 1まいの 大きさ（点）
+const S = 160, BIG = 288;   // 1まいの 大きさ（点）・店主の 似顔絵は 大きく（iPad で ぼやけない ように）
 let R = null, scene = null, cam = null, hold = null;
 const CACHE = new Map();
 
@@ -26,6 +27,7 @@ function init() {
 // 模型を 作る（まん中に・大きさを そろえる）
 function build(id, tint) {
   if (id.startsWith('world:')) return diorama(id.slice(6));
+  if (id.startsWith('keeper:')) { const g = keeperPortrait(id.slice(7)); g.scale.setScalar(1.6); return g; }
   const g = new T.Group(), [kind, c0] = ICON_OF[id] || (ICON_MODEL[id] ? [id, tint] : ['gem', tint]), c = tint != null && !ICON_OF[id] ? tint : c0;
   let span = 1;
   if (kind === 'weapon' || kind.startsWith('weaponOf:')) {
@@ -66,11 +68,12 @@ function diorama(dim) {
 // 撮る（frames こま・1こま ごとに 横に 回す）→ 画像の URL
 function shoot(id, tint, frames) {
   if (!R) init();
+  const n = id.startsWith('keeper:') ? BIG : S; R.setSize(n, n, false);
   const g = build(id, tint); hold.add(g);
-  const cv = document.createElement('canvas'); cv.width = S * frames; cv.height = S; const c2 = cv.getContext('2d');
+  const cv = document.createElement('canvas'); cv.width = n * frames; cv.height = n; const c2 = cv.getContext('2d');
   for (let i = 0; i < frames; i++) {
     g.rotation.y = (frames === 1 ? -.55 : 0) + i / frames * Math.PI * 2;
-    R.render(scene, cam); c2.drawImage(R.domElement, i * S, 0);
+    R.render(scene, cam); c2.drawImage(R.domElement, i * n, 0);
   }
   hold.remove(g);
   let url = ''; try { url = cv.toDataURL(); } catch (_) { }
@@ -101,6 +104,7 @@ export function updLiveIcons(dt, root = document) {
   liveT += dt;
   const list = root.querySelectorAll('canvas.live'); if (!list.length) return;
   if (!R) init();
+  R.setSize(S, S, false);
   for (const cv of list) {
     if (!cv.offsetParent) continue;
     const id = cv.dataset.icon, tint = cv.dataset.tint === '' ? null : +cv.dataset.tint, key = id + ':' + tint;
