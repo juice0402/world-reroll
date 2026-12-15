@@ -6,6 +6,7 @@ import { T, bx, BOX, mat } from '../engine/core.js';
 import { PENGUIN as P, WEAPON_MODEL, ARMOR_LOOK, ACC_LOOK } from './data/models.js';
 import { GEAR } from './data/gear.js';
 import { WEAPONS } from './data/weapons.js';
+import { SAVE } from './build.js';
 
 const C = P.col;
 // 高さの 割合 t の 半径（横）・おなかの 前への ずれ
@@ -25,14 +26,14 @@ export function surf(phi, t, out = 0) {
 const hash = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
 
 // 体の 色（φ と t で 場所を 決める）
-function bodyCol(x, y, z) {
+function bodyCol(x, y, z, B) {
   const t = tOf(y), r = rad(t) || .01, a = Math.abs(Math.atan2(x / r, (z - zc(t)) / (r * P.D)));
   if (t < .05) return C.white;                                         // おしりの 下の 白（うしろから 見える）
   const [bA, bT, bW] = P.belly, fb = bA * Math.sqrt(Math.max(0, 1 - ((t - bT) / bW) ** 2));
   if (a < fb) return C.white;
   const [fT, fA, fM, fE, fK] = P.face;
   if (t > fT && a < fA && t < (a < .13 ? fM : fE + fK * (a - .13))) return a > .55 && a < .85 && t > .585 && t < .655 ? C.cheek : C.white;
-  return t > .8 ? C.cap : C.body;
+  return t > .8 ? B.cap : B.body;
 }
 
 // 目：体の ボクセルに 黒を ぬる（出っぱらない）。列 c（+x がわ・-x は 左右反転）と 段 r の いちばん 前の ボクセル
@@ -48,8 +49,8 @@ function eyeCells() {
 }
 // 体の ボクセル（look：{ scarf 色, belt }）→ [x, y, z, 色, 大きさ] の 並び。同じ 見た目は おぼえる
 const VOX = new Map();
-function voxels(look) {
-  const key = (look.scarf || 0) + '|' + !!look.belt;
+function voxels(look, B) {
+  const key = (look.scarf || 0) + '|' + !!look.belt + '|' + B.body;
   if (VOX.has(key)) return VOX.get(key);
   const v = P.v, n = Math.ceil((P.R + .1) / v), top = Math.ceil(P.h * 1.06 / v), L = [];
   const [sy0, sy1, sg] = P.scarf, [by, bk, bw] = P.belt, EY = new Set(eyeCells().map(e => e.i + ',' + e.j + ',' + e.k));
@@ -57,7 +58,7 @@ function voxels(look) {
     const x = (i + .5) * v, y = P.y0 + (j + .5) * v, z = (k + .5) * v, h = hash(i, j, k);
     if (inside(x, y, z)) {
       if (inside(x + v, y, z) && inside(x - v, y, z) && inside(x, y + v, z) && inside(x, y - v, z) && inside(x, y, z + v) && inside(x, y, z - v)) continue;   // 中の 箱は いらない
-      let c = EY.has(i + ',' + j + ',' + k) ? C.eye : bodyCol(x, y, z), s = 1;
+      let c = EY.has(i + ',' + j + ',' + k) ? C.eye : bodyCol(x, y, z, B), s = 1;
       if (look.scarf && y > sy0 && y < sy1) c = y < sy0 + v ? dark(look.scarf, .8) : look.scarf;
       else if (look.belt && Math.abs(y - (by + bk * x)) < bw) { c = Math.abs(y - (by + bk * x)) > bw * .55 ? C.belt2 : C.belt; s = 1.12; }
       L.push([x, y, z, shade(c, h), s]);
@@ -110,7 +111,7 @@ function face(skin, sh) {
 
 export function buildPenguin(shadow = true) {
   const g = new T.Group(), body = new T.Group(), skin = new T.Group(); g.add(body); body.add(skin);
-  const arm = (sg) => { const a = new T.Group(); a.position.set(sg * P.sh[0], P.sh[1], P.sh[2]); a.rotation.order = 'YXZ'; for (const b of P.fl) bx(a, ...b, C.body, null, shadow); body.add(a); return a; };
+  const arm = (sg) => { const a = new T.Group(); a.position.set(sg * P.sh[0], P.sh[1], P.sh[2]); a.rotation.order = 'YXZ'; for (const b of P.fl) bx(a, ...b, C.body, null, shadow).userData.skin = 1; body.add(a); return a; };
   const fr = arm(-1), fl = arm(1), wg = new T.Group(); wg.position.set(0, -.4, .02); fr.add(wg);
   const ft = [-1, 1].map(sg => { const f = new T.Group(); f.position.set(sg * P.footX, 0, .06); for (const b of P.foot) bx(f, ...b, C.beak, null, shadow); body.add(f); return f; });
   const eyes = face(skin, shadow);
@@ -130,12 +131,14 @@ export function buildPenguin(shadow = true) {
 
 const clear = grp => { for (const c of [...grp.children]) { grp.remove(c); if (c.isInstancedMesh) c.dispose(); } };
 // 装備の 見た目に する（gear：{ weapon, armor, acc:[a, b] }）。同じなら 作りなおさない
-export function dress(pg, gear) {
-  const key = [gear.weapon, gear.armor, ...(gear.acc || [])].join();
+export function dress(pg, gear, bodyId = SAVE.body) {
+  const bc = P.bodies[bodyId] || P.bodies.kuro, B = { body: bc, cap: dark(bc, .78) };
+  const key = [gear.weapon, gear.armor, ...(gear.acc || []), bc].join();
   if (pg.look === key) return; pg.look = key;
   const lk = ARMOR_LOOK[gear.armor] || ARMOR_LOOK.none, sh = pg.shadow;
   for (const c of [...pg.skin.children]) if (c.isInstancedMesh || c.userData.dress) { pg.skin.remove(c); if (c.isInstancedMesh) c.dispose(); }
-  const im = voxMesh(voxels(lk), sh); pg.skin.add(im);
+  const im = voxMesh(voxels(lk, B), sh); pg.skin.add(im);
+  for (const a of [pg.fr, pg.fl]) for (const c of a.children) if (c.userData.skin) c.material = mat(bc);   // ひれも 体の 色
   clear(pg.hullIn); const hull = new T.InstancedMesh(BOX, pg.hullMat, im.count); hull.instanceMatrix = im.instanceMatrix; hull.frustumCulled = false; hull.renderOrder = -1; pg.hullIn.add(hull);
   const add = new T.Group(); add.userData.dress = 1; pg.skin.add(add);
   for (const b of lk.add || []) bx(add, ...b, null, sh);

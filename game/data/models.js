@@ -24,6 +24,7 @@ export const DECOR = {
 export const PENGUIN = {
   v: .055, y0: .07, h: 1.04, R: .44, D: .86, c: .38, lo: .5, hi: .65, p: 2.6, zb: .03,
   col: { body: 0x3f3340, cap: 0x2e2530, white: 0xf4f0ec, cheek: 0xeeb2a8, beak: 0xf2a021, beak2: 0xd98618, eye: 0x18131b, belt: 0x7a4e2e, belt2: 0x5a3820, pouch: 0x8a5a34, gold: 0xd9a441 },
+  bodies: { kuro: 0x3f3340, kon: 0x2c3654, ao: 0x35608c, midori: 0x3d5e44, cha: 0x5c4030, hai: 0x6a6e78, murasaki: 0x5a3f78, pink: 0xb5708e },   // 体の 色（設定でえらぶ・名前は words.js の body）
   belly: [1.2, .27, .31],                 // おなかの 白：いちばん 広い 角度・まん中の t・上下の はば
   face: [.42, 1.0, .705, .765, .04],      // 顔の 白：下の t・広さの 角度・まん中の さかい（くちばしの 上）・目の 上の さかい・外へ 上がる
   eye: { c: [3], r: [12, 13], hl: .022 },   // 目：体の ボクセルに ぬる 列 c（まん中から 何列め・+x がわ）と 段 r（下から）・白い ハイライトの 大きさ（上の まん中に 平たく）。出っぱらない

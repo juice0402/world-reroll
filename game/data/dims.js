@@ -4,7 +4,7 @@
 // deco：通れる かざり（動かない）と そのマスの わりあい
 // flora：動く 草むら（game/grass.js）p 草の ある マスの わりあい・n 1つの 草むらの 本数・c [葉, 先] の 色・fl 花の わりあい・fc 花の 色
 // puff：歩く ほこりの 色・prints：足あとが のこる
-// rim：島の ふちの 石レンガ（brick 色・vine たれる つた〔氷原は 雪〕・p つたの わりあい）・arch：石の アーチ（n こ）・ripple：砂の さざ波
+// rim：島の ふちの 石レンガ（brick 色・vine たれる つた〔氷原は 雪〕・p つたの わりあい）・arch：石の アーチ（n こ）・ripple：砂の さざ波（c 色・k こまかさ・a こさ。12/15 しょーくん「砂漠とかコントラストが結構あるから見づらく」→ うすく）
 // water：池の 色（c まぜる・fall 滝）・bank 池の ほとり
 // hill：北の 小高い 山（side 横の 色・top てっぺんの 色〔なければ 地面の 色〕・slope 高くなる 速さ・flat 台地の 高さ〔なければ とがる〕・deco 上の かざりと わりあい）
 // foe：世界で 色を かえる 敵の 色（ほかは data/foes.js の pal） mix：わく 敵の 重み（その 世界の 敵）
@@ -25,11 +25,11 @@ export const DIMS = {
   },
   desert: {
     name: '砂漠', card: [0xd9c08c, 0xa57d52],
-    top: [0xd9c08c, 0xd2b683, 0xe0c897, 0xcdb07c], soil: [0xb48a5c, 0xa57d52], deep: 0x7f5d3e,
+    top: [0xdcc48f, 0xd8bf89, 0xe0c995, 0xd5bb86], soil: [0xb48a5c, 0xa57d52], deep: 0x7f5d3e,
     mount: { rock: [0xb07f52, 0xa5764a, 0xbd8d5e], cap: 0xd9be8a, top: ['cactus', .35] },
     water: { c: [0x3f9fb0, 0x4aacbc, 0x3a92a3], fall: 0x6cc0cc }, bank: 0xb89a68,
     hill: { side: [0xb07f52, 0xa5764a, 0xbd8d5e], slope: 1, flat: 1.9, deco: ['cactus', .12] }, deco: [['pebble', .05]], flora: { p: .14, n: [2, 3], c: [[0xb59a5a, 0xd2bb7c], [0xa88c50, 0xc9ae70]], fl: 0, fc: [] }, puff: 0xe0c897, prints: 1,
-    rim: { brick: [0xc9a873, 0xbf9c66, 0xd4b47e, 0xb48f5a] }, ripple: { c: 0xb98a50, k: 1.15 },
+    rim: { brick: [0xc9a873, 0xbf9c66, 0xd4b47e, 0xb48f5a] }, ripple: { c: 0xc29a62, k: .8, a: .35 },
     foe: {
       shooter: { a: 0xb89a72, b: 0x6f9a5a, e: 0x2a2018, w: 0xf2e8d4 },
     },

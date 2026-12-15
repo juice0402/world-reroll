@@ -42,7 +42,9 @@ export const WORDS = {
   add: '{s} {sign}{v}', mul: '{s} {sign}{v}%', conv: '{from}の{v}%を{to}にたす', vs: 'こおった敵へ {s} +{v}', elemFx: 'ふつうの攻撃が{e}になる',
   flag: { solo: '召喚は1体だけ・へった数ぶん強く（1体ごとに +70%）' },
   // 拠点
+  body: { kuro: 'くろ', kon: 'こん', ao: 'あお', midori: 'みどり', cha: 'ちゃ', hai: 'はい', murasaki: 'むらさき', pink: 'ピンク' },   // 体の 色
   ui: {
+    settings: '設定', bodyColor: 'からだの 色',
     gear: '装備', tree: 'ツリー', go: '出撃', detail: 'くわしく', close: 'とじる', empty: 'なし', unlock: '解放', equip: 'つける', remove: 'はずす',
     move: 'ここにうつす', using: 'つけている', usedAt: '{w}にはめている', need: 'いる素材', notEnough: '素材がたりない', points: 'のこり {n} 点', reset: '振り直し',
     take: '取得', drop: 'はずす', locked: '下の点を取ると取れる', solo: 'ソロで出撃', pair: 'ペアは通信のあとで', last: '前回の成績',

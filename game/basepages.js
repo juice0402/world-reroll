@@ -16,7 +16,7 @@ export function homePage() {
     <div class="hbtns"><button type="button" class="gl hb" data-a="tab" data-p="gear">${iconImg('ironSword')}<span>${U.gear}</span></button>
     <button type="button" class="gl hb" data-a="tab" data-p="tree">${iconImg('odd')}<span>${U.treeT}</span></button></div>
     <button type="button" class="gold go" data-a="solo">${U.go2}<i>→</i></button>
-    <div class="hfoot"><button type="button" class="lnk" data-a="last">${U.last}</button><span class="st">${U.pair}</span></div>`;
+    <div class="hfoot"><span class="hl2"><button type="button" class="lnk" data-a="last">${U.last}</button><button type="button" class="lnk" data-a="settings">${U.settings}</button></span><span class="st">${U.pair}</span></div>`;
 }
 
 // 装備：四すみに 枠（右上に カスタムの しるし）・まん中に ペンギン・下に スキル・えらんだ 枠の くわしい 欄

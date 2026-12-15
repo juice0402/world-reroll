@@ -124,7 +124,7 @@ export function buildSide(i, dim, seed, W, H, split) {
       } else {
         const rel = r > 1 ? noise(x * .7, z * .7, sd + 3) * .07 + rnd() * .035 : rnd() * .08;
         let c = pal(D.top, x, z, 1), rl = rel; c = dark(c, shadeAt(lx, lz, x, z)); const wt = wetAt(lx, lz, x, z); if (wt > 0) c = mix(c, D.bank, wt * .75);
-        if (D.ripple) { const q = (x * .8 + z * .45) * D.ripple.k + noise(x * .3, z * .3, sd + 51) * 1.4; const fq = q - Math.floor(q); if (fq < .2) { c = mix(c, D.ripple.c, .8); rl -= .04; } else if (fq < .34) c = mix(c, 0xfff4dc, .22); }   // 砂の ななめの さざ波（かげの すじと 日の あたる すじ）
+        if (D.ripple) { const q = (x * .8 + z * .45) * D.ripple.k + noise(x * .3, z * .3, sd + 51) * 1.4; const fq = q - Math.floor(q); if (fq < .22) c = mix(c, D.ripple.c, D.ripple.a); else if (fq < .36) c = mix(c, 0xfff4dc, D.ripple.a * .3); }   // 砂の ななめの さざ波（うすい かげの すじと 日の あたる すじ・見やすさ優先で うすく）
         push(x, (rl - .5) / 2, z, s, .5 + rl, s, 0, c, 1);
       }
       if (edge || r === 1) { const dp = depthAt(x, z); if (RM && rimAt(x, z)) wall(x, z, dp); else { push(x, -.75, z, s, .5, s, 0, pal(D.soil, x, z, 2), 0); push(x, -1 - (dp - .5) / 2, z, s, Math.max(.2, dp - .5), s, 0, D.deep, 0); } }

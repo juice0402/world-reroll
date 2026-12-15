@@ -7,6 +7,7 @@ import { TREE, NODES } from './data/tree.js';
 import { WEAPONS } from './data/weapons.js';
 import { BASE8, STAT_IDS, STATS } from './data/stats.js';
 import { DIMS } from './data/dims.js';
+import { PENGUIN } from './data/models.js';
 import { WORDS, nameOf, fill } from './data/words.js';
 import { lines, actLine, statText } from './describe.js';
 import { sfx } from './sound.js';
@@ -87,9 +88,15 @@ function card(k, id) {
 function openSheet(k) {
   sheetFor = k; $('sheet').hidden = false;
   if (k === 'stats') { $('sTitle').textContent = U.stats; $('sList').innerHTML = statsHtml(); return; }
+  if (k === 'settings') { $('sTitle').textContent = U.settings; $('sList').innerHTML = setHtml(); return; }
   if (k === 'last') { $('sTitle').textContent = U.last; $('sList').innerHTML = SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`; return; }
   $('sTitle').textContent = slotWord(k);
   $('sList').innerHTML = listFor(k).map(id => card(k, id)).join('');
+}
+// 設定：からだの 色（えらぶと すぐ 拠点の ペンギンが かわる）
+function setHtml() {
+  const hx = c => '#' + c.toString(16).padStart(6, '0');
+  return `<h4>${U.bodyColor}</h4><div class="sw">${Object.keys(PENGUIN.bodies).map(id => `<button type="button" data-a="body" data-id="${id}" class="${SAVE.body === id ? 'on' : ''}"><i style="background:${hx(PENGUIN.bodies[id])}"></i><span>${WORDS.body[id]}</span></button>`).join('')}</div>`;
 }
 function closeSheet() { sheetFor = null; $('sheet').hidden = true; }
 function statsHtml() {
@@ -107,6 +114,8 @@ function onClick(e) {
   else if (a === 'sel') { const k = b.dataset.k; if (UI.sel === k) openSheet(k); else { UI.sel = k; sfx('pickCard'); render(); } }
   else if (a === 'change') { sfx('pickCard'); openSheet(UI.sel); }
   else if (a === 'last') openSheet('last');
+  else if (a === 'settings') { sfx('pickCard'); openSheet('settings'); }
+  else if (a === 'body') { SAVE.body = id; save(); sfx('pickCard'); openSheet('settings'); }
   else if (a === 'nsel') { UI.node = id; sfx('pickCard'); render(); }
   else if (a === 'take') toggleNode(UI.node);
   else if (a === 'close') closeSheet();

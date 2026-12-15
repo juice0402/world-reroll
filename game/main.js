@@ -170,7 +170,7 @@ function frame(now) {
     base3d.view(w, h, cy, hh, cw); base3d.upd(dt, SAVE.gear, show); stage.renderer.render(base3d.scene, base3d.cam); updLiveIcons(dt); return;
   }
   try { if (!ctx.paused) tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) location.reload(); }
-  if (TUNE.stick && TUNE.stickOrb) drawOrb(dt, stick.state(), TUNE.stickR * TUNE.orbK);
+  if (TUNE.stick && TUNE.stickOrb) drawOrb(dt, stick.state(), TUNE.stickR * TUNE.orbK, TUNE.orbA);
   vox.sync(); stage.renderer.render(stage.scene, stage.cam);
   if (isDev) { fpsN++; fpsT += dt; if (fpsT >= .5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; devInfo(fps, { foes: foeCount(), drops: dropCount(), bits: bitCount() }); } }
 }
