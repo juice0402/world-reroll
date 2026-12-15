@@ -81,7 +81,7 @@ export function makeBase3d() {
     morning: [0xf1f6ff, 0xb6a5aa, 1.73, 0xffebbd, 3.0, [4, 5, 2.6]],
     pen: [0xe4eef8, 0x8c8068, 1.2, 0xffe8c8, 2.6, [-3, 6, 4]],
     smith: [0xfff5ee, 0xb48f88, 1.55, 0xd7ecff, 2.05, [3, 4, 3]],
-    scholar: [0xf2e8da, 0x7a6252, 1.05, 0xffe6c4, 2.1, [2.5, 6, 4]],
+    scholar: [0xfff3e4, 0x9a7b66, 1.35, 0xffe4b8, 2.3, [4, 4.6, 1.2]],   // 右の 窓から 朝日（study.js）
     jeweler: [0xeaeef4, 0x6c6672, 1.05, 0xf6f4f0, 2.2, [-2, 6, 4]],
     master: [0xe8f2fb, 0x8c8068, 1.25, 0xfff0d6, 2.7, [-3, 7, 3]],
   };
@@ -101,7 +101,7 @@ export function makeBase3d() {
       sun.shadow.normalBias=active?.009:.03;
       light(active?'morning':shop ? m.slice(5) : 'pen');
       isl.visible = m === 'pen'; shops.show(shop ? m.slice(5) : null);
-      const [W, H, ty, dist, elev] = m === 'shop:smith' ? [5.08, 3.47, 1.03, 10, 2.75] : shop ? [5.2, 3.3, .75, 10, 3.2] : [3.7, 4.1, -.3, 9.5, active?2.55:3.2];
+      const [W, H, ty, dist, elev] = m === 'shop:smith' || m === 'shop:scholar' ? [5.08, 3.47, 1.03, 10, 2.75] : shop ? [5.2, 3.3, .75, 10, 3.2] : [3.7, 4.1, -.3, 9.5, active?2.55:3.2];
       const ppu = Math.max(30, Math.min(cw * (shop ? .96 : .88) / W, hh * .98 / H, shop ? 400 : 170));
       cam.position.set(0, ty + elev, dist); cam.lookAt(0, ty, 0);
       cam.left = -w / 2 / ppu; cam.right = w / 2 / ppu; cam.top = cy / ppu; cam.bottom = cam.top - h / ppu; cam.updateProjectionMatrix();
