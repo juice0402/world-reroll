@@ -1,6 +1,7 @@
 // 地形づくり：片側の 箱の 並びと 通れない マス（field.js が 描く・動かす）
 // 1マスを res × res の 小さな ボクセルに わける（TUNE.res）。歩けるかは 1マス ごと
 // 島の 形は 縦長の 楕円を でこぼこに（ところどころ 欠ける・ふちの 外に かけらが 浮かぶ）
+// 左右の さかいは まっすぐ ではない：split[行] より 左が 左側（field.js の makeSplit）。並びは はば W の まま（相手側の マスは OTHER）
 // コースの 表情：上（北）に 小高い 山・下（南）に 池と 奈落へ 落ちる 滝（世界ごとの 色と かざり・dims.js の hill と water）
 import { makeRnd } from '../engine/core.js';
 import { TUNE } from './data/tune.js';
@@ -9,27 +10,29 @@ import { DECOR } from './data/models.js';
 import { noise, dark, mix } from './noise.js';
 
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-// マスの 種類：0 地面（歩ける） 1 岩山 2 島の 外 3 池 4 山（北）。歩けるのは 0 だけ
-export const K = { GROUND: 0, MOUNT: 1, OUT: 2, WATER: 3, HILL: 4 };
+// マスの 種類：0 地面（歩ける） 1 岩山 2 島の 外 3 池 4 山（北） 5 相手側の 地面。歩けるのは 0 だけ
+export const K = { GROUND: 0, MOUNT: 1, OUT: 2, WATER: 3, HILL: 4, OTHER: 5 };
 
-export function buildSide(i, dim, seed, W, H) {
-  const D = DIMS[dim], hw = W / 2, rnd = makeRnd(seed), kind = new Uint8Array(hw * H);
+export function buildSide(i, dim, seed, W, H, split) {
+  const D = DIMS[dim], HW = W / 2, hw = W, rnd = makeRnd(seed), kind = new Uint8Array(W * H);   // hw：並びの はば（= W）
   const r = Math.max(1, TUNE.res | 0), s = 1 / r, sd = seed % 9973;
-  const nearC = lx => i === 0 ? lx >= hw - 2 : lx <= 1;   // まん中の 2列は 地面のまま（左右を 行き来できる）
+  const own = (lx, lz) => i === 0 ? lx < split[lz] : lx >= split[lz];
+  const nearC = (lx, lz) => i === 0 ? lx >= split[lz] - 2 : lx <= split[lz] + 1;   // さかいの 2列は 地面のまま（左右を 行き来できる）
+  const near3 = (lx, lz) => i === 0 ? lx >= split[lz] - 3 : lx <= split[lz] + 2;
   const at = (lx, lz) => lx >= 0 && lz >= 0 && lx < hw && lz < H ? kind[lz * hw + lx] : K.OUT;
-  const cx = lx => (i === 0 ? lx : hw + lx) - W / 2 + .5, cz = lz => lz - H / 2 + .5;
+  const cx = lx => lx - W / 2 + .5, cz = lz => lz - H / 2 + .5;
   const radP = (x, z) => Math.hypot(x / (W / 2), z / (H / 2));
   // でこぼこの ふち：ゆるい 波＋ノイズ＋ところどころ 欠ける
   const p1 = rnd() * 6.28, p2 = rnd() * 6.28;
   const edgeR = (x, z) => { const th = Math.atan2(z / (H / 2), x / (W / 2)); return .975 + .03 * Math.sin(3 * th + p1) + .025 * Math.sin(7 * th + p2) + (noise(x * .2, z * .2, sd + 21) - .5) * .1 - Math.max(0, noise(x * .5, z * .5, sd + 23) - .64) * .35; };
   const inside = (x, z) => radP(x, z) <= edgeR(x, z);
-  for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) if (!inside(cx(lx), cz(lz))) kind[lz * hw + lx] = K.OUT;
-  const colTop = lx => { for (let lz = 0; lz < H; lz++) if (kind[lz * hw + lx] !== K.OUT) return lz; return H >> 1; };
-  const colBot = lx => { for (let lz = H - 1; lz >= 0; lz--) if (kind[lz * hw + lx] !== K.OUT) return lz; return H >> 1; };
-  const mid = i === 0 ? (hw - 3) / 2 : hw - (hw - 3) / 2 - 1;   // 片側の まん中の 列（まん中の 2列を さけた はばの）
+  for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) kind[lz * hw + lx] = !inside(cx(lx), cz(lz)) ? K.OUT : own(lx, lz) ? K.GROUND : K.OTHER;
+  const colTop = lx => { for (let lz = 0; lz < H; lz++) if (kind[lz * hw + lx] === K.GROUND) return lz; return H >> 1; };
+  const colBot = lx => { for (let lz = H - 1; lz >= 0; lz--) if (kind[lz * hw + lx] === K.GROUND) return lz; return H >> 1; };
+  const mid = i === 0 ? (HW - 3) / 2 : W - (HW - 3) / 2 - 1;   // 片側の まん中の 列（さかいの 2列を さけた はばの）
   const blob = (k, lxC, lzC, rx, rz, salt) => {
     for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) {
-      if (kind[lz * hw + lx] !== K.GROUND || nearC(lx) || (i === 0 ? lx >= hw - 3 : lx <= 2)) continue;
+      if (kind[lz * hw + lx] !== K.GROUND || near3(lx, lz)) continue;
       const e = ((lx - lxC) / rx) ** 2 + ((lz - lzC) / rz) ** 2 + (noise(lx * .45, lz * .45, sd + salt) - .5) * .7;
       if (e <= 1) kind[lz * hw + lx] = k;
     }
@@ -40,13 +43,13 @@ export function buildSide(i, dim, seed, W, H) {
 
   // 岩山：3〜5マスの かたまりを 少しだけ。ほかの ものと ふちと まん中の 2列の となりには 置かない
   const okCell = (x, z) => {
-    if (nearC(x) || x < 0 || z < 0 || x >= hw || z >= H || kind[z * hw + x]) return false;
+    if (x < 0 || z < 0 || x >= hw || z >= H || nearC(x, z) || kind[z * hw + x]) return false;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (at(x + a, z + b)) return false;
     return true;
   };
   const mounts = [];
   for (let tries = 0; mounts.length < TUNE.mounts && tries < 80; tries++) {
-    const sx = rnd() * hw | 0, sz = rnd() * H | 0; if (!okCell(sx, sz)) continue;
+    const sx = (i === 0 ? 0 : HW - 3) + (rnd() * (HW + 3) | 0), sz = rnd() * H | 0; if (!okCell(sx, sz)) continue;
     const size = TUNE.mountMin + (rnd() * (Math.max(TUNE.mountMin, TUNE.mountMax) - TUNE.mountMin + 1) | 0), cells = [[sx, sz]], own = new Set([sz * hw + sx]);
     for (let k = 0; k < 40 && cells.length < size; k++) {
       const [bx, bz] = cells[rnd() * cells.length | 0], [dx, dz] = D4[rnd() * 4 | 0], nx = bx + dx, nz = bz + dz;
@@ -59,7 +62,7 @@ export function buildSide(i, dim, seed, W, H) {
   }
   // まん中から 行けない 地面は 山に する（とじこめられた 所を のこさない）
   const seen = new Uint8Array(hw * H), q = [];
-  for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) if (nearC(lx) && kind[lz * hw + lx] === K.GROUND && Math.abs(lz - H / 2) < H * .3) { seen[lz * hw + lx] = 1; q.push(lz * hw + lx); }
+  for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) if (nearC(lx, lz) && kind[lz * hw + lx] === K.GROUND && Math.abs(lz - H / 2) < H * .3) { seen[lz * hw + lx] = 1; q.push(lz * hw + lx); }
   for (let h = 0; h < q.length; h++) {
     const k = q[h], lx = k % hw, lz = (k / hw) | 0;
     for (const [dx, dz] of D4) { const nx = lx + dx, nz = lz + dz; if (nx < 0 || nz < 0 || nx >= hw || nz >= H) continue; const n = nz * hw + nx; if (!seen[n] && kind[n] === K.GROUND) { seen[n] = 1; q.push(n); } }
@@ -85,10 +88,10 @@ export function buildSide(i, dim, seed, W, H) {
 
   // 地面と 池（上は 小さな ボクセル・土は ふちだけ 小さく）
   for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) {
-    const k = kind[lz * hw + lx]; if (k === K.OUT) continue;
+    const k = kind[lz * hw + lx]; if (k === K.OUT || k === K.OTHER) continue;
     const x0 = cx(lx) - .5, z0 = cz(lz) - .5;
     let edge = false;
-    for (const [dx, dz] of D4) if (at(lx + dx, lz + dz) === K.OUT && !(i === 0 ? lx + dx >= hw : lx + dx < 0)) edge = true;
+    for (const [dx, dz] of D4) if (at(lx + dx, lz + dz) === K.OUT) edge = true;
     for (let u = 0; u < r; u++) for (let v = 0; v < r; v++) {
       const x = x0 + (u + .5) * s, z = z0 + (v + .5) * s;
       if (edge && !inside(x, z)) continue;

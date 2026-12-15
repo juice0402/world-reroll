@@ -9,7 +9,7 @@
 ## engine/（ボクセルエンジン。ぺたぺたアイランド penguin-island の engine/ を 12/15 に 写した〔main 96e0480〕）
 - core.js・voxbatch.js・camera.js・grid.js・fx.js・audio.js・input.js・pace.js・tunepanel.js：写した まま（中身は penguin-island の docs/MAP.md）
 - hold.js（reroll で 足した）：長押しで あるく createHold（いまは TUNE.stick 0 の とき だけ）（キャラ → 指の 向き・360度〔dirs() が 8 なら 8方向に そろえる〕・キャラの 近くは あるかない・そこを みじかく おすと onTapChar・指 2本は あとの 指・キーボード WASD と スペース）
-- stick.js（reroll で 足した・12/15）：下の まん中に 固定の スティック createStick（hold.js と 同じ 口 vec・clear。見えない 場所の まわり〔半径 × grab〕で おしはじめた 指が 動かす・向きは まん中 → 指・指の 所に 光〔--k たおした 強さ〕・半径の 14% より 内は あるかない・ほかの 所で キャラの 近くを みじかく おすと onTapChar・確かめ用 sim(x, y)・on() で 長押しと 切りかえ）
+- stick.js（reroll で 足した・12/15）：見た目用の いまの ようす state()・下の まん中に 固定の スティック createStick（hold.js と 同じ 口 vec・clear。見えない 場所の まわり〔半径 × grab〕で おしはじめた 指が 動かす・向きは まん中 → 指・指の 所に 光〔--k たおした 強さ〕・半径の 14% より 内は あるかない・ほかの 所で キャラの 近くを みじかく おすと onTapChar・確かめ用 sim(x, y)・on() で 長押しと 切りかえ）
 - swarm.js（reroll で 足した）：むれ描き createSwarm（同じ 形の 物を InstancedMesh 1つで。begin → put → end・色は 0x か 色の表の 名前・白く 光る fl）
 - 足した 3つは あとで【voxel】に 伝える（エンジンを 共有の リポジトリに 出すとき いっしょに）
 
@@ -24,15 +24,17 @@
 - base.js：拠点の 画面（装備：ペンギンが 主役で まわりに 枠と カスタムの 穴・スキル 3つと 必殺技・ステータス／ツリー：5本の 道を 下から 上へ／出撃：ソロ・前回の 成績）・下から 出る 一覧 sheet（図鑑も かねる・解放・つける・うつす）・成績 repHtml
 - base3d.js：拠点の 見本（小さな 浮き島と ペンギン・正射影・見る 所は base.js の stageRect）
 - base.css：拠点と 成績の 見た目
-- terrain.js：片側の 並び buildSide（1マスを TUNE.res × res の ボクセルに）。島は でこぼこの 楕円（ゆるい 波＋ノイズ＋ところどころ 欠ける・ふちの 外に 浮かぶ かけら）。コースの 表情：北に 小高い 山（K.HILL・dims.js の hill：草原 木の 丘・砂漠 台地・氷原 雪山）・南に 池（K.WATER）と 奈落へ 落ちる 滝（feats.falls）・岩山（K.MOUNT）。まん中から 行けない 地面は 山に する。地面の 色は ノイズの まだら・池の ほとりは しめった 色・岩山と 山の そばは かげ。blocked：0 歩ける・1 通れない・2 地面なし・3 水（弾は 通る）
+- terrain.js：片側の 並び buildSide（並びは はば W・さかいは split〔行ごと〕で 相手側は OTHER・1マスを TUNE.res × res の ボクセルに）。島は でこぼこの 楕円（ゆるい 波＋ノイズ＋ところどころ 欠ける・ふちの 外に 浮かぶ かけら）。コースの 表情：北に 小高い 山（K.HILL・dims.js の hill：草原 木の 丘・砂漠 台地・氷原 雪山）・南に 池（K.WATER）と 奈落へ 落ちる 滝（feats.falls）・岩山（K.MOUNT）。まん中から 行けない 地面は 山に する。地面の 色は ノイズの まだら・池の ほとりは しめった 色・岩山と 山の そばは かげ。blocked：0 歩ける・1 通れない・2 地面なし・3 水（弾は 通る）
 - noise.js：なめらかな ノイズ・色を くらく dark・まぜる mix
-- field.js：左右の 世界（side 0 左・1 右）。片側ごとに terrain.js の 箱を InstancedMesh 1つ（makeSide・1つずつ ほんの 少し 明るさを ずらす）。state：ok → warn（点めつ・ひび・のこり 3秒で ブロックが ガタガタ）→ fall（ガタガタ → 外から ばらばらの 順に はじけて 落ちる）→ gone → build（積み木のように 組み上がる）→ ok。歩けるか walkCell/walkAt/free・弾が 通れるか flyAt（演出の 箱と べつ）・あいた マス randomSpot。通れないのは 岩山だけ（3〜5マスの かたまりを 片側 TUNE.mounts こ・ほかの 岩山と ふちと まん中の 2列の となりには 置かない＝かこまれない・左右を 行き来できる。形と 色は dims.js の mount）
+- field.js：左右の 世界（side 0 左・1 右）。さかいは まっすぐ ではない：F.split（行ごとの 列・makeSplit・TUNE.seam マスまで ずれる・シードで 決まる）・どちら側か sideOf(x, z)・その 行の さかい splitX(z)。片側ごとに terrain.js の 箱を InstancedMesh 1つ（makeSide・1つずつ ほんの 少し 明るさを ずらす）。state：ok → warn（点めつ・ひび・のこり 3秒で ブロックが ガタガタ）→ fall（ガタガタ → 外から ばらばらの 順に はじけて 落ちる）→ gone → build（積み木のように 組み上がる）→ ok。歩けるか walkCell/walkAt/free・弾が 通れるか flyAt（演出の 箱と べつ）・あいた マス randomSpot。通れないのは 岩山だけ（3〜5マスの かたまりを 片側 TUNE.mounts こ・ほかの 岩山と ふちと まん中の 2列の となりには 置かない＝かこまれない・左右を 行き来できる。形と 色は dims.js の mount）
 - roll.js：撃破ゲージ → warn（3つの 世界・えらぶ choose）→ fall（その 側の 主人公・敵・落とし物も 落ちる）→ build → 新しい 波 wave。左右 かわりばんこ・警告は いつも 3秒 以上
 - player.js：主人公（形は penguin.js）・ビルドを 体に うつす applyLook・あるく walk（移動速度・疾風）（hold の 向き → カメラで 世界の 向き・壁に そって すべる・正面で つまったら 向きを ずらして すり抜け）・よちよち・ひれの 振り・体力と 回復（回復力）・受ける hurt（ガード → 防御 → バリア → 体力・barrierBreak／hurt を 知らせる）・バリアの 泡・たおれる setDown（'hp' か 'fall'）・必殺技が 使えると 淡く 光る・足もとの 輪
 - combat.js：自動の 攻撃（いちばん 近い 敵へ。arc＝扇の 中を ぜんぶ〔剣・大剣・盾〕・bolt＝弾〔杖・弓・貫通と 分裂〕・大剣の 斬撃 spawnWave）・攻撃 ごとに attack を 知らせる・必殺技 special（data/kit.js の 技・必殺技から 始まった たおしは 待ちを ちぢめない・1回の 待ちで ちぢむのは TUNE.spCutMax まで）
 - enemies.js：敵（こおる frz＝止まる・毒 psn＝0.5秒ごとに ctx.onDot・色が かわる）（data/foes.js の act：chase・shoot・charge）・群れで わく pack（trickle は ためて 群れ 1つずつ・波 wave も 群れに わける）・群れは 気づくまで うろうろ（TUNE.aggro の 近さか 当てられたら 群れごと 向かってくる）・ならびの 表（1マス ごと）で 近くだけ 見る foesNear/nearest・当てる hitFoe・くずれた 側は 落ちる fallSide・敵の 弾。形ごとに むれ描き 1つ
 - drops.js：落とし物（ぽんと 出る → すいよせ → ひろう・めずらしい 物だけ 1行）・くずれた 側は 落ちる fallDrops
-- fx3d.js：影と エフェクト（板の むれ描き）。足もとの まるい 影（主人公・敵・落とし物）・剣の 三日月 slashFx・輪 ring（必殺技の 衝撃・たおした とき）・めずらしい 素材の 光の 柱・空気の つぶ（草原 花粉・砂漠 砂・氷原 雪）・歩く 土けむり・ほこり dust（くずれる／組み上がる）・滝の しぶきと もや・池の きらめき・くずれる 側の ほこりと かけら
+- fx3d.js：影と エフェクト（板の むれ描き）。砂と 雪の 足あと（dims.js の prints・5秒で うすれる）・足もとの まるい 影（主人公・敵・落とし物）・剣の 三日月 slashFx・輪 ring（必殺技の 衝撃・たおした とき）・めずらしい 素材の 光の 柱・空気の つぶ（草原 花粉・砂漠 砂・氷原 雪）・歩く 土けむり・ほこり dust（くずれる／組み上がる）・滝の しぶきと もや・池の きらめき・くずれる 側の ほこりと かけら
+- grass.js：動く 草むら（dims.js の flora）。風で そよぐ・主人公と 敵が 通ると 押されて ゆれる・剣の 扇 cutArc と 大きな 衝撃 cutCircle で 切れて TUNE.regrow 秒で 生えなおす・衝撃 blast で 外へ たおれる・花は 花びらが 舞う。片側が 作りかわると 作りなおす（くずれる 側は 落ちる・組み上がる 側は あとから 生える）。見えている あたりだけ 描く（むれ描き 2つ・影なし）
+- orb.js：スティックの ガラスの 玉（キャンバス 1まい・押す 向きに 虹色の 光の 波が よって うねる）
 - bits.js：かけら（当たり・たおした・剣の すじ・必殺技）。むれ描き 1つ
 - hud.js：上の ゲージと 3つの 世界・くずれる 側の 赤み・にげて・方向の ガイド（長押しの ときだけ・画面の はしに・360度なら おしている 向きに 1つ・8方向なら 8つ）・小さな 体力（へったときだけ）・めずらしい 素材の 1行・たおれた・?dev=1 の こまの 速さ
 - scenes.js：?scene= の 場面（拠点 base sheet stats tree go・ビルドで 戦う b_plain b_shield b_mage b_summon b_amber・start walk choose danger fall build horde staff drops dead）

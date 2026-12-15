@@ -3,7 +3,7 @@
 import { T } from '../engine/core.js';
 import { TUNE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
-import { F, sideOf, sideState } from './field.js';
+import { F, sideOf, sideState, splitX } from './field.js';
 import { choose, warnLeft } from './roll.js';
 import { ctx } from './state.js';
 
@@ -47,12 +47,12 @@ export function updHud(dt) {
   // くずれる 側の 赤み（画面の 外でも 向きが わかるように はしに 帯）
   const dz = $('danger'), doomed = R.phase === 'warn' ? R.side : -1;
   if (doomed >= 0) {
-    const [bx] = scr(0, 0, P.pos.z), cx = Math.max(0, Math.min(w, bx)), k = 1 - warnLeft();
+    const [bx] = scr(splitX(P.pos.z), 0, P.pos.z), cx = Math.max(0, Math.min(w, bx)), k = 1 - warnLeft();
     dz.hidden = false; dz.className = doomed === 0 ? 'l' : 'r';
     dz.style.setProperty('--x', cx + 'px'); dz.style.opacity = (.35 + .35 * k * (.5 + .5 * Math.sin(ctx.t * (6 + k * 14)))).toFixed(2);
   } else dz.hidden = true;
   // にげて（くずれる 側に いるとき）
-  const fl = $('flee'), onDoom = doomed >= 0 && !P.down && sideOf(P.pos.x) === doomed;
+  const fl = $('flee'), onDoom = doomed >= 0 && !P.down && sideOf(P.pos.x, P.pos.z) === doomed;
   fl.hidden = !onDoom;
   const [px, py] = scr(P.pos.x, 1.2, P.pos.z);
   if (onDoom) { fl.className = doomed === 0 ? 'r' : 'l'; fl.style.transform = `translate(${px.toFixed(0)}px,${(py - 34).toFixed(0)}px)`; }

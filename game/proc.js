@@ -7,6 +7,7 @@ import { ring } from './fx3d.js';
 import { bit, burst } from './bits.js';
 import { sfx } from './sound.js';
 import { spawnSummon } from './summon.js';
+import { blast, cutCircle } from './grass.js';
 import { spawnWave } from './combat.js';
 import { ctx } from './state.js';
 
@@ -56,7 +57,9 @@ export function doAct(a, d, depth, src, origin) {
     case 'nova': {
       const r = (a.r || 2) * (1 + S.area / 100);
       foesNear(x, z, r, (e, dd) => { const L = dd || 1; o.kx = (e.x - x) / L * (a.big ? 6 : 2.5); o.kz = (e.z - z) / L * (a.big ? 6 : 2.5); dmgFoe(e, v, o); return false; });
+      blast(x, z, r);   // 草が 外へ たおれる（大きい 衝撃は 切れる）
       if (a.big) {
+        cutCircle(x, z, r * .8);
         for (let k = 0; k < 36; k++) { const q = k / 36 * Math.PI * 2; bit(x, .4, z, Math.sin(q) * r * 2.4, 1.5, Math.cos(q) * r * 2.4, k % 2 ? 0xffe2a0 : 0xfff6e0, .26, .42, 2); }
         burst(x, .6, z, 0xffd27a, 24, 7, .22, .7); ring(x, z, .4, r, .45, 0xffe2a0, 1); ring(x, z, .2, r * .6, .3, 0xffffff, .8); ctx.shake = .35; sfx('boom');
       } else ring(x, z, .2, r, .28, a.of === 'def' ? 0xd8c08a : 0xfff1d0, .75);

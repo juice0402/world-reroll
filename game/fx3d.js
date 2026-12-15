@@ -45,17 +45,18 @@ function decals(map, cap, add, flat, opacity = 1) {
   };
 }
 
-let SH, RG, SL, BM, MO;
-const fx = [], motes = [];
+let SH, RG, SL, BM, MO, PR;
+const fx = [], motes = [], prints = [];
 export function makeFx3d() {
   SH = decals(TEX.shadow(), 640, false, true, .58);
   RG = decals(TEX.ring(), 80, true, true);
   SL = decals(TEX.slash(), 24, true, true);
   BM = decals(TEX.beam(), 24, true, false);
+  PR = decals(TEX.shadow(), 100, false, true, .26);   // 足あと（砂・雪）
   MO = createSwarm(ctx.scene, [[1, 1, 1, 0, 0, 0, 'a']], 120, { shadow: false, mat: { emissive: 0x444444 } });
   for (let i = 0; i < 110; i++) motes.push({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, t: Math.random() * 9, life: 0 });
 }
-export function clearFx3d() { fx.length = 0; }
+export function clearFx3d() { fx.length = 0; prints.length = 0; }
 
 // 1回の エフェクト（kind：ring 輪・slash 三日月）
 export const ring = (x, z, r0, r1, life, col = 0xffffff, a = .9) => fx.push({ k: 'ring', x, z, r0, r1, life, col, a, t: 0 });
@@ -69,7 +70,7 @@ export function dust(i, n = 50) {
   }
 }
 
-let stepT = 0;
+let stepT = 0, foot = 0;
 export function updFx3d(dt) {
   const P = ctx.P;
   // 足もとの 影
@@ -95,9 +96,18 @@ export function updFx3d(dt) {
   BM.end();
   // 歩く 土けむり
   if (P.moving && !P.down && (stepT -= dt) <= 0) {
-    stepT = .16; const D = DIMS[sideDim(sideOf(P.pos.x))];
-    if (D) bit(P.pos.x + (Math.random() - .5) * .3, .15, P.pos.z + (Math.random() - .5) * .3, (Math.random() - .5) * .6, .8 + Math.random() * .6, (Math.random() - .5) * .6, D.soil[0], .16, .45, 2);
+    stepT = .16; const D = DIMS[sideDim(sideOf(P.pos.x, P.pos.z))];
+    if (D) bit(P.pos.x + (Math.random() - .5) * .3, .15, P.pos.z + (Math.random() - .5) * .3, (Math.random() - .5) * .6, .8 + Math.random() * .6, (Math.random() - .5) * .6, D.puff || D.soil[0], .16, .45, 2);
+    if (D && D.prints) { foot = 1 - foot; const o = (foot ? .1 : -.1); prints.push({ x: P.pos.x + Math.cos(P.face) * o, z: P.pos.z - Math.sin(P.face) * o, yaw: P.face, t: 0 }); if (prints.length > 90) prints.shift(); }
   }
+  // 足あと（5秒で うすれる・くずれた 所は 消える）
+  PR.begin();
+  for (let i = prints.length - 1; i >= 0; i--) {
+    const f = prints[i]; f.t += dt;
+    if (f.t > 5 || !walkAt(f.x, f.z)) { prints.splice(i, 1); continue; }
+    const k = f.t > 3.5 ? 1 - (f.t - 3.5) / 1.5 : 1; PR.put(f.x, GROUND - .005, f.z, f.yaw, .13 * k, .21 * k);
+  }
+  PR.end();
   updWater(dt); updCrumble();
   updMotes(dt);
 }
@@ -139,7 +149,7 @@ function updMotes(dt) {
     o.t += dt;
     if (o.t >= o.life) {   // 生まれかわる
       o.x = P.pos.x + (Math.random() - .5) * 18; o.z = P.pos.z - 4 + (Math.random() - .5) * 26; o.y = .4 + Math.random() * 3;
-      const d = walkAt(o.x, o.z) ? sideDim(sideOf(o.x)) : null; o.kind = d && MOTE[d] ? d : null;
+      const d = walkAt(o.x, o.z) ? sideDim(sideOf(o.x, o.z)) : null; o.kind = d && MOTE[d] ? d : null;
       o.t = 0; o.life = 3 + Math.random() * 4; o.ph = Math.random() * 6;
     }
     if (!o.kind) continue;

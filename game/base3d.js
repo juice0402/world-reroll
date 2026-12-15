@@ -19,21 +19,21 @@ export function makeBase3d(bg) {
   });
   bx(isl, .1, .3, .1, -1.2, .15, .5, 0x6d9a45, null, true); bx(isl, .1, .22, .1, -1.1, .11, .62, 0x7aa84e, null, true);
   bx(isl, .2, .1, .2, 1.1, .05, -.6, 0xf2d36a, null, true); bx(isl, .1, .24, .1, 1.1, .12, -.6, 0x5f8f3e, null, false);
-  isl.scale.setScalar(.62);
+  isl.scale.setScalar(.5);
   const pg = buildPenguin(true); pg.g.scale.setScalar(1.25); scene.add(pg.g);
   const cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 60); cam.position.set(0, 3.6, 9.5); cam.lookAt(0, .8, 0);
   let t = 0;
   return {
     scene, cam,
     // 画面の 大きさと、ペンギンを 置きたい 画面の 点（cy：上からの 点・hh：その 高さ）
-    view(w, h, cy, hh) {   // 正射影：ペンギン（約 1.7 マス）が 画面で 大きく（hh の 4わり・はばの 6わりまで）、見る 点が 画面の cy に
-      const ppu = Math.max(40, Math.min(hh * .42, w * .6, 260) / 1.7);
+    view(w, h, cy, hh, cw = w * .5) {   // 正射影：ペンギンが 画面で 大きく（hh の 4わり・まん中の はば cw に おさまる）、見る 点が 画面の cy に
+      const ppu = Math.max(40, Math.min(hh * .42 / 1.7, cw / 1.12, 150));
       cam.left = -w / 2 / ppu; cam.right = w / 2 / ppu; cam.top = cy / ppu; cam.bottom = cam.top - h / ppu; cam.updateProjectionMatrix();
     },
     upd(dt, gear, show = true) {
       t += dt; dress(pg, gear); pg.g.visible = isl.visible = show;
       pg.g.rotation.y = Math.sin(t * .45) * .7; pg.body.position.y = Math.abs(Math.sin(t * 2)) * .03;
-      pg.fl.rotation.set(0, 0, -.25 - Math.max(0, Math.sin(t * 2.2)) * .15); pg.fr.rotation.set(-.4, 0, .15 + Math.max(0, Math.sin(t * 2.2 + 1)) * .1);
+      pg.fl.rotation.set(0, 0, -.25 - Math.max(0, Math.sin(t * 2.2)) * .15); pg.fr.rotation.set(-1.25 + Math.max(0, Math.sin(t * 2.2 + 1)) * .12, 0, .22);   // 武器を 前へ（地面に ささらない）
       isl.position.y = Math.sin(t * .8) * .04; pg.g.position.y = isl.position.y;
     },
   };

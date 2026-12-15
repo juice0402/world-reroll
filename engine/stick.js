@@ -63,6 +63,12 @@ export function createStick({ stage, el, charAt, onTapChar, dirs = () => 0, dead
     if (dirs() === 8) { i = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; a = i * Math.PI / 4; }
     return { x: Math.cos(a), y: Math.sin(a), m: 1, i, a };
   };
+  // 見た目用：いまの ようす（x・y は まん中 → 指 の 向きで 長さ 1 まで・k たおした 強さ）
+  H.state = () => {
+    const R = orb()[2] || 1; let x = sim ? sim[0] : kx / R, y = sim ? sim[1] : ky / R; const L = Math.hypot(x, y);
+    if (L > 1) { x /= L; y /= L; }
+    return { on: pid != null || !!sim, x, y, k: Math.min(1, L) };
+  };
   H.down = () => pid != null;
   H.clear = () => drop();
   // 確かめ用：つまみを たおした ことに する（x・y は -1〜1・null で もどす）

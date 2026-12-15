@@ -32,7 +32,7 @@ function collapse() {
   const R = ctx.R, P = ctx.P;
   if (!R.pick) R.pick = R.cands[ctx.rnd() * R.cands.length | 0];
   collapseSide(R.side); fallSide(R.side); fallDrops(R.side);
-  if (!P.down && sideOf(P.pos.x) === R.side) setDown('fall');
+  if (!P.down && sideOf(P.pos.x, P.pos.z) === R.side) setDown('fall');
   Object.assign(R, { phase: 'fall', t: 0 }); ctx.shake = .45; sfx('rumble'); dust(R.side, 70);
 }
 
