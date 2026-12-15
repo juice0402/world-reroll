@@ -49,15 +49,26 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #guide i::before{content:'';position:absolute;inset:0;border-top:3px solid #fff;border-right:3px solid #fff;transform:rotate(45deg) translate(-2px,2px);filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
 #guide i.on{opacity:.95}
 
+/* スティック：下の まん中に 固定の 見えない 場所（.ring で 丸を 見せる）。おしている 指の 所に 光の オーラ（たおすほど 大きく 明るく） */
+#stick{--r:88px;--y:88px;--k:0;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + var(--y));width:calc(var(--r) * 2);height:calc(var(--r) * 2);margin-left:calc(var(--r) * -1);z-index:2;pointer-events:none;border-radius:50%}
+#stick.ring{border:1px solid rgba(255,255,255,.4);background:radial-gradient(circle,rgba(255,255,255,0) 60%,rgba(220,238,255,.16))}
+#stick i{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;opacity:0;transition:opacity .18s}
+#stick i::before,#stick i::after{content:'';position:absolute;border-radius:50%}
+#stick i::before{inset:0;background:radial-gradient(circle,rgba(255,250,232,.95) 0,rgba(255,228,170,.6) 16%,rgba(170,214,255,.34) 40%,rgba(170,214,255,0) 70%);transform:scale(calc(.72 + var(--k) * .4));animation:aura 1.6s ease-in-out infinite}
+#stick i::after{inset:34%;background:conic-gradient(rgba(255,214,160,.0),rgba(255,236,190,.7),rgba(170,222,255,.0),rgba(255,206,224,.6),rgba(255,214,160,0));animation:orb 2.4s linear infinite;opacity:calc(.5 + var(--k) * .5)}
+#stick.on i{opacity:calc(.75 + var(--k) * .25)}
+@keyframes orb{to{transform:rotate(1turn)}}
+@keyframes aura{50%{filter:brightness(1.18)}}
+
 /* 小さな 体力（へっているときだけ・キャラの 足もと） */
 #hpb{position:absolute;left:-22px;top:0;z-index:2;width:44px;height:5px;background:rgba(20,24,22,.6);pointer-events:none}
 #hpb i{display:block;height:100%;background:#9fd27a;transform-origin:left}
 #hpb.low i{background:var(--red)}
 
 /* めずらしい 素材の 1行・はじめの ヒント */
-#note{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);z-index:3;transform:translate(-50%,8px);opacity:0;transition:opacity .25s,transform .25s;white-space:nowrap;background:var(--pl);border:1px solid var(--gold);border-radius:3px;padding:6px 14px;font-size:13px;pointer-events:none}
+#note{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + var(--sb,22px));z-index:3;transform:translate(-50%,8px);opacity:0;transition:opacity .25s,transform .25s;white-space:nowrap;background:var(--pl);border:1px solid var(--gold);border-radius:3px;padding:6px 14px;font-size:13px;pointer-events:none}
 #note.on{opacity:1;transform:translate(-50%,0)}
-#tip{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);z-index:3;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none}
+#tip{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + var(--sb,22px) + 42px);z-index:3;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none}
 
 /* たおれた */
 #over{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:rgba(18,22,20,.45)}

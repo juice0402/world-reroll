@@ -8,12 +8,13 @@
 
 ## engine/（ボクセルエンジン。ぺたぺたアイランド penguin-island の engine/ を 12/15 に 写した〔main 96e0480〕）
 - core.js・voxbatch.js・camera.js・grid.js・fx.js・audio.js・input.js・pace.js・tunepanel.js：写した まま（中身は penguin-island の docs/MAP.md）
-- hold.js（reroll で 足した）：長押しで あるく createHold（キャラ → 指の 向き・360度〔dirs() が 8 なら 8方向に そろえる〕・キャラの 近くは あるかない・そこを みじかく おすと onTapChar・指 2本は あとの 指・キーボード WASD と スペース）
+- hold.js（reroll で 足した）：長押しで あるく createHold（いまは TUNE.stick 0 の とき だけ）（キャラ → 指の 向き・360度〔dirs() が 8 なら 8方向に そろえる〕・キャラの 近くは あるかない・そこを みじかく おすと onTapChar・指 2本は あとの 指・キーボード WASD と スペース）
+- stick.js（reroll で 足した・12/15）：下の まん中に 固定の スティック createStick（hold.js と 同じ 口 vec・clear。見えない 場所の まわり〔半径 × grab〕で おしはじめた 指が 動かす・向きは まん中 → 指・指の 所に 光〔--k たおした 強さ〕・半径の 14% より 内は あるかない・ほかの 所で キャラの 近くを みじかく おすと onTapChar・確かめ用 sim(x, y)・on() で 長押しと 切りかえ）
 - swarm.js（reroll で 足した）：むれ描き createSwarm（同じ 形の 物を InstancedMesh 1つで。begin → put → end・色は 0x か 色の表の 名前・白く 光る fl）
-- 足した 2つは あとで【voxel】に 伝える（エンジンを 共有の リポジトリに 出すとき いっしょに）
+- 足した 3つは あとで【voxel】に 伝える（エンジンを 共有の リポジトリに 出すとき いっしょに）
 
 ## game/
-- main.js：光（日なた あたたかく・かげ 青み・TUNE.expo）と 見ている 所の 少し 奥からの もや（TUNE.haze）・空の グラデーション・ctx.paused（確かめ用：止めて 撮る）・つなぐ・1こまの 動き tick（ロール → 床 → 主人公 → 敵 → 攻撃 → 落とし物 → かけら → 空 → カメラ → 表示）・画面合わせ layout・もう一度 newRun・調整パネルの ボタン・?dev=1 の window.__ctx・__step(こま)
+- main.js：光（日なた あたたかく・かげ 青み・TUNE.expo）と 見ている 所の 少し 奥からの もや（TUNE.haze）・空の グラデーション・ctx.paused（確かめ用：止めて 撮る）・つなぐ・1こまの 動き tick（ロール → 床 → 主人公 → 敵 → 攻撃 → 落とし物 → かけら → 空 → カメラ → 表示）・あるく 入力（TUNE.stick 1 スティック／0 長押し → ctx.hold.vec）・画面合わせ layout（スティックの 大きさと 高さ・お知らせと ヒントは スティックの 上 --sb）・もう一度 newRun・調整パネルの ボタン・?dev=1 の window.__ctx・__step(こま)
 - state.js：ctx（P 主人公・R ロール・bag 素材・onKill・onRare）
 - terrain.js：片側の 並び buildSide（1マスを TUNE.res × res の ボクセルに）。島は でこぼこの 楕円（ゆるい 波＋ノイズ＋ところどころ 欠ける・ふちの 外に 浮かぶ かけら）。コースの 表情：北に 小高い 山（K.HILL・dims.js の hill：草原 木の 丘・砂漠 台地・氷原 雪山）・南に 池（K.WATER）と 奈落へ 落ちる 滝（feats.falls）・岩山（K.MOUNT）。まん中から 行けない 地面は 山に する。地面の 色は ノイズの まだら・池の ほとりは しめった 色・岩山と 山の そばは かげ。blocked：0 歩ける・1 通れない・2 地面なし・3 水（弾は 通る）
 - noise.js：なめらかな ノイズ・色を くらく dark・まぜる mix
@@ -25,11 +26,11 @@
 - drops.js：落とし物（ぽんと 出る → すいよせ → ひろう・めずらしい 物だけ 1行）・くずれた 側は 落ちる fallDrops
 - fx3d.js：影と エフェクト（板の むれ描き）。足もとの まるい 影（主人公・敵・落とし物）・剣の 三日月 slashFx・輪 ring（必殺技の 衝撃・たおした とき）・めずらしい 素材の 光の 柱・空気の つぶ（草原 花粉・砂漠 砂・氷原 雪）・歩く 土けむり・ほこり dust（くずれる／組み上がる）・滝の しぶきと もや・池の きらめき・くずれる 側の ほこりと かけら
 - bits.js：かけら（当たり・たおした・剣の すじ・必殺技）。むれ描き 1つ
-- hud.js：上の ゲージと 3つの 世界・くずれる 側の 赤み・にげて・方向の ガイド（画面の はしに・360度なら おしている 向きに 1つ・8方向なら 8つ）・小さな 体力（へったときだけ）・めずらしい 素材の 1行・たおれた・?dev=1 の こまの 速さ
-- scenes.js：?scene= の 場面（start choose danger fall build horde staff drops dead）
+- hud.js：上の ゲージと 3つの 世界・くずれる 側の 赤み・にげて・方向の ガイド（長押しの ときだけ・画面の はしに・360度なら おしている 向きに 1つ・8方向なら 8つ）・小さな 体力（へったときだけ）・めずらしい 素材の 1行・たおれた・?dev=1 の こまの 速さ
+- scenes.js：?scene= の 場面（start walk choose danger fall build horde staff drops dead）
 - sky.js：島の 下を 流れる 雲
 - sound.js：コードの 短い 音（曲は まだ）
-- style.css：画面の 見た目（#vig：まわりを 少し くらく・右上から ひだまり）
+- style.css：画面の 見た目（#vig：まわりを 少し くらく・右上から ひだまり／#stick：見えない さわる 場所〔.ring で 丸〕と 指の 所の 光の オーラ）
 - boot.js：よみこみの 見はり
 
 ## game/data/（中身は ここに 1行 足して ふやす）

@@ -3,13 +3,15 @@
 // 指が キャラクターの 近く（dead() の 点の数より 内）は あるかない。そこを みじかく おして はなすと onTapChar()
 // 指が 2本なら、あとから おした 指の 向き（両手の 親指で 左右を 持ちかえられる）
 // charAt()：キャラクターの 画面の 点 [x, y]（stage の 左上から）
-export function createHold({ stage, charAt, onTapChar, dirs = () => 8, dead = () => 44 }) {
+// on()：いま これを 使うか（スティックと 切りかえる）
+export function createHold({ stage, charAt, onTapChar, dirs = () => 8, dead = () => 44, on = () => true }) {
   const H = { keys: new Set(), used: false };
   const pts = new Map();   // id → { x, y, sx, sy, t, near, moved }
   let order = [];
   const rel = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 
   stage.addEventListener('pointerdown', e => {
+    if (!on()) return;
     try { stage.setPointerCapture(e.pointerId); } catch (_) { }
     const [x, y] = rel(e), [cx, cy] = charAt();
     pts.set(e.pointerId, { x, y, sx: x, sy: y, t: performance.now(), near: Math.hypot(x - cx, y - cy) < dead() * 1.2, moved: false });
@@ -29,7 +31,7 @@ export function createHold({ stage, charAt, onTapChar, dirs = () => 8, dead = ()
 
   const KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd'];
   const norm = k => k.length === 1 ? k.toLowerCase() : k;
-  window.addEventListener('keydown', e => { const k = norm(e.key); if (KEYS.includes(k)) { H.keys.add(k); e.preventDefault(); } if (k === ' ') { onTapChar && onTapChar(); e.preventDefault(); } });
+  window.addEventListener('keydown', e => { if (!on()) return; const k = norm(e.key); if (KEYS.includes(k)) { H.keys.add(k); e.preventDefault(); } if (k === ' ') { onTapChar && onTapChar(); e.preventDefault(); } });
   window.addEventListener('keyup', e => H.keys.delete(norm(e.key)));
   window.addEventListener('blur', () => { H.keys.clear(); pts.clear(); order = []; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { H.keys.clear(); pts.clear(); order = []; } });

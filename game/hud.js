@@ -60,7 +60,7 @@ export function updHud(dt) {
   const hb = $('hpb'), [hx, hy] = scr(P.pos.x, 0, P.pos.z);
   hb.hidden = P.down || P.hp >= P.max - .01;
   if (!hb.hidden) { hb.style.transform = `translate(${hx.toFixed(0)}px,${(hy + 14).toFixed(0)}px)`; hb.firstChild.style.transform = `scaleX(${(P.hp / P.max).toFixed(3)})`; hb.classList.toggle('low', P.hp < P.max * .3); }
-  guide(w, h, P);
+  guide(w, h, P); $('stick').classList.toggle('off', P.down);
   // めずらしい 素材の 1行・はじめの ヒント
   if (noteT > 0 && (noteT -= dt) <= 0) $('note').classList.remove('on');
   if (tipT > 0) { if (P.moving && tipT > 2) tipT = 2; if ((tipT -= dt) <= 0) $('tip').hidden = true; }
@@ -72,7 +72,7 @@ export function updHud(dt) {
 // 方向の ガイド：キャラから 線を のばして、画面の はしと まじわる 所に 小さな 矢印
 // 8方向（TUNE.dirs 8）のときは 8つ（おしている 向きが こい）・360度の ときは おしている 向きに 1つだけ
 function guide(w, h, P) {
-  const g = $('guide'), eight = TUNE.dirs === 8, on = TUNE.guide && !P.down && (eight || P.moving);
+  const g = $('guide'), eight = TUNE.dirs === 8, on = TUNE.guide && !TUNE.stick && !P.down && (eight || P.moving);
   g.hidden = !on; if (!on) return;
   const [cx, cy] = scr(P.pos.x, .5, P.pos.z), top = $('hud').getBoundingClientRect().bottom + 10, m = 18, bot = h - m;
   for (let i = 0; i < 8; i++) {
