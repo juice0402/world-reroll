@@ -49,15 +49,27 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #guide i::before{content:'';position:absolute;inset:0;border-top:3px solid #fff;border-right:3px solid #fff;transform:rotate(45deg) translate(-2px,2px);filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
 #guide i.on{opacity:.95}
 
+/* スティック：下の まん中に 固定の すきとおった 丸。つまみは ゆっくり 色が めぐる 光の 玉（指は 丸の まわりで おしても よい） */
+#stick{--r:58px;--y:54px;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + var(--y));width:calc(var(--r) * 2);height:calc(var(--r) * 2);margin-left:calc(var(--r) * -1);z-index:2;pointer-events:none;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.06) 0 52%,rgba(190,225,255,.14) 74%,rgba(255,255,255,.26) 100%);border:1px solid rgba(255,255,255,.5);
+  box-shadow:0 0 0 1px rgba(30,50,70,.14),0 0 22px rgba(170,214,255,.22),inset 0 0 24px rgba(255,255,255,.1);opacity:.78;transition:opacity .15s}
+#stick.on{opacity:1}
+#stick.off{opacity:.22}
+#stick i{position:absolute;left:50%;top:50%;width:46%;height:46%;margin:-23% 0 0 -23%;border-radius:50%;overflow:hidden;box-shadow:0 0 16px rgba(196,228,255,.6),0 3px 8px rgba(20,40,60,.22)}
+#stick i::before{content:'';position:absolute;inset:-20%;background:conic-gradient(rgba(255,214,160,.75),rgba(160,222,255,.75),rgba(255,196,214,.7),rgba(190,240,210,.7),rgba(255,214,160,.75));animation:orb 7s linear infinite}
+#stick i::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 38% 30%,rgba(255,255,255,.95),rgba(255,255,255,.45) 30%,rgba(255,255,255,0) 62%),radial-gradient(circle,rgba(255,255,255,0) 60%,rgba(255,255,255,.4) 100%)}
+#stick.on i{box-shadow:0 0 22px rgba(214,236,255,.85),0 3px 8px rgba(20,40,60,.22)}
+@keyframes orb{to{transform:rotate(1turn)}}
+
 /* 小さな 体力（へっているときだけ・キャラの 足もと） */
 #hpb{position:absolute;left:-22px;top:0;z-index:2;width:44px;height:5px;background:rgba(20,24,22,.6);pointer-events:none}
 #hpb i{display:block;height:100%;background:#9fd27a;transform-origin:left}
 #hpb.low i{background:var(--red)}
 
 /* めずらしい 素材の 1行・はじめの ヒント */
-#note{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);z-index:3;transform:translate(-50%,8px);opacity:0;transition:opacity .25s,transform .25s;white-space:nowrap;background:var(--pl);border:1px solid var(--gold);border-radius:3px;padding:6px 14px;font-size:13px;pointer-events:none}
+#note{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + var(--sb,22px));z-index:3;transform:translate(-50%,8px);opacity:0;transition:opacity .25s,transform .25s;white-space:nowrap;background:var(--pl);border:1px solid var(--gold);border-radius:3px;padding:6px 14px;font-size:13px;pointer-events:none}
 #note.on{opacity:1;transform:translate(-50%,0)}
-#tip{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);z-index:3;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none}
+#tip{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + var(--sb,22px) + 42px);z-index:3;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none}
 
 /* たおれた */
 #over{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:rgba(18,22,20,.45)}

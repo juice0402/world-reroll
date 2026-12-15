@@ -4,6 +4,7 @@ import { createVoxBatch } from '../engine/voxbatch.js';
 import { createCamera } from '../engine/camera.js';
 import { createPace } from '../engine/pace.js';
 import { createHold } from '../engine/hold.js';
+import { createStick } from '../engine/stick.js';
 import { mountTunePanel, isDev, sceneName } from '../engine/tunepanel.js';
 import { TUNE, TUNE_UI } from './data/tune.js';
 import { initField, updField, F } from './field.js';
@@ -38,11 +39,11 @@ Object.assign(ctx, { stage, scene: stage.scene, cam, stageEl, rnd: makeRnd(fixed
 
 makeSky(ctx.rnd); makeBits(); makeFoes(); makeDrops(); makeCombat(); makePlayer(); makeFx3d();
 const v3 = new T.Vector3(), focus = new T.Vector3();
-ctx.hold = createHold({
-  stage: stageEl, dirs: () => TUNE.dirs, dead: () => TUNE.dead,
-  charAt: () => cam.project(v3.set(ctx.P.pos.x, .5, ctx.P.pos.z)),
-  onTapChar: () => special(),
-});
+// あるく：下の まん中に 固定の スティック（TUNE.stick 1）か、長押し（0・キャラ → 指の 向き）
+const charAt = () => cam.project(v3.set(ctx.P.pos.x, .5, ctx.P.pos.z)), tapChar = () => special();
+const stick = createStick({ stage: stageEl, el: $('stick'), charAt, onTapChar: tapChar, dirs: () => TUNE.dirs, dead: () => TUNE.dead, on: () => !!TUNE.stick });
+const hold = createHold({ stage: stageEl, charAt, onTapChar: tapChar, dirs: () => TUNE.dirs, dead: () => TUNE.dead, on: () => !TUNE.stick });
+ctx.hold = { vec: () => (TUNE.stick ? stick : hold).vec(), clear: () => { stick.clear(); hold.clear(); }, stick };
 ctx.onKill = (e, src) => { ring(e.x, e.z, .25, 1.15, .3, 0xffffff, .55); addKill(); spawnDrop(e.x, e.z, e.dim); if (src !== 'sp') ctx.P.spT = Math.max(0, ctx.P.spT - TUNE.spPerKill); };
 ctx.onRare = it => note(`${it.name} ×1 獲得`);
 
@@ -63,6 +64,8 @@ function layout() {
   cam.setAngles(0, TUNE.camEl); cam.setView(w, h, Math.min(top, 80), 0);
   cam.setBounds(-F.W / 2 - 1.5, F.W / 2 + 1.5, -F.H / 2 - 1.5, F.H / 2 + 3);
   cam.zoomTiles(TUNE.viewTiles, 8); if (ctx.P) cam.follow(target(), 1);
+  const sk = $('stick'); sk.hidden = !TUNE.stick; sk.style.setProperty('--r', TUNE.stickR + 'px'); sk.style.setProperty('--y', TUNE.stickY + 'px');
+  $('app').style.setProperty('--sb', (TUNE.stick ? TUNE.stickY + TUNE.stickR * 2 + 12 : 22) + 'px');   // お知らせと ヒントは スティックの 上
 }
 
 mountHud(newRun);
@@ -107,7 +110,7 @@ function frame(now) {
 new ResizeObserver(layout).observe(stageEl);
 newRun();
 if (fixedScene) applyScene(sceneName, n => { for (let i = 0; i < n; i++) tick(.05); });
-else { wave(0, 8); wave(1, 8); tip('画面を 長おしで あるく ・ ペンギンを タップで 必殺技', 7); }
+else { wave(0, 8); wave(1, 8); tip(TUNE.stick ? '下の まるで あるく ・ ペンギンを タップで 必殺技' : '画面を 長おしで あるく ・ ペンギンを タップで 必殺技', 7); }
 $('loading').hidden = true; window.__boot = performance.now();
 if (isDev) { window.__ctx = ctx; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; window.__tune = TUNE; window.__newRun = newRun; }
 requestAnimationFrame(frame);

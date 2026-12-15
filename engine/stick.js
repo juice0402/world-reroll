@@ -1,0 +1,73 @@
+// ボクセルエンジン：画面の 下に 固定した スティックで あるく（12/15 reroll で足した・hold.js と 同じ 口）
+// el：スティックの 丸（CSS で 置く・pointer-events:none）。中の 1つめの 子が つまみ
+// 丸の まわり（R × grab）で おしはじめた 指が スティックを 動かす。つまみは 丸の 中まで
+// ほかの 所で キャラクターの 近くを みじかく おして はなすと onTapChar()
+// charAt()：キャラクターの 画面の 点 [x, y]（stage の 左上から）・on()：いま これを 使うか
+export function createStick({ stage, el, charAt, onTapChar, dirs = () => 0, dead = () => 44, grab = () => 1.7, on = () => true }) {
+  const H = { keys: new Set(), used: false };
+  const knob = el.firstElementChild;
+  let pid = null, kx = 0, ky = 0, sim = null;   // つまみの ずれ（点）
+  const taps = new Map();   // キャラを たたく 指：id → { sx, sy, t, moved }
+  const rel = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const orb = () => { const s = stage.getBoundingClientRect(), r = el.getBoundingClientRect(); return [r.left - s.left + r.width / 2, r.top - s.top + r.height / 2, r.width / 2]; };
+  const show = () => {
+    knob.style.transform = `translate(${kx.toFixed(1)}px,${ky.toFixed(1)}px)`;
+    el.classList.toggle('on', pid != null || !!sim);
+  };
+  const aim = (x, y) => {
+    const [cx, cy, R] = orb(); let dx = x - cx, dy = y - cy; const L = Math.hypot(dx, dy);
+    if (L > R) { dx *= R / L; dy *= R / L; }
+    kx = dx; ky = dy; show();
+  };
+
+  stage.addEventListener('pointerdown', e => {
+    if (!on()) return;
+    try { stage.setPointerCapture(e.pointerId); } catch (_) { }
+    const [x, y] = rel(e), [cx, cy, R] = orb(); H.used = true;
+    if (pid == null && Math.hypot(x - cx, y - cy) < R * grab()) { pid = e.pointerId; aim(x, y); return; }
+    const [px, py] = charAt();
+    if (Math.hypot(x - px, y - py) < dead() * 1.2) taps.set(e.pointerId, { sx: x, sy: y, t: performance.now(), moved: false });
+  });
+  stage.addEventListener('pointermove', e => {
+    if (e.pointerId === pid) { const [x, y] = rel(e); aim(x, y); return; }
+    const p = taps.get(e.pointerId); if (!p) return;
+    const [x, y] = rel(e); if (Math.hypot(x - p.sx, y - p.sy) > 14) p.moved = true;
+  });
+  const end = e => {
+    if (e.pointerId === pid) { pid = null; kx = ky = 0; show(); return; }
+    const p = taps.get(e.pointerId); if (!p) return; taps.delete(e.pointerId);
+    if (e.type === 'pointerup' && !p.moved && performance.now() - p.t < 350 && on()) onTapChar && onTapChar();
+  };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
+
+  const KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd'];
+  const norm = k => k.length === 1 ? k.toLowerCase() : k;
+  window.addEventListener('keydown', e => { if (!on()) return; const k = norm(e.key); if (KEYS.includes(k)) { H.keys.add(k); e.preventDefault(); } if (k === ' ') { onTapChar && onTapChar(); e.preventDefault(); } });
+  window.addEventListener('keyup', e => H.keys.delete(norm(e.key)));
+  const drop = () => { H.keys.clear(); taps.clear(); pid = null; kx = ky = 0; show(); };
+  window.addEventListener('blur', drop);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) drop(); });
+
+  // いまの 向き（x：右 y：下・m は 0 か 1）・角度 a・8方向の 番号 i（そろえない／止まっていれば -1）
+  // 丸の 半径の 18% より 内は あるかない。外なら 同じ 速さ
+  H.vec = () => {
+    let x = 0, y = 0;
+    if (sim) [x, y] = sim;
+    else if (pid != null) { const R = orb()[2] || 1; x = kx / R; y = ky / R; if (Math.hypot(x, y) < .18) x = y = 0; }
+    else {
+      const k = H.keys;
+      if (k.has('ArrowLeft') || k.has('a')) x--; if (k.has('ArrowRight') || k.has('d')) x++;
+      if (k.has('ArrowUp') || k.has('w')) y--; if (k.has('ArrowDown') || k.has('s')) y++;
+    }
+    const L = Math.hypot(x, y); if (!L) return { x: 0, y: 0, m: 0, i: -1, a: 0 };
+    let a = Math.atan2(y, x), i = -1;
+    if (dirs() === 8) { i = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; a = i * Math.PI / 4; }
+    return { x: Math.cos(a), y: Math.sin(a), m: 1, i, a };
+  };
+  H.down = () => pid != null;
+  H.clear = () => drop();
+  // 確かめ用：つまみを たおした ことに する（x・y は -1〜1・null で もどす）
+  H.sim = (x, y) => { if (x == null) { sim = null; kx = ky = 0; } else { sim = [x, y]; const R = orb()[2] || 1; kx = x * R * .8; ky = y * R * .8; } show(); };
+  return H;
+}
