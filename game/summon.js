@@ -37,7 +37,7 @@ export function updSummons(dt) {
     if (L2 > .05) s.ry = Math.atan2(tx, tz);
     if (e && !go && s.cd <= 0) {
       s.cd = TUNE.sumRate; s.peck = .15;
-      dmgFoe(e, S.atk * TUNE.sumAtk * (1 + S.sumPow / 100), { src: 'summonPen', depth: 1, origin: s.origin, kx: tx / L2 * 1.5, kz: tz / L2 * 1.5 });
+      dmgFoe(e, S.atk * TUNE.sumAtk * (1 + S.sumPow / 100), { src: 'summonPen', depth: 1, origin: s.origin, summon: 1, kx: tx / L2 * 1.5, kz: tz / L2 * 1.5 });
     }
     s.peck = Math.max(0, (s.peck || 0) - dt);
     const k = big ? 1.55 : 1, hop = go ? Math.abs(Math.sin(s.hop * 14)) * .12 : 0, fade = s.life < 1 ? s.life : 1;

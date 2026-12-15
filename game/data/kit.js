@@ -38,6 +38,12 @@ export const SKILLS = {
   mend: { cost: { leaf: 15 }, fx: [{ t: 'on', ev: 'tick', every: 4, act: { do: 'heal', of: 'heal', pow: 150 } }] },
   callPen: { cost: { leaf: 15, sand: 15 }, fx: [{ t: 'add', s: 'summon', v: 2 }, { t: 'on', ev: 'tick', every: 2.5, act: { do: 'summon', sec: 14 } }] },
   lastStand: { cost: { frost: 12, leaf: 8 }, fx: [{ t: 'on', ev: 'lowhp', every: 1, act: { do: 'heal', of: 'hp', pow: 4 } }] },
+  // 指南書 41 の 代表（武器に しばらない・共通の きっかけで）
+  echoHit: { cost: { sand: 12 }, fx: [{ t: 'on', ev: 'hit', cd: .35, perAtk: 1, act: { do: 'nova', pow: 45, r: 1.4, at: 'target', max: 4 } }] },   // S01 反響撃（直接 当てたら その 敵の まわりに 小さな 衝撃）
+  frostMark: { cost: { frost: 12 }, fx: [{ t: 'on', ev: 'hit', p: .25, cd: .3, act: { do: 'freeze', sec: 1, at: 'target' } }] },                // S05 氷結の印
+  autoWall: { cost: { sand: 10, frost: 10 }, fx: [{ t: 'on', ev: 'hurt', cd: 2, act: { do: 'barrier', of: 'def', pow: 120 } }] },                 // S09 自動防壁（HP に ダメージ → バリア）
+  healFlash: { cost: { leaf: 15 }, fx: [{ t: 'on', ev: 'heal', cd: .6, act: { do: 'nova', of: 'heal', pow: 220, r: 2.4 } }] },                    // S14 癒しの閃光（回復できたら 光で 攻撃）
+  sprite: { cost: { leaf: 12, sand: 8 }, fx: [{ t: 'add', s: 'summon', v: 1 }, { t: 'on', ev: 'hit', cd: 1.2, act: { do: 'summon', sec: 10 } }] },  // S25 小精霊召喚（直接 当てたら こぺん）
 };
 
 // 必殺技：cd 待ちの 秒（強い 技ほど 長い）。キャラを タップで act

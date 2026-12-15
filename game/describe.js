@@ -20,7 +20,7 @@ export const actLine = a => act(a, '');
 export function line(fx) {
   if (fx.t === 'add') { const u = STATS[fx.s] && STATS[fx.s].u === '%' ? '%' : ''; return fill(W.add, { s: st(fx.s), sign: fx.v < 0 ? '−' : '+', v: num(Math.abs(fx.v)) }) + u; }
   if (fx.t === 'mul') return fill(W.mul, { s: st(fx.s), sign: fx.v < 0 ? '−' : '+', v: num(Math.abs(fx.v)) });
-  if (fx.t === 'conv') return fill(W.conv, { from: st(fx.from), to: st(fx.to), v: fx.v });
+  if (fx.t === 'conv') return fill(W.conv, { from: st(fx.from), to: st(fx.to), v: fx.v }) + (fx.cap ? fill(W.capT, { n: fx.cap }) : '');
   if (fx.t === 'vs') return fill(W.vs, { s: st(fx.s), v: fx.v });
   if (fx.t === 'elem') return fill(W.elemFx, { e: W.elem[fx.v] });
   if (fx.t === 'flag') return W.flag[fx.v] || fx.v;
@@ -29,12 +29,25 @@ export function line(fx) {
     if (fx.need) s = W.need[fx.need] + s;
     if (fx.p) s += ' ' + fill(W.chance, { p: Math.round(fx.p * 100) });
     s += '：' + act(fx.act, fx.ev);
-    if (fx.cd) s += '（' + fill(W.cd, { cd: fx.cd }) + '）';
+    const lim = [fx.cd && fill(W.cd, { cd: fx.cd }), fx.perAtk && fill(W.perAtk, { n: fx.perAtk }), fx.gen && fill(W.gen, { n: fx.gen })].filter(Boolean);
+    if (fx.act && fx.act.max) s += fill(W.maxT, { n: fx.act.max });
+    if (lim.length) s += '（' + lim.join('・') + '）';
     return s;
   }
   return '';
 }
 export const lines = list => (list || []).map(line).filter(Boolean);
+
+// 条件が たりない 効果の ひとこと（指南書 42：つけられない ようには しない・研究の 手助け）。B：いまの ビルド（game/build.js の calc）
+// 分裂・貫通は 弾が ないと 効かない・召喚獣の 強さは 召喚が ないと 効かない
+export function needNotes(list, B) {
+  const out = [], has = (f) => (list || []).some(f);
+  const shots = B.W.kind === 'bolt' || B.hooks.some(h => h.fx.act && h.fx.act.do === 'wave');
+  if (!shots && has(fx => fx.t === 'add' && (fx.s === 'pierce' || fx.s === 'split'))) out.push(fill(W.notNow, { w: W.needShot }));
+  const sums = B.hooks.some(h => h.fx.act && h.fx.act.do === 'summon');
+  if (!sums && has(fx => (fx.t === 'add' && fx.s === 'sumPow') || (fx.t === 'conv' && fx.to === 'sumPow') || fx.ev === 'sumHit')) out.push(fill(W.notNow, { w: W.needSum }));
+  return out;
+}
 
 // ステータスの 見せ方
 export function statText(k, v) {

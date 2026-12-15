@@ -137,20 +137,20 @@ export function buildPenguin(shadow = true) {
   // ダウンの 星（頭の 上を 回る）
   const stars = new T.Group(); stars.visible = false; g.add(stars);
   for (let i = 0; i < 3; i++) { const m = sprite(starTex('star'), .26, false); const a = i * Math.PI * 2 / 3; m.position.set(Math.cos(a) * .32, 0, Math.sin(a) * .32); stars.add(m); }
-  const S = rig(body, fr, fl, wg, ft);
+  const S = rig(g, body, fr, fl, wg, ft);
   return { g, body, skin, fr, fl, wg, ft, tail, knot, eyes, hullG, hullIn, hullMat, sparks, stars, shadow, look: '', head: S.head, S };
 }
 
 // 装着点（指南書 44）：親の 部位の ローカル座標に 置いた 空の 入れ物。装備は 装着原点を 0,0,0 に 作って ここへ 足す（attach）
 // torso＝体（胴と 頭は 一体の 形）・head＝論理の 頭（首の つけね・帽子や 顔の 物の 親）・wing_R_grip＝右の ひれの 握り（武器）・wing_L_grip・foot_R／foot_L
 // head_top 頭の てっぺん（帽子の 下の 面）・face 目の 高さの 顔の 前（めがね・まゆ・ひげ）・neck 首まわり（えり・マフラー）・torso_front 胸〜おなかの 前（前掛けの 上の はし）・back 背中・acc_1／acc_2 装飾品
-function rig(body, fr, fl, wg, ft) {
+function rig(g, body, fr, fl, wg, ft) {
   const K = P.sock, head = new T.Group(); head.position.set(0, K.neck, 0); body.add(head);
   const at = (parent, x, y, z, ry = 0) => { const s = new T.Group(); s.position.set(x, y, z); s.rotation.y = ry; parent.add(s); return s; };
   const on = (parent, phi, t, ry = phi, base = 0) => { const p = surf(phi, t, .005); return at(parent, p.x, p.y - base, p.z, ry); };
   const wl = new T.Group(); wl.position.copy(wg.position); fl.add(wl);
   return {
-    torso: body, head, wing_R_grip: wg, wing_L_grip: wl, foot_R: ft[0], foot_L: ft[1],
+    torso: body, head, wing_R_grip: wg, wing_L_grip: wl, foot_R: ft[0], foot_L: ft[1], sled_mount: at(g, 0, 0, 0),   // ソリは 体でなく 全体（root）に
     head_top: at(head, 0, P.y0 + K.head_top * P.h - K.neck, 0), face: on(head, 0, K.face, 0, K.neck), neck: at(body, 0, K.neck, 0),
     torso_front: on(body, 0, K.torso_front, 0), back: on(body, Math.PI, K.back), acc_1: on(body, -K.acc[0], K.acc[1]), acc_2: on(body, K.acc[0], K.acc[1]),
   };
@@ -196,8 +196,12 @@ export function dress(pg, gear, bodyId = SAVE.body) {
     const kn = surf(1.9, tOf((P.scarf[0] + P.scarf[1]) / 2), .05); bx(pg.knot, .13, .12, .12, kn.x, kn.y, kn.z, dark(lk.scarf, .9), null, sh);
   }
   const kind = GEAR[gear.weapon] ? GEAR[gear.weapon].kind : 'sword', W = WEAPONS[kind];
-  clear(pg.wg); for (const b of WEAPON_MODEL[W.model]) bx(pg.wg, ...b, null, sh);
-  pg.wg.rotation.set(W.kind === 'arc' && !W.bash ? Math.PI : 0, 0, 0);
+  clear(pg.wg); for (const k of ['wing_L_grip', 'sled_mount']) for (const c of [...pg.S[k].children]) if (c.userData.dress) pg.S[k].remove(c);
+  pg.sled = null;
+  if (W.sled) pg.sled = attach(pg, 'sled_mount', g => { for (const b of WEAPON_MODEL.sled) bx(g, ...b, null, sh); });   // ソリは 足もと（ひれには 持たない）
+  else if (W.twin) for (const k of ['wing_R_grip', 'wing_L_grip']) attach(pg, k, g => { for (const b of WEAPON_MODEL[W.model]) bx(g, ...b, null, sh); });   // 手甲は 左右の ひれに
+  else for (const b of WEAPON_MODEL[W.model]) bx(pg.wg, ...b, null, sh);
+  pg.wg.rotation.set(W.kind === 'arc' && !W.bash && !W.twin && !W.sled ? Math.PI : 0, 0, 0);
   pg.tip = null;   // 杖の 先の 光（ためで 大きく・game/poses.js）
   if (W.model === 'staff') { const m = sprite(glowTex(), .3, true); m.position.set(.01, .67, .02); m.visible = false; pg.wg.add(m); pg.tip = m; }
   pg.kind = kind; pg.W = W;

@@ -2,7 +2,8 @@
 // 下半身（足と 体の かたむき）と 上半身（ひれと 武器と ひねり）を べつに 重ねる＝歩きながら 攻撃できる。ダウン・すわる・帰還は 全身
 // s：{ t 時間, dt, mv 歩いている, spd 速さの 倍（1 ふつう）, turn 向きの 変わる 速さ, sw 攻撃の のこり 1→0, ch 次の 攻撃までの ため 0→1,
 //      ready 必殺技が 使える, spW 必殺技の ため 0→1, spR 発動の あと 0→1（余韻）, hurt 被弾 1→0, guard 盾で 受けた 1→0,
-//      down たおれた 0〜1, hold 拠点で 武器を 前に, pose 'sit' すわる（冒険終了）／'cheer' 帰還／'getup' 起きる（k 0→1） }
+//      down たおれた 0〜1, hold 拠点で 武器を 前に, pose 'sit' すわる（冒険終了）／'cheer' 帰還／'getup' 起きる（k 0→1）,
+//      side フリッパーの どちらで なぐるか, mom ソリの 勢い 0〜1 }
 // 待機の まばたき・首かしげ・持ち直しは 1羽ごとに ばらばらの 間（pg.L）。同じ ときに 同じ 動きを しない
 const ease = x => 1 - (1 - x) ** 3;
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -18,7 +19,7 @@ function eyes(pg, w) { const E = pg.eyes; E.open.visible = w === 'open'; E.shut.
 
 export function posePenguin(pg, s) {
   const { body, fr, fl, ft, tail, wg } = pg, t = s.t, W = pg.W || {}, L = life(pg), dt = Math.min(.05, s.dt || 0);
-  const kind = W.bash ? 'bash' : W.kind === 'arc' ? 'arc' : W.model === 'bow' ? 'bow' : 'staff', heavy = W.model === 'greatsword' ? 1.35 : 1;
+  const kind = W.bash ? 'bash' : W.twin ? 'flip' : W.sled ? 'sled' : W.kind === 'arc' ? 'arc' : W.model === 'bow' ? 'bow' : 'staff', heavy = W.model === 'greatsword' ? 1.35 : 1;
   const sw = s.sw || 0, p = 1 - sw, atk = sw > 0, ch = s.ch || 0;
   // まばたき（ときどき 2回つづけて）・首かしげ・持ち直し（待機が つづいた とき）
   L.idle = s.mv || atk || ch > .05 ? 0 : L.idle + dt;
@@ -49,7 +50,7 @@ export function posePenguin(pg, s) {
   L.ty = lerp(L.ty, clamp(-(s.turn || 0) * .05, -.3, .3), Math.min(1, dt * 8));   // 曲がる ときの 慣性（体と マフラー）
   const bob = Math.sin(t * 2.2 + L.seed), br = bob;                               // 呼吸
   // 踏みこみ（剣・盾）：はやく 入って ゆっくり もどる。歩いている ときは 上半身だけ
-  const e = atk && (kind === 'arc' || kind === 'bash') ? (p < .25 ? p / .25 : 1 - (p - .25) / .75) * (kind === 'bash' ? 1.25 : heavy) : 0, eb = s.mv ? 0 : e;
+  const e = atk && (kind === 'arc' || kind === 'bash' || kind === 'sled') ? (p < .25 ? p / .25 : 1 - (p - .25) / .75) * (kind === 'bash' ? 1.25 : heavy) : 0, eb = s.mv ? 0 : e;
   const gd = s.guard || 0, hu = s.hurt || 0, sW = s.spW || 0, sR = s.spR || 0;
   body.position.set(0, (s.mv ? aw * .05 * amp : .012 + bob * .01) - eb * .07 - gd * .05 - sW * .04, eb * .1 + gd * .04);
   body.rotation.set(L.ln + e * (s.mv ? .1 : .2) + gd * .16 - hu * .12, 0, w * .12 * amp + (s.mv ? 0 : Math.sin(t * 1.2 + L.seed) * .02) + L.tl + L.ty * .4 + Math.sin(t * 55) * .07 * hu);
@@ -78,6 +79,13 @@ export function posePenguin(pg, s) {
     wg.position.z = .02 + e * .3 - a * .1 + gd * .18; tw = -e * .15;
     body.rotation.x -= a * .06; body.scale.y -= a * .04;
     if (atk || gd) fl.rotation.set(.5 * Math.max(e, gd), 0, .6);
+  } else if (kind === 'flip') {
+    // フリッパー：両方の ひれを 前に かまえて、左右 かわりばんこに 前へ パンチ（s.side）・なぐる 方の 肩が 前へ
+    const j = atk ? (p < .3 ? ease(p / .3) : 1 - ease((p - .3) / .7)) : 0, jr = s.side ? 0 : j, jl = s.side ? j : 0, a = !atk && ch > .7 ? (ch - .7) / .3 : 0;
+    fr.rotation.set(-1.35 + w * .1 - jr * .35 - a * .1, 0, -.4 + jr * .45); fl.rotation.set(-1.35 - w * .1 - jl * .35 - a * .1, 0, .4 - jl * .45);
+    tw = .28 * (jr - jl);
+  } else if (kind === 'sled') {
+    fr.rotation.set(-.2, 0, -1.2); fl.rotation.set(-.2, 0, 1.2);   // ソリは あとで 全身を 上書き（pose_sled）
   } else if (kind === 'staff') {
     // 杖：ためで 先を ふり上げて 光を 集める → ねらう 方へ ふり下ろして 放つ
     const up = ease(ch) * 2.1, x0 = -.3 + w * .1 - up;
@@ -104,11 +112,12 @@ export function posePenguin(pg, s) {
     body.position.y += j * .14; body.scale.y += k * .08 - (sR > .4 && sR < .55 ? .06 : 0);
   }
   // マフラーの 尾：たれて 軽く 流れる → 歩くと うしろへ → 攻撃・解放で 強く なびく。曲がると 外へ おくれて ついてくる
-  const wind = Math.max(s.mv ? .55 : 0, atk && kind !== 'staff' && kind !== 'bow' ? 1 : 0, sR > 0 && sR < .6 ? 1 : 0);
+  const wind = Math.max(s.mv ? .55 : 0, atk && kind !== 'staff' && kind !== 'bow' ? 1 : 0, sR > 0 && sR < .6 ? 1 : 0, s.mom || 0);
   pg.wind = lerp(pg.wind || 0, wind, Math.min(1, dt * 7));
   const k = pg.wind;
   tail[0].rotation.set(lerp(-1.05, -.15, k) + Math.sin(t * lerp(2.6, 20, k)) * lerp(.07, .12, k), lerp(-.55, -.3, k) + Math.sin(t * 1.3) * .12 - L.ty * 1.6, 0);
   tail[1].rotation.set(Math.sin(t * lerp(3, 19, k) + 1) * lerp(.15, .3, k) - .15 * (1 - k), Math.sin(t * 2.1) * .2 * (1 - k) - L.ty * .8, 0);
+  if (kind === 'sled') pose_sled(pg, s, L, w, e, sW, sR);
   // 目
   eyes(pg, hu > .35 && !gd || sW > 0 ? 'squint' : L.bl > 0 ? 'blink' : 'open');
   // 必殺技が 使える：体の ふちに 金の うすい 光・4方向の きらめき（ためと 余韻は 強く）
@@ -163,3 +172,18 @@ function pose_cheer(pg, s, L) {
   tail[0].rotation.set(-.4 + air * .3, -.35 + Math.sin(t * 6) * .15, 0); tail[1].rotation.set(Math.sin(t * 12) * .25, 0, 0);
   eyes(pg, air > .1 ? 'shut' : L.bl > 0 ? 'blink' : 'open');
 }
+
+// ソリ（指南書 40）：小さな ソリに 腹ばい・左右の ひれを ひろげて バランス・足で けって すすむ（勢いで 前かがみと しぶき）。止まっても 前へ ひれで はたく
+function pose_sled(pg, s, L, w, e, sW, sR) {
+  const { body, fr, fl, ft, tail } = pg, t = s.t, m = s.mom || 0, sw = s.sw || 0, atk = sw > 0, p = 1 - sw;
+  body.position.set(0, .28 - sW * .04 + (sR > 0 && sR < .45 ? Math.sin(sR / .45 * Math.PI) * .12 : 0), -.3);
+  body.rotation.x = .84 + .08 * m + Math.sin(t * 2.2 + L.seed) * .015;
+  tail[0].rotation.x = -1.95 + Math.sin(t * 18) * .1 * (.3 + m); tail[1].rotation.x = Math.sin(t * 17 + 1) * .25 * (.3 + m);   // マフラーは うしろへ ながれる body.rotation.z = L.ty * .5 + Math.sin(L.ph) * .05 * L.wa;
+  const k = Math.sin(L.ph * .8) * L.wa;   // 足で けって すすむ（うしろへ かわりばんこ）
+  for (let i = 0; i < 2; i++) { const u = (i ? k : -k); ft[i].position.set(i ? .15 : -.15, .02, .02 + Math.max(0, u) * .06); ft[i].rotation.set(.9 + u * .8, 0, 0); }
+  const flap = Math.sin(t * 9) * .12 * L.wa + m * .15, hit = atk ? (p < .3 ? ease(p / .3) : 1 - ease((p - .3) / .7)) : 0;
+  fr.rotation.set(-.5 - hit * 1.1, 0, -1.25 - flap + hit * .9); fl.rotation.set(-.5, 0, 1.25 + flap);
+  if (sW > 0) { fr.rotation.z = -1.6; fl.rotation.z = 1.6; }
+  if (pg.sled) { pg.sled.rotation.z = -L.ty * .35; pg.sled.rotation.x = Math.sin(t * 22) * .015 * m; pg.sled.position.y = Math.abs(Math.sin(t * 22)) * .01 * m; }
+}
+

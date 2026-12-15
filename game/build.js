@@ -3,13 +3,18 @@
 // ■ 効果の 書き方（装備・カスタム・スキル・ツリー すべて 同じ 形）
 //   { t:'add',  s:'atk', v:10 }               数を 足す
 //   { t:'mul',  s:'atk', v:15 }               ％で 足す（足した あとに かける）
-//   { t:'conv', from:'def', to:'atk', v:30 }  from の 30％を to に 足す（変換で 増えた 分は もう 変換しない＝ぐるぐる しない）
+//   { t:'conv', from:'def', to:'atk', v:30, cap? }  from の 30％を to に 足す（変換で 増えた 分は もう 変換しない＝ぐるぐる しない・cap 足すのは ここまで）
 //   { t:'vs',   st:'frz', s:'crit', v:35 }    こおった 敵へ だけ s を 足す
 //   { t:'elem', v:'ice' }                     ふつうの 攻撃の 属性を かえる
 //   { t:'flag', v:'solo' }                    とくべつな ルール
-//   { t:'on', ev, every?, p?, cd?, need?, act }  きっかけで 動く（game/proc.js）
-//      ev：tick（every 秒ごと）・move（every マスごと）・attack（every 回ごと）・lowhp（every 秒ごと）・hit・kill・hurt・status・heal・overheal・barrierBreak
-//      p：確率（0〜1）・cd：同じ 効果は この 秒に 1回まで・need：crit（会心で）／frz（こおった 敵）／psn（毒の 敵）
+//   { t:'on', ev, every?, p?, cd?, need?, tags?, notTags?, perAtk?, gen?, act }  きっかけで 動く（game/proc.js・指南書 42 の 共通イベント）
+//      ev：tick 時間（every 秒ごと）・move 歩いた（every マスごと）・attack 攻撃を はじめた（every 回ごと）・hit 当てた・crit 会心・sumHit 召喚獣が 当てた
+//          kill たおした・hurt HP に ダメージ・blocked ガード／バリアで 受けた・barrierBreak バリアが 割れた・heal 回復した（へった HP が ふえた ときだけ）
+//          overheal 回復が あふれた・status 状態異常に した・lowhp HP 3割より 下の あいだ every 秒ごと・hpCross HP 3割を 下まわった しゅんかん・ultimate 必殺技
+//      hit の タグ（d.tags）：direct 武器の 直接・secondary 効果や 斬撃・summon 召喚獣・none／ice／poison 属性・crit・projectile 弾・movement ソリの 体あたり
+//      tags：この タグが ぜんぶ ある ときだけ（hit は 書かなければ direct）・notTags：この タグが あれば うごかない
+//      p：確率（0〜1）・cd：同じ 効果は この 秒に 1回まで（内部CT）・perAtk：1回の 攻撃（攻撃ID）で 何回まで・gen：何段めまで（連鎖の 世代）
+//      need：crit（会心で）／frz（こおった 敵）／psn（毒の 敵）
 //      act：{ do, of?, pow?, r?, sec?, at? }  do：nova・freeze・poison・heal・barrier・boom・summon・wave・gale・pull・cdr
 //           of：何の 値の pow％か（atk・def・hp・heal・amt＝きっかけの 量）・at：target（その 敵）／self（自分の まわり）
 // ■ 計算の じゅん：もと → add → mul → conv（mul の あとの 値から）→ 上限
@@ -96,7 +101,7 @@ export function calc(S0 = SAVE) {
   }
   const pre = {}, S = {};
   for (const k of STAT_IDS) pre[k] = S[k] = (STATS[k].base + (add[k] || 0)) * (1 + (mul[k] || 0) / 100);
-  for (const c of convs) S[c.to] += pre[c.from] * c.v / 100;
+  for (const c of convs) S[c.to] += Math.min(c.cap ?? 1e9, pre[c.from] * c.v / 100);   // 変換の 前の 値から 1回だけ・上限つき
   if (flags.solo && S.summon > 1) { S.sumPow += (S.summon - 1) * 70; S.summon = 1; }
   for (const k of STAT_IDS) {
     const m = STATS[k].max; if (m != null) S[k] = Math.min(m, S[k]);

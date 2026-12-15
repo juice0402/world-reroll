@@ -32,7 +32,7 @@ export function makePlayer() {
   ring.rotation.x = -Math.PI / 2; ring.position.y = .15; ring.renderOrder = 5; g.add(ring);   // 地面の でこぼこの 上
   ctx.scene.add(g);
   const P = Object.assign(pg, { glow, bub, pos: g.position, face: 0, hp: 100, max: 100, bar: 0, iT: 0, hurtT: 9, down: false, downT: 0, why: '', vy: 0,
-    atkT: 0, aim: 0, aimT: 9, swing: 0, spT: 0, spCut: 0, galeT: 0, ready: false, moving: false, dirI: -1, walkT: 0, ch: 0, turnV: 0, guardT: 0, spW: 0, spR: 9 });
+    atkT: 0, aim: 0, aimT: 9, swing: 0, spT: 0, spCut: 0, galeT: 0, ready: false, moving: false, dirI: -1, walkT: 0, ch: 0, turnV: 0, guardT: 0, spW: 0, spR: 9, side: 0, mom: 0, ramT: 0 });
   ctx.P = P; return P;
 }
 
@@ -47,7 +47,7 @@ export function applyLook() {
 export function resetPlayer(x, z) {
   const P = ctx.P, B = ctx.B;
   Object.assign(P, { hp: B.S.hp, max: B.S.hp, bar: 0, iT: 0, hurtT: 9, down: false, downT: 0, why: '', vy: 0, atkT: 0, aimT: 9, swing: 0,
-    spT: B.spCd, spCut: B.spCd * TUNE.spCutMax, galeT: 0, ready: false, ch: 0, turnV: 0, guardT: 0, spW: 0, spR: 9 });
+    spT: B.spCd, spCut: B.spCd * TUNE.spCutMax, galeT: 0, ready: false, ch: 0, turnV: 0, guardT: 0, spW: 0, spR: 9, side: 0, mom: 0, ramT: 0, sx: null, sz: null });
   P.pos.set(x, 0, z); P.g.rotation.set(0, 0, 0); P.face = 0; P.g.visible = true;
 }
 
@@ -99,7 +99,7 @@ export function updPlayer(dt) {
   P.ready = ready; P.glow.visible = ready; if (ready) P.glow.material.opacity = .3 + .15 * Math.sin(ctx.t * 4);
   const spW = P.spW > 0 ? 1 - P.spW / Math.max(.01, TUNE.spWind) : 0;
   posePenguin(P, { t: ctx.t, dt, mv: v.m, spd, turn: P.turnV, sw: P.swing, ch: P.ch, ready: ready && !(P.spW > 0), spW, spR: P.spR / .6,
-    hurt: Math.max(0, 1 - P.hurtT / .35), guard: P.guardT / .3 });   // ポーズ（game/poses.js）
+    hurt: Math.max(0, 1 - P.hurtT / .35), guard: P.guardT / .3, side: P.side, mom: P.mom });   // ポーズ（game/poses.js）
 }
 
 // 受ける：ガード → 防御 → バリア → 体力
@@ -111,13 +111,14 @@ export function hurt(d) {
     P.guardT = .3; const x = P.pos.x + Math.sin(P.face) * .5, z = P.pos.z + Math.cos(P.face) * .5;
     burst(x, .75, z, 0xfff1c8, 6, 2.2, .09, .22); bit(x, .75, z, 0, 0, 0, 0xffe7a8, .34, .12, 0);
   }
+  if (S.guard > 0) emit('blocked', { amt: d * S.guard / (100 - Math.min(99, S.guard)), kind: 'guard' }, 0);
   if (P.bar > 0) {
-    const a = Math.min(P.bar, d); P.bar -= a; d -= a;
+    const a = Math.min(P.bar, d); P.bar -= a; d -= a; if (a > 0) emit('blocked', { amt: a, kind: 'barrier' }, 0);
     burst(P.pos.x, .8, P.pos.z, 0xbfe4ff, 5, 3, .1, .3);
     if (P.bar <= .5) { P.bar = 0; emit('barrierBreak', { amt: a }, 0); }
   }
   if (d > 0) { P.hp -= d; burst(P.pos.x, .6, P.pos.z, 0xd8644a, 6, 3, .12, .35); }
-  emit('hurt', { amt: d }, 0);
+  if (d > 0) emit('hurt', { amt: d }, 0);   // HP に とどいた ときだけ（指南書 42 の DamageTaken）
   if (P.hp <= 0) { P.hp = 0; setDown('hp'); }
 }
 export function setDown(why) {

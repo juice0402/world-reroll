@@ -28,4 +28,15 @@ export const BUILDS = {
     tree: ['a1', 'a2', 'a3', 'a4', 'o1', 'o2', 's1', 's2'],
   },
 };
+// 指南書 42：同じ 武器でも 部品で 別物に なるか（フリッパー 回復拳・ソリ 滑走）
+BUILDS.flipHeal = {   // 回復フリッパー：連打で 回復を 回し、回復できたら 光で 攻撃・回復力を 攻撃にも
+  weapon: 'leatherFlipper', armor: 'mageRobe', acc: ['mendEdge', 'heartLocket'], special: 'heal',
+  custom: ['leech', 'quick', 'smite', 'sharp', 'wide', 'focus', 'keen', 'linger'], skills: ['healFlash', 'mend', 'echoHit'],
+  tree: ['h1', 'h2', 'h3', 's1', 's2', 'a1', 'a2', 'd1'],
+};
+BUILDS.sled = {       // 滑走ソリ：ふつうに 歩くだけで 体あたりと 足あとの 衝撃が 回る
+  weapon: 'woodSled', armor: 'cloth', acc: ['featherPin', 'ironCrest'], special: 'gale',
+  custom: ['swift', 'quick', 'sharp', 'wide', 'echo', 'keen', 'wall', 'linger'], skills: ['trail', 'shock', 'autoWall'],
+  tree: ['s1', 's2', 's3', 'a1', 'a2', 'd1', 'd2', 'o1'],
+};
 export const BUILD_IDS = Object.keys(BUILDS);
