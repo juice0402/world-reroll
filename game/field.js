@@ -13,7 +13,7 @@ const MAT = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .92, metaln
 const NB = 10;   // 箱 1つの 数字：x y z はば 高さ おく 回り 層 列（中心からの 近さ 0〜1） 乱数
 export const F = { W: 32, H: 48, hw: 16, sides: [null, null] };
 
-const pickW = (list, r) => { let t = 0; for (const [, w] of list) t += w; let v = r() * t; for (const [k, w] of list) { v -= w; if (v <= 0) return k; } return list[0][0]; };
+const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 // 片側を 作る（箱の 並びと 通れない マス）
 function makeSide(i, dim, seed) {
@@ -23,18 +23,28 @@ function makeSide(i, dim, seed) {
   // 世界は 縦長の 楕円（はば W・たて H の 四角に 入る）。外の マスは 2（地面なし）。rad：楕円の まん中 0 〜 ふち 1
   const cx = lx => (i === 0 ? lx : hw + lx) - W / 2 + .5, cz = lz => lz - H / 2 + .5;
   const rad = (lx, lz) => Math.hypot(cx(lx) / (W / 2), cz(lz) / (H / 2));
-  let inside = 0;
-  for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) { if (rad(lx, lz) > 1) blocked[lz * hw + lx] = 2; else inside++; }
-  const decos = [];
-  const want = Math.round(inside * TUNE.obstacle);
-  for (let n = 0, tries = 0; n < want && tries < want * 40; tries++) {
-    const lx = rnd() * hw | 0, lz = rnd() * H | 0;
-    if (nearC(lx) || blocked[lz * hw + lx]) continue;
-    let ok = true;   // まわり 8マスに 通れない物が あれば 置かない＝かこまれた 所が できない
-    for (let a = -1; a <= 1 && ok; a++) for (let b = -1; b <= 1; b++) if (at(lx + a, lz + b)) { ok = false; break; }
-    if (!ok) continue;
-    blocked[lz * hw + lx] = 1; decos.push([lx, lz, pickW(D.block, rnd)]); n++;
+  for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) if (rad(lx, lz) > 1) blocked[lz * hw + lx] = 2;
+  // 岩山：3〜5マスの かたまりを 少しだけ（TUNE.mounts こ）。ほかの 岩山・楕円の ふち・まん中の 2列の となりには 置かない
+  // ＝かたまりどうしの 間は いつも 1マス 以上 あく → かこまれた 所が できない
+  const okCell = (x, z) => {
+    if (nearC(x) || x < 0 || z < 0 || x >= hw || z >= H || blocked[z * hw + x]) return false;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (at(x + a, z + b)) return false;
+    return true;
+  };
+  const mounts = [];
+  for (let tries = 0; mounts.length < TUNE.mounts && tries < 80; tries++) {
+    const sx = rnd() * hw | 0, sz = rnd() * H | 0; if (!okCell(sx, sz)) continue;
+    const size = TUNE.mountMin + (rnd() * (Math.max(TUNE.mountMin, TUNE.mountMax) - TUNE.mountMin + 1) | 0), cells = [[sx, sz]], own = new Set([sz * hw + sx]);
+    for (let k = 0; k < 40 && cells.length < size; k++) {
+      const [bx, bz] = cells[rnd() * cells.length | 0], [dx, dz] = D4[rnd() * 4 | 0], nx = bx + dx, nz = bz + dz;
+      if (own.has(nz * hw + nx) || !okCell(nx, nz)) continue;
+      cells.push([nx, nz]); own.add(nz * hw + nx);
+    }
+    if (cells.length < TUNE.mountMin) continue;
+    for (const [x, z] of cells) blocked[z * hw + x] = 1;
+    mounts.push({ cells, own });
   }
+  const decos = [];
   for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) {
     if (blocked[lz * hw + lx]) continue;
     for (const [k, p] of D.deco) if (rnd() < p) { decos.push([lx, lz, k]); break; }
@@ -50,10 +60,26 @@ function makeSide(i, dim, seed) {
     push(x, -.775, z, 1, .55, 1, 0, D.soil[rnd() * D.soil.length | 0], 0, near);
     const dh = Math.max(.2, depth - .55); push(x, -1.05 - dh / 2, z, 1, dh, 1, 0, D.deep, 0, near);
   }
-  for (const [lx, lz, k] of decos) {
-    const gx = i === 0 ? lx : hw + lx, x = gx - W / 2 + .5, z = lz - H / 2 + .5, near = i === 0 ? lx / (hw - 1) : 1 - lx / (hw - 1);
+  const nearOf = lx => i === 0 ? lx / (hw - 1) : 1 - lx / (hw - 1);
+  const model = (k, x, z, y0, near) => {
     const ry = (rnd() * 4 | 0) * Math.PI / 2, sc = .9 + rnd() * .22, cs = Math.cos(ry), sn = Math.sin(ry);
-    for (const [w, h, d, bx, by, bz, c] of DECOR[k]) push(x + (bx * cs + bz * sn) * sc, by * sc, z + (-bx * sn + bz * cs) * sc, w * sc, h * sc, d * sc, ry, c, 2, near);
+    for (const [w, h, d, bx, by, bz, c] of DECOR[k]) push(x + (bx * cs + bz * sn) * sc, y0 + by * sc, z + (-bx * sn + bz * cs) * sc, w * sc, h * sc, d * sc, ry, c, 2, near);
+  };
+  for (const [lx, lz, k] of decos) model(k, cx(lx), cz(lz), 0, nearOf(lx));
+  // 岩山の 形：まん中の マスほど 高い 柱＋上に 小さな 岩＋てっぺんの 色（コケ・雪）。ときどき 上に 木など
+  const MT = D.mount, pick = l => l[rnd() * l.length | 0];
+  for (const { cells, own } of mounts) {
+    const topAt = rnd() < MT.top[1] ? rnd() * cells.length | 0 : -1;
+    cells.forEach(([lx, lz], ci) => {
+      const x = cx(lx), z = cz(lz), near = nearOf(lx);
+      let nb = 0; for (const [dx, dz] of D4) if (own.has((lz + dz) * hw + lx + dx)) nb++;
+      const h = 1.1 + nb * .5 + rnd() * .5;
+      push(x, h / 2, z, .98, h, .98, 0, pick(MT.rock), 2, near);
+      const w2 = .5 + rnd() * .22, h2 = .3 + rnd() * .35, ox = (rnd() - .5) * .35, oz = (rnd() - .5) * .35;
+      push(x + ox, h + h2 / 2 - .04, z + oz, w2, h2, w2, 0, pick(MT.rock), 2, near);
+      if (MT.cap) { push(x, h - .04, z, 1.02, .12, 1.02, 0, MT.cap, 2, near); push(x + ox, h + h2 - .05, z + oz, w2 + .04, .1, w2 + .04, 0, MT.cap, 2, near); }
+      if (ci === topAt) model(MT.top[0], x - ox * .6, z - oz * .6, h, near);
+    });
   }
   const n = B.length / 11, a = new Float32Array(n * NB), col = new Float32Array(n * 3);
   for (let j = 0; j < n; j++) {
