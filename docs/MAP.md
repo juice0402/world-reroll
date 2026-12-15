@@ -20,7 +20,7 @@
 - proc.js：きっかけで 動く 効果（emit・doAct）・当てる dmgFoe（会心・属性・HP吸収）・こおる freeze・毒 poison／dot・回復 healP（あふれは overheal）・バリア addBarrier・毎こま updProc（時間・歩いた・HPが 少ない・疾風・あとで 動く）・成績 ctx.REP。連鎖は TUNE.chainMax 段・1こま TUNE.procBudget まで
 - describe.js：効果の データ → 説明の 文（data/words.js から）
 - summon.js：召喚の こぺん（むれ描き 1つ・召喚数まで・つつく）
-- penguin.js：ペンギンの 形（設定画 17：たまご型の ボクセルを InstancedMesh 1つ・表面の 箱だけ・φ と t で 色〔おなか・顔・きりっと 下がる 眉・ほお〕・目と ハイライト・ダウンの 目〔へ〕・くちばし・ひれ・足）と 装備の 見た目 dress（旅人 cloth＝赤い マフラーの 輪と なびく 尾・ななめがけの ベルト・留め具・腰の ポーチ／none＝素体）。必殺技の 準備の 金の ふち（体を 少し 大きく して 先に 描く hull）・きらめき・ダウンの 星。体の 表面の 点 surf(φ, t)
+- penguin.js：ペンギンの 形（設定画 17：たまご型の ボクセルを InstancedMesh 1つ・表面の 箱だけ・φ と t で 色〔おなか・顔・頭の 黒の さかい・ほお〕・目は 体の ボクセルに 黒を ぬる〔出っぱらない・eyeCells〕と 平たい ハイライト・ダウンの 目〔白で おおって へ〕・くちばし・ひれ・足）と 装備の 見た目 dress（旅人 cloth＝赤い マフラーの 輪と なびく 尾・ななめがけの ベルト・留め具・腰の ポーチ／none＝素体）。必殺技の 準備の 金の ふち（体を 少し 大きく して 先に 描く hull）・きらめき・ダウンの 星。体の 表面の 点 surf(φ, t)
 - poses.js：ポーズ posePenguin（待機・よちよち・踏みこみ 攻撃・ダウン・必殺技の 準備・拠点で 武器を 前に hold）。部品の 回転だけ。主人公・拠点・アイコン・見本で 同じ
 - gallery.js：見本の ページ（調整パネルの「見本」・?scene=pose／foe／gear）。ペンギンの ポーズ 6・敵 6・武器 4＋持った ところ を 浮き島に 2列 × 3段。名前は #gal
 - foelook.js：敵の 見た目の 動き foeMotion（こま A／B・はずむ・飛ぶ・はねる・かたむく。data/foes.js の look）・色 foePal・見本用の 1体 foeModel

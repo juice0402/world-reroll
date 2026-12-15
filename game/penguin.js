@@ -35,18 +35,29 @@ function bodyCol(x, y, z) {
   return t > .8 ? C.cap : C.body;
 }
 
+// 目：体の ボクセルに 黒を ぬる（出っぱらない）。列 c（+x がわ・-x は 左右反転）と 段 r の いちばん 前の ボクセル
+let EYES = null;
+function eyeCells() {
+  if (EYES) return EYES;
+  const v = P.v, n = Math.ceil((P.R + .1) / v); EYES = [];
+  for (const sg of [-1, 1]) for (const c of P.eye.c) for (const j of P.eye.r) {
+    const i = sg > 0 ? c : -c - 1, x = (i + .5) * v, y = P.y0 + (j + .5) * v;
+    for (let k = n; k >= -n; k--) if (inside(x, y, (k + .5) * v)) { EYES.push({ i, j, k, sg, x, y, z: (k + .5) * v + v / 2 }); break; }
+  }
+  return EYES;
+}
 // 体の ボクセル（look：{ scarf 色, belt }）→ [x, y, z, 色, 大きさ] の 並び。同じ 見た目は おぼえる
 const VOX = new Map();
 function voxels(look) {
   const key = (look.scarf || 0) + '|' + !!look.belt;
   if (VOX.has(key)) return VOX.get(key);
   const v = P.v, n = Math.ceil((P.R + .1) / v), top = Math.ceil(P.h * 1.06 / v), L = [];
-  const [sy0, sy1, sg] = P.scarf, [by, bk, bw] = P.belt;
+  const [sy0, sy1, sg] = P.scarf, [by, bk, bw] = P.belt, EY = new Set(eyeCells().map(e => e.i + ',' + e.j + ',' + e.k));
   for (let j = 0; j < top; j++) for (let i = -n; i < n; i++) for (let k = -n; k < n; k++) {
     const x = (i + .5) * v, y = P.y0 + (j + .5) * v, z = (k + .5) * v, h = hash(i, j, k);
     if (inside(x, y, z)) {
       if (inside(x + v, y, z) && inside(x - v, y, z) && inside(x, y + v, z) && inside(x, y - v, z) && inside(x, y, z + v) && inside(x, y, z - v)) continue;   // 中の 箱は いらない
-      let c = bodyCol(x, y, z), s = 1;
+      let c = EY.has(i + ',' + j + ',' + k) ? C.eye : bodyCol(x, y, z), s = 1;
       if (look.scarf && y > sy0 && y < sy1) c = y < sy0 + v ? dark(look.scarf, .8) : look.scarf;
       else if (look.belt && Math.abs(y - (by + bk * x)) < bw) { c = Math.abs(y - (by + bk * x)) > bw * .55 ? C.belt2 : C.belt; s = 1.12; }
       L.push([x, y, z, shade(c, h), s]);
@@ -83,17 +94,14 @@ const sprite = (tex, s, add) => { const m = new T.Sprite(new T.SpriteMaterial({ 
 
 // 顔（目・ハイライト・眉・くちばし）と ダウンの 目（へ）
 function face(skin, sh) {
-  const [eA, eT, eW, eH, tilt, hl, hx = 0, fw = 1] = P.eye, open = new T.Group(), shut = new T.Group(); skin.add(open); skin.add(shut); shut.visible = false;
+  const open = new T.Group(), shut = new T.Group(), v = P.v, hl = P.eye.hl; skin.add(open); skin.add(shut); shut.visible = false;
+  const E = eyeCells();
   for (const sg of [-1, 1]) {
-    const s = surf(sg * eA, eT, .02), e = new T.Group(); e.position.set(s.x, s.y, s.z); e.rotation.set(0, s.ry * fw, sg * tilt); open.add(e);   // fw：目の 向き（1＝顔の 面に そう・0＝まっすぐ 前）
-    bx(e, eW, eH, .06, 0, 0, 0, C.eye, null, false);
-    bx(e, hl, hl, .02, hx * (eW / 2 - hl / 2 - .004), eH / 2 - hl / 2 - .006, .035, 0xffffff, null, false);   // 白い ハイライト（上の まん中＝こっちを 見る。外がわや 片がわに よせると よそを 向いて 見える）
-    if (P.brow) {   // 眉（細く 少しだけ かたむける）
-      const [bl, bh, bt, bdt] = P.brow, b = surf(sg * (eA - .02), eT + bdt, .025), w = new T.Group(); w.position.set(b.x, b.y, b.z); w.rotation.set(0, b.ry, sg * bt); open.add(w);
-      bx(w, bl, bh, .06, 0, 0, 0, C.cap, null, false);
-    }
-    const d = new T.Group(); d.position.set(s.x, s.y, s.z); d.rotation.set(0, s.ry, 0); shut.add(d);
-    bx(d, .065, .025, .05, -.026, -.01, 0, C.eye, null, false).rotation.z = .55; bx(d, .065, .025, .05, .026, -.01, 0, C.eye, null, false).rotation.z = -.55;   // 「へ」
+    const mine = E.filter(e => e.sg === sg), top = mine.reduce((a, e) => e.y > a.y ? e : a), cx = mine.reduce((a, e) => a + e.x, 0) / mine.length;
+    bx(open, hl, hl, .006, cx, top.y + v / 2 - hl / 2 - .006, top.z + .003, 0xffffff, null, false);   // 白い ハイライト（上の まん中・平たく）
+    for (const e of mine) bx(shut, v * 1.02, v * 1.02, .006, e.x, e.y, e.z + .003, C.white, null, false);   // とじた 目：白で おおって「へ」
+    const cy = mine.reduce((a, e) => a + e.y, 0) / mine.length, z = Math.max(...mine.map(e => e.z)) + .008, w = .055;
+    bx(shut, w, .02, .008, cx - w * .38, cy - .005, z, C.eye, null, false).rotation.z = .55; bx(shut, w, .02, .008, cx + w * .38, cy - .005, z, C.eye, null, false).rotation.z = -.55;
   }
   const k = surf(0, .655, .02), bk = new T.Group(); bk.position.set(k.x, k.y, k.z); skin.add(bk);
   bx(bk, .2, .06, .12, 0, .01, .03, C.beak, null, sh); bx(bk, .12, .045, .08, 0, -.035, .04, C.beak2, null, false);
