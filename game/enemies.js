@@ -5,7 +5,7 @@ import { TUNE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
 import { FOES, FOE_IDS } from './data/foes.js';
 import { foePal, foeMotion, foeParts, DIE_SEC } from './foelook.js';
-import { tryAttack, stepAttack, stomp, snd, close } from './foeact.js';
+import { tryAttack, stepAttack, stomp, snd, close, slamAt } from './foeact.js';
 import { SHOT } from './data/models.js';
 import { F, free, flyAt, sideOf, sideState, sideDim, randomSpot } from './field.js';
 import { hurt } from './player.js';
@@ -19,7 +19,7 @@ export const foes = L;
 
 export function makeFoes() {
   // こま 7つ（歩き A／B・予備動作・攻撃・しぐさ・2つめ）を 1つの むれで（game/foelook.js の foeParts）・前後の かたむきは 体の 向きに そって
-  for (const k of FOE_IDS) SW[k] = createSwarm(ctx.scene, foeParts(FOES[k]), CAP, { mask: true, order: 'YXZ' });
+  for (const k of FOE_IDS) SW[k] = createSwarm(ctx.scene, foeParts(FOES[k]), FOES[k].cap || CAP, { mask: true, order: 'YXZ' });   // ボスは 数こ
   shotSw = createSwarm(ctx.scene, SHOT, 200, { shadow: false, mat: { emissive: 0x7a2a10 } });
 }
 export function clearFoes() { L.length = 0; SH.length = 0; }
@@ -29,16 +29,18 @@ const pickW = (o, r) => { let t = 0; for (const k in o) t += o[k]; let v = r() *
 // 1体 わかせる（上から ぽとっと 落ちてくる）。pk：群れ（気づくまで 群れの まわりを うろうろ）
 export function spawnFoe(k, dim, x, z, pk = null, delay = 0) {
   if (L.length >= CAP) return null;
-  const d = FOES[k], hp = d.hp * TUNE.enemyHp;
+  // すすんだ ロールで 少しずつ 強く（体力だけを ふやさない：強さも 少し・仕様書 7）
+  const d = FOES[k], roll = ctx.R ? ctx.R.roll : 0, hp = d.hp * TUNE.enemyHp * (1 + roll * .07), pow = 1 + roll * .05;
   const e = { k, d, dim, pal: foePal(k, dim), x, z, y: 6, vx: 0, vz: 0, kx: 0, kz: 0, hp, max: hp, t: Math.random() * 9, fl: 0, ry: Math.random() * 6,
     drop: .45 + delay, fall: false, vy: 0, mode: 'walk', mt: 0, mw: 1, cd: 1 + Math.random() * 2, dx: x, dz: z, side: sideOf(x, z), pk, frz: 0, psn: 0, psnT: 0,
-    alt: false, done: false, st: 0, q: 0, qT: 2 + Math.random() * 5, seed: Math.random(), dead: -1, wx: x, wz: z };
+    alt: false, done: false, st: 0, q: 0, qT: 2 + Math.random() * 5, seed: Math.random(), dead: -1, wx: x, wz: z, pow };
   L.push(e); return e;
 }
 
 // 群れ 1つ：主人公から far より はなれた 所に n体 かたまって わく（半分くらいは 同じ 種類）
 function pack(i, n, far) {
   const P = ctx.P, dim = sideDim(i), D = DIMS[dim], r = ctx.rnd;
+  if (!D || D.peace) return 0;   // 帰還の地には わかない
   const c = randomSpot(i, r, (x, z) => Math.hypot(x - P.pos.x, z - P.pos.z) > far); if (!c) return 0;
   const pk = { x: c[0], z: c[1], aggro: false }, main = pickW(D.mix, r);
   let made = 0;
@@ -64,7 +66,7 @@ function trickle(dt) {
   acc += dt * TUNE.spawnPerSec;
   if (!want) want = packN();
   if (acc < want) return;
-  const ok = [0, 1].filter(i => sideState(i) === 'ok'); if (!ok.length) return;
+  const ok = [0, 1].filter(i => sideState(i) === 'ok' && !(DIMS[sideDim(i)] || {}).peace); if (!ok.length) return;
   const i = ok[ctx.rnd() * ok.length | 0], n = Math.min(want, TUNE.enemyMax - L.length);
   pack(i, n, 10); acc -= want; want = 0;
 }
@@ -101,7 +103,8 @@ export function nearest(x, z, r) {
 // 当てる（src：'atk' ふつう／'sp' 必殺技・meta：連鎖の 段など〔proc.js〕）。たおしたら true
 export function hitFoe(e, dmg, kx, kz, src, meta) {
   if (e.hp <= 0) return false;
-  e.hp -= dmg; e.fl = 1; e.kx += kx; e.kz += kz; if (e.pk) e.pk.aggro = true;
+  const kb = e.d.boss ? .12 : 1;   // ボスは ほとんど はじかれない
+  e.hp -= dmg; e.fl = 1; e.kx += kx * kb; e.kz += kz * kb; if (e.pk) e.pk.aggro = true;
   if (e.hp > 0) { e.st = 1; sfx('hit'); return false; }   // よろめく
   burst(e.x, .4, e.z, e.pal.a, 5, 3.5, .13, .4);
   e.dead = 0; e.vx = e.vz = 0; e.mode = 'walk';   // たおれる 動き（game/foelook.js）→ 最後に 淡い つぶで 消える
@@ -138,18 +141,18 @@ function think(e, dt, P) {
       else if (dist < d.range * .55) { tx = -ux * sp; tz = -uz * sp; }
       else { tx = -uz * sp * .4; tz = ux * sp * .4; }
       e.cd -= dt;
-      if (e.cd <= 0 && dist < d.range + 1.5) { e.cd = d.shotCd * (.8 + Math.random() * .4); SH.push({ x: e.x, z: e.z, vx: ux * d.shotSpd, vz: uz * d.shotSpd, t: 0, dmg: d.dmg }); e.fl = .6; sfx('shot'); }
+      if (e.cd <= 0 && dist < d.range + 1.5) { e.cd = d.shotCd * (.8 + Math.random() * .4); SH.push({ x: e.x, z: e.z, vx: ux * d.shotSpd, vz: uz * d.shotSpd, t: 0, dmg: d.dmg * e.pow }); e.fl = .6; sfx('shot'); }
     }
   } else if (d.act === 'charge') {
     e.mt -= dt; e.cd -= dt;
     if (e.mode === 'walk') { if (alive) { tx = ux * sp; tz = uz * sp; } if (alive && dist < d.near && e.cd <= 0) { e.mode = 'wind'; e.mt = e.mw = d.windup * TUNE.foeWind; e.dx = ux; e.dz = uz; e.ry = Math.atan2(ux, uz); } }
     else if (e.mode === 'wind') { e.fl = .18 + .18 * Math.sin(e.mt * 30); stomp(e, dt); if (e.mt <= 0) { e.mode = 'dash'; e.mt = e.mw = d.dashT; if (close(e)) snd('whoosh'); } }   // 前足を 踏み鳴らして 向きを 見せる
-    else if (e.mode === 'dash') { tx = e.dx * d.dash; tz = e.dz * d.dash; if (e.mt <= 0) { e.mode = 'walk'; e.cd = d.cd; } }
+    else if (e.mode === 'dash') { tx = e.dx * d.dash; tz = e.dz * d.dash; if (e.mt <= 0) { e.mode = 'walk'; e.cd = d.cd; if (d.slamEnd) slamAt(e, d, e.x, e.z, d.slamEnd, d.dmg); } }   // 大きな 突進は おわりに 衝撃
   }
   const k = e.mode === 'dash' || e.mode === 'hit' ? 1 : Math.min(1, dt * 6);
   e.vx += (tx - e.vx) * k; e.vz += (tz - e.vz) * k;
   // ぶつかって 当たるのは 突進の ときだけ（予備動作の ない 敵は ふれると 当たる）
-  if (alive && dist < d.r + .35 && (e.mode === 'dash' || (!d.atk && d.act === 'chase'))) hurt(d.dmg * TUNE.enemyDmg);
+  if (alive && dist < d.r + .35 && (e.mode === 'dash' || (!d.atk && d.act === 'chase'))) hurt(d.dmg * e.pow * TUNE.enemyDmg);
 }
 
 // ぶつからないように 少し はなす
@@ -176,7 +179,7 @@ export function updFoes(dt) {
     }
     if (e.fall) { e.vy -= 22 * dt; e.y += e.vy * dt; if (e.y < -30) { L[i] = L[L.length - 1]; L.pop(); } continue; }
     if (e.drop > 0) { e.drop -= dt; e.y = Math.max(0, e.drop / .45) ** 2 * 6; continue; }
-    if (!free(e.x, e.z, .05)) { e.fall = true; continue; }   // 足もとが ない（くずれた 側へ はみ出た）
+    if (!free(e.x, e.z, .05) && !e.d.boss) { e.fall = true; continue; }   // 足もとが ない（くずれた 側へ はみ出た）・ボスは 落ちない
     if (e.frz > 0) e.frz -= dt;
     if (e.psn > 0) { e.psn -= dt; if ((e.psnT -= dt) <= 0) { e.psnT = .5; ctx.onDot && ctx.onDot(e); if (e.hp <= 0) continue; } }
     think(e, dt, P); spread(e, i);

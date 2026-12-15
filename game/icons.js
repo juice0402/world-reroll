@@ -9,6 +9,8 @@ import { ICON_MODEL, ICON_OF } from './data/iconmodels.js';
 import { buildPenguin, dress } from './penguin.js';
 import { posePenguin } from './poses.js';
 import { keeperPortrait } from './keepers.js';
+import { foeModel } from './foelook.js';
+import { BOSSES } from './data/bosses.js';
 
 const S = 160, BIG = 288;   // 1まいの 大きさ（点）・店主の 似顔絵は 大きく（iPad で ぼやけない ように）
 let R = null, scene = null, cam = null, hold = null;
@@ -27,6 +29,10 @@ function init() {
 // 模型を 作る（まん中に・大きさを そろえる）
 function build(id, tint) {
   if (id.startsWith('world:')) return diorama(id.slice(6));
+  if (id.startsWith('foe:')) {   // ボスの カード：その 世界の 小さな 島に 予備動作の 形で
+    const k = id.slice(4), g = diorama(BOSSES[k] ? BOSSES[k].dim : 'grass'), f = foeModel(k, 'wind'); f.anim(0);
+    f.g.scale.multiplyScalar(2.8); f.g.position.y = .02; g.add(f.g); return g;
+  }
   if (id.startsWith('keeper:')) { const g = keeperPortrait(id.slice(7)); g.scale.setScalar(1.6); return g; }
   const g = new T.Group(), [kind, c0] = ICON_OF[id] || (ICON_MODEL[id] ? [id, tint] : ['gem', tint]), c = tint != null && !ICON_OF[id] ? tint : c0;
   let span = 1;

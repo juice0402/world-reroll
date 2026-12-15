@@ -49,7 +49,9 @@ export const ICON_OF = {
   backlash: ['star', 0xe8836a], smite: ['cross', 0xe8836a], lifebond: ['heart', 0xc9b3ff], pack: ['mini'], partner: ['heart', 0xffd27a], chill: ['flake', 0x9fe4ff],
   frostEdge: ['swordIc', 0x9fe4ff], plague: ['drop', 0x8fd06a], pierce: ['arrow', 0xd8dde2], split: ['split', 0xd8dde2], leech: ['fang', 0xd8644a], focus: ['hourglass', 0x9fe4ff], linger: ['hourglass', 0xc9b3ff],
   // 素材
-  leaf: ['leafIc', 0x9ccc6a], sand: ['chunk', 0xe0b878], frost: ['shard', 0xa8e0f5], gleaf: ['leafIc', 0xffd25a], amber: ['gem', 0xff9f3a], core: ['flake', 0xd6f3ff],
+  horn: ['fang', 0xf2ead8], stormTail: ['feather', 0xf0c27a], giantCore: ['shard', 0x6fd8ff], royalJelly: ['drop', 0xffd25a], scorpShell: ['shieldIc', 0x8a5a3c], snowFur: ['feather', 0xf4f8fb],
+  hornCrest: ['fang', 0xe8b04a], stormBand: ['wind', 0xf0c27a], giantHeart: ['gem', 0x6fd8ff], queenNectar: ['drop', 0xff9ad8], shellGuard: ['shieldIc', 0xf0c040], snowCharm: ['bubble', 0xf4f8fb],
+    leaf: ['leafIc', 0x9ccc6a], sand: ['chunk', 0xe0b878], frost: ['shard', 0xa8e0f5], gleaf: ['leafIc', 0xffd25a], amber: ['gem', 0xff9f3a], core: ['flake', 0xd6f3ff],
 };
 // ツリーの 点（道の 色で）
 export const PATH_C = { atk: 0xe8935a, def: 0x6f9fe0, heal: 0x7cc56a, spd: 0x4fc3b0, odd: 0xa98be0 };

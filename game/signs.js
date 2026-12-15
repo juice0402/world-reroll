@@ -1,6 +1,8 @@
 // 3つから えらぶ カード：上に 挿絵つきの カードが 3まい（右に のこり 秒）。上から どんっと 落ちて はずむ
 // えらぶと 金に 光って ほかは うすく。くずれ はじめると 上へ もどる。戦いは 止めない（カードの 外は さわれる）
 import { DIMS } from './data/dims.js';
+import { FOES } from './data/foes.js';
+import { BOSSES } from './data/bosses.js';
 import { choose } from './roll.js';
 import { iconURL } from './icons.js';
 import { sfx } from './sound.js';
@@ -22,7 +24,9 @@ export function mountSigns() {
 function setup(R) {
   $('sgSide').textContent = R.side === 0 ? '◀ 左' : '右 ▶';
   S.forEach((s, i) => {
-    s.id = R.cands[i]; s.cv.src = iconURL('world:' + s.id); s.name.textContent = DIMS[s.id] ? DIMS[s.id].name : s.id;
+    s.id = R.cands[i]; const boss = !!BOSSES[s.id];   // ボスの カードは ボスの 形と 名前・金と 赤の わく
+    s.cv.src = iconURL(boss ? 'foe:' + s.id : 'world:' + s.id); s.name.textContent = boss ? FOES[s.id].name : DIMS[s.id] ? DIMS[s.id].name : s.id;
+    s.el.classList.toggle('boss', boss); s.el.classList.toggle('home', s.id === 'home');
     s.y = -260 - i * 30; s.vy = 0; s.wait = .05 + i * .09; s.out = false; s.landed = false;
   });
   ty = -200; tv = 0; secs = -1; sfx('boing');

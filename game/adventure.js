@@ -1,0 +1,75 @@
+// 冒険の 節目（仕様書 2・3.6・3.7・Phase 3）：10ロールごとの ボス・ボスの あとの 帰還ポータル・左右が 同じ 世界の 共鳴の 中ボス
+// ロールの 流れは game/roll.js。ボスと 中ボスの 形と 動きは data/foes.js・何を 落とすかは data/bosses.js
+import { T } from '../engine/core.js';
+import { FOES } from './data/foes.js';
+import { BOSSES, RESO, BOSS_MATS } from './data/bosses.js';
+import { F, randomSpot, sideDim, sideState, walkAt } from './field.js';
+import { spawnFoe, wave } from './enemies.js';
+import { spawnItem, spawnDrop } from './drops.js';
+import { ring } from './fx3d.js';
+import { bit, burst } from './bits.js';
+import { sfx, chime } from './sound.js';
+import { ctx } from './state.js';
+
+let portal = null;
+export function clearAdventure() { removePortal(); ctx.bigs = []; ctx.bonus = 0; }
+
+// 大きな 敵を 出す（ボス・中ボス）：その 側の あいた 所（主人公から はなれた 所）に・少しの なかまと いっしょに
+function spawnBig(id, dim, side, info) {
+  const P = ctx.P, c = randomSpot(side, ctx.rnd, (x, z) => Math.hypot(x - P.pos.x, z - P.pos.z) > 6) || [side ? F.W / 4 : -F.W / 4, 0];
+  const e = spawnFoe(id, dim, c[0], c[1], null, .3); if (!e) return null;
+  e.big = info; ctx.bigs.push(e); ctx.onBigNote && ctx.onBigNote(FOES[id].name, !!info.boss);
+  return e;
+}
+// ボス（10ロールめ）
+export function spawnBoss(id, side) {
+  const B = BOSSES[id], e = spawnBig(id, B.dim, side, { mat: B.mat, n: B.n, exp: B.exp, boss: 1 });
+  wave(side, 8); return e;
+}
+// 共鳴：左右が 同じ 世界に そろった とき（そろって いない → そろった に かわった ときだけ・同じ 組みで くりかえし 出さない）
+export function checkReso(side) {
+  const R = ctx.R, a = sideDim(0), same = a && a === sideDim(1) && RESO[a];
+  if (!same) { R.resoOn = false; return; }
+  if (R.resoOn) return; R.resoOn = true;
+  const Q = RESO[a]; spawnBig(Q.foe, a, side, { mat: Q.mat, n: Q.n, exp: Q.exp, reso: 1 });
+}
+// たおした：固有の 素材は かならず・ふつうの 素材も たくさん・スキルポイントの 加点
+export function onBigKill(e) {
+  const b = e.big; if (!b) return;
+  for (let k = 0; k < b.n; k++) spawnItem(e.x + (Math.random() - .5), e.z + (Math.random() - .5), { id: b.mat, c: BOSS_MATS[b.mat] }, true);
+  for (let k = 0; k < 6; k++) spawnDrop(e.x, e.z, e.dim, 'drop');
+  ctx.bonus = (ctx.bonus || 0) + b.exp;
+  ring(e.x, e.z, .4, 4, .6, 0xfff0c8, 1); ring(e.x, e.z, .2, 2.5, .4, 0xffffff, .8); burst(e.x, .8, e.z, 0xffe2a0, 24, 6, .2, .8);
+  ctx.shake = Math.max(ctx.shake || 0, .3); sfx('boom'); chime();
+  ctx.bigs = ctx.bigs.filter(o => o !== e);
+}
+export const bossAlive = () => ctx.bigs && ctx.bigs.find(o => o.big && o.big.boss && o.hp > 0);
+export const bigShown = () => ctx.bigs && ctx.bigs.find(o => o.hp > 0 && !o.fall);
+
+// 帰還ポータル（帰還の地の まん中）：金の 輪が 回る・光の 柱・のぼる 光。中に 入ると 帰還
+const glowTex = (() => { let t = null; return () => { if (t) return t; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,248,220,1)'); r.addColorStop(.45, 'rgba(255,220,140,.6)'); r.addColorStop(1, 'rgba(255,200,100,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }; })();
+const beamTex = (() => { let t = null; return () => { if (t) return t; const c = document.createElement('canvas'); c.width = 32; c.height = 128; const g = c.getContext('2d'), l = g.createLinearGradient(0, 128, 0, 0); l.addColorStop(0, 'rgba(255,240,200,.9)'); l.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = l; g.fillRect(0, 0, 32, 128); const s = g.getImageData(0, 0, 32, 128); for (let y = 0; y < 128; y++) for (let x = 0; x < 32; x++) s.data[(y * 32 + x) * 4 + 3] *= Math.sin(Math.PI * (x + .5) / 32); g.putImageData(s, 0, 0); t = new T.CanvasTexture(c); return t; }; })();
+const add = (map, op) => new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: op, side: T.DoubleSide });
+export function placePortal(side) {
+  removePortal();
+  let px = side ? F.W / 4 : -F.W / 4, pz = 0;
+  for (let r = 0; r < 8 && !walkAt(px, pz); r += .5) for (let a = 0; a < 6.28; a += .5) { const x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r; if (walkAt(x, z)) { px = x; pz = z; break; } }
+  const g = new T.Group(); g.position.set(px, 0, pz); ctx.scene.add(g);
+  const rg = new T.Group(); rg.position.y = .12; g.add(rg);
+  const gold = new T.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xd9a441, emissiveIntensity: .9, roughness: .5 }), white = new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff0c8, emissiveIntensity: 1 });
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, m = new T.Mesh(new T.BoxGeometry(.16, .08, .16), i % 2 ? white : gold); m.position.set(Math.cos(a) * .95, 0, Math.sin(a) * .95); m.rotation.y = -a; rg.add(m); }
+  const disk = new T.Mesh(new T.PlaneGeometry(2.2, 2.2), add(glowTex(), .7)); disk.rotation.x = -Math.PI / 2; disk.position.y = .14; g.add(disk);
+  for (const ry of [0, Math.PI / 2]) { const b = new T.Mesh(new T.PlaneGeometry(1.3, 5), add(beamTex(), .55)); b.position.y = 2.5; b.rotation.y = ry; g.add(b); }
+  portal = { g, rg, disk, x: px, z: pz, side, t: 0 }; sfx('ready');
+}
+export function removePortal() { if (portal) { ctx.scene.remove(portal.g); portal = null; } }
+export const portalAt = () => portal && [portal.x, portal.z];
+
+export function updAdventure(dt) {
+  if (!portal) return;
+  const p = portal, P = ctx.P; p.t += dt;
+  const st = sideState(p.side); if (st !== 'ok' && st !== 'warn') { removePortal(); return; }   // 帰還の地が くずれたら なくなる
+  p.rg.rotation.y = p.t * 1.2; p.rg.position.y = .12 + Math.sin(p.t * 2) * .03; p.disk.material.opacity = .55 + .15 * Math.sin(p.t * 3);
+  if (!ctx.lite && Math.random() < dt * 14) { const a = Math.random() * 6.28, r = Math.random() * .9; bit(p.x + Math.cos(a) * r, .2, p.z + Math.sin(a) * r, 0, 1.5 + Math.random(), 0, Math.random() < .5 ? 0xfff0c8 : 0xffd27a, .08, 1.1, -.4); }
+  if (!P.down && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < .9) { removePortal(); ctx.onReturn && ctx.onReturn(); }   // 中に 入ると 帰還
+}

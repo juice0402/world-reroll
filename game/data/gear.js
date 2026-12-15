@@ -31,5 +31,12 @@ export const GEAR = {
   lifeChorus: { slot: 'acc', cost: { leaf: 15, frost: 10 }, fx: [{ t: 'conv', from: 'hp', to: 'sumPow', v: 20, cap: 60 }] }, // D24 最大HP → 召喚獣
   mendEdge: { slot: 'acc', cost: { leaf: 20 }, fx: [{ t: 'conv', from: 'heal', to: 'atk', v: 60, cap: 40 }] },               // D25 回復 → 攻撃
   ironSpring: { slot: 'acc', cost: { sand: 15, leaf: 10 }, fx: [{ t: 'conv', from: 'def', to: 'heal', v: 30, cap: 25 }] },   // D28 防御 → 回復
+  // ボスと 中ボスの 固有の 素材で だけ 解放（仕様書 3.7・Phase 3。上位互換に しない：くせの ある 1つの 強み）
+  hornCrest: { slot: 'acc', cost: { horn: 2, leaf: 20 }, fx: [{ t: 'add', s: 'atk', v: 4 }, { t: 'on', ev: 'kill', cd: .8, act: { do: 'nova', pow: 120, r: 2.2, at: 'target' } }] },   // 大角イノシシ
+  stormBand: { slot: 'acc', cost: { stormTail: 2, sand: 20 }, fx: [{ t: 'add', s: 'mspd', v: 12 }, { t: 'add', s: 'aspd', v: 12 }] },                                                 // 砂嵐の大フェネック
+  giantHeart: { slot: 'acc', cost: { giantCore: 2, frost: 20 }, fx: [{ t: 'add', s: 'def', v: 15 }, { t: 'on', ev: 'hurt', cd: 3, act: { do: 'freeze', r: 2.5, sec: 1.5 } }] },   // 雪山の巨人
+  queenNectar: { slot: 'acc', cost: { royalJelly: 1, leaf: 15 }, fx: [{ t: 'add', s: 'summon', v: 1 }, { t: 'on', ev: 'hit', cd: 2, act: { do: 'summon', sec: 12 } }] },         // ハチの女王
+  shellGuard: { slot: 'acc', cost: { scorpShell: 1, sand: 15 }, fx: [{ t: 'add', s: 'guard', v: 10 }, { t: 'add', s: 'def', v: 10 }] },                                         // 巨大砂蠍
+  snowCharm: { slot: 'acc', cost: { snowFur: 1, frost: 15 }, fx: [{ t: 'on', ev: 'hpCross', cd: 10, act: { do: 'barrier', of: 'hp', pow: 40 } }] },                            // 雪の大うさぎ
 };
 export const GEAR_IDS = Object.keys(GEAR);

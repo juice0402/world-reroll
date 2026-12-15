@@ -50,4 +50,12 @@ export const DIMS = {
     drop: { id: 'frost', name: '氷の かけら', c: 0xa8e0f5 }, rare: { id: 'core', name: '雪結晶の しん', c: 0xd6f3ff },
   },
 };
-export const DIM_IDS = Object.keys(DIMS);
+// 帰還の地（仕様書 3.6）：ボスを たおした あとの 3択に かならず 入る。敵は わかない（peace）・まん中に 帰還ポータル（game/adventure.js）
+// special：ふつうの 3択には 出ない。形は 草原を もとに 明るく 花を 多く
+DIMS.home = Object.assign({}, DIMS.grass, {
+  name: '帰還の地', special: 1, peace: 1, card: [0x9cc46a, 0x8a6b4a],
+  top: [0x98c066, 0x8fb85e, 0xa2c872, 0x8ab25a],
+  flora: { p: .5, n: [2, 4], c: [[0x7aa84e, 0x9cc86a], [0x6d9a45, 0x8fbf5a]], fl: .3, fc: [0xffe07a, 0xf4f0e8, 0xf2b0c0, 0xb4a4ec] },
+  arch: Object.assign({}, DIMS.grass.arch, { n: 2 }), mix: {},
+});
+export const DIM_IDS = Object.keys(DIMS).filter(k => !DIMS[k].special);   // ふつうの 3択の 世界

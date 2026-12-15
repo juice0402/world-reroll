@@ -15,6 +15,8 @@ import { makeFoes, updFoes, clearFoes, wave, foeCount, foes } from './enemies.js
 import { makeDrops, updDrops, clearDrops, spawnDrop, dropCount } from './drops.js';
 import { makeCombat, updCombat, clearCombat, special } from './combat.js';
 import { initRoll, updRoll, addKill, fillGauge } from './roll.js';
+import { clearAdventure, updAdventure, onBigKill, portalAt } from './adventure.js';
+import { rescueSlots } from './data/bosses.js';
 import { mountHud, updHud, note, tip, devInfo } from './hud.js';
 import { applyScene } from './scenes.js';
 import { makeFx3d, updFx3d, clearFx3d, ring } from './fx3d.js';
@@ -67,6 +69,7 @@ mountOrb($('stick'));
 // たおした：ゲージ・落とし物・必殺技の 待ちを ちぢめる（必殺技から 始まった 分は ちぢめない・1回の 待ちで 待ちの TUNE.spCutMax まで）
 ctx.onKill = (e, src, meta) => {
   ring(e.x, e.z, .25, 1.15, .3, 0xffffff, .55); addKill(); spawnDrop(e.x, e.z, e.dim);
+  if (e.big) onBigKill(e);   // ボス・中ボス：固有の 素材と 加点（game/adventure.js）
   const P = ctx.P; if (src !== 'sp' && P.spT > 0 && P.spCut > 0) { const c = Math.min(TUNE.spPerKill, P.spCut, P.spT); P.spT -= c; P.spCut -= c; }
   onKilled(e, meta);
 };
@@ -81,12 +84,12 @@ tgtShow();
 
 // 出撃（もう一度）：ビルドを 計算して 体に うつす
 let runN = 0, runDone = false;
-function startRun() {
-  runN++; runDone = false; clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d(); clearFx16(); clearSummons(); clearGrass();
+function startRun(start = 0) {
+  runN++; runDone = false; clearAdventure(); clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d(); clearFx16(); clearSummons(); clearGrass();
   ctx.B = calc(); applyLook(); ctx.mode = 'battle'; hideBase(); $('app').classList.remove('inbase');
   const seed = fixedScene ? 1 : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
   initField('grass', 'desert', seed);
-  initRoll(0, seed); resetPlayer(-1.5, 6); initProc(); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
+  initRoll(0, seed, start || 0); resetPlayer(-1.5, 6); initProc(); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
   layout(); cam.follow(target(), 1);
   if (!fixedScene) { wave(0, 8); wave(1, 8); if (runN === 1) tip(TUNE.stick ? U.tipStick : U.tipHold, 7); }
 }
@@ -102,13 +105,20 @@ function layout() {
   $('app').style.setProperty('--sb', (TUNE.stick ? TUNE.stickY + TUNE.stickR * 2 - 10 : 22) + 'px');   // お知らせと ヒントは スティックの 上
 }
 
-// 戦いの おわり：素材と たおした 数を 持ちかえる（Phase 2 の 仮：たおれても ぜんぶ。帰還と 救済枠は Phase 3）
-function finishRun() {
+// 戦いの おわり（仕様書 6.3）：帰還ポータル（ok）なら 素材を ぜんぶ 持ちかえる。たおれた・とちゅうで 終えた（lost）ときは
+// 今回 じっさいに すすんだ ロール数で 救済枠（data/bosses.js の rescueSlots）→ 冒険の あとの 画面で えらぶ（SAVE.pend）。拠点に ある 物は へらさない
+// スキルポイント：たおした 数＋ボスと 中ボスの 加点（どちらの おわりでも）
+function finishRun(kind = 'lost') {
   if (runDone) return; runDone = true;
-  let got = 0; for (const k in ctx.bag) { SAVE.mats[k] = (SAVE.mats[k] || 0) + ctx.bag[k]; got += ctx.bag[k]; }
-  const p0 = pointsAll(); SAVE.exp += ctx.kills;
-  SAVE.last = summarize(ctx.REP, { roll: ctx.R.roll, got, bag: Object.assign({}, ctx.bag), pts: pointsAll() - p0 }); save();
+  const ok = kind === 'ok', R = ctx.R, went = R.roll - R.start, slots = ok ? 0 : rescueSlots(went), bag = Object.assign({}, ctx.bag);
+  let got = 0; if (ok) for (const k in bag) { SAVE.mats[k] = (SAVE.mats[k] || 0) + bag[k]; got += bag[k]; }
+  SAVE.pend = !ok && slots > 0 && Object.keys(bag).length ? { bag, slots } : null;
+  const p0 = pointsAll(); SAVE.exp += ctx.kills + (ctx.bonus || 0);
+  SAVE.last = summarize(ctx.REP, { roll: R.roll, got, bag: ok ? bag : {}, lost: ok ? {} : bag, pts: pointsAll() - p0, ok, slots, went }); save();
 }
+ctx.onReturn = () => { finishRun('ok'); goBase('res'); };   // 帰還ポータルに 入った
+ctx.onBossDown = roll => { SAVE.unlock = Math.max(SAVE.unlock || 0, roll); save(); note(U.bossDown); };   // 開始難易度の 解放
+ctx.onBigNote = (name, boss) => note(fill(boss ? U.bossCome : U.resoCome, { n: name }));
 // 冒険の おわり（たおれた・一時停止から 終了）→ 冒険の あとの 画面
 function endRun() { finishRun(); goBase('res'); }
 function goBase(p) {
@@ -175,6 +185,7 @@ function tick(dt) {
   ctx.t += dt;
   if (!ctx.P.down) updRoll(dt);
   updField(dt); updPlayer(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updSeam(); updDrops(dt); updFx3d(dt); updFx16(dt); updBits(dt); updSky(dt);
+  updAdventure(dt);
   if (ctx.P.down && ctx.P.downT > 1.8 && !runDone) endRun();
   cam.follow(target(), Math.min(1, dt * TUNE.camK));
   if (ctx.lite) ctx.shake = 0;   // エフェクト軽減（設定）：画面の ゆれ なし
@@ -213,5 +224,5 @@ else if (fixedScene && BASE_SCENES[sceneName]) applyScene(sceneName, null, () =>
 else if (fixedScene) { startRun(); applyScene(sceneName, n => { for (let i = 0; i < n; i++) tick(.05); }); }
 else goBase('home');
 $('loading').hidden = true; window.__boot = performance.now();
-if (isDev) { window.__ctx = ctx; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; window.__tune = TUNE; window.__newRun = startRun; window.__goBase = goBase; window.__SAVE = SAVE; window.__applyBuild = applyBuild; }
+if (isDev) { window.__ctx = ctx; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; window.__tune = TUNE; window.__newRun = startRun; window.__goBase = goBase; window.__SAVE = SAVE; window.__applyBuild = applyBuild; ctx.portalAt = portalAt; }
 requestAnimationFrame(frame);
