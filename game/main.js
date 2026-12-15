@@ -1,4 +1,4 @@
-// WORLD REROLL（仮）：つなぐ・1こまの 動き・画面合わせ
+// WORLD REROLL（仮）：つなぐ・1こまの 動き・画面合わせ・拠点 ⇔ 出撃（ctx.mode：'base' 拠点／'battle' 戦い）
 import { T, createStage, makeRnd } from '../engine/core.js';
 import { createVoxBatch } from '../engine/voxbatch.js';
 import { createCamera } from '../engine/camera.js';
@@ -10,7 +10,7 @@ import { TUNE, TUNE_UI } from './data/tune.js';
 import { initField, updField, F } from './field.js';
 import { makeSky, updSky } from './sky.js';
 import { makeBits, updBits, clearBits, bitCount } from './bits.js';
-import { makePlayer, updPlayer, resetPlayer, setWeapon, setDown } from './player.js';
+import { makePlayer, updPlayer, resetPlayer, applyLook, setDown } from './player.js';
 import { makeFoes, updFoes, clearFoes, wave, foeCount, foes } from './enemies.js';
 import { makeDrops, updDrops, clearDrops, spawnDrop, dropCount } from './drops.js';
 import { makeCombat, updCombat, clearCombat, special } from './combat.js';
@@ -19,6 +19,15 @@ import { mountHud, updHud, note, tip, devInfo } from './hud.js';
 import { applyScene } from './scenes.js';
 import { makeFx3d, updFx3d, clearFx3d, ring } from './fx3d.js';
 import { DIMS } from './data/dims.js';
+import { BUILD_IDS } from './data/builds.js';
+import { GEAR_IDS } from './data/gear.js';
+import { CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
+import { WORDS } from './data/words.js';
+import { loadSave, save, calc, applyBuild, SAVE } from './build.js';
+import { initProc, updProc, onKilled, dot } from './proc.js';
+import { makeSummons, updSummons, clearSummons } from './summon.js';
+import { mountBase, showBase, hideBase, render as renderBase, summarize, repHtml, stageRect } from './base.js';
+import { makeBase3d } from './base3d.js';
 import { ctx } from './state.js';
 
 const $ = id => document.getElementById(id);
@@ -37,24 +46,34 @@ const fwd = new T.Vector3();
 const cam = createCamera(stage.cam), vox = createVoxBatch(stage.scene);
 Object.assign(ctx, { stage, scene: stage.scene, cam, stageEl, rnd: makeRnd(fixedScene ? 7 : (Date.now() % 100000) + 1), shake: 0 });
 
-makeSky(ctx.rnd); makeBits(); makeFoes(); makeDrops(); makeCombat(); makePlayer(); makeFx3d();
+makeSky(ctx.rnd); makeBits(); makeFoes(); makeDrops(); makeCombat(); makePlayer(); makeFx3d(); makeSummons();
+loadSave(); ctx.B = calc(); applyLook(); ctx.mode = 'base';
+const base3d = makeBase3d(stage.scene.background);
 const v3 = new T.Vector3(), focus = new T.Vector3();
 // あるく：下の まん中に 固定の スティック（TUNE.stick 1）か、長押し（0・キャラ → 指の 向き）
 const charAt = () => cam.project(v3.set(ctx.P.pos.x, .5, ctx.P.pos.z)), tapChar = () => special();
-const stick = createStick({ stage: stageEl, el: $('stick'), charAt, onTapChar: tapChar, dirs: () => TUNE.dirs, dead: () => TUNE.dead, on: () => !!TUNE.stick });
-const hold = createHold({ stage: stageEl, charAt, onTapChar: tapChar, dirs: () => TUNE.dirs, dead: () => TUNE.dead, on: () => !TUNE.stick });
+const stick = createStick({ stage: stageEl, el: $('stick'), charAt, onTapChar: tapChar, dirs: () => TUNE.dirs, dead: () => TUNE.dead, on: () => !!TUNE.stick && ctx.mode === 'battle' });
+const hold = createHold({ stage: stageEl, charAt, onTapChar: tapChar, dirs: () => TUNE.dirs, dead: () => TUNE.dead, on: () => !TUNE.stick && ctx.mode === 'battle' });
 ctx.hold = { vec: () => (TUNE.stick ? stick : hold).vec(), clear: () => { stick.clear(); hold.clear(); }, stick };
-ctx.onKill = (e, src) => { ring(e.x, e.z, .25, 1.15, .3, 0xffffff, .55); addKill(); spawnDrop(e.x, e.z, e.dim); if (src !== 'sp') ctx.P.spT = Math.max(0, ctx.P.spT - TUNE.spPerKill); };
+// たおした：ゲージ・落とし物・必殺技の 待ちを ちぢめる（必殺技から 始まった 分は ちぢめない・1回の 待ちで 待ちの TUNE.spCutMax まで）
+ctx.onKill = (e, src, meta) => {
+  ring(e.x, e.z, .25, 1.15, .3, 0xffffff, .55); addKill(); spawnDrop(e.x, e.z, e.dim);
+  const P = ctx.P; if (src !== 'sp' && P.spT > 0 && P.spCut > 0) { const c = Math.min(TUNE.spPerKill, P.spCut, P.spT); P.spT -= c; P.spCut -= c; }
+  onKilled(e, meta);
+};
+ctx.onDot = dot;
 ctx.onRare = it => note(`${it.name} ×1 獲得`);
 
-// はじめから（もう一度）
-let runN = 0;
-function newRun() {
-  runN++; clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d();
+// 出撃（もう一度）：ビルドを 計算して 体に うつす
+let runN = 0, runDone = false;
+function startRun() {
+  runN++; runDone = false; clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d(); clearSummons();
+  ctx.B = calc(); applyLook(); ctx.mode = 'battle'; hideBase(); $('app').classList.remove('inbase'); $('over').hidden = true;
   const seed = fixedScene ? 1 : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
   initField('grass', 'desert', seed);
-  initRoll(0, seed); resetPlayer(-1.5, 6); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
+  initRoll(0, seed); resetPlayer(-1.5, 6); initProc(); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
   layout(); cam.follow(target(), 1);
+  if (!fixedScene) { wave(0, 8); wave(1, 8); if (runN === 1) tip(TUNE.stick ? '下の まん中を おして あるく ・ ペンギンを タップで 必殺技' : '画面を 長おしで あるく ・ ペンギンを タップで 必殺技', 7); }
 }
 const target = () => focus.set(ctx.P.pos.x, 0, ctx.P.pos.z - TUNE.camLead);
 
@@ -68,15 +87,39 @@ function layout() {
   $('app').style.setProperty('--sb', (TUNE.stick ? TUNE.stickY + TUNE.stickR * 2 - 10 : 22) + 'px');   // お知らせと ヒントは スティックの 上
 }
 
-mountHud(newRun);
+// 戦いの おわり：素材と たおした 数を 持ちかえる（Phase 2 の 仮：たおれても ぜんぶ。帰還と 救済枠は Phase 3）
+function finishRun() {
+  if (runDone) return; runDone = true;
+  let got = 0; for (const k in ctx.bag) { SAVE.mats[k] = (SAVE.mats[k] || 0) + ctx.bag[k]; got += ctx.bag[k]; }
+  SAVE.exp += ctx.kills; SAVE.last = summarize(ctx.REP, { roll: ctx.R.roll, got }); save();
+  $('overRep').innerHTML = repHtml(SAVE.last);
+}
+function goBase(p) {
+  if (ctx.mode === 'battle') finishRun();
+  ctx.mode = 'base'; $('over').hidden = true; $('app').classList.add('inbase'); ctx.hold.clear(); showBase(p);
+}
+// 調整パネルから ビルドを かえた：戦いの とちゅうなら その場で 体に うつす
+function rebuild() {
+  if (ctx.mode !== 'battle') { renderBase(); return; }
+  ctx.B = calc(); applyLook(); initProc(); ctx.P.spT = Math.min(ctx.P.spT, ctx.B.spCd);
+}
+
+mountHud(startRun);
+$('toBase').addEventListener('click', () => goBase('gear'));
+mountBase({ onGo: startRun, toast: s => note(s) });
 mountTunePanel({
   btn: $('tuneBtn'), tune: TUNE, rows: TUNE_UI, label: 'WORLD REROLL の調整', toast: s => note(s), onChange: layout,
   actions: [
     ['ゲージ 満タン', fillGauge], ['敵+50', () => { wave(0, 25); wave(1, 25); }], ['敵+100', () => { wave(0, 50); wave(1, 50); }],
     ['敵を 300 まで', () => { const n = Math.max(0, 300 - foeCount()); wave(0, n >> 1); wave(1, n - (n >> 1)); }],
-    ['剣 ⇔ 杖', () => setWeapon(ctx.P.weapon === 'sword' ? 'staff' : 'sword')], ['必殺技 すぐ', () => { ctx.P.spT = 0; }],
+    ...BUILD_IDS.map(b => ['ビルド ' + b, () => { applyBuild(b); rebuild(); note('ビルド ' + b); }]),
+    ['全部 解放', () => { for (const id of [...GEAR_IDS, ...CUSTOM_IDS, ...SKILL_IDS, ...SPECIAL_IDS]) SAVE.own[id] = 1; save(); rebuild(); }],
+    ['素材 +50', () => { for (const k in DIMS) { const D = DIMS[k]; SAVE.mats[D.drop.id] = (SAVE.mats[D.drop.id] || 0) + 50; SAVE.mats[D.rare.id] = (SAVE.mats[D.rare.id] || 0) + 3; } save(); rebuild(); }],
+    ['ポイント たっぷり', () => { SAVE.exp = Math.max(SAVE.exp, TUNE.spMax * TUNE.spExp); save(); rebuild(); }],
+    ['セーブを 消す', () => { try { localStorage.removeItem('world-reroll.save.v1'); } catch (_) { } location.reload(); }],
+    [WORDS.ui.home, () => goBase('go')], ['必殺技 すぐ', () => { ctx.P.spT = 0; }],
     ['めずらしい 素材', () => spawnDrop(ctx.P.pos.x + 1.5, ctx.P.pos.z, ctx.R.side === 0 ? 'grass' : 'desert', 'rare')],
-    ['たおれる', () => setDown('hp')], ['作りなおす', newRun],
+    ['たおれる', () => setDown('hp')], ['作りなおす', startRun],
   ],
 });
 
@@ -84,7 +127,8 @@ mountTunePanel({
 function tick(dt) {
   ctx.t += dt;
   if (!ctx.P.down) updRoll(dt);
-  updField(dt); updPlayer(dt); updFoes(dt); updCombat(dt); updDrops(dt); updFx3d(dt); updBits(dt); updSky(dt);
+  updField(dt); updPlayer(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updDrops(dt); updFx3d(dt); updBits(dt); updSky(dt);
+  if (ctx.P.down && ctx.P.downT > 1.1) finishRun();
   cam.follow(target(), Math.min(1, dt * TUNE.camK));
   if (ctx.shake > 0) { ctx.shake = Math.max(0, ctx.shake - dt); const k = ctx.shake * .6; cam.frust(cam.cx + (Math.random() - .5) * k, cam.cy + (Math.random() - .5) * k); }
   const f = ctx.P.pos;   // 影は 主人公の まわり
@@ -102,15 +146,21 @@ let errN = 0, fpsN = 0, fpsT = 0, fps = 60;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = pace.step(now); if (dt < 0) return;
+  if (ctx.mode === 'base') {   // 拠点：見本の ペンギンだけ 描く
+    const w = stageEl.clientWidth, h = stageEl.clientHeight, [cy, hh, show] = stageRect();
+    base3d.view(w, h, cy, hh); base3d.upd(dt, SAVE.gear, show); stage.renderer.render(base3d.scene, base3d.cam); return;
+  }
   try { if (!ctx.paused) tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) location.reload(); }
   vox.sync(); stage.renderer.render(stage.scene, stage.cam);
   if (isDev) { fpsN++; fpsT += dt; if (fpsT >= .5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; devInfo(fps, { foes: foeCount(), drops: dropCount(), bits: bitCount() }); } }
 }
 
 new ResizeObserver(layout).observe(stageEl);
-newRun();
-if (fixedScene) applyScene(sceneName, n => { for (let i = 0; i < n; i++) tick(.05); });
-else { wave(0, 8); wave(1, 8); tip(TUNE.stick ? '下の まん中を おして あるく ・ ペンギンを タップで 必殺技' : '画面を 長おしで あるく ・ ペンギンを タップで 必殺技', 7); }
+ctx.useBuild = b => { applyBuild(b); startRun(); };
+const BASE_SCENES = { base: 'gear', tree: 'tree', go: 'go', sheet: 'gear', stats: 'gear' };
+if (fixedScene && BASE_SCENES[sceneName]) applyScene(sceneName, null, () => goBase(BASE_SCENES[sceneName]));
+else if (fixedScene) { startRun(); applyScene(sceneName, n => { for (let i = 0; i < n; i++) tick(.05); }); }
+else goBase('gear');
 $('loading').hidden = true; window.__boot = performance.now();
-if (isDev) { window.__ctx = ctx; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; window.__tune = TUNE; window.__newRun = newRun; }
+if (isDev) { window.__ctx = ctx; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; window.__tune = TUNE; window.__newRun = startRun; window.__goBase = goBase; window.__SAVE = SAVE; window.__applyBuild = applyBuild; }
 requestAnimationFrame(frame);

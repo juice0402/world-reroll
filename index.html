@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>WORLD REROLL</title>
 <link rel="stylesheet" href="game/style.css">
+<link rel="stylesheet" href="game/base.css">
 </head>
 <body>
 <div id="app">
@@ -27,7 +28,19 @@
   <button type="button" id="tuneBtn">調整</button>
   <div id="devInfo" hidden></div>
   <div id="over" hidden>
-    <div class="box"><b>たおれた…</b><p id="overMsg"></p><button type="button" id="again">もう一度</button></div>
+    <div class="box"><b>たおれた…</b><p id="overMsg"></p><div id="overRep"></div><div class="row"><button type="button" id="toBase">拠点へ</button><button type="button" id="again" class="sub">もう一度出撃</button></div></div>
+  </div>
+  <div id="base" hidden>
+    <div id="bMats"></div>
+    <section id="p_gear" class="bp">
+      <div class="gwrap"><div class="gcol" id="gL"></div><div id="bStage"></div><div class="gcol" id="gR"></div></div>
+      <div id="gSk"></div>
+      <div id="gSt"></div>
+    </section>
+    <section id="p_tree" class="bp" hidden></section>
+    <section id="p_go" class="bp" hidden></section>
+    <nav id="bTabs"></nav>
+    <div id="sheet" hidden><div class="sbox"><div class="shead"><b id="sTitle"></b><button type="button" class="sub" data-a="close">とじる</button></div><div id="sList"></div></div></div>
   </div>
   <div id="loading">よみこみ中…</div>
 </div>

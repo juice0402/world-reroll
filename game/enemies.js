@@ -28,7 +28,7 @@ export function spawnFoe(k, dim, x, z, pk = null, delay = 0) {
   if (L.length >= CAP) return null;
   const d = FOES[k], hp = d.hp * TUNE.enemyHp;
   const e = { k, d, dim, pal: DIMS[dim].foe[k], x, z, y: 6, vx: 0, vz: 0, kx: 0, kz: 0, hp, max: hp, t: Math.random() * 9, fl: 0, ry: Math.random() * 6,
-    drop: .45 + delay, fall: false, vy: 0, mode: 'walk', mt: 0, cd: 1 + Math.random() * 2, dx: x, dz: z, side: sideOf(x), pk };
+    drop: .45 + delay, fall: false, vy: 0, mode: 'walk', mt: 0, cd: 1 + Math.random() * 2, dx: x, dz: z, side: sideOf(x), pk, frz: 0, psn: 0, psnT: 0 };
   L.push(e); return e;
 }
 
@@ -94,13 +94,13 @@ export function nearest(x, z, r) {
   return best;
 }
 
-// 当てる（src：'atk' ふつう／'sp' 必殺技）。たおしたら true
-export function hitFoe(e, dmg, kx, kz, src) {
+// 当てる（src：'atk' ふつう／'sp' 必殺技・meta：連鎖の 段など〔proc.js〕）。たおしたら true
+export function hitFoe(e, dmg, kx, kz, src, meta) {
   if (e.hp <= 0) return false;
   e.hp -= dmg; e.fl = 1; e.kx += kx; e.kz += kz; if (e.pk) e.pk.aggro = true;
   if (e.hp > 0) { sfx('hit'); return false; }
   burst(e.x, .4, e.z, e.pal.a, 9, 4.5, .16, .5); burst(e.x, .4, e.z, e.pal.b, 4, 3, .12, .4);
-  sfx('kill'); ctx.kills++; ctx.onKill && ctx.onKill(e, src);
+  sfx('kill'); ctx.kills++; ctx.onKill && ctx.onKill(e, src, meta);
   return true;
 }
 
@@ -112,6 +112,7 @@ function think(e, dt, P) {
   const sp = d.spd * TUNE.enemySpd, alive = !P.down;
   let tx = 0, tz = 0;
   const pk = e.pk;
+  if (e.frz > 0) { e.vx = e.vz = 0; if (e.mode !== 'walk') { e.mode = 'walk'; e.cd = d.cd || 1; } return; }   // こおった：動かない・当たらない
   if (pk && !pk.aggro && alive && dist < TUNE.aggro) pk.aggro = true;   // 1体が 気づけば 群れごと
   if (pk && !pk.aggro) {   // 気づくまで 群れの まわりを うろうろ
     e.mt -= dt;
@@ -160,13 +161,15 @@ export function updFoes(dt) {
     if (e.fall) { e.vy -= 22 * dt; e.y += e.vy * dt; if (e.y < -30) { L[i] = L[L.length - 1]; L.pop(); } continue; }
     if (e.drop > 0) { e.drop -= dt; e.y = Math.max(0, e.drop / .45) ** 2 * 6; continue; }
     if (!free(e.x, e.z, .05)) { e.fall = true; continue; }   // 足もとが ない（くずれた 側へ はみ出た）
+    if (e.frz > 0) e.frz -= dt;
+    if (e.psn > 0) { e.psn -= dt; if ((e.psnT -= dt) <= 0) { e.psnT = .5; ctx.onDot && ctx.onDot(e); if (e.hp <= 0) continue; } }
     think(e, dt, P); spread(e, i);
     const mx = (e.vx + e.kx) * dt, mz = (e.vz + e.kz) * dt, r = Math.min(.3, e.d.r * .7);
     if (free(e.x + mx, e.z, r)) e.x += mx; else if (e.mode === 'dash') e.mt = 0;
     if (free(e.x, e.z + mz, r)) e.z += mz; else if (e.mode === 'dash') e.mt = 0;
     e.kx *= Math.max(0, 1 - dt * 8); e.kz *= Math.max(0, 1 - dt * 8);
     if (Math.hypot(e.vx, e.vz) > .2) e.ry = Math.atan2(e.vx, e.vz);
-    e.y = e.d.act === 'chase' ? Math.abs(Math.sin(e.t * 7)) * .18 : 0;
+    e.y = e.d.act === 'chase' && !(e.frz > 0) ? Math.abs(Math.sin(e.t * 7)) * .18 : 0;
   }
   // 敵の 弾
   for (let i = SH.length - 1; i >= 0; i--) {
@@ -178,13 +181,22 @@ export function updFoes(dt) {
   draw();
 }
 
+// こおった・毒の 色
+const FRZ = { a: 0xbfe6f4, b: 0x8fc8e0, e: 0x2a4a5c, w: 0xffffff }, PSN = new Map();
+function psnPal(p) {
+  let q = PSN.get(p); if (q) return q;
+  const m = (c, k) => { const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return (Math.round(r * (1 - k) + 120 * k) << 16) | (Math.round(g * (1 - k) + 200 * k) << 8) | Math.round(b * (1 - k) + 90 * k); };
+  q = {}; for (const k in p) q[k] = k === 'e' ? p[k] : m(p[k], .45); PSN.set(p, q); return q;
+}
+
 function draw() {
   for (const k in SW) SW[k].begin();
   for (const e of L) {
     let sx = 1, sy = 1;
     if (e.d.act === 'chase') { const q = Math.sin(e.t * 7 * 2) * .08; sx = 1 + q; sy = 1 - q; }
     if (e.mode === 'wind') { sx = 1.12; sy = .86; }
-    SW[e.k].put(e.x, e.y, e.z, e.ry, sx, sy, sx, e.pal, e.fl * .8, e.fall ? e.vy * -.05 : 0, 0);
+    if (e.frz > 0) { sx = 1.04; sy = 1.04; }
+    SW[e.k].put(e.x, e.y, e.z, e.ry, sx, sy, sx, e.frz > 0 ? FRZ : e.psn > 0 ? psnPal(e.pal) : e.pal, e.fl * .8, e.fall ? e.vy * -.05 : 0, 0);
   }
   for (const k in SW) SW[k].end();
   shotSw.begin();

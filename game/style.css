@@ -73,8 +73,8 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 /* たおれた */
 #over{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:rgba(18,22,20,.45)}
 #over .box{min-width:220px;text-align:center;background:var(--pl);border:1px solid var(--ln);border-radius:3px;padding:20px 22px}
-#over b{font-size:20px;letter-spacing:.06em}
-#over p{margin:8px 0 16px;color:var(--sub);font-size:13px}
+#over .box>b{font-size:20px;letter-spacing:.06em}
+#over .box>p{margin:8px 0 16px;color:var(--sub);font-size:13px}
 #again{font:inherit;font-weight:800;font-size:15px;min-height:46px;padding:0 28px;color:#20261f;background:var(--gold);border:0;border-radius:3px;cursor:pointer}
 
 /* よみこみ */
