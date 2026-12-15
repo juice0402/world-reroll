@@ -17,6 +17,7 @@ const S = {
   boom: [{ f: 140, f2: 40, d: .5, type: 'square' }, .2, .3],
   ready: [{ f: 990, f2: 1320, d: .12, type: 'sine' }, .08, .3],
   pickCard: [{ f: 660, f2: 990, d: .07, type: 'triangle' }, .09, .05],
+  boing: [{ f: 140, f2: 420, d: .22, type: 'triangle' }, .12, .12],
 };
 export function sfx(n) { const s = S[n]; if (!s) return; if (n === 'crack') s[0].f = 200 + Math.random() * 420; A.tone(n, s[0], s[1], s[2]); }
 export const audio = A;

@@ -4,16 +4,17 @@ import { T } from '../engine/core.js';
 import { TUNE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
 import { F, sideOf, sideState, splitX } from './field.js';
-import { choose, warnLeft } from './roll.js';
+import { warnLeft } from './roll.js';
+import { mountSigns, updSigns } from './signs.js';
 import { ctx } from './state.js';
 
 const $ = id => document.getElementById(id);
 const v3 = new T.Vector3(), hex = c => '#' + c.toString(16).padStart(6, '0');
-let cardsKey = '', noteT = 0, tipT = 0, cache = {};
+let noteT = 0, tipT = 0, cache = {};
 const set = (el, k, v) => { if (cache[k] !== v) { cache[k] = v; el.textContent = v; } };
 
 export function mountHud(onAgain) {
-  $('cRow').addEventListener('click', e => { const b = e.target.closest('.card'); if (b) choose(+b.dataset.i); });
+  mountSigns();
   $('again').addEventListener('click', onAgain);
   const g = $('guide'); for (let i = 0; i < 8; i++) { const s = document.createElement('i'); g.appendChild(s); }
 }
@@ -30,20 +31,8 @@ export function updHud(dt) {
   $('gauge').classList.toggle('full', R.phase !== 'hunt');
   let bag = 0; for (const k in ctx.bag) bag += ctx.bag[k];
   set($('bagN'), 'bag', '素材 ' + bag);
-  // 3つの 世界
-  const show = R.phase === 'warn';
-  $('cards').hidden = !show;
-  if (show) {
-    const key = R.cands.join() + R.side;
-    if (key !== cardsKey) {
-      cardsKey = key;
-      $('cRow').innerHTML = R.cands.map((id, i) => { const D = DIMS[id]; return `<button type="button" class="card" data-i="${i}"><span class="sw" style="--t:${hex(D.card[0])};--s:${hex(D.card[1])}"></span><b>${D.name}</b></button>`; }).join('');
-      set($('cWhere'), 'where', R.side === 0 ? '◀ 左が くずれる' : '右が くずれる ▶');
-      $('cards').classList.toggle('r', R.side === 1);
-    }
-    for (const b of $('cRow').children) b.classList.toggle('on', R.cands[+b.dataset.i] === R.pick);
-    $('cTime').style.transform = `scaleX(${warnLeft().toFixed(3)})`;
-  } else cardsKey = '';
+  // 3つの 世界：ロープで つるした 札（signs.js）
+  updSigns(dt);
   // くずれる 側の 赤み（画面の 外でも 向きが わかるように はしに 帯）
   const dz = $('danger'), doomed = R.phase === 'warn' ? R.side : -1;
   if (doomed >= 0) {
