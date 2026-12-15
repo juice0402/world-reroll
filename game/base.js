@@ -17,6 +17,7 @@ import { GY } from './glyphs.js';
 import { homePage, goPage, diffPage, setPage, resPage } from './basepages.js';
 import { gearPage, chgPage, detPage, cusPage } from './pagegear.js';
 import { shopPage, treePage } from './pageshop.js';
+import { ATELIER, forgeAt, forging, matInfo } from './atelier.js';
 
 export const $ = id => document.getElementById(id), U = WORDS.ui;
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -129,10 +130,11 @@ export function render() {
     : p === 'shop' ? `<button type="button" class="mini" data-a="mats">${iconImg('leaf')}<span>${U.mats}</span></button>` : '';
   if (p === 'gear') $('bX').insertAdjacentHTML('afterbegin', `<button type="button" class="mini" data-a="presets">${GY.redo}<span>${U.presetT}</span></button>`);
   // 同じ ページ・同じ タブで えらび直す ときは 一覧の 送り位置を そのまま（下の 品を えらんでも 先頭に もどらない）
-  const pg = $('bpage'), SC = '.scroll,.pnl,#sList', key = [p, UI.shop, UI.tab, UI.wk, UI.slot, UI.hole].join(':');
-  const keep = key === lastKey ? [...pg.querySelectorAll(SC)].map(e => e.scrollTop) : null, top = b.scrollTop;
+  const pg = $('bpage'), SC = '.scroll,.pnl,.arow,#sList', key = [p, UI.shop, UI.tab, UI.wk, UI.slot, UI.hole].join(':');
+  const keep = key === lastKey ? [...pg.querySelectorAll(SC)].map(e => [e.scrollTop, e.scrollLeft]) : null, top = b.scrollTop;
   pg.innerHTML = PAGES[p]();
-  if (keep) { pg.querySelectorAll(SC).forEach((e, i) => { if (keep[i]) e.scrollTop = keep[i]; }); b.scrollTop = top; } else if (p !== lastPage) b.scrollTop = 0;
+  if (keep) { pg.querySelectorAll(SC).forEach((e, i) => { if (keep[i]) [e.scrollTop, e.scrollLeft] = keep[i]; }); b.scrollTop = top; } else if (p !== lastPage) b.scrollTop = 0;
+  const sel = pg.querySelector('.arow .sel'); if (sel) { const row = sel.parentNode, l = sel.offsetLeft - row.offsetLeft; if (l < row.scrollLeft || l + sel.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = l - (row.clientWidth - sel.offsetWidth) / 2; }   // えらんだ 品は 一覧の 見える 所に
   lastKey = key;
   if (p !== lastPage) { pg.classList.remove('enter'); void pg.offsetWidth; pg.classList.add('enter'); lastPage = p; }
 }
@@ -148,14 +150,24 @@ export function stageInfo() {
   if (p === 'det' && UI.pick && GEAR[UI.pick]) { const k = UI.slot; gear = JSON.parse(JSON.stringify(SAVE.gear)); if (k.startsWith('acc')) gear.acc[+k[3]] = UI.pick; else gear[k] = UI.pick; }
   if (!el || mode === 'none') return { mode: 'none', blur, cy: h * .4, hh: h * .5, cw: 300, gear, pose };
   const r = el.getBoundingClientRect();
+  if (el.dataset.full) {   // 指南書 46：工房は 画面の 上から 板の 12点 下まで（36%）・見本と 同じ 大きさ（よこ 4.22 か 高さ 1.39 分の 3.03 の 広い 方）
+    const b = r.bottom + 12, ppu = r.width / Math.max(4.22, 3.03 * r.width / b);
+    return { mode, blur, cy: b / 2 + .13 * ppu, hh: ppu * 3.47 / .98 + 1, cw: ppu * 5.08 / .96, gear, pose };
+  }
   return { mode, blur, cy: r.top + r.height * (mode === 'pen' ? .56 : .5), hh: r.height, cw: r.width * (+el.dataset.cw || 1), gear, pose };
 }
 
 // 解放（お店で）：素材を はらって 店主が よろこぶ・きらきら
 function doUnlock(id, btn) {
-  if (!unlock(id)) { sfx('hurt'); toast(U.short); return; }
-  chime(); O.react && O.react(); burst(btn); UI.said = 1; UI.saidT = performance.now();
-  toast(fill(U.gotIt, { n: nameOf(id) })); render();
+  if (forging()) return;
+  if (ATELIER[UI.shop] && canBuy(id)) { forgeAt(id); return; }   // 指南書 46：金づちの 一打に 合わせて（atelier.js）
+  finishUnlock(id, btn);
+}
+// 素材を はらって 解放（1回だけ）。quiet：展示が 回るので 店主の ぴょんと きらきらは なし
+export function finishUnlock(id, btn, quiet) {
+  if (!unlock(id)) { sfx('hurt'); toast(U.short); render(); return false; }
+  chime(); if (!quiet) { O.react && O.react(); burst(btn); } UI.said = 1; UI.saidT = performance.now();
+  toast(fill(U.gotIt, { n: nameOf(id) })); render(); return true;
 }
 export function toast(s) { const t = $('btoast'); t.textContent = s; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); }
 function burst(el) {
@@ -180,6 +192,7 @@ function onClick(e) {
   else if (a === 'cset') { setCustom(holesOf(UI.slot)[UI.hole], id); UI.cpick = null; sfx('equip'); render(); }
   else if (a === 'coff') { setCustom(holesOf(UI.slot)[UI.hole], null); UI.cpick = null; sfx('back'); render(); }
   else if (a === 'toshop') nav('shop', { shop: shopOf(id), tab: Math.max(0, SHOP_TABS[shopOf(id)].findIndex(t => t[1].includes(id))), spick: id, said: '', sayKey: '' });
+  else if (forging() && (a === 'tab' || a === 'spick' || a === 'unlock')) return;   // 仕上げの 一打の あいだは 変えない
   else if (a === 'tab') { UI.tab = +b.dataset.i; UI.spick = null; sfx('tap'); render(); }
   else if (a === 'spick') { UI.spick = id; sfx('tap'); render(); }
   else if (a === 'unlock') doUnlock(id, b);
@@ -189,6 +202,7 @@ function onClick(e) {
   else if (a === 'reset') { SAVE.tree = {}; save(); sfx('back'); render(); }
   else if (a === 'stats') openSheet('stats');
   else if (a === 'mats') openSheet('mats');
+  else if (a === 'matinfo') openSheet('mat', id);
   else if (a === 'last') openSheet('last');
   else if (a === 'close') closeSheet();
   else if (a === 'body') { SAVE.body = id; save(); sfx('tap'); O.onOpt && O.onOpt(); render(); }
@@ -237,10 +251,10 @@ function toggleNode(id, btn) {
 }
 
 // 下から 出る 板（ステータス・素材・前回の 成績）
-function openSheet(k) {
+function openSheet(k, id) {
   $('sheet').hidden = false; sfx('tap');
-  const T = { stats: U.stats, mats: U.matsT, last: U.lastT, presets: U.presetT }[k]; $('sTitle').textContent = T;
-  $('sList').innerHTML = k === 'stats' ? statsHtml() : k === 'mats' ? `<div class="mgrid">${MAT_IDS.map(m => matCard(m)).join('')}</div>` : k === 'presets' ? presetHtml() : SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`;
+  const T = { stats: U.stats, mats: U.matsT, last: U.lastT, presets: U.presetT, mat: id && nameOf(id) }[k]; $('sTitle').textContent = T;
+  $('sList').innerHTML = k === 'mat' ? matInfo(id) : k === 'stats' ? statsHtml() : k === 'mats' ? `<div class="mgrid">${MAT_IDS.map(m => matCard(m)).join('')}</div>` : k === 'presets' ? presetHtml() : SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`;
 }
 function closeSheet() { $('sheet').hidden = true; }
 function presetHtml() {

@@ -100,6 +100,7 @@ function tintOf(id, fx) {
   return CUSTOM_C[s] || (f.t === 'vs' ? 0x9fe4ff : 0xe2bf6a);
 }
 export const iconURL = (id, tint) => get(id, tint, 1);
+export const iconModel = (id, fx) => build(id, tintOf(id, fx));   // 展示の 模型（atelier.js）
 // HTML：とまった アイコン（cls に big など）・回る アイコン
 export const iconImg = (id, fx, cls = 'ic') => `<img class="${cls}" alt="" src="${get(id, tintOf(id, fx), 1)}">`;
 export const iconSpin = (id, fx, cls = 'ic big') => `<canvas class="${cls} live" width="${S}" height="${S}" data-icon="${id}" data-tint="${tintOf(id, fx) ?? ''}"></canvas>`;

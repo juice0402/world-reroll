@@ -37,6 +37,7 @@ import { makeGallery, GAL_PAGES } from './gallery.js';
 import { makeGrass, updGrass, clearGrass } from './grass.js';
 import { mountOrb, drawOrb } from './orb.js';
 import { iconURL, updLiveIcons } from './icons.js';
+import { updAtelier } from './atelier.js';
 import { makeSeam, updSeam } from './seam.js';
 import { ctx } from './state.js';
 
@@ -222,7 +223,7 @@ function frame(now) {
   if (ctx.mode === 'gal') { const w = stageEl.clientWidth, h = stageEl.clientHeight; gal.view(w, h, 56, 70); gal.upd(dt); stage.renderer.render(gal.scene, gal.cam); return; }
   if (ctx.mode === 'base') {   // 拠点：見本の ペンギンだけ 描く
     const w = stageEl.clientWidth, h = stageEl.clientHeight, v = stageInfo();
-    base3d.bg(w, h, v.blur); base3d.view(w, h, v.cy, v.hh, v.cw, v.mode); base3d.upd(dt, v.gear, v.pose); stage.renderer.render(base3d.scene, base3d.cam); updLiveIcons(dt); return;
+    base3d.bg(w, h, v.blur); base3d.view(w, h, v.cy, v.hh, v.cw, v.mode); base3d.upd(dt, v.gear, v.pose); stage.renderer.render(base3d.scene, base3d.cam); updLiveIcons(dt); updAtelier(dt); return;
   }
   if (ctx.paused && !fixedScene) { if (pDrawn) return; pDrawn = true; }   // 止めて いる 間は 1回 描いたら 休む（電池と 熱）
   try { if (!ctx.paused) tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) location.reload(); }
