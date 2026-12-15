@@ -16,7 +16,7 @@ export function posePenguin(pg, s) {
   const k = pg.wind;
 
   if (s.down > 0) { pose_down(pg, s, ease(Math.min(1, s.down))); return; }
-  eyes.open.visible = true; eyes.shut.visible = false; pg.stars.visible = false;
+  eyes.open.visible = true; eyes.shut.visible = false; pg.stars.visible = false; wg.visible = !pg.noWeapon;
   // 体：待機は 小さく 上下・歩くと 前に 傾けて 左右に 5〜8度・踏みこみは 低く 前へ
   body.position.set(0, s.mv ? Math.abs(w) * .05 : .012 + bob * .012 - e * .07, e * .1);
   body.rotation.set((s.mv ? .12 : 0) + e * .4, 0, w * .12 + (s.mv ? 0 : Math.sin(t * 1.2) * .02));
@@ -53,7 +53,7 @@ function pose_down(pg, s, k) {
   for (let i = 0; i < 2; i++) { ft[i].position.set(i ? .17 : -.17, 0, .06); ft[i].rotation.set(.3 * k, 0, 0); }
   fl.rotation.set(0, 0, .3 + .8 * k); fr.rotation.set(-.4, 0, -.3 - .5 * k);
   tail[0].rotation.set(-.6, -.4, 0); tail[1].rotation.set(-.2, 0, 0);
-  eyes.open.visible = k < .5; eyes.shut.visible = k >= .5;
+  eyes.open.visible = k < .5; eyes.shut.visible = k >= .5; pg.wg.visible = k < .4;   // たおれたら 武器は 見せない
   pg.hullG.visible = false; for (const m of pg.sparks) m.visible = false;
   pg.stars.visible = k > .6; pg.stars.position.set(-.86, .92 + Math.sin(t * 3) * .03, -.05); pg.stars.rotation.y = t * 2.6;
 }
