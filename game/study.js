@@ -7,7 +7,9 @@ import { buildKeeper, animKeeper } from './keepers.js';
 import { mix, dark } from './noise.js';
 const SUN = 0xffe2a8, PAPER = 0xf3e8cf;
 // 日だまり：窓から 左下へ のびる 床の 明るい 所（x, z → 0..1）
-const sunAt = (x, z) => { const u = x - .55 + (z - .35) * .62; return Math.max(0, 1 - (u / .95) ** 2) * Math.max(0, Math.min(1, (z + 1.2) / .5)) * Math.max(0, Math.min(1, (1.45 - z) / .4)); };
+const DX = 1.15, DZ = .78;   // 手前の 机の まん中
+const underDesk = (x, z) => Math.abs(x - (DX - .25)) < .82 && Math.abs(z - (DZ + .12)) < .38;   // 机の かげ（日が 右うしろから なので 少し 左手前へ）
+const sunAt = (x, z) => { const u = x - .3 + (z - .35) * .62; return Math.max(0, 1 - (u / .95) ** 2) * Math.max(0, Math.min(1, (z + 1.2) / .5)) * Math.max(0, Math.min(1, (1.45 - z) / .4)); };
 export function study() {
   const g = new T.Group(), pg = buildKeeper('scholar'), rng = makeRnd(517), L = [], lit = [];
   const put = (x, y, z, w, h, d, c) => L.push([w, h, d, x, y, z, c]);
@@ -18,7 +20,7 @@ export function study() {
   for (let i = 0; i < 9; i++) for (let j = 0; j < 14; j++) {
     const x = (i - 4) * .6, z = (j - 5) * .3; let c = pick([0x8e5f3d, 0x96663f, 0x87583a, 0x9c6b44]);
     for (const [cx, cz, r] of [[.05, -.1, .62], [1.05, .72, .62], [-1.75, .62, .45], [-1.9, -1.1, .7]]) c = mix(c, 0x2a1d1c, .62 * Math.exp(-((x - cx) ** 2 + (z - cz) ** 2) / (r * r)));
-    c = mix(c, SUN, .55 * sunAt(x, z)); if (x < -1.2) c = dark(c, .86);
+    c = underDesk(x + ((j & 1) ? .15 : 0), z) ? dark(c, .72) : mix(c, SUN, .55 * sunAt(x, z)); if (x < -1.2) c = dark(c, .86);
     put(x + ((j & 1) ? .15 : 0), -.05, z, .58, .1, .286, c);
   }
   // 奥の 壁：下は 木の 腰板・上は しっくい（窓から 遠い 左ほど くらい）
@@ -28,7 +30,7 @@ export function study() {
     for (let j = 0; j < 12; j++) put(x, 1.11 + j * .22, -1.62, .3, .22, .1, dark(pick([0xd8c7a8, 0xd2c0a0, 0xdccbae]), k * (j > 5 ? .9 : 1)));   // 上の 方まで（空が のぞかない）
   }
   put(0, 1.02, -1.52, 5.4, .06, .08, oak); put(0, 2.84, -1.45, 5.4, .2, .26, wood);
-  for (const x of [-2.55, -.75, .75, 2.55]) put(x, 1.8, -1.42, .16, 3.6, .2, wood);
+  for (const x of [-2.55, -.75, .52, 2.55]) put(x, 1.8, -1.42, .16, 3.6, .2, wood);
   // 左の 本棚（5段・一段 くらい）と はしご
   const BK = [0x8a342e, 0x37608c, 0x43703e, 0xb48f48, 0x5e4380, 0x2c5454, 0xa45e34];
   put(-1.65, 1.35, -1.32, 1.66, 2.7, .1, dark(wood, .7)); for (const x of [-2.46, -.84]) put(x, 1.35, -1.1, .09, 2.7, .5, wood);
@@ -36,18 +38,25 @@ export function study() {
     for (let x = -2.4; x < -.92;) { const w = .07 + rng() * .07, h = .3 + rng() * .14; put(x + w / 2, y + .03 + h / 2, -1.12, w - .012, h, .34, dark(pick(BK), .72 + .1 * (x + 2.4) / 1.5)); x += w; if (rng() < .07) x += .1; } }
   for (const x of [-.98, -.7]) put(x, 1.2, -.62, .05, 2.4, .05, oak); for (let y = .25; y < 2.4; y += .3) put(-.84, y, -.62, .3, .04, .05, oak);
   // 右の アーチ窓：空・遠い 山と 木・木わく。窓台に 植木ばちと 紙
-  glow(1.62, 1.72, -1.5, 1.16, 1.24, .04, 0xbfe4ff); for (let k = 0; k < 7; k++) glow(1.62 + (k - 3) * .16, 2.38 + Math.sin(k / 6 * Math.PI) * .2, -1.5, .16, .16, .04, 0xcdeaff);
-  for (let i = 0; i < 8; i++) { const h = .14 + .16 * Math.sin(i * .9) ** 2; glow(1.1 + i * .148, 1.13 + h / 2, -1.48, .148, h, .03, 0x8fb4c6); }
-  glow(1.95, 1.44, -1.47, .2, .34, .03, 0x6f9a74); glow(1.95, 1.62, -1.47, .34, .24, .03, 0x7fae7c);
-  for (const x of [1.0, 1.62, 2.24]) put(x, 1.75, -1.4, .07, 1.42, .1, oak); put(1.62, 1.72, -1.4, 1.3, .06, .1, oak);
-  for (let k = 0; k < 9; k++) put(1.62 + (k - 4) * .16, 2.42 + Math.sin(k / 8 * Math.PI) * .26, -1.38, .17, .1, .12, oak);
-  put(1.62, 1.03, -1.3, 1.5, .08, .36, oak); put(1.15, 1.16, -1.28, .18, .18, .18, 0xa65a3a); put(1.15, 1.32, -1.28, .26, .16, .22, 0x5f9a4c); put(1.12, 1.44, -1.26, .12, .12, .12, 0x7ab85a);
-  for (let i = 0; i < 3; i++) put(1.78 + i * .17, 1.075 + i * .005, -1.25, .22, .012, .28, mix(PAPER, SUN, .55));
+  const WX = 1.3, SP = 1.95, RI = .52, RO = .6, DY = .04, half = (r, y) => Math.sqrt(Math.max(0, r * r - y * y));
+  glow(WX, (1.1 + SP) / 2, -1.5, RI * 2, SP - 1.1, .04, 0xbfe4ff);
+  for (let y = 0; y < RO - .001; y += DY) {
+    if (y < RI) glow(WX, SP + y + DY / 2, -1.5, half(RI, y + DY / 2) * 2 + .01, DY + .004, .04, mix(0xbfe4ff, 0xe2f3ff, y / RI));
+    const a = half(RI, y + DY), b = half(RO, y);   // この 行の わく：内（上の はし）から 外（下の はし）まで
+    if (a < .02) put(WX, SP + y + DY / 2, -1.4, b * 2, DY + .004, .1, oak); else for (const s of [-1, 1]) put(WX + s * (a + b) / 2, SP + y + DY / 2, -1.4, b - a, DY + .004, .1, oak);
+  }
+  for (let i = 0; i < 7; i++) { const h = .14 + .16 * Math.sin(i * .9) ** 2; glow(WX - RI + .074 + i * .148, 1.13 + h / 2, -1.48, .148, h, .03, 0x8fb4c6); }
+  glow(WX + .33, 1.4, -1.47, .2, .3, .03, 0x6f9a74); glow(WX + .33, 1.58, -1.47, .32, .22, .03, 0x7fae7c);
+  for (const s of [-1, 1]) put(WX + s * (RI + RO) / 2, (1.1 + SP) / 2, -1.4, RO - RI, SP - 1.1, .1, oak);   // 左右の わく
+  put(WX, (1.1 + SP + RI) / 2, -1.4, .05, SP + RI - 1.1, .1, oak); put(WX, 1.55, -1.4, RI * 2, .05, .1, oak); put(WX, SP, -1.4, RI * 2, .05, .1, oak);   // 十字の 桟と アーチの 下の 桟
+  put(WX, 1.03, -1.3, RO * 2 + .2, .08, .36, oak); put(WX - .45, 1.16, -1.28, .18, .18, .18, 0xa65a3a); put(WX - .45, 1.32, -1.28, .26, .16, .22, 0x5f9a4c); put(WX - .48, 1.44, -1.26, .12, .12, .12, 0x7ab85a);
+  for (let i = 0; i < 3; i++) put(WX + .12 + i * .17, 1.075 + i * .005, -1.25, .22, .012, .28, mix(PAPER, SUN, .55));
   // 星図（窓の 左の 壁）
-  put(.15, 2.05, -1.5, .9, .62, .04, 0x2d3660); put(.15, 2.05, -1.48, .96, .04, .03, gold); for (let i = 0; i < 9; i++) put(-.22 + rng() * .74, 1.82 + rng() * .46, -1.47, .03, .03, .02, i % 3 ? 0xf4e7b0 : 0xffffff);
+  put(-.1, 2.0, -1.5, .8, .56, .04, 0x2d3660); put(-.1, 2.0, -1.48, .86, .04, .03, gold); for (let i = 0; i < 9; i++) put(-.42 + rng() * .64, 1.78 + rng() * .42, -1.47, .03, .03, .02, i % 3 ? 0xf4e7b0 : 0xffffff);
   // 手前の 机（右・窓の 光が あたる）：紙・本の 山・インクと 羽ペン
-  const dx = 1.15, dz = .78;
-  put(dx, .5, dz, 1.4, .08, .6, oak); for (const [a, b] of [[-.62, -.24], [.62, -.24], [-.62, .24], [.62, .24]]) put(dx + a, .23, dz + b, .08, .46, .08, wood);
+  const dx = DX, dz = DZ;
+  put(dx, .5, dz, 1.4, .08, .6, oak); for (const [a, b] of [[-.6, -.22], [.6, -.22], [-.6, .22], [.6, .22]]) put(dx + a, .23, dz + b, .1, .46, .1, wood);
+  put(dx, .42, dz + .27, 1.3, .08, .04, wood); for (const b of [-.22, .22]) put(dx, .1, dz + b, 1.2, .05, .05, wood); for (const a of [-.6, .6]) put(dx + a, .1, dz, .05, .05, .44, wood);   // 前の 幕板・下の 横木
   for (let i = 0; i < 4; i++) put(dx - .32 + i * .2, .548, dz + .02 - i * .05, .26, .012, .34, mix(PAPER, SUN, .5 * sunAt(dx - .3 + i * .2, dz)));
   for (let i = 0; i < 3; i++) put(dx + .46, .58 + i * .07, dz - .05, .3 - i * .03, .065, .22, BK[(i * 2) % 7]);
   put(dx + .1, .58, dz + .2, .08, .08, .08, 0x26232c); put(dx + .12, .72, dz + .2, .02, .26, .05, 0xf6f0e4);

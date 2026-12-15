@@ -31,7 +31,7 @@ export function shopPage() {
   const need = own ? `<p class="st okm">${GY.check}${U.unlocked}</p>` : `<div class="lb"><b>${U.needT}</b><i></i></div><div class="mgrid">${Object.keys(cost).map(m => matCard(m, cost[m])).join('')}</div>`;
   const btn = own ? `<button type="button" class="glass" data-a="wear" data-id="${pick}">${U.wear}${GY.next}</button>`
     : `<button type="button" class="gold${canBuy(pick) ? '' : ' off'}" data-a="unlock" data-id="${pick}">${U.unlock}</button>`;
-  return `<div id="st3d" class="sst">${sayH}</div>
+  return `<div id="st3d" class="sst"${id0 === 'scholar' ? ' data-full="1"' : ''}>${sayH}</div>
     <div class="pnl shop">${tabH}<div class="grid g4 scroll${ids.length > 8 ? ' more' : ''}">${cells}</div>
       <div class="dh"><span class="ibox">${iconSpin(pick, d.fx)}</span><span class="nt"><b>${esc(nameOf(pick))}</b>${sub}</span></div>
       ${need}<div class="drow1">${btn}</div></div>`;
