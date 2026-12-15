@@ -1,3 +1,4 @@
+import {garden} from './garden.js';
 // 拠点の 3D：うしろは ボクセルの 景色を ぼかした 絵（backdrop.js）・まえに 浮き島と ペンギン（くっきり）・お店の 舞台（shop3d.js）
 // 同じ レンダラーで べつの 場面を 描く。見る 所は base.js の stageRect（画面の どこに 置くか）
 import { T, bx, batch, makeRnd } from '../engine/core.js';
@@ -59,19 +60,27 @@ export function makeBase3d() {
   const isl = new T.Group(); scene.add(isl); batch(island(), isl);
   const pg = buildPenguin(true); pg.g.scale.setScalar(1.25); isl.add(pg.g);
   const shops = makeShops(scene);
-  // ゆっくり 流れる 雲（ふわっと した 板・島の うしろと 下）
-  const ct = document.createElement('canvas'); ct.width = ct.height = 128; { const g = ct.getContext('2d');
-    for (const [x, y, r] of [[40, 74, 30], [64, 60, 38], [90, 72, 28], [64, 82, 34]]) { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.6, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); } }
-  const ctex = new T.CanvasTexture(ct); ctex.colorSpace = T.SRGBColorSpace;
-  const clouds = [[-3.2, -2.6, -3, 3.2, .05], [2.6, -2.2, -2, 2.6, .08], [0, -3.4, -1, 4, .04], [3.8, 1.6, -6, 2.2, .03], [-4, 2.4, -7, 2.6, .025]].map(([x, y, z, s, v]) => {
-    const m = new T.Sprite(new T.SpriteMaterial({ map: ctex, transparent: true, opacity: .85, depthWrite: false })); m.position.set(x, y, z); m.scale.set(s * 1.6, s, 1); m.userData.v = v; scene.add(m); return m;
+  const gardenFrame = garden(isl);
+  let active = false;   // ホームの ときだけ 朝の 島（石門・木・花・光の 粒・朝の 光と 遠景・指南書 45）
+  // 雲は 白と 青灰の 不透明な 箱を まとめて 描く（すきとおった 板を 重ねない＝虹色や ちらつきを さける）
+  const cloudMat=new T.MeshBasicMaterial({color:0xffffff});
+  const clouds=[[-1.9,-2.55,-3.3,.92,.037],[1.65,-3.03,-4.55,1.24,.054],[-4.4,-3.63,-5.8,1.5,.043]].map(([x,y,z,size,v])=>{
+    const pieces=[];
+    for(const [i,h] of [.10,.19,.28,.42,.49,.36,.24,.28,.17,.09].entries()){
+      const cx=(i-4.5)*.215;
+      pieces.push([.215,h,.42,cx,h/2,0,0xf4f9ff],[.215,.094,.42,cx,-.047,0,0xd7e6f7]);
+    }
+    const m=batch(pieces,scene);
+    m.material=cloudMat; m.castShadow=m.receiveShadow=false;
+    m.position.set(x,y,z);m.scale.setScalar(size);m.userData.v=v;return m;
   });
   const cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 60);
   let t = 0, mode = 'pen', bgKey = '', lit = '';
-  // 場所ごとの 光（指南書 43）：[空の 色, 地面の 色, 環境光, 主光源の 色, 強さ, 向き]。鍛冶屋は 炉（game/shop3d.js の 点の 光）と 右の 窓からの 涼しい 昼光
+  // 場所ごとの 光（指南書 43）：[空の 色, 地面の 色, 環境光, 主光源の 色, 強さ, 向き]。鍛冶屋は 炉（game/forge.js の 点の 光）と 右の 窓からの 涼しい 昼光
   const LIGHT = {
+    morning: [0xf1f6ff, 0xb6a5aa, 1.73, 0xffebbd, 3.0, [4, 5, 2.6]],
     pen: [0xe4eef8, 0x8c8068, 1.2, 0xffe8c8, 2.6, [-3, 6, 4]],
-    smith: [0xcad8e6, 0x6e5444, .8, 0xd8e9f6, 1.7, [3, 6, 3]],
+    smith: [0xfff5ee, 0xb48f88, 1.55, 0xd7ecff, 2.05, [3, 4, 3]],
     scholar: [0xf2e8da, 0x7a6252, 1.05, 0xffe6c4, 2.1, [2.5, 6, 4]],
     jeweler: [0xeaeef4, 0x6c6672, 1.05, 0xf6f4f0, 2.2, [-2, 6, 4]],
     master: [0xe8f2fb, 0x8c8068, 1.25, 0xfff0d6, 2.7, [-3, 7, 3]],
@@ -83,25 +92,28 @@ export function makeBase3d() {
   return {
     scene, cam, pg,
     // うしろの 景色（画面の 大きさと ぼかし）
-    bg(w, h, level) { const k = w + 'x' + h + level; if (k !== bgKey) { bgKey = k; scene.background = backdrop(w, h, level); } },
+    bg(w, h, level) { active = document.getElementById('app').classList.contains('athome'); if (active) level = 'morning'; const k = w + 'x' + h + level; if (k !== bgKey) { bgKey = k; scene.background = backdrop(w, h, level); } },
     // 画面の 大きさと、置く 所（cy：上からの 点・hh：高さ・cw：はば）・m：'pen' ペンギン／'shop:〇〇' お店／'none'
     view(w, h, cy, hh, cw, m = 'pen') {
       mode = m; const shop = m.startsWith('shop:');
-      light(shop ? m.slice(5) : 'pen');
+      if (active) { const wide = w > h * 1.1; cy = h * (wide ? .63 : .59); hh = h * (wide ? .64 : .75); cw = Math.min(w, h * .62) * 1.29; }   // 朝の 島は 少し 下・大きく（横長は 木が ロゴに かからない 大きさ）
+      pg.g.scale.setScalar(active?1.19:1.25);
+      sun.shadow.normalBias=active?.009:.03;
+      light(active?'morning':shop ? m.slice(5) : 'pen');
       isl.visible = m === 'pen'; shops.show(shop ? m.slice(5) : null);
-      const [W, H, ty, dist, elev] = shop ? [5.2, 3.3, .75, 10, 3.2] : [3.7, 4.1, -.3, 9.5, 3.2];
+      const [W, H, ty, dist, elev] = m === 'shop:smith' ? [5.08, 3.47, 1.03, 10, 2.75] : shop ? [5.2, 3.3, .75, 10, 3.2] : [3.7, 4.1, -.3, 9.5, active?2.55:3.2];
       const ppu = Math.max(30, Math.min(cw * (shop ? .96 : .88) / W, hh * .98 / H, shop ? 400 : 170));
       cam.position.set(0, ty + elev, dist); cam.lookAt(0, ty, 0);
       cam.left = -w / 2 / ppu; cam.right = w / 2 / ppu; cam.top = cy / ppu; cam.bottom = cam.top - h / ppu; cam.updateProjectionMatrix();
     },
     // pose：'' ふつう／'tired' 冒険の あと（すわって ひとやすみ）／'cheer' 帰還（武器を かかげる）
     upd(dt, gear, pose = '') {
-      t += dt;
+      t += dt; gardenFrame(active, t);
       for (const c of clouds) { c.visible = mode === 'pen'; c.position.x += c.userData.v * dt; if (c.position.x > 6) c.position.x = -6; }
       if (mode === 'pen') {
         dress(pg, gear);
         // まばたき・首かしげ・持ち直しは game/poses.js。冒険の あとは すわる（tired）／ぴょんと はねて かかげる（cheer）
-        pg.g.rotation.y = pose ? -.2 : Math.sin(t * .45) * .55 - .15; posePenguin(pg, { t, dt, hold: !pose, pose: pose === 'tired' ? 'sit' : pose });
+        pg.g.rotation.y = active ? -.39+.14*Math.sin(t*.6) : pose ? -.2 : Math.sin(t * .45) * .55 - .15; posePenguin(pg, { t, dt, hold: !pose, pose: pose === 'tired' ? 'sit' : pose });
         pg.g.position.y = pose === 'tired' ? -.04 : 0;
         isl.position.y = Math.sin(t * .8) * .05;
       } else if (mode.startsWith('shop:')) shops.upd(dt, t);

@@ -135,15 +135,21 @@ function blurDraw(o, src, bw, bh, px) {
 
 // 景色を 撮って ぼかした 絵（w・h は 画面の 点）
 // level：soft（ホーム・出撃：遠くほど ぼける 被写界深度）／deep（装備・お店：しっかり ぼかす）／dusk（成績：夕方の 色）
-const BLUR = { soft: [2, 1, 0], dusk: [2, 1, 0], deep: [3, 3, 4] };
+const BLUR = { morning:[1,0,0], soft: [2, 1, 0], dusk: [2, 1, 0], deep: [3, 3, 4] };
 export function backdrop(w, h, level) {
   w = Math.max(64, Math.round(w)); h = Math.max(64, Math.round(h));
   const key = w + 'x' + h + level; if (CACHE.has(key)) return CACHE.get(key);
   if (!R) init();
-  const sc = .5, bw = Math.round(w * sc), bh = Math.round(h * sc), asp = bw / bh;
+  const morning=level==='morning'; const sc = morning?Math.min(1.8,1450/h):.5, bw = Math.round(w * sc), bh = Math.round(h * sc), asp = bw / bh;
   R.setSize(bw, bh, false);
   cam.aspect = asp; cam.fov = Math.min(68, Math.max(38, 2 * Math.atan(Math.tan(17 * Math.PI / 180) / asp) * 180 / Math.PI)); cam.updateProjectionMatrix();
-  cam.position.set(-2, 10, 30); cam.lookAt(0, -2, -90);
+  cam.position.set(-2, 10, 30); cam.lookAt(0, morning?-14:-2, -90);
+  scene.fog.near=morning?25:70; scene.fog.far=morning?370:430;
+  scene.fog.color.setHex(morning?0x95c4fa:0xc2d9eb);
+  LAYERS[2].position.x=morning?-14:0;
+  LAYERS[1].position.y=morning?10:0;
+  LAYERS[0].scale.y=morning?.56:1;
+  LAYERS[0].position.x=morning?18:0;
   const out = document.createElement('canvas'); out.width = bw; out.height = bh; const o = out.getContext('2d');
   // 遠い 層から 順に 撮る：前の 層を ぼかした 絵を うしろに して 次の 層を 重ね、また ぼかす（遠い 層ほど 何度も ぼける）
   let back = scene.userData.sky, tmp = null;
@@ -158,6 +164,12 @@ export function backdrop(w, h, level) {
   if (level === 'dusk') {   // 夕方：上は むらさき〜下は だいだいの 光
     const gr = o.createLinearGradient(0, 0, 0, bh); gr.addColorStop(0, 'rgba(80,70,150,.26)'); gr.addColorStop(.45, 'rgba(255,140,100,.16)'); gr.addColorStop(1, 'rgba(255,190,120,.06)');
     o.globalCompositeOperation = 'multiply'; o.fillStyle = 'rgb(255,228,204)'; o.fillRect(0, 0, bw, bh); o.globalCompositeOperation = 'source-over'; o.fillStyle = gr; o.fillRect(0, 0, bw, bh);
+  }
+  if(morning){
+    const wash=o.createLinearGradient(0,0,0,bh);
+    wash.addColorStop(0,'rgba(16,71,183,.45)');wash.addColorStop(.32,'rgba(87,162,254,0)');
+    wash.addColorStop(.58,'rgba(105,152,206,.09)');wash.addColorStop(1,'rgba(28,69,119,.8)');
+    o.fillStyle=wash;o.fillRect(0,0,bw,bh);
   }
   const tex = new T.CanvasTexture(out); tex.colorSpace = T.SRGBColorSpace;
   if (CACHE.size > 6) { const k0 = CACHE.keys().next().value; CACHE.get(k0).dispose(); CACHE.delete(k0); }

@@ -350,3 +350,25 @@ canvas.ic{display:block}
 .prow button{min-height:38px;padding:0 14px;font:inherit;font-size:13px;font-weight:700;border-radius:10px}
 .drw[data-a]{cursor:pointer}
 .mc .src{display:block;font-style:normal;font-size:10px;font-weight:600;color:var(--iv2);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 朝の 島と 鍛冶屋（指南書 45）：お店の 見出しが せまい 幅でも 1行・鍛冶屋は 工房の 色と 入手先を 最後まで */
+@media(max-width:380px){.logo span{font-size:5.7vw}}
+#base[data-p=shop] #bX{gap:5px}
+#base[data-p=shop] .bh{gap:7px;z-index:1}
+#base[data-p=shop] .mini{padding:0 8px;min-height:40px}
+#base[data-forge=yes] .sst{height:clamp(195px,35dvh,370px)}
+#base[data-forge=yes] .shop{background:linear-gradient(160deg,#34343d,#1c2431 48%,#171e28);border-top:2px solid #cd9e60;gap:9px;padding:12px 14px calc(14px + env(safe-area-inset-bottom))}
+#base[data-forge=yes] .grid{gap:7px;max-height:189px}
+#base[data-forge=yes] .cell.sm{padding:6px 2px 3px;gap:3px;height:88px;background:linear-gradient(150deg,#424653,#282e38)}
+#base[data-forge=yes] .cell.sel{background:linear-gradient(140deg,#655038,#393032);box-shadow:inset 0 0 0 1px #f3d091!important}
+#base[data-forge=yes] .cell b{font-size:clamp(10px,2.92vw,13px);text-wrap:balance}
+#base[data-forge=yes] .dh{border-top:1px solid #ffffff22;padding-top:9px;gap:10px}
+#base[data-forge=yes] .mc .src{white-space:normal;overflow:visible;opacity:1;font-size:11px;line-height:1.4}
+#base[data-forge=yes] .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#base[data-forge=yes] .mc{padding:6px;gap:4px}
+#base[data-forge=yes] .mc .ic{width:28px;height:28px}
+#base[data-forge=yes] .say{bottom:22px;font-size:clamp(11px,3.3vw,14px)}
+@media(max-width:360px){#base[data-p=shop] .mini{font-size:11px!important;padding:0 5px}#base[data-p=shop] #bTitle{font-size:17px}#base[data-p=shop] .vl{display:none}}
+#base[data-p=shop] #bTitle{font-size:clamp(16px,5vw,22px);letter-spacing:.06em}
+#base[data-p=shop] .mini{white-space:nowrap}
+@media(max-width:355px){#base[data-p=shop] .mini .ic{display:none}#base[data-p=shop] .bh{gap:4px}}
+#base[data-p=home] .logo.big{margin-top:40px}

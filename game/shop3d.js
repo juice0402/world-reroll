@@ -1,8 +1,8 @@
 // お店の 舞台（ボクセル）：鍛冶屋の かまどと 金床・スキル屋の 本棚と 机・宝石屋の 水晶の 棚と 台・必殺技屋の 訓練場
 // はじめて 開く ときに 作る。動かない 箱は 舞台ごとに InstancedMesh 1つ（batch）・動く 物（火・火花・カード）と 店主は べつ
-// 光と 空気感（指南書 43）：光源に 理由を（鍛冶屋は 炉の 暖色と 外からの 涼しい 昼光）・箱の 色に 光と 接地の かげを 焼きこむ（bake）・足もとに 短く 淡い かげ（blob）
+// 鍛冶屋は forge.js（朝の 工房・指南書 45）。光と 空気感（指南書 43）：光源に 理由を・箱の 色に 光と 接地の かげを 焼きこむ（bake）・足もとに 短く 淡い かげ（blob）
 const radTex = (stops) => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [o, col] of stops) r.addColorStop(o, col); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
-let BLOB = null, GLOW = null;
+let BLOB = null;
 function blob(g, x, z, sx, sz, op = .45) {   // 接地の かげ（床の 上に 平たい 板）
   BLOB = BLOB || radTex([[0, 'rgba(20,16,12,1)'], [.55, 'rgba(20,16,12,.6)'], [1, 'rgba(20,16,12,0)']]);
   const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: BLOB, transparent: true, depthWrite: false, opacity: op })); m.rotation.x = -Math.PI / 2; m.position.set(x, .006, z); m.scale.set(sx, sz, 1); m.renderOrder = 1; g.add(m); return m;
@@ -18,8 +18,8 @@ function bake(L, lights, floorY = 0) {
   }
 }
 import { T, bx, batch, makeRnd } from '../engine/core.js';
-import { WEAPON_MODEL } from './data/models.js';
 import { buildKeeper, animKeeper } from './keepers.js';
+import { forge } from './forge.js';
 import { dark, mix } from './noise.js';
 
 const glowMat = (c, e) => new T.MeshStandardMaterial({ color: c, emissive: e ?? c, emissiveIntensity: 1, roughness: .7 });
@@ -34,39 +34,7 @@ function stage(id) {
   };
   const bricks = (x0, x1, y0, y1, z, d = .22) => { let row = 0; for (let y = y0; y < y1 - .01; y += .22, row++) for (let x = x0 - (row & 1) * .2; x < x1 - .01; x += .4) { const a = Math.max(x, x0), b = Math.min(x + .4, x1); if (b - a > .05) put(b - a - .02, .2, d, (a + b) / 2, y + .11, z, ST[(row * 3 + Math.round(x * 5)) & 3]); } };
   const plinth = () => { for (let x = -2.4; x < 2.4; x += .4) for (let k = 0; k < 3; k++) put(.38, .16, .3, x + .2, -.2 - k * .17, 1.25, ST[(Math.round(x * 5) + k) & 3]); };
-  const sword = (x, y, z, rz) => { const s = new T.Group(); s.position.set(x, y, z); s.rotation.z = rz; s.scale.setScalar(1.4); for (const b of WEAPON_MODEL.sword) bx(s, ...b, null, true); g.add(s); };
-  if (id === 'smith') {
-    tiles(ST, -2.4, 2.4, -1.4, 1.4); plinth();
-    bricks(-2.4, .3, 0, 2.6, -1.4);
-    // かまど（石の 箱・前に アーチの 口・中で 火）と えんとつ
-    for (let y = 0; y < 1.3; y += .22) for (let x = -2.2; x < -.8; x += .4) { const mouth = y < .8 && x > -1.9 && x < -1.1; if (!mouth) put(.38, .2, .9, x + .2, y + .11, -.85, ST[(Math.round(y * 9) + Math.round(x * 5)) & 3]); }
-    put(.8, .1, .8, -1.5, .9, -.85, ST[1]); put(.7, .8, .3, -1.5, .4, -1.15, 0x2a2220);
-    put(.7, 1.4, .7, -1.5, 2.0, -1.0, ST[3]); put(.8, .12, .8, -1.5, 2.72, -1.0, ST[0]);
-    // 火：おき火（赤）→ ほのお（こはく）→ 先（うすい 黄）の 3層・口の 奥の 赤い 光・口の 光（ふわっと）・炉の あかりは 近くの 石と 床と 店主に だけ とどく
-    fx.fire = []; const fm = [glowMat(0xe8731e, 0xd85a10), glowMat(0xf6ad50, 0xf08a20), glowMat(0xffd890, 0xffc060)];
-    for (let i = 0; i < 9; i++) { const m = new T.Mesh(new T.BoxGeometry(1, 1, 1), fm[i % 3]); const k = i % 3; m.scale.set(r(.1, .17) * (1 - k * .2), r(.15, .3), .1); m.position.set(-1.8 + (i / 9) * .62 + .04, .12, -.72 + k * .05); m.userData.k = k; g.add(m); fx.fire.push(m); }
-    fx.fireMat = fm;
-    const coal = new T.Mesh(new T.BoxGeometry(.62, .06, .26), glowMat(0x9a3a18, 0x8a2a08)); coal.position.set(-1.5, .04, -.78); g.add(coal);
-    GLOW = GLOW || radTex([[0, 'rgba(255,214,150,.95)'], [.35, 'rgba(246,173,80,.5)'], [1, 'rgba(246,140,60,0)']]);
-    const glo = new T.Sprite(new T.SpriteMaterial({ map: GLOW, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .55 })); glo.position.set(-1.5, .38, -.5); glo.scale.set(1.5, 1.1, 1); g.add(glo); fx.glo = glo;
-    const fl = new T.PointLight(0xf6ad50, 7, 3.6, 1.4); fl.position.set(-1.5, .5, -.45); g.add(fl); fx.fl = fl;
-    fx.embers = Array.from({ length: 6 }, (_, i) => { const m = new T.Mesh(new T.BoxGeometry(.035, .035, .035), glowMat(0xffc070, 0xff9a30)); m.position.set(-1.5, .3 + i * .25, -.7); m.userData.ph = i / 6; g.add(m); return m; });
-    // 金床（店主の 右の ひれの 前・金づちが とどく 所）と 赤い 鉄
-    const AX = -.62, AZ = .5; fx.anvil = [AX, .52, AZ + .02];
-    put(.4, .14, .32, AX, .07, AZ, 0x4a4c52); put(.2, .2, .2, AX, .24, AZ, 0x55585e); put(.7, .14, .28, AX, .4, AZ, 0x5c5f66); put(.2, .08, .14, AX + .43, .42, AZ, 0x5c5f66);
-    const hot = new T.Mesh(new T.BoxGeometry(.32, .04, .08), glowMat(0xffa050, 0xff6a10)); hot.position.set(AX - .1, .49, AZ + .02); g.add(hot);
-    blob(g, AX, AZ, .95, .6, .5); blob(g, -1.85, .75, .7, .7, .45); blob(g, 1.65, -.95, 1.2, .35, .35); blob(g, 0, -.05, 1.0, .8, .4);
-    // 赤い 旗（金づちの しるし）・武器の 台・たる・はり
-    put(.56, .8, .03, -.4, 1.95, -1.27, 0x9a3a32); put(.6, .05, .05, -.4, 2.37, -1.26, 0x6a4a32); put(.06, .36, .04, -.44, 1.95, -1.24, 0xe8d9b8); put(.22, .1, .04, -.4, 2.08, -1.24, 0xe8d9b8);
-    put(.08, 1.4, .08, 1.2, .7, -1.0, WD[0]); put(.08, 1.4, .08, 2.1, .7, -1.0, WD[0]); put(1.0, .08, .12, 1.65, 1.35, -1.0, WD[1]); put(1.0, .08, .12, 1.65, .35, -1.0, WD[1]);
-    sword(1.45, .5, -.92, 0); sword(1.85, .5, -.92, .05);
-    for (let y = .05; y < .6; y += .12) put(.48 - Math.abs(y - .3) * .3, .11, .48 - Math.abs(y - .3) * .3, -1.85, y, .75, WD[(y * 10 | 0) % 3]); put(.5, .04, .5, -1.85, .3, .75, 0x5c5f66);
-    put(4.8, .14, .18, 0, 2.75, -.6, WD[1]); put(.16, 2.8, .16, 2.25, 1.4, -.6, WD[0]);
-    fx.sparks = Array.from({ length: 12 }, () => { const m = new T.Mesh(new T.BoxGeometry(.05, .05, .05), glowMat(0xffd070, 0xffa030)); m.visible = false; g.add(m); return m; });
-    // 右の 壁の 窓（外の 涼しい 昼光が 入る 理由）
-    put(.9, .06, .1, 1.65, 2.25, -1.32, WD[1]); put(.06, .9, .1, 1.22, 1.8, -1.32, WD[1]); put(.06, .9, .1, 2.08, 1.8, -1.32, WD[1]); put(.8, .84, .02, 1.65, 1.8, -1.36, 0xbcd6ea);
-    bake(L, [[-1.5, .4, -.6, 0xf6ad50, 2.4, .42], [-.6, .5, .5, 0xffb070, .8, .2]]);
-  } else if (id === 'scholar') {
+  if (id === 'scholar') {
     put(4.8, .08, 2.8, 0, -.09, 0, dark(WD[1], .5));
     for (let x = -2.4; x < 2.4; x += .3) for (let z = -1.4; z < 1.4; z += .6) put(.29, .1, .58, x + .15, -.05, z + .3, pick(WD, Math.round(x * 7) + Math.round(z * 3))); plinth();
     bricks(-2.4, 2.4, 0, .5, -1.4);
@@ -133,10 +101,9 @@ function stage(id) {
   }
   if (id === 'scholar') put(.7, .2, .5, 0, .1, -.08, WD[2]);   // 店主の 台（机の うしろでも 見えるように）
   const im = batch(L, g); im.receiveShadow = true; im.castShadow = false;   // 動かない 箱は 影を 受けるだけ（自分どうしの 影の しまもようを さける）
-  const pg = buildKeeper(id); pg.g.position.set(0, id === 'scholar' ? .2 : 0, id === 'scholar' ? -.05 : id === 'smith' ? -.05 : -.1); g.add(pg.g);
+  const pg = buildKeeper(id); pg.g.position.set(0, id === 'scholar' ? .2 : 0, id === 'scholar' ? -.05 : -.1); g.add(pg.g);
   pg.g.scale.setScalar(1.18);   // 店主を 少し 大きく（顔と 衣装が わかる 大きさ・指南書 44）
-  if (id === 'smith') pg.g.rotation.y = -.3;   // 金床の 方を 少し 向く
-  if (id !== 'smith') blob(g, 0, pg.g.position.z, 1.0, .8, .38);
+  blob(g, 0, pg.g.position.z, 1.0, .8, .38);
   return { g, pg, fx, sparkT: [] };
 }
 
@@ -144,22 +111,13 @@ export function makeShops(scene) {
   const S = {}; let cur = null;
   return {
     show(id) {
-      if (id && !S[id]) { S[id] = stage(id); scene.add(S[id].g); }
+      if (id && !S[id]) { S[id] = id === 'smith' ? forge() : stage(id); scene.add(S[id].g); }
       for (const k in S) S[k].g.visible = k === id; cur = id && S[id];
     },
     upd(dt, t) {
       if (!cur) return;
-      const { pg, fx } = cur, hit = animKeeper(pg, t, dt);
-      if (fx.fire) {   // 火は 小さく おだやかに ゆらぐ・まわりの 光も 少し 連動・火の粉は 少しだけ
-        const fk = .9 + Math.sin(t * 7.3) * .06 + Math.sin(t * 13.1) * .04;
-        fx.fire.forEach((m, i) => { const k = m.userData.k; m.scale.y = (.14 + Math.abs(Math.sin(t * (5 + i * .7) + i * 2)) * .18) * (1 + k * .35); m.position.y = .07 + m.scale.y / 2 + k * .04; });
-        fx.fireMat[1].emissiveIntensity = .85 * fk; fx.fl.intensity = 7 * fk; fx.glo.material.opacity = .45 + .12 * fk;
-        for (const m of fx.embers) { const u = (t * .22 + m.userData.ph) % 1; m.position.set(-1.5 + Math.sin(u * 9 + m.userData.ph * 20) * .25, .3 + u * 1.9, -.68 + Math.cos(u * 7) * .1); m.scale.setScalar(1 - u); }
-      }
-      if (fx.sparks) {
-        if (hit) for (const m of fx.sparks) { m.visible = true; m.position.set(...fx.anvil); m.userData.v = [(Math.random() - .5) * 2.4, 1.4 + Math.random() * 1.8, (Math.random() - .2) * 1.6]; m.userData.life = .35 + Math.random() * .3; }
-        for (const m of fx.sparks) { if (!m.visible) continue; const v = m.userData.v; v[1] -= dt * 6; m.position.x += v[0] * dt; m.position.y += v[1] * dt; m.position.z += v[2] * dt; if ((m.userData.life -= dt) <= 0) m.visible = false; }
-      }
+      if (cur.update) { cur.update(dt, t); return; }   // 鍛冶屋は 自分で 動かす（金づちと 火花）
+      const { pg, fx } = cur; animKeeper(pg, t, dt);
       if (fx.cards) fx.cards.forEach((c, i) => { c.position.y = c.userData.y + Math.sin(t * 1.4 + i * 2) * .08; c.rotation.y = Math.sin(t * .8 + i) * .5; });
       if (fx.globe) fx.globe.rotation.y = t * .6;
       if (fx.burst) { fx.burst.rotation.z = t * .5; fx.burst.scale.setScalar(1 + Math.sin(t * 3) * .12); }
