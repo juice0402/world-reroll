@@ -30,7 +30,7 @@ import { mountBase, showBase, hideBase, render as renderBase, summarize, repHtml
 import { makeBase3d } from './base3d.js';
 import { makeGrass, updGrass, clearGrass } from './grass.js';
 import { mountOrb, drawOrb } from './orb.js';
-import { iconURL } from './icons.js';
+import { iconURL, updLiveIcons } from './icons.js';
 import { makeSeam, updSeam } from './seam.js';
 import { ctx } from './state.js';
 
@@ -158,7 +158,7 @@ function frame(now) {
   const dt = pace.step(now); if (dt < 0) return;
   if (ctx.mode === 'base') {   // 拠点：見本の ペンギンだけ 描く
     const w = stageEl.clientWidth, h = stageEl.clientHeight, [cy, hh, show, cw] = stageRect();
-    base3d.view(w, h, cy, hh, cw); base3d.upd(dt, SAVE.gear, show); stage.renderer.render(base3d.scene, base3d.cam); return;
+    base3d.view(w, h, cy, hh, cw); base3d.upd(dt, SAVE.gear, show); stage.renderer.render(base3d.scene, base3d.cam); updLiveIcons(dt); return;
   }
   try { if (!ctx.paused) tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) location.reload(); }
   if (TUNE.stick && TUNE.stickOrb) drawOrb(dt, stick.state(), TUNE.stickR * TUNE.orbK);
