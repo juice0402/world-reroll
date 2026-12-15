@@ -88,4 +88,4 @@ function guide(w, h, P) {
 }
 
 // 確かめ用（?dev=1）：こまの 速さと 数
-export function devInfo(fps, n) { const d = $('devInfo'); d.hidden = false; d.textContent = `${fps}fps 敵${n.foes} 落${n.drops} 粒${n.bits} 左${sideState(0)} 右${sideState(1)} ${F.W}x${F.H}`; }
+export function devInfo(fps, n) { const d = $('devInfo'); d.hidden = false; d.textContent = `${fps}fps シード${ctx.R.base} 敵${n.foes} 落${n.drops} 粒${n.bits} 左${sideState(0)} 右${sideState(1)} ${F.W}x${F.H}`; }

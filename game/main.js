@@ -50,8 +50,9 @@ ctx.onRare = it => note(`${it.name} ×1 獲得`);
 let runN = 0;
 function newRun() {
   runN++; clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d();
-  initField('grass', 'desert', fixedScene ? 1 : runN + (Date.now() % 997));
-  initRoll(0); resetPlayer(-1.5, 6); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
+  const seed = fixedScene ? 1 : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
+  initField('grass', 'desert', seed);
+  initRoll(0, seed); resetPlayer(-1.5, 6); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
   layout(); cam.follow(target(), 1);
 }
 const target = () => focus.set(ctx.P.pos.x, 0, ctx.P.pos.z - TUNE.camLead);
