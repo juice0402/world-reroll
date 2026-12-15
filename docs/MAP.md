@@ -73,6 +73,9 @@
 - weapons.js：武器の 種類（剣・大剣・杖・弓・盾・フリッパー twin〔左右 かわりばんこ〕・ソリ sled〔glide：勢いと 体あたりの 数〕の 動き・mult・形）
 - models.js：かざり（ルピナス・石の 小片も）・ペンギンの 寸法と 色（PENGUIN）・武器（設定画 13：鉄の 剣・鉄の 盾・樫の 杖・木の 弓・こはくの 大剣）・防具と 装飾品の 見た目・こぺん・落とし物・かけら・弾・矢・斬撃の 形
 
+## docs/review/（GPT の 見る係・読むだけ）
+- GPT.md ChatGPT の プロジェクトの「指示」に 貼る 文・FORMAT.md 返事の 形・NOW.md いま 見てほしいこと（PR ごとに 書きかえる）・RULES.md いまの 決まり・shots/ スクショ（webp）
+
 ## tools/
 - check.mjs：マスターデータの 点検（node tools/check.mjs：参照切れ・名前と アイコンと 入手先の ぬけ・負の 重み・手に はいらない 素材・知らない きっかけ・変換の 上限・試しの ビルド）
 - shot.py：場面の スクショを ならべる（python3 tools/shot.py start choose …）→ tools/out/shots.png
