@@ -6,6 +6,8 @@ import { free } from './field.js';
 import { burst } from './bits.js';
 import { sfx } from './sound.js';
 import { buildPenguin, dress } from './penguin.js';
+import { posePenguin } from './poses.js';
+import { makeBarrier } from './fx16.js';
 import { emit } from './proc.js';
 import { ctx } from './state.js';
 
@@ -25,7 +27,7 @@ const sprite = (tex, s, y, op) => { const m = new T.Sprite(new T.SpriteMaterial(
 export function makePlayer() {
   const pg = buildPenguin(true), g = pg.g;
   const glow = sprite(radTex([[0, 'rgba(255,246,210,.95)'], [.45, 'rgba(255,226,150,.45)'], [1, 'rgba(255,210,120,0)']]), 2.4, .6, .6); g.add(glow);
-  const bub = sprite(radTex([[0, 'rgba(160,210,255,0)'], [.62, 'rgba(160,210,255,.06)'], [.86, 'rgba(190,228,255,.5)'], [1, 'rgba(190,228,255,0)']]), 1.9, .6, .7); g.add(bub);
+  const bub = makeBarrier(g);   // 水色の 六角の ドームと ひし形の 輪（game/fx16.js）
   const ring = new T.Mesh(new T.PlaneGeometry(1.3, 1.3), new T.MeshBasicMaterial({ map: ringTex(), transparent: true, depthWrite: false, opacity: .55 }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = .15; ring.renderOrder = 5; g.add(ring);   // 地面の でこぼこの 上
   ctx.scene.add(g);
@@ -68,9 +70,9 @@ export function updPlayer(dt) {
   const P = ctx.P, S = ctx.B.S;
   if (P.down) {
     P.downT += dt;
-    if (P.why === 'fall') { P.vy -= 22 * dt; P.pos.y += P.vy * dt; P.g.rotation.z += dt * 3; if (P.pos.y < -30) P.g.visible = false; }
-    else P.g.rotation.z = Math.min(1.45, P.g.rotation.z + dt * 6);
-    P.glow.visible = P.bub.visible = false; return;
+    if (P.why === 'fall') { P.vy -= 22 * dt; P.pos.y += P.vy * dt; P.g.rotation.z += dt * 3; if (P.pos.y < -30) P.g.visible = false; posePenguin(P, { t: ctx.t, dt }); }
+    else posePenguin(P, { t: ctx.t, dt, down: P.downT * 4 });
+    P.glow.visible = false; P.bub.set(0); return;
   }
   P.iT = Math.max(0, P.iT - dt); P.hurtT += dt; P.aimT += dt;
   if (P.hurtT > 2.5) P.hp = Math.min(P.max, P.hp + TUNE.regen * S.heal / 10 * dt);
@@ -84,24 +86,16 @@ export function updPlayer(dt) {
   }
   const want = P.aimT < .35 ? P.aim : v.m ? Math.atan2(mx, mz) : P.face;
   P.face = turn(P.face, want, Math.min(1, dt * 16)); P.g.rotation.y = P.face;
-  // よちよち・攻撃の ひれ
-  const w = v.m ? Math.sin(P.walkT * 15) : 0;
-  P.body.rotation.z = w * .1; P.body.position.y = Math.abs(w) * .06;
-  P.fl.rotation.set(0, 0, -.25 - (v.m ? Math.abs(w) * .3 : 0));
   P.swing = Math.max(0, P.swing - dt * 5);
-  const W = ctx.B.W;
-  P.wg.position.z = W.bash ? .05 + P.swing * .35 : .05;
-  if (W.bash) P.fr.rotation.set(-1.2 - P.swing * .5, .5 - P.swing * .5, 0);
-  else if (W.kind === 'arc') { if (P.swing > 0) P.fr.rotation.set(-1.45, 1.5 - (1 - P.swing) * 3, 0); else P.fr.rotation.set(-.4, 0, .15); }
-  else P.fr.rotation.set(-.25 - P.swing * .9, 0, .1);
   P.g.visible = P.iT <= 0 || P.galeT > 0 || Math.floor(P.iT * 20) % 2 === 0;
   // バリア（うすい 泡）
-  P.bub.visible = P.bar > .5; if (P.bub.visible) P.bub.material.opacity = .35 + .35 * Math.min(1, P.bar / (P.max * .4)) + .08 * Math.sin(ctx.t * 5);
+  P.bub.set(P.bar > .5 ? Math.min(1, P.bar / (P.max * .4)) : 0, ctx.t);
   // 必殺技が 使える：淡く 光る
   P.spT = Math.max(0, P.spT - dt);
   const ready = P.spT <= 0;
   if (ready && !P.ready) sfx('ready');
-  P.ready = ready; P.glow.visible = ready; if (ready) P.glow.material.opacity = .45 + .22 * Math.sin(ctx.t * 4);
+  P.ready = ready; P.glow.visible = ready; if (ready) P.glow.material.opacity = .3 + .15 * Math.sin(ctx.t * 4);
+  posePenguin(P, { t: ctx.t, dt, mv: v.m, wt: P.walkT, sw: P.swing, ready });   // ポーズ（game/poses.js）
 }
 
 // 受ける：ガード → 防御 → バリア → 体力

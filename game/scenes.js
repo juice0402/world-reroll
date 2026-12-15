@@ -2,12 +2,14 @@
 // 拠点：base 装備（無属性の ビルド）／sheet カスタムの 一覧／stats くわしく／tree ツリー（魔法タンク）／go 出撃
 // ビルドで 戦う：b_plain b_shield b_mage b_summon b_amber（敵 60体・3秒）
 // drop 札が 落ちてくる とちゅう／signs 札が つるされた／choose 札を えらんだ
-// start ふつう／walk スティックを 右上に たおして あるく／choose 3つから えらぶ／danger くずれる 側に いる／fall 落ちる／build 組み上がる／horde 敵 200体／staff 杖／dead たおれた
+// fx エフェクト／start ふつう／walk スティックを 右上に たおして あるく／choose 3つから えらぶ／danger くずれる 側に いる／fall 落ちる／build 組み上がる／horde 敵 200体／staff 杖／dead たおれた
 import { fillGauge, choose } from './roll.js';
 import { wave, foes } from './enemies.js';
 import { setDown } from './player.js';
 import { applyBuild, SAVE } from './build.js';
 import { spawnDrop } from './drops.js';
+import { healFx, burnFx, scorch } from './fx16.js';
+import { addBarrier, poison } from './proc.js';
 import { ctx } from './state.js';
 
 export function applyScene(name, step, toBase) {
@@ -32,5 +34,9 @@ export function applyScene(name, step, toBase) {
   else if (name === 'walk') { wave(0, 8); wave(1, 8); ctx.hold.stick.sim(.45, -.89); run(1.4); }
   else if (name === 'horde') { wave(0, 100); wave(1, 100); run(1.5); }
   else if (name === 'drops') { for (let i = 0; i < 18; i++) spawnDrop(-1 + (i % 6) * .9 - 2, 3 + (i / 6 | 0) * .9, 'grass', i === 4 ? 'rare' : 'yes'); P.pos.set(4, 0, 8); run(1); }
+  else if (name === 'fx') {   // エフェクト：バリア・回復・燃える 敵・こげ跡・毒の もや・弧
+    P.pos.set(-3, 0, 4); wave(0, 18); for (const e of foes) if (e.pk) e.pk.aggro = true; run(1.4); addBarrier(60);
+    foes.forEach((e, i) => { if (i % 3 === 0) burnFx(e, 5); else if (i % 3 === 1) poison(e, 5, 1, 'test'); }); scorch(P.pos.x + 1.5, P.pos.z - 1, 1.2); healFx(P.pos.x, P.pos.z, true); run(.25);
+  }
   else if (name === 'dead') { wave(0, 10); run(.5); setDown('hp'); run(1.5); }
 }

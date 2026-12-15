@@ -1,6 +1,7 @@
 // 拠点の 見本：小さな 浮き島に 装備を つけた ペンギン（同じ レンダラーで べつの 場面を 描く）
 import { T, bx } from '../engine/core.js';
 import { buildPenguin, dress } from './penguin.js';
+import { posePenguin } from './poses.js';
 
 export function makeBase3d(bg) {
   const scene = new T.Scene(); scene.background = bg;
@@ -32,8 +33,7 @@ export function makeBase3d(bg) {
     },
     upd(dt, gear, show = true) {
       t += dt; dress(pg, gear); pg.g.visible = isl.visible = show;
-      pg.g.rotation.y = Math.sin(t * .45) * .7; pg.body.position.y = Math.abs(Math.sin(t * 2)) * .03;
-      pg.fl.rotation.set(0, 0, -.25 - Math.max(0, Math.sin(t * 2.2)) * .15); pg.fr.rotation.set(-1.25 + Math.max(0, Math.sin(t * 2.2 + 1)) * .12, 0, .22);   // 武器を 前へ（地面に ささらない）
+      pg.g.rotation.y = Math.sin(t * .45) * .7; posePenguin(pg, { t, dt, hold: true });   // 武器を 前へ（地面に ささらない）
       isl.position.y = Math.sin(t * .8) * .04; pg.g.position.y = isl.position.y;
     },
   };

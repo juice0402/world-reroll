@@ -10,7 +10,7 @@ export const WORDS = {
   kind: { sword: '剣', greatsword: '大剣', staff: '杖', bow: '弓', shield: '盾' },
   slot: { weapon: '武器', armor: '防具', acc: '装飾品', custom: 'カスタム', skill: '自動スキル', special: '必殺技' },
   name: {
-    ironSword: '鉄の剣', amberBlade: 'こはくの大剣', oakStaff: 'かしの杖', shortBow: '小さな弓', roundShield: 'まる盾',
+    ironSword: '鉄の剣', amberBlade: 'こはくの大剣', oakStaff: '樫の杖', shortBow: '木の弓', roundShield: '鉄の盾',
     cloth: '布の服', ironMail: '鉄のよろい', mageRobe: '星の衣', furCoat: '毛皮のコート',
     luckyCharm: '会心のお守り', featherPin: '羽のピン', heartLocket: 'ハートのロケット', bellCharm: '呼び鈴', frostRing: '霜の指輪', venomFang: '毒の牙',
     sharp: '研ぎすまし', quick: '早業', keen: '急所ねらい', heavy: '重い一撃', plain: '無の刃', echo: '会心のこだま', wide: 'ひろがり', swift: '身軽',

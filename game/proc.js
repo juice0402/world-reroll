@@ -3,6 +3,7 @@
 // origin：'atk' ふつう／'sp' 必殺技から 始まった（必殺技の 待ちを ちぢめない）
 import { TUNE } from './data/tune.js';
 import { foesNear, hitFoe } from './enemies.js';
+import { scorch, burnFx, healFx } from './fx16.js';
 import { ring } from './fx3d.js';
 import { bit, burst } from './bits.js';
 import { sfx } from './sound.js';
@@ -62,6 +63,7 @@ export function doAct(a, d, depth, src, origin) {
         cutCircle(x, z, r * .8);
         for (let k = 0; k < 36; k++) { const q = k / 36 * Math.PI * 2; bit(x, .4, z, Math.sin(q) * r * 2.4, 1.5, Math.cos(q) * r * 2.4, k % 2 ? 0xffe2a0 : 0xfff6e0, .26, .42, 2); }
         burst(x, .6, z, 0xffd27a, 24, 7, .22, .7); ring(x, z, .4, r, .45, 0xffe2a0, 1); ring(x, z, .2, r * .6, .3, 0xffffff, .8); ctx.shake = .35; sfx('boom');
+        scorch(x, z, r * .55); foesNear(x, z, r, e => { burnFx(e, 2); return false; });   // 炎の 見た目：こげ跡と 燃える 敵
       } else ring(x, z, .2, r, .28, a.of === 'def' ? 0xd8c08a : 0xfff1d0, .75);
       break;
     }
@@ -128,7 +130,7 @@ export function healP(amt, depth = 0, origin) {
   const P = ctx.P; if (P.down || amt <= 0) return;
   const got = Math.min(P.max - P.hp, amt), over = amt - got;
   P.hp += got; ctx.REP.healed += got;
-  if (got > .5) { emit('heal', { amt: got, origin }, depth); if (got > 4) bit(P.pos.x, 1.2, P.pos.z, 0, 2.5, 0, 0x9be27a, .18, .4, 0); }
+  if (got > .5) { emit('heal', { amt: got, origin }, depth); if (got > 4) healFx(P.pos.x, P.pos.z, got > P.max * .2); }   // 緑の 二重の 輪・十字と 葉（game/fx16.js）
   if (over > .5) emit('overheal', { amt: over, origin }, depth);
 }
 export function addBarrier(amt) {

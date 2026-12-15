@@ -18,6 +18,7 @@ import { initRoll, updRoll, addKill, fillGauge } from './roll.js';
 import { mountHud, updHud, note, tip, devInfo } from './hud.js';
 import { applyScene } from './scenes.js';
 import { makeFx3d, updFx3d, clearFx3d, ring } from './fx3d.js';
+import { makeFx16, updFx16, clearFx16 } from './fx16.js';
 import { DIMS } from './data/dims.js';
 import { BUILD_IDS } from './data/builds.js';
 import { GEAR_IDS } from './data/gear.js';
@@ -28,6 +29,7 @@ import { initProc, updProc, onKilled, dot } from './proc.js';
 import { makeSummons, updSummons, clearSummons } from './summon.js';
 import { mountBase, showBase, hideBase, render as renderBase, summarize, repHtml, stageRect } from './base.js';
 import { makeBase3d } from './base3d.js';
+import { makeGallery, GAL_PAGES } from './gallery.js';
 import { makeGrass, updGrass, clearGrass } from './grass.js';
 import { mountOrb, drawOrb } from './orb.js';
 import { iconURL, updLiveIcons } from './icons.js';
@@ -50,9 +52,9 @@ const fwd = new T.Vector3();
 const cam = createCamera(stage.cam), vox = createVoxBatch(stage.scene);
 Object.assign(ctx, { stage, scene: stage.scene, cam, stageEl, rnd: makeRnd(fixedScene ? 7 : (Date.now() % 100000) + 1), shake: 0 });
 
-makeSky(ctx.rnd); makeBits(); makeFoes(); makeDrops(); makeCombat(); makePlayer(); makeFx3d(); makeSummons(); makeGrass(); makeSeam();
+makeSky(ctx.rnd); makeBits(); makeFoes(); makeDrops(); makeCombat(); makePlayer(); makeFx3d(); makeFx16(); makeSummons(); makeGrass(); makeSeam();
 loadSave(); ctx.B = calc(); applyLook(); ctx.mode = 'base';
-const base3d = makeBase3d(stage.scene.background);
+const base3d = makeBase3d(stage.scene.background), gal = makeGallery(stage.scene.background); ctx.gal = gal;
 const v3 = new T.Vector3(), focus = new T.Vector3();
 // あるく：下の まん中に 固定の スティック（TUNE.stick 1）か、長押し（0・キャラ → 指の 向き）
 const charAt = () => cam.project(v3.set(ctx.P.pos.x, .5, ctx.P.pos.z)), tapChar = () => special();
@@ -77,7 +79,7 @@ tgtShow();
 // 出撃（もう一度）：ビルドを 計算して 体に うつす
 let runN = 0, runDone = false;
 function startRun() {
-  runN++; runDone = false; clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d(); clearSummons(); clearGrass();
+  runN++; runDone = false; clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d(); clearFx16(); clearSummons(); clearGrass();
   ctx.B = calc(); applyLook(); ctx.mode = 'battle'; hideBase(); $('app').classList.remove('inbase'); $('over').hidden = true;
   const seed = fixedScene ? 1 : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
   initField('grass', 'desert', seed);
@@ -106,8 +108,14 @@ function finishRun() {
 }
 function goBase(p) {
   if (ctx.mode === 'battle') finishRun();
-  ctx.mode = 'base'; $('over').hidden = true; $('app').classList.add('inbase'); ctx.hold.clear(); showBase(p);
+  ctx.mode = 'base'; $('over').hidden = true; $('app').classList.add('inbase'); $('app').classList.remove('ingal'); $('gal').hidden = true; ctx.hold.clear(); showBase(p);
 }
+// 見本の ページ（ペンギンの ポーズ・敵・武器）
+function openGal(p) {
+  if (ctx.mode !== 'base') goBase('home');
+  ctx.mode = 'gal'; hideBase(); $('app').classList.add('inbase', 'ingal'); $('gal').hidden = false; gal.open(p);
+}
+$('gal').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.g) gal.open(b.dataset.g); else goBase('home'); });
 // 調整パネルから ビルドを かえた：戦いの とちゅうなら その場で 体に うつす
 function rebuild() {
   if (ctx.mode !== 'battle') { renderBase(); return; }
@@ -127,7 +135,7 @@ mountTunePanel({
     ['素材 +50', () => { for (const k in DIMS) { const D = DIMS[k]; SAVE.mats[D.drop.id] = (SAVE.mats[D.drop.id] || 0) + 50; SAVE.mats[D.rare.id] = (SAVE.mats[D.rare.id] || 0) + 3; } save(); rebuild(); }],
     ['ポイント たっぷり', () => { SAVE.exp = Math.max(SAVE.exp, TUNE.spMax * TUNE.spExp); save(); rebuild(); }],
     ['セーブを 消す', () => { try { localStorage.removeItem('world-reroll.save.v1'); } catch (_) { } location.reload(); }],
-    [WORDS.ui.home, () => goBase('home')], ['必殺技 すぐ', () => { ctx.P.spT = 0; }],
+    [WORDS.ui.home, () => goBase('home')], ['見本（ポーズ・敵・武器）', () => openGal('pose')], ['必殺技 すぐ', () => { ctx.P.spT = 0; }],
     ['めずらしい 素材', () => spawnDrop(ctx.P.pos.x + 1.5, ctx.P.pos.z, ctx.R.side === 0 ? 'grass' : 'desert', 'rare')],
     ['たおれる', () => setDown('hp')], ['作りなおす', startRun],
   ],
@@ -137,7 +145,7 @@ mountTunePanel({
 function tick(dt) {
   ctx.t += dt;
   if (!ctx.P.down) updRoll(dt);
-  updField(dt); updPlayer(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updSeam(); updDrops(dt); updFx3d(dt); updBits(dt); updSky(dt);
+  updField(dt); updPlayer(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updSeam(); updDrops(dt); updFx3d(dt); updFx16(dt); updBits(dt); updSky(dt);
   if (ctx.P.down && ctx.P.downT > 1.1) finishRun();
   cam.follow(target(), Math.min(1, dt * TUNE.camK));
   if (ctx.shake > 0) { ctx.shake = Math.max(0, ctx.shake - dt); const k = ctx.shake * .6; cam.frust(cam.cx + (Math.random() - .5) * k, cam.cy + (Math.random() - .5) * k); }
@@ -156,6 +164,7 @@ let errN = 0, fpsN = 0, fpsT = 0, fps = 60;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = pace.step(now); if (dt < 0) return;
+  if (ctx.mode === 'gal') { const w = stageEl.clientWidth, h = stageEl.clientHeight; gal.view(w, h, 56, 70); gal.upd(dt); stage.renderer.render(gal.scene, gal.cam); return; }
   if (ctx.mode === 'base') {   // 拠点：見本の ペンギンだけ 描く
     const w = stageEl.clientWidth, h = stageEl.clientHeight, [cy, hh, show, cw] = stageRect();
     base3d.view(w, h, cy, hh, cw); base3d.upd(dt, SAVE.gear, show); stage.renderer.render(base3d.scene, base3d.cam); updLiveIcons(dt); return;
@@ -169,7 +178,8 @@ function frame(now) {
 new ResizeObserver(layout).observe(stageEl);
 ctx.useBuild = b => { applyBuild(b); startRun(); };
 const BASE_SCENES = { home: 'home', base: 'gear', tree: 'tree', sheet: 'gear', stats: 'gear' };
-if (fixedScene && BASE_SCENES[sceneName]) applyScene(sceneName, null, () => goBase(BASE_SCENES[sceneName]));
+if (fixedScene && GAL_PAGES.includes(sceneName)) openGal(sceneName);
+else if (fixedScene && BASE_SCENES[sceneName]) applyScene(sceneName, null, () => goBase(BASE_SCENES[sceneName]));
 else if (fixedScene) { startRun(); applyScene(sceneName, n => { for (let i = 0; i < n; i++) tick(.05); }); }
 else goBase('home');
 $('loading').hidden = true; window.__boot = performance.now();

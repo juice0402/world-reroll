@@ -9,6 +9,7 @@ import { foesNear, nearest } from './enemies.js';
 import { flyAt } from './field.js';
 import { bit, burst } from './bits.js';
 import { slashFx } from './fx3d.js';
+import { arcFx, burnFx } from './fx16.js';
 import { sfx } from './sound.js';
 import { dmgFoe, doAct, emit } from './proc.js';
 import { cutArc, cutCircle } from './grass.js';
@@ -80,18 +81,17 @@ function pick(x, z, r) {
 
 // 剣・大剣・盾：向いた 方の 扇の 中を ぜんぶ 切る
 function slash(P, W, dmg, area, o) {
-  const x = P.pos.x, z = P.pos.z, half = W.arc / 2 * Math.PI / 180, reach = W.reach * area;
+  const x = P.pos.x, z = P.pos.z, half = W.arc / 2 * Math.PI / 180, reach = W.reach * area, fire = W.model === 'greatsword';   // こはくの 大剣は 炎の 見た目
   foesNear(x, z, reach, (e) => {
     let a = Math.atan2(e.x - x, e.z - z) - P.aim; while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2;
-    if (Math.abs(a) <= half) { const dx = e.x - x, dz = e.z - z, L = Math.hypot(dx, dz) || 1; dmgFoe(e, dmg, Object.assign({ kx: dx / L * W.knock * 8, kz: dz / L * W.knock * 8 }, o)); }
+    if (Math.abs(a) <= half) { const dx = e.x - x, dz = e.z - z, L = Math.hypot(dx, dz) || 1; dmgFoe(e, dmg, Object.assign({ kx: dx / L * W.knock * 8, kz: dz / L * W.knock * 8 }, o)); if (fire) burnFx(e, 1.2); }
     return false;
   });
   cutArc(x, z, reach, P.aim, half);   // 草も 切れる
-  slashFx(x, z, P.aim, reach, W.bash ? 0xe8d6b0 : W.model === 'greatsword' ? 0xffe2a0 : 0xfff4dc);   // 切った あとの 三日月の すじ
-  for (let k = 0; k < 4; k++) {   // 先の ほうに 小さな きらめき
-    const a = P.aim - half * .7 + half * 1.4 * Math.random(), r = reach * (.7 + Math.random() * .3);
-    bit(x + Math.sin(a) * r, .55, z + Math.cos(a) * r, Math.sin(a) * 2, .5, Math.cos(a) * 2, 0xfff4dc, .1, .22, 0);
-  }
+  if (W.bash) {   // 盾：金の 弧と 吹き飛ぶ かけら
+    slashFx(x, z, P.aim, reach, 0xffd87a);
+    for (let k = 0; k < 4; k++) { const a = P.aim - half * .7 + half * 1.4 * Math.random(), r = reach * (.7 + Math.random() * .3); bit(x + Math.sin(a) * r, .55, z + Math.cos(a) * r, Math.sin(a) * 3, 1.2, Math.cos(a) * 3, 0xe8d6b0, .12, .35, 8); }
+  } else arcFx(x, z, P.aim, reach, half, fire ? 'fire' : 'none');   // 白い 細い 弧（炎は 橙）と 細かい かけら（game/fx16.js）
   sfx('swing');
 }
 

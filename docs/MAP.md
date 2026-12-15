@@ -10,7 +10,7 @@
 - core.js・voxbatch.js・camera.js・grid.js・fx.js・audio.js・input.js・pace.js・tunepanel.js：写した まま（中身は penguin-island の docs/MAP.md）
 - hold.js（reroll で 足した）：長押しで あるく createHold（いまは TUNE.stick 0 の とき だけ）（キャラ → 指の 向き・360度〔dirs() が 8 なら 8方向に そろえる〕・キャラの 近くは あるかない・そこを みじかく おすと onTapChar・指 2本は あとの 指・キーボード WASD と スペース）
 - stick.js（reroll で 足した・12/15）：見た目用の いまの ようす state()・下の まん中に 固定の スティック createStick（hold.js と 同じ 口 vec・clear。見えない 場所の まわり〔半径 × grab〕で おしはじめた 指が 動かす・向きは まん中 → 指・指の 所に 光〔--k たおした 強さ〕・半径の 14% より 内は あるかない・ほかの 所で キャラの 近くを みじかく おすと onTapChar・確かめ用 sim(x, y)・on() で 長押しと 切りかえ）
-- swarm.js（reroll で 足した）：むれ描き createSwarm（同じ 形の 物を InstancedMesh 1つで。begin → put → end・色は 0x か 色の表の 名前・白く 光る fl）
+- swarm.js（reroll で 足した）：むれ描き createSwarm（同じ 形の 物を InstancedMesh 1つで。begin → put → end・色は 0x か 色の表の 名前・白く 光る fl・1行の 8つめは こま 0／1〔put の fr と ちがう 部品は 見せない〕・0体の ときは 描かない）
 - 足した 3つは あとで【voxel】に 伝える（エンジンを 共有の リポジトリに 出すとき いっしょに）
 
 ## game/
@@ -20,28 +20,32 @@
 - proc.js：きっかけで 動く 効果（emit・doAct）・当てる dmgFoe（会心・属性・HP吸収）・こおる freeze・毒 poison／dot・回復 healP（あふれは overheal）・バリア addBarrier・毎こま updProc（時間・歩いた・HPが 少ない・疾風・あとで 動く）・成績 ctx.REP。連鎖は TUNE.chainMax 段・1こま TUNE.procBudget まで
 - describe.js：効果の データ → 説明の 文（data/words.js から）
 - summon.js：召喚の こぺん（むれ描き 1つ・召喚数まで・つつく）
-- penguin.js：ペンギンの 形と 装備の 見た目 dress（主人公と 拠点の 見本で 同じ）
+- penguin.js：ペンギンの 形（設定画 17：たまご型の ボクセルを InstancedMesh 1つ・表面の 箱だけ・φ と t で 色〔おなか・顔・きりっと 下がる 眉・ほお〕・目と ハイライト・ダウンの 目〔へ〕・くちばし・ひれ・足）と 装備の 見た目 dress（旅人 cloth＝赤い マフラーの 輪と なびく 尾・ななめがけの ベルト・留め具・腰の ポーチ／none＝素体）。必殺技の 準備の 金の ふち（体を 少し 大きく して 先に 描く hull）・きらめき・ダウンの 星。体の 表面の 点 surf(φ, t)
+- poses.js：ポーズ posePenguin（待機・よちよち・踏みこみ 攻撃・ダウン・必殺技の 準備・拠点で 武器を 前に hold）。部品の 回転だけ。主人公・拠点・アイコン・見本で 同じ
+- gallery.js：見本の ページ（調整パネルの「見本」・?scene=pose／foe／gear）。ペンギンの ポーズ 6・敵 6・武器 4＋持った ところ を 浮き島に 2列 × 3段。名前は #gal
+- foelook.js：敵の 見た目の 動き foeMotion（こま A／B・はずむ・飛ぶ・はねる・かたむく。data/foes.js の look）・色 foePal・見本用の 1体 foeModel
 - base.js：拠点の 枠の 出し入れ・下から 出る 一覧・タップの ふりわけ・成績（ページの 中身は basepages.js）。むかしの 説明：拠点の 画面（装備：ペンギンが 主役で まわりに 枠と カスタムの 穴・スキル 3つと 必殺技・ステータス／ツリー：5本の 道を 下から 上へ／出撃：ソロ・前回の 成績）・下から 出る 一覧 sheet（図鑑も かねる・解放・つける・うつす）・成績 repHtml
 - basepages.js：拠点の ページ（ホーム：ロゴ・ペンギン・装備／スキルツリー・出撃／装備：四すみの 枠〔カスタムの しるし〕・スキル 3つと 必殺技・えらんだ 枠の くわしい 欄と 変更／スキルツリー：5本の 道の まるい 点・えらんだ 点の 欄と 取得・振り直し）
 - icons.js：ボクセルの アイコン（模型を 小さな べつの レンダラーで 撮る・とまる 物は 1まいの 絵を おぼえる・回る 物は canvas.live に 毎こま 描く updLiveIcons）。模型は data/iconmodels.js（武器は models.js・防具は ペンギンに 着せる・世界は 小さな 浮き島 world:〇〇＝3択の カードの 絵）・iconImg／iconSpin／iconURL
 - seam.js：左右の さかいの 光る 金の 線（くずれる 警告で 赤み）
 - base3d.js：拠点の 見本（小さな 浮き島と ペンギン・正射影・見る 所は base.js の stageRect）
 - base.css：拠点と 成績の 見た目（金ぶちの すけた 板 .gl・金の ボタン .gold）
-- terrain.js：片側の 並び buildSide（並びは はば W・さかいは split〔行ごと〕で 相手側は OTHER・1マスを TUNE.res × res の ボクセルに）。島は でこぼこの 楕円（ゆるい 波＋ノイズ＋ところどころ 欠ける・ふちの 外に 浮かぶ かけら）。コースの 表情：北に 小高い 山（K.HILL・dims.js の hill：草原 木の 丘・砂漠 台地・氷原 雪山）・南に 池（K.WATER）と 奈落へ 落ちる 滝（feats.falls）・岩山（K.MOUNT）。まん中から 行けない 地面は 山に する。地面の 色は ノイズの まだら・池の ほとりは しめった 色・岩山と 山の そばは かげ。blocked：0 歩ける・1 通れない・2 地面なし・3 水（弾は 通る）
+- terrain.js：島の ふちは 石レンガ（段ごとに ずれる・dims.js の rim）と たれる つた（氷原は 雪）・石の アーチ（草原・柱 2マスは 通れない・あいだは くぐれる・dims.js の arch）・砂の ななめの さざ波（ripple）。片側の 並び buildSide（並びは はば W・さかいは split〔行ごと〕で 相手側は OTHER・1マスを TUNE.res × res の ボクセルに）。島は でこぼこの 楕円（ゆるい 波＋ノイズ＋ところどころ 欠ける・ふちの 外に 浮かぶ かけら）。コースの 表情：北に 小高い 山（K.HILL・dims.js の hill：草原 木の 丘・砂漠 台地・氷原 雪山）・南に 池（K.WATER）と 奈落へ 落ちる 滝（feats.falls）・岩山（K.MOUNT）。まん中から 行けない 地面は 山に する。地面の 色は ノイズの まだら・池の ほとりは しめった 色・岩山と 山の そばは かげ。blocked：0 歩ける・1 通れない・2 地面なし・3 水（弾は 通る）
 - noise.js：なめらかな ノイズ・色を くらく dark・まぜる mix
 - field.js：左右の 世界（side 0 左・1 右）。さかいは まっすぐ ではない：F.split（行ごとの 列・makeSplit・TUNE.seam マスまで ずれる・シードで 決まる）・どちら側か sideOf(x, z)・その 行の さかい splitX(z)。片側ごとに terrain.js の 箱を InstancedMesh 1つ（makeSide・1つずつ ほんの 少し 明るさを ずらす）。state：ok → warn（点めつ・ひび・のこり 3秒で ブロックが ガタガタ）→ fall（ガタガタ → 外から ばらばらの 順に はじけて 落ちる）→ gone → build（積み木のように 組み上がる）→ ok。歩けるか walkCell/walkAt/free・弾が 通れるか flyAt（演出の 箱と べつ）・あいた マス randomSpot。通れないのは 岩山だけ（3〜5マスの かたまりを 片側 TUNE.mounts こ・ほかの 岩山と ふちと まん中の 2列の となりには 置かない＝かこまれない・左右を 行き来できる。形と 色は dims.js の mount）
 - roll.js：撃破ゲージ → warn（3つの 世界・えらぶ choose）→ fall（その 側の 主人公・敵・落とし物も 落ちる）→ build → 新しい 波 wave。左右 かわりばんこ・警告は いつも 3秒 以上
 - player.js：主人公（形は penguin.js）・ビルドを 体に うつす applyLook・あるく walk（移動速度・疾風）（hold の 向き → カメラで 世界の 向き・壁に そって すべる・正面で つまったら 向きを ずらして すり抜け）・よちよち・ひれの 振り・体力と 回復（回復力）・受ける hurt（ガード → 防御 → バリア → 体力・barrierBreak／hurt を 知らせる）・バリアの 泡・たおれる setDown（'hp' か 'fall'）・必殺技が 使えると 淡く 光る・足もとの 輪
 - combat.js：自動の 攻撃（いちばん 近い 敵へ。arc＝扇の 中を ぜんぶ〔剣・大剣・盾〕・bolt＝弾〔杖・弓・貫通と 分裂〕・大剣の 斬撃 spawnWave）・攻撃 ごとに attack を 知らせる・必殺技 special（data/kit.js の 技・必殺技から 始まった たおしは 待ちを ちぢめない・1回の 待ちで ちぢむのは TUNE.spCutMax まで）
-- enemies.js：敵（こおる frz＝止まる・毒 psn＝0.5秒ごとに ctx.onDot・色が かわる）（data/foes.js の act：chase・shoot・charge）・群れで わく pack（trickle は ためて 群れ 1つずつ・波 wave も 群れに わける）・群れは 気づくまで うろうろ（TUNE.aggro の 近さか 当てられたら 群れごと 向かってくる）・ならびの 表（1マス ごと）で 近くだけ 見る foesNear/nearest・当てる hitFoe・くずれた 側は 落ちる fallSide・敵の 弾。形ごとに むれ描き 1つ
+- enemies.js：敵（こおる frz＝止まる・毒 psn＝0.5秒ごとに ctx.onDot・色が かわる）（data/foes.js の act：chase・shoot・charge・見た目の 動きは foelook.js・こま A／B は 1つの むれ frames）・群れで わく pack（trickle は ためて 群れ 1つずつ・波 wave も 群れに わける）・群れは 気づくまで うろうろ（TUNE.aggro の 近さか 当てられたら 群れごと 向かってくる）・ならびの 表（1マス ごと）で 近くだけ 見る foesNear/nearest・当てる hitFoe・くずれた 側は 落ちる fallSide・敵の 弾。形ごとに むれ描き 1つ
 - drops.js：落とし物（ぽんと 出る → すいよせ → ひろう・めずらしい 物だけ 1行）・くずれた 側は 落ちる fallDrops
-- fx3d.js：影と エフェクト（板の むれ描き）。砂と 雪の 足あと（dims.js の prints・5秒で うすれる）・足もとの まるい 影（主人公・敵・落とし物）・剣の 三日月 slashFx・輪 ring（必殺技の 衝撃・たおした とき）・めずらしい 素材の 光の 柱・空気の つぶ（草原 花粉・砂漠 砂・氷原 雪）・歩く 土けむり・ほこり dust（くずれる／組み上がる）・滝の しぶきと もや・池の きらめき・くずれる 側の ほこりと かけら
+- fx16.js：戦いの エフェクト（設定画 16）：無属性の 白い 細い 弧と かけら arcFx・炎（橙の 弧・火の粉・燃える 敵 burnFx・こげ跡 scorch。いまは こはくの 大剣と 大爆発）・回復の 緑の 二重の 輪と 十字と 葉 healFx・毒の もや・バリアの 六角の ドームと ひし形の 輪 makeBarrier（半球は 自分で 作る）
+- fx3d.js：影と エフェクト（板の むれ描き decals・tex は fx16.js も 使う）。砂と 雪の 足あと（dims.js の prints・5秒で うすれる）・足もとの まるい 影（主人公・敵・落とし物）・剣の 三日月 slashFx・輪 ring（必殺技の 衝撃・たおした とき）・めずらしい 素材の 光の 柱・空気の つぶ（草原 花粉・砂漠 砂・氷原 雪）・歩く 土けむり・ほこり dust（くずれる／組み上がる）・滝の しぶきと もや・池の きらめき・くずれる 側の ほこりと かけら
 - grass.js：動く 草むら（dims.js の flora）。風で そよぐ・主人公と 敵が 通ると 押されて ゆれる・剣の 扇 cutArc と 大きな 衝撃 cutCircle で 切れて TUNE.regrow 秒で 生えなおす・衝撃 blast で 外へ たおれる・花は 花びらが 舞う。片側が 作りかわると 作りなおす（くずれる 側は 落ちる・組み上がる 側は あとから 生える）。見えている あたりだけ 描く（むれ描き 2つ・影なし）
 - orb.js：スティックの ガラスの 玉（キャンバス 1まい・押す 向きに 虹色の 光の 波が よって うねる）
 - bits.js：かけら（当たり・たおした・剣の すじ・必殺技）。むれ描き 1つ
 - signs.js：3つから えらぶ カード（上に 挿絵つきの カード 3まいと のこり 秒・上から どんっと 落ちて はずむ・えらぶと 金に 光って ほかは うすく・くずれ はじめると 上へ）
 - hud.js：上の「07 / 10」（ボスまでの ロール）と 金の ゲージ・カード（signs.js）・下の 帯 note(字, アイコン)・くずれる 側の 赤み・にげて・方向の ガイド（長押しの ときだけ・画面の はしに・360度なら おしている 向きに 1つ・8方向なら 8つ）・小さな 体力（へったときだけ）・めずらしい 素材の 1行・たおれた・?dev=1 の こまの 速さ
-- scenes.js：?scene= の 場面（drop signs〔札〕・拠点 base sheet stats tree go・ビルドで 戦う b_plain b_shield b_mage b_summon b_amber・start walk choose danger fall build horde staff drops dead）
+- scenes.js：?scene= の 場面（fx エフェクト〔バリア・回復・燃える・毒の もや・こげ跡〕・pose foe gear は 見本の ページ・drop signs〔札〕・拠点 base sheet stats tree go・ビルドで 戦う b_plain b_shield b_mage b_summon b_amber・start walk choose danger fall build horde staff drops dead）
 - sky.js：島の 下を 流れる 雲
 - sound.js：コードの 短い 音（曲は まだ）
 - style.css：画面の 見た目（#vig：まわりを 少し くらく・右上から ひだまり／#stick：見えない さわる 場所〔.ring で 丸〕と 指の 所の 光の オーラ）
@@ -53,10 +57,10 @@
 - gear.js：装備（武器 5・防具 4・装飾品 6）・kit.js：カスタム・自動スキル・必殺技・tree.js：5本の 道・builds.js：試しの ビルド 5つ（無属性・盾アタッカー・魔法タンク・召喚・こはくの 大剣）
 - iconmodels.js：アイコンの 模型（宝石・ハート・鈴・指輪・羽・牙・十字・星・雪の 結晶・波・足あと・しずく・泡・爆発・風・うず・山）と id → 模型・色
 - words.js：ことばの 表（名前・ステータス・効果の 文の かた・拠点の 字）。言語ごとに ファイルを 足せる 形
-- dims.js：世界（草原・砂漠・氷原）。色・かざり・敵の 色・わく 敵の 重み・素材
-- foes.js：敵の 行動と 形（見た目の 色は dims.js）
+- dims.js：世界（草原・砂漠・氷原）。色・かざり・世界で 色を かえる 敵（いまは きのこ）・わく 敵の 重み（草原 ハチ・イノシシ／砂漠 フェネック・砂サソリ／氷原 雪うさぎ・氷ゴーレム＋きのこ 少し）・島の ふち rim・アーチ arch・さざ波 ripple・素材
+- foes.js：敵の 行動と 形（設定画 10：イノシシ 突進・ハチ 飛ぶ・砂サソリ かたい・フェネック 速い・雪うさぎ はねる・氷ゴーレム 大きく 遅い・きのこ 撃つ）。こま A／B（model・model2）・色 pal・動き look
 - weapons.js：武器の 種類（剣・大剣・杖・弓・盾 の 動き・mult・形）
-- models.js：かざり・ペンギン・武器・防具と 装飾品の 見た目・こぺん・落とし物・かけら・弾・矢・斬撃の 形
+- models.js：かざり（ルピナス・石の 小片も）・ペンギンの 寸法と 色（PENGUIN）・武器（設定画 13：鉄の 剣・鉄の 盾・樫の 杖・木の 弓・こはくの 大剣）・防具と 装飾品の 見た目・こぺん・落とし物・かけら・弾・矢・斬撃の 形
 
 ## tools/
 - shot.py：場面の スクショを ならべる（python3 tools/shot.py start choose …）→ tools/out/shots.png

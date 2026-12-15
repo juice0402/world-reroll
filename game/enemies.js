@@ -4,6 +4,7 @@ import { createSwarm } from '../engine/swarm.js';
 import { TUNE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
 import { FOES, FOE_IDS } from './data/foes.js';
+import { foePal, foeMotion } from './foelook.js';
 import { SHOT } from './data/models.js';
 import { F, free, flyAt, sideOf, sideState, sideDim, randomSpot } from './field.js';
 import { hurt } from './player.js';
@@ -16,8 +17,14 @@ let shotSw = null, head = null, next = null, gw = 0, gh = 0, acc = 0;
 export const foes = L;
 
 export function makeFoes() {
-  for (const k of FOE_IDS) SW[k] = createSwarm(ctx.scene, FOES[k].model, CAP);
+  for (const k of FOE_IDS) SW[k] = createSwarm(ctx.scene, frames(FOES[k]), CAP);   // こま A／B を 1つの むれで
   shotSw = createSwarm(ctx.scene, SHOT, 200, { shadow: false, mat: { emissive: 0x7a2a10 } });
+}
+// こま A と B：同じ 部品は 1つに・ちがう 部品に こまの しるし（0／1）
+function frames(d) {
+  if (!d.model2) return d.model;
+  const key = b => b.join(), A = new Set(d.model.map(key)), B = new Set(d.model2.map(key));
+  return [...d.model.map(b => B.has(key(b)) ? b : [...b, 0]), ...d.model2.filter(b => !A.has(key(b))).map(b => [...b, 1])];
 }
 export function clearFoes() { L.length = 0; SH.length = 0; }
 
@@ -27,7 +34,7 @@ const pickW = (o, r) => { let t = 0; for (const k in o) t += o[k]; let v = r() *
 export function spawnFoe(k, dim, x, z, pk = null, delay = 0) {
   if (L.length >= CAP) return null;
   const d = FOES[k], hp = d.hp * TUNE.enemyHp;
-  const e = { k, d, dim, pal: DIMS[dim].foe[k], x, z, y: 6, vx: 0, vz: 0, kx: 0, kz: 0, hp, max: hp, t: Math.random() * 9, fl: 0, ry: Math.random() * 6,
+  const e = { k, d, dim, pal: foePal(k, dim), x, z, y: 6, vx: 0, vz: 0, kx: 0, kz: 0, hp, max: hp, t: Math.random() * 9, fl: 0, ry: Math.random() * 6,
     drop: .45 + delay, fall: false, vy: 0, mode: 'walk', mt: 0, cd: 1 + Math.random() * 2, dx: x, dz: z, side: sideOf(x, z), pk, frz: 0, psn: 0, psnT: 0 };
   L.push(e); return e;
 }
@@ -169,7 +176,7 @@ export function updFoes(dt) {
     if (free(e.x, e.z + mz, r)) e.z += mz; else if (e.mode === 'dash') e.mt = 0;
     e.kx *= Math.max(0, 1 - dt * 8); e.kz *= Math.max(0, 1 - dt * 8);
     if (Math.hypot(e.vx, e.vz) > .2) e.ry = Math.atan2(e.vx, e.vz);
-    e.y = e.d.act === 'chase' && !(e.frz > 0) ? Math.abs(Math.sin(e.t * 7)) * .18 : 0;
+    e.y = 0;
   }
   // 敵の 弾
   for (let i = SH.length - 1; i >= 0; i--) {
@@ -181,22 +188,21 @@ export function updFoes(dt) {
   draw();
 }
 
-// こおった・毒の 色
-const FRZ = { a: 0xbfe6f4, b: 0x8fc8e0, e: 0x2a4a5c, w: 0xffffff }, PSN = new Map();
-function psnPal(p) {
-  let q = PSN.get(p); if (q) return q;
-  const m = (c, k) => { const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return (Math.round(r * (1 - k) + 120 * k) << 16) | (Math.round(g * (1 - k) + 200 * k) << 8) | Math.round(b * (1 - k) + 90 * k); };
-  q = {}; for (const k in p) q[k] = k === 'e' ? p[k] : m(p[k], .45); PSN.set(p, q); return q;
+// こおった・毒の 色（目 e・光る 目 g は そのまま）
+const FRZ = new Map(), PSN = new Map();
+const tint = (c, k, R, G, B) => { const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return (Math.round(r * (1 - k) + R * k) << 16) | (Math.round(g * (1 - k) + G * k) << 8) | Math.round(b * (1 - k) + B * k); };
+function tinted(M, p, k, R, G, B) {
+  let q = M.get(p); if (q) return q;
+  q = {}; for (const n in p) q[n] = n === 'e' || n === 'g' ? p[n] : tint(p[n], k, R, G, B); M.set(p, q); return q;
 }
+const frzPal = p => tinted(FRZ, p, .6, 190, 230, 245), psnPal = p => tinted(PSN, p, .45, 120, 200, 90);
 
+const FROZEN = { f: 0, y: 0, sx: 1.04, sy: 1.04, rz: 0 };
 function draw() {
   for (const k in SW) SW[k].begin();
   for (const e of L) {
-    let sx = 1, sy = 1;
-    if (e.d.act === 'chase') { const q = Math.sin(e.t * 7 * 2) * .08; sx = 1 + q; sy = 1 - q; }
-    if (e.mode === 'wind') { sx = 1.12; sy = .86; }
-    if (e.frz > 0) { sx = 1.04; sy = 1.04; }
-    SW[e.k].put(e.x, e.y, e.z, e.ry, sx, sy, sx, e.frz > 0 ? FRZ : e.psn > 0 ? psnPal(e.pal) : e.pal, e.fl * .8, e.fall ? e.vy * -.05 : 0, 0);
+    const fz = e.frz > 0, m = fz ? FROZEN : foeMotion(e.d, e.t, e.drop <= 0 && Math.hypot(e.vx, e.vz) > .3, e.mode);   // こま・はずむ・飛ぶ・はねる（game/foelook.js）
+    SW[e.k].put(e.x, e.y + m.y, e.z, e.ry, m.sx, m.sy, m.sx, fz ? frzPal(e.pal) : e.psn > 0 ? psnPal(e.pal) : e.pal, e.fl * .8, e.fall ? e.vy * -.05 : 0, m.rz, m.f);
   }
   for (const k in SW) SW[k].end();
   shotSw.begin();
