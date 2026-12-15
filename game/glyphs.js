@@ -13,6 +13,7 @@ export const GY = {
   check: sv('<path d="M5 12.5l4.2 4.2L19 7"/>'),
   plus: sv('<path d="M12 5v14M5 12h14"/>'),
   sword: sv('<path d="M19 4l-9.5 9.5M19 4h-4M19 4v4M8 12l4 4M6.5 14.5l3 3M4 20l3.5-3.5"/>'),
+  shield: sv('<path d="M12 2.5L4 6q0 10 8 15q8-5 8-15z"/>'),
   tree: sv('<circle cx="12" cy="5.5" r="2.3"/><circle cx="6" cy="18" r="2.3"/><circle cx="18" cy="18" r="2.3"/><path d="M11 7.6L7 15.9M13 7.6l4 8.3"/>'),
   sound: sv('<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>'),
   mute: sv('<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/>'),

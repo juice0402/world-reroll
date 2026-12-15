@@ -1,0 +1,53 @@
+/* 指南書 46：お店の 新しい 画面（いまは 鍛冶屋）。数字は 試作の CSS から（px は CSS の 点）
+   上 36% に 工房（高さ 720 以下は 34%）・下の 板は 上へ 12 重ねる・左右 6%・タブ／一覧／展示／素材／解放の 高さは 10:20:42:24:14・みじかい 画面は 送れる */
+.sst.at{flex:1 1 0;height:auto;min-height:120px}
+.pnl.shop.at{flex:none;height:calc(64dvh + 12px);margin-top:-12px;display:grid;grid-template-rows:minmax(40px,10fr) minmax(70px,20fr) minmax(130px,42fr) minmax(86px,24fr) minmax(52px,14fr);gap:clamp(7px,1.45dvh,18px);padding:clamp(10px,1.6dvh,20px) 6% max(15px,calc(env(safe-area-inset-bottom,0px) + 12px),3dvh);overflow-y:auto;border-radius:0;border-top:1px solid #dbc49977;box-shadow:none;
+  background:radial-gradient(ellipse at 18% 48%,#49414877,transparent 60%),linear-gradient(120deg,#302d34,#232633 62%,#28242e);clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%,0 14px)}
+.pnl.shop.at>*{min-height:0}
+@media (max-height:720px){.pnl.shop.at{height:calc(66dvh + 12px);gap:7px;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}}
+
+/* タブ：えらんだ 方は 解放と 同じ 金の 面（角は 9） */
+.atabs{display:flex;gap:3px}
+.atabs button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:12px;font-size:clamp(16px,2.2dvh,22px)!important;letter-spacing:.13em;color:var(--iv);border-radius:9px;border:1px solid #d3c7b080;background:linear-gradient(145deg,#ffffff0d,#0002);box-shadow:inset 0 0 10px #0003}
+.atabs .gy{width:1.25em;height:1.25em}
+.atabs .on,.gold.oct{background:linear-gradient(110deg,#d1a564,#fff2cb 48%,#d7ae71);color:#301f13!important;border:1px solid #ffefc4;box-shadow:inset 0 1px 3px #fff,0 0 15px #ffc26733;font-weight:800}
+
+/* 一覧：1段に 4こ（5こ目からは 横に 送る・選んだ 品は 見える 所に）。光が 切れない よう 少し 外へ */
+.arow{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 3 * 3.2%) / 4);gap:3.2%;overflow-x:auto;overflow-y:hidden;margin:-6px -6px;padding:6px;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain}
+.arow::-webkit-scrollbar{display:none}
+.acell{position:relative;min-width:0;padding:0;border-radius:9px;border:1px solid #d3c7b080;background:linear-gradient(145deg,#49464e,#292a35);box-shadow:inset 0 0 10px #0003;scroll-snap-align:start;overflow:hidden}
+.acell .ic{position:absolute;inset:10%;width:80%;height:80%;object-fit:contain;filter:drop-shadow(0 4px 3px #120e17a6)}
+.acell.sel{border:2px solid #ffedbd;background:radial-gradient(#986339,#403237);box-shadow:0 0 5px #ffab34,0 0 16px #ffae4866,inset 0 0 9px #ffb442aa;overflow:visible}
+.acell .ck{right:4px;top:4px;width:18px;height:18px;background:#ffdc91;color:#362718}
+.acell .can{right:6px;top:6px}
+
+/* 展示：左に 回る 品（台座から はなして 描く）・右に 名前と 効果 */
+.ashow{display:flex;align-items:center;min-width:0}
+#aShow{flex:none;width:59%;height:100%;margin-left:-4%;touch-action:pan-y;cursor:grab;background:radial-gradient(ellipse,#ffa0471a,transparent 69%)}
+.ainfo{flex:1;min-width:0;max-height:100%;overflow:hidden;padding-left:4%;border-left:1px solid #eee6}
+.ainfo h3{margin:0 0 8px;padding:6px 0 10px;font-size:clamp(17px,4.8vw,25px);letter-spacing:.05em;line-height:1.25;border-bottom:1px solid #ddd5}
+.ainfo p{display:flex;flex-direction:column;gap:2px;margin:0;font-size:clamp(12px,1.75dvh,16px);line-height:1.5;color:var(--iv2)}
+.atip{display:block;margin-top:6px;font-size:14px;color:#f5ce88}
+
+/* 必要素材：アイコン・名前・所持／必要。タップで 入手先 */
+.afoot{display:flex;flex-direction:column;gap:6px}
+.afoot .lb{margin:0}
+.acost{flex:1;min-height:0;display:flex;gap:3%}
+.amat{flex:1;min-width:0;display:flex;align-items:center;gap:7%;padding:0 6px 0 0;text-align:left;color:var(--iv);border-radius:9px;border:1px solid #d3c7b080;background:linear-gradient(125deg,#ffffff0c,#b9864312);box-shadow:inset 0 0 10px #0003;font-size:clamp(12px,1.6dvh,17px)!important}
+.amat .ic{flex:none;width:39%;max-width:64px;height:94%;object-fit:contain;border-right:1px solid #fff3}
+.amat span{display:flex;flex-direction:column;min-width:0}
+.amat small{font-size:inherit;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.amat strong{display:block;margin-top:3px;padding-top:2px;border-top:1px solid #fff3;font-size:clamp(16px,2.3dvh,23px);font-weight:600;font-variant-numeric:tabular-nums;color:#ffe6b2}
+.amat strong.short{color:#ffac87}
+.amatI{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0 4px;text-align:center}
+.amatI .ic{width:84px;height:84px}
+.amatI p{margin:0;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+
+/* 解放：四すみを 10 ずつ 45度に 切った 八角・内がわ 4 に 細い 線（角は 8）・押すと 98%（#base button:active）・金の 光は 止まった まま */
+.abtn{display:grid}
+.abtn>*{min-height:48px;height:100%}
+.gold.oct{min-height:48px;padding:0 16px;border-radius:0;font-size:clamp(18px,2.9dvh,28px)!important;letter-spacing:.18em;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px)}
+.gold.oct:before{content:'';position:absolute;inset:4px;border:1px solid #fff8d9;border-radius:8px;pointer-events:none}
+.gold.oct.off,.gold.oct:disabled{background:#46464e;color:#e4dfd4!important;border-color:#857d71;box-shadow:none;font-weight:700}
+.gold.oct.off:before,.gold.oct:disabled:before{opacity:.2}
+.awear{display:flex;align-items:center;justify-content:center;gap:8px;font-size:clamp(15px,2.2dvh,20px)!important;font-weight:700;letter-spacing:.12em}

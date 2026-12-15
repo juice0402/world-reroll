@@ -88,6 +88,7 @@ export const WORDS = {
     chgT: '{s}変更', detT: '{s}詳細', cusT: 'カスタム', goT: '出撃', setT: '設定', equipped: '装備中', all: 'すべて', see: 'くわしく', doEquip: '装備する',
     cmp: '装備時の比較', same: 'かわらない', unset: '未設定', common: '共通カスタム', set: 'セット', done: '完了', fxT: '発動効果', whole: 'キャラクター全体に効く',
     toShop: '{s}へ', lockedAt: '{s}で解放', unlocked: '解放済み', needT: '必要素材', wear: 'つけにいく', short: '素材がたりない', gotIt: '{n} を解放！',
+    lastHit: '仕上げの一打…', forging: '鍛造中', leftN: '{m}があと{n}個', usedN: '使用 {n}', haveN: '所持 {n} 個', spinHint: '左右に指をうごかすと回る',
     nextPt: 'つぎの1点まで あと {n}体', maxPt: 'ポイントは さいだい', playT: 'あそびかた', solo2: 'ソロ', pair2: 'ペア', pairSoon: '通信のあとで',
     startT: '開始', startRoll: 'ロール {n} から', bossLock: 'ボスをたおすと', lastT: '前回の成績', noLast: 'まだ出撃していないよ',
     sound: '音', on: 'ON', off: 'OFF', orb: 'スティックの玉', show: '見せる', hide: 'かくす', lang: '言語', langJa: '日本語',

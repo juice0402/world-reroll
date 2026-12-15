@@ -2,6 +2,7 @@
 import {T,BOX,batch,makeRnd} from '../engine/core.js';
 import {buildKeeper,animKeeper} from './keepers.js';
 import {mix} from './noise.js';
+export const CLOCK={t:0};   // 工房の 時計（atelier.js が 金づちの 打点に 解放を 合わせる・1.2秒 ごとに 当たる）
 export function forge(){
  const g=new T.Group(),pg=buildKeeper('smith'),rng=makeRnd(304),blocks=[],lit=[];
  const put=(x,y,z,w,h,d,c)=>blocks.push([w,h,d,x,y,z,c]);
@@ -86,7 +87,7 @@ export function forge(){
  const sparks=Array.from({length:9},()=>{const m=new T.Mesh(BOX,new T.MeshBasicMaterial({color:pick([0xffba46,0xffed9a])}));m.visible=false;g.add(m);return m});
  let age=1,prev=-1;
  function update(dt,t){
-  const s=t%1.2;
+  const s=t%1.2;CLOCK.t=t;
   animKeeper(pg,t,dt);
   const f=Math.max(0,Math.min(1,(s-.13)/.72, (1.2-s)/.35));
   // 呼吸と身振りでずれる打点を、ひれの角度で補正。道具は握りから離さない。
