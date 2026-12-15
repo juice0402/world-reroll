@@ -2,7 +2,9 @@
 // えらぶと 金に 光って ほかは うすく。くずれ はじめると 上へ もどる。戦いは 止めない（カードの 外は さわれる）
 import { DIMS } from './data/dims.js';
 import { FOES } from './data/foes.js';
-import { BOSSES } from './data/bosses.js';
+import { BOSSES, RESO } from './data/bosses.js';
+import { WORDS } from './data/words.js';
+import { sideDim } from './field.js';
 import { choose } from './roll.js';
 import { iconURL } from './icons.js';
 import { sfx } from './sound.js';
@@ -14,11 +16,11 @@ let key = '', tm = null, ty = -200, tv = 0, secs = -1;
 
 export function mountSigns() {
   const box = $('signs');
-  box.innerHTML = '<div class="row">' + [0, 1, 2].map(i => `<button type="button" class="sign" data-i="${i}"><img alt=""><b></b></button>`).join('') +
+  box.innerHTML = '<div class="row">' + [0, 1, 2].map(i => `<button type="button" class="sign" data-i="${i}"><img alt=""><span class="tags"></span><b></b></button>`).join('') +
     '<div class="tm"><b id="sgSec"></b><small id="sgSide"></small></div></div>';
   box.addEventListener('click', e => { const b = e.target.closest('.sign'); if (b && !b.classList.contains('out')) choose(+b.dataset.i); });
   tm = box.querySelector('.tm');
-  for (const el of box.querySelectorAll('.sign')) S.push({ el, cv: el.querySelector('img'), name: el.querySelector('b'), y: -300, vy: 0, wait: 0, out: true, id: '', landed: true });
+  for (const el of box.querySelectorAll('.sign')) S.push({ el, cv: el.querySelector('img'), name: el.querySelector('b'), tags: el.querySelector('.tags'), y: -300, vy: 0, wait: 0, out: true, id: '', landed: true });
 }
 
 function setup(R) {
@@ -27,6 +29,9 @@ function setup(R) {
     s.id = R.cands[i]; const boss = !!BOSSES[s.id];   // ボスの カードは ボスの 形と 名前・金と 赤の わく
     s.cv.src = iconURL(boss ? 'foe:' + s.id : 'world:' + s.id); s.name.textContent = boss ? FOES[s.id].name : DIMS[s.id] ? DIMS[s.id].name : s.id;
     s.el.classList.toggle('boss', boss); s.el.classList.toggle('home', s.id === 'home');
+    // 札の ひとこと：のこる 側と そろって 中ボスが 出る 札に「共鳴」・特別な 世界と 帰還の地に 短い 説明
+    const dim = boss ? BOSSES[s.id].dim : s.id, reso = RESO[dim] && dim === sideDim(1 - R.side) && !R.resoOn, h = WORDS.hint[s.id];
+    s.tags.innerHTML = (reso ? `<i class="reso">${WORDS.reso}</i>` : '') + (h ? `<i>${h}</i>` : '');
     s.y = -260 - i * 30; s.vy = 0; s.wait = .05 + i * .09; s.out = false; s.landed = false;
   });
   ty = -200; tv = 0; secs = -1; sfx('boing');

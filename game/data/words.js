@@ -27,17 +27,21 @@ export const WORDS = {
     ember: '熱鉱石', magma: '溶岩のしん', wood: '森の木材', spiritLeaf: '精霊の葉', gemShard: '結晶片', prism: '虹のプリズム', starShard: '星のかけら',
     lifeDrop: '生命の雫', crystalEye: '晶眼の耳飾り', amberFang: '琥珀の牙章', ripplePin: '波紋のブローチ', thankBell: '返礼の鈴', magnetStone: '拾い上げの磁石', starGuard: '星晶の守り',
     killShock: '撃破衝撃', killBreath: '撃破の息吹', chest: '宝箱',
-    horn: '大角のかけら', stormTail: '砂嵐の尾毛', giantCore: '巨人の氷核', royalJelly: '女王のみつ', scorpShell: '大蠍の甲殻', snowFur: '大うさぎの雪毛',   // ボスと 中ボスの 素材
-    hornCrest: '大角の紋章', stormBand: '砂嵐の腕輪', giantHeart: '巨人の心臓石', queenNectar: '女王のしずく', shellGuard: '大蠍の盾章', snowCharm: '雪毛のお守り',   // 固有の 素材で 解放
+    horn: '大角のかけら', stormTail: '砂嵐の尾毛', giantCore: '巨人の氷核', royalJelly: '女王のみつ', scorpShell: '大蠍の甲殻', snowFur: '大うさぎの雪毛', magmaPlate: '大甲虫の溶岩殻', owlPlume: '大ふくろうの風切羽', prismClaw: '大がにの水晶爪',   // ボスと 中ボスの 素材
+    hornCrest: '大角の紋章', stormBand: '砂嵐の腕輪', giantHeart: '巨人の心臓石', queenNectar: '女王のしずく', shellGuard: '大蠍の盾章', snowCharm: '雪毛のお守り', magmaShell: '溶岩殻の胸当て', owlQuill: '風切羽の髪飾り', clawWard: '水晶爪の守り',   // 固有の 素材で 解放
   },
   // 素材の 入手先（お店で たりない 素材の 下に 出す・指南書 39）
   from: {
     leaf: '草原', gleaf: '草原（めずらしい）', sand: '砂漠', amber: '砂漠（めずらしい）', frost: '氷原', core: '氷原（めずらしい）',
     ember: '火山', magma: '火山（めずらしい）', wood: '森林', spiritLeaf: '森林（めずらしい）', gemShard: '結晶洞窟', prism: '結晶洞窟（めずらしい）', starShard: '星降る世界',
-    horn: '大角イノシシ（10ロールごとのボス）', stormTail: '砂嵐の大フェネック（ボス）', giantCore: '雪山の巨人（ボス）',
-    royalJelly: '草原×草原の共鳴', scorpShell: '砂漠×砂漠の共鳴', snowFur: '氷原×氷原の共鳴',
+    horn: '10ロールごとのボス・大角イノシシ', stormTail: '10ロールごとのボス・砂嵐の大フェネック', giantCore: '10ロールごとのボス・雪山の巨人',
+    royalJelly: '草原×草原の共鳴', scorpShell: '砂漠×砂漠の共鳴', snowFur: '氷原×氷原の共鳴', magmaPlate: '火山×火山の共鳴', owlPlume: '森林×森林の共鳴', prismClaw: '結晶洞窟×結晶洞窟の共鳴',
   },
   fromT: '入手：{w}',
+  // 武器の 遊び方の ひとこと（お店と くわしく）・3択の 札の ひとこと（特別な 世界と 帰還の地）
+  wnote: { flipper: '近くで 左右に 連打', sled: '走ると 体あたり・止まっても なぐる' },
+  hint: { slime: '敵が いっぱい', awaken: '攻撃と 速さ↑', sanctuary: 'この側で 回復', gold: '宝箱 6こ', gem: 'レア素材↑', star: '星が 降る', home: '全部 持ち帰り' },
+  reso: '共鳴',
   // お店（店主の ひとことは あいさつ・解放した とき）
   shop: { smith: '鍛冶屋', scholar: 'スキル屋', jeweler: '宝石屋', master: '必殺技屋' },
   hello: {
@@ -89,7 +93,7 @@ export const WORDS = {
     sound: '音', on: 'ON', off: 'OFF', orb: 'スティックの玉', show: '見せる', hide: 'かくす', lang: '言語', langJa: '日本語',
     pause: '一時停止', resume: 'つづける', quit: '拠点にもどる', quitNote: '終えると、たおれたときと 同じく 救済枠の 素材だけ 持ちかえるよ',
     overT: 'たおれた…', overMsg: 'ロール {r} まで・素材 {n} こ', bag: '素材 {n}', rare: '{n} ×1 獲得', near: '近く', boss: 'ボス優先', tgtNear: 'ねらい：近くの敵', tgtBoss: 'ねらい：ボス優先',
-    flee: 'にげて', tipStick: '下の まん中を おして あるく ・ ペンギンを タップで 必殺技', tipHold: '画面を 長おしで あるく ・ ペンギンを タップで 必殺技',
+    flee: 'にげて', tipStick: '下の 光を ドラッグして あるく', tipHold: '画面を 長おしで あるく', tipSp: 'ペンギンを タップで 必殺技', portalIn: '金の 輪に 入ると 素材を 全部 持ち帰り', portalGo: '帰還',
     matsT: '持っている素材', kind: '種類', rate: '攻撃の速さ', mult: '威力', reachT: 'とどく', rateV: '1秒に{n}回', multV: '攻撃力の{n}%', reachV: '{n}マス', pierceT: 'つらぬく',
     loading: 'よみこみ中…',
     soloSub: '1人で冒険', pairSub: '2人で冒険', diffT: '開始難易度', fromStart: '最初から', rollEq: '{n}ロール相当', nextBoss: '次のボス：{n}ロール目', lockT: '未解放',
@@ -99,7 +103,7 @@ export const WORDS = {
     bossDown: 'ボスをたおした！ 次の3つに「帰還の地」があるよ', bossCome: '{n} があらわれた！', resoCome: '共鳴！ {n} があらわれた！', bossLock2: 'ボスをたおすと えらべるよ',
     presetT: 'プリセット', pName: 'プリセット {n}', pEmpty: 'まだ ないよ', pPts: 'ツリーの ポイントが たりないよ', pSave: '保存', pLoad: '呼び出す', pSaved: 'プリセット {n} に保存したよ', pLoaded: 'プリセット {n} を呼び出したよ', pLocked: 'まだ解放していない物があるよ',
     resOk: '帰還成功', resNoteOk: '帰還ポータルから もどったので、集めた素材は ぜんぶ 持ちかえり！',
-    resNoteLost: '今回は {n}ロール すすんだので、救済枠の 素材だけ 持ちかえったよ', resNoteNone: '5ロールより前に おわったので、今回の素材は 持ちかえれなかったよ（拠点の素材は そのまま）',
+    resNoteLost: '今回は {n}ロール すすんだので、救済枠の 素材だけ 持ちかえったよ', resNoteNone: '3ロールより前に おわったので、今回の素材は 持ちかえれなかったよ（拠点の素材は そのまま）',
     rescueT: '救済枠 {a} / {n}', rescueNote: '持ちかえる素材を えらんでね（1枠＝1種類ぜんぶ）。えらばなかった素材は なくなるよ', rescueKeep: '持ちかえる', rescueAsk: 'もう一度 押すと 決定（のこりは なくなる）', rFull: '救済枠は {n}つまで',
     resume2: '戦闘に戻る', quitT: '冒険を終了', quitAsk: 'もう一度 押すと 終了', quitNote2: '終了すると 救済枠の 素材だけ 持ちかえるよ（帰還ポータルなら ぜんぶ）', menuSet: '設定', nearT: '近くの敵',
   },

@@ -138,7 +138,7 @@ function boss(k, s, o) {
   return Object.assign({}, d, { model: big(d.model, s), model2: big(d.model2, s), poses: P, size: (d.size || 1) * s, r: d.r * s * .8, boss: 1, cap: 3 }, o);
 }
 Object.assign(FOES, {
-  bossBoar: boss('boar', 2.3, { name: '大角イノシシ', hp: 1100, dmg: 14, spd: 1.7, near: 9, windup: 1.1, dash: 12, dashT: .75, cd: 2.4, slamEnd: 2.4,
+  bossBoar: boss('boar', 2.3, { name: '大角イノシシ', hp: 1100, dmg: 14, spd: 1.7, near: 9, windup: 1.1, dash: 12, dashT: .75, cd: 2.4, slamEnd: 2.4, rearT: .6, sniffT: .7,
     pal: { a: 0x6e4630, b: 0x4a2e20, c: 0xe8b04a, p: 0xe8a3a0, w: 0xfff6e0, e: 0x1c1410 } }),
   bossFennec: boss('fennec', 2.4, { name: '砂嵐の大フェネック', hp: 950, dmg: 12, spd: 3, atk: { kind: 'pounce', wind: .6, reach: 4, hitT: .42, lunge: 11, hop: .9, rec: .6, cd: 1.3, area: 1.9 },
     pal: { a: 0xd9a86a, w: 0xfaf0e0, p: 0xe8a8a0, k: 0x2a2018 } }),
@@ -151,7 +151,18 @@ Object.assign(FOES, {
     pal: { a: 0x5a3a2c, b: 0x3a2620, c: 0xf0c040, g: 0xffe070 } }),
   snowHare: boss('bunny', 2.4, { name: '雪の大うさぎ', hp: 560, dmg: 11, spd: 2.4, atk: { kind: 'leap', wind: .55, reach: 4.2, hitT: .5, lunge: 8, hop: 1.4, rec: .5, cd: 1.4, area: 1.7 },
     pal: { a: 0xfcfdff, c: 0x5fb0e8, p: 0xf0a8b8 } }),
+  // 火山・森林・結晶洞窟の 共鳴（12/16）
+  magmaBeetle: boss('lavaBeetle', 2.4, { name: '溶岩の大甲虫', hp: 640, dmg: 12, spd: 1.6, atk: { kind: 'bite', wind: .6, reach: 1.4, arc: 100, hitT: .2, lunge: 6, rec: .5, cd: 1.3 },
+    pal: { a: 0x3a2c28, b: 0x2a201c, c: 0x7a5a48, g: 0xff6a20, e: 0xffd060 } }),
+  greatOwl: boss('owlMage', 2.2, { name: '森の大ふくろう', hp: 520, dmg: 9, spd: 1.4, range: 8, shotCd: 1.5, shotSpd: 6 }),
+  prismCrab: boss('crystalCrab', 2.3, { name: '水晶の大がに', hp: 660, dmg: 12, spd: 1.9, atk: { kind: 'pinch', wind: .5, reach: 1.5, arc: 120, hitT: .18, lunge: 3, rec: .4, cd: 1.1 },
+    pal: { a: 0x5a6a8a, b: 0x3a4660, c: 0xb8d8ff, g: 0xe8f6ff, e: 0x101420 } }),
 });
+// 大角イノシシ：左右に 張り出す 白い 大角（遠くからも ボスと わかる・12/16）。頭と いっしょに 動く
+{ const HORNS = [...pair([.1, .1, .22, -.3, .46, .56, 'w']), ...pair([.09, .09, .16, -.42, .54, .64, 'w']), ...pair([.08, .16, .08, -.5, .68, .7, 'w']), ...pair([.06, .1, .06, -.49, .82, .66, 'w'])];
+  const H = (dy, dz) => big(mv(HORNS, 0, dy, dz), 2.3), B = FOES.bossBoar, P = B.poses;
+  B.model = [...B.model, ...H(0, 0)]; B.model2 = [...B.model2, ...H(0, 0)];
+  B.poses = Object.assign({}, P, { wind: [...P.wind, ...H(-.07, .02)], hit: [...P.hit, ...H(-.07, .02)], quirk: [...P.quirk, ...H(-.1, .04)] }); }
 export const FOE_IDS = Object.keys(FOES);
 
 // こまの 並び：0 歩き A・1 歩き B・2 予備動作・3 攻撃・4 しぐさ・5 予備動作 2・6 攻撃 2（ない こまは 近い こまで うめる）

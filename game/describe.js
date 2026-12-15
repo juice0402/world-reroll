@@ -37,6 +37,8 @@ export function line(fx) {
   return '';
 }
 export const lines = list => (list || []).map(line).filter(Boolean);
+// 武器の 遊び方の ひとこと（フリッパー・ソリ）
+export const wnote = (G, id) => (G[id] && W.wnote[G[id].kind]) || '';
 
 // 条件が たりない 効果の ひとこと（指南書 42：つけられない ようには しない・研究の 手助け）。B：いまの ビルド（game/build.js の calc）
 // 分裂・貫通は 弾が ないと 効かない・召喚獣の 強さは 召喚が ないと 効かない

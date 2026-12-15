@@ -11,14 +11,18 @@ export const RESO = {
   grass: { foe: 'queenBee', mat: 'royalJelly', n: 1, exp: 20 },
   desert: { foe: 'giantScorp', mat: 'scorpShell', n: 1, exp: 20 },
   snow: { foe: 'snowHare', mat: 'snowFur', n: 1, exp: 20 },
+  volcano: { foe: 'magmaBeetle', mat: 'magmaPlate', n: 1, exp: 20 },
+  forest: { foe: 'greatOwl', mat: 'owlPlume', n: 1, exp: 20 },
+  crystal: { foe: 'prismCrab', mat: 'prismClaw', n: 1, exp: 20 },
 };
 // 固有の 素材（落とし物の 色）
 export const BOSS_MATS = {
   horn: 0xf2ead8, stormTail: 0xf0c27a, giantCore: 0x6fd8ff,
   royalJelly: 0xffd25a, scorpShell: 0x8a5a3c, snowFur: 0xf4f8fb,
+  magmaPlate: 0xff6a30, owlPlume: 0xd8b080, prismClaw: 0xb8d8ff,
 };
 // 救済枠（仕様書 6.3 の 試作例）：今回 じっさいに すすんだ ロール数 → 何種類 持ちかえれるか（1枠＝1種類を ぜんぶ）
-export const RESCUE = [[5, 1], [10, 2], [20, 3], [30, 4], [40, 5]];
+export const RESCUE = [[3, 1], [10, 2], [20, 3], [30, 4], [40, 5]];   // 12/16：1枠めは 3ロールから（はじめの 5分で 持ちかえりを 1回 ためせる）
 export const rescueSlots = n => { let s = 0; for (const [r, k] of RESCUE) if (n >= r) s = k; return s; };
 // 開始難易度（ボスを たおした ロールまで 解放）
 export const STARTS = [0, 10, 20, 30];

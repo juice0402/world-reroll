@@ -10,6 +10,7 @@ import { SHOT } from './data/models.js';
 import { F, free, flyAt, sideOf, sideState, sideDim, randomSpot } from './field.js';
 import { hurt } from './player.js';
 import { burst } from './bits.js';
+import { warnFx } from './fx3d.js';
 import { sfx } from './sound.js';
 import { ctx } from './state.js';
 
@@ -148,7 +149,10 @@ function think(e, dt, P) {
     e.mt -= dt; e.cd -= dt;
     if (e.mode === 'walk') { if (alive) { tx = ux * sp; tz = uz * sp; } if (alive && dist < d.near && e.cd <= 0) { e.mode = 'wind'; e.mt = e.mw = d.windup * TUNE.foeWind; e.dx = ux; e.dz = uz; e.ry = Math.atan2(ux, uz); } }
     else if (e.mode === 'wind') { e.fl = .18 + .18 * Math.sin(e.mt * 30); stomp(e, dt); if (e.mt <= 0) { e.mode = 'dash'; e.mt = e.mw = d.dashT; if (close(e)) snd('whoosh'); } }   // 前足を 踏み鳴らして 向きを 見せる
-    else if (e.mode === 'dash') { tx = e.dx * d.dash; tz = e.dz * d.dash; if (e.mt <= 0) { e.mode = 'walk'; e.cd = d.cd; if (d.slamEnd) slamAt(e, d, e.x, e.z, d.slamEnd, d.dmg); } }   // 大きな 突進は おわりに 衝撃
+    else if (e.mode === 'dash') { tx = e.dx * d.dash; tz = e.dz * d.dash; if (e.mt <= 0) { if (d.slamEnd) { e.mode = 'rear'; e.mt = e.mw = d.rearT || .6; warnFx(e.x, e.z, d.slamEnd, e.mw); } else { e.mode = 'walk'; e.cd = d.cd; } } }
+    // 大きな 突進の おわり：前足を 上げて 足もとの 輪が 広がりきってから 踏み下ろす → 鼻を ふる すき（指南書 38 の 予備動作・12/16）
+    else if (e.mode === 'rear') { if (e.mt <= 0) { slamAt(e, d, e.x, e.z, d.slamEnd, d.dmg); e.mode = 'sniff'; e.mt = e.mw = d.sniffT || .6; } }
+    else if (e.mode === 'sniff') { if (e.mt <= 0) { e.mode = 'walk'; e.cd = d.cd; } }
   }
   const k = e.mode === 'dash' || e.mode === 'hit' ? 1 : Math.min(1, dt * 6);
   e.vx += (tx - e.vx) * k; e.vz += (tz - e.vz) * k;

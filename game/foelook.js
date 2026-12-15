@@ -53,6 +53,8 @@ export function foeMotion(d, s) {
     else if (kind === 'leap') { f = 3; y = j * (A.hop || .5); rx = -.2 + .4 * k; sy = 1 + .1 * j; }
     else if (kind === 'slam') { f = 3; rx = .22; sy = k < .3 ? .9 : 1; }
   } else if (mode === 'dash') { rx = .1; }
+  else if (mode === 'rear') { const u = ease(Math.min(1, k * 1.6)); f = 2; rx = -.32 * u; y += .12 * u; oz = -.05 * u; }   // 前足を 上げる（輪が 広がりきるまで）
+  else if (mode === 'sniff') { const r = 1 - k; f = (t * 9 | 0) & 1 ? 4 : 0; ry += Math.sin(t * 16) * .22 * r; rx = .06; }   // 鼻を ふる（すき）
   else if (mode === 'rec') { const r = 1 - k; rz += Math.sin(t * 18) * .05 * r; if (kind === 'slam') { f = 3; rx = .22 * r; } }
   // よろめき（当たった とき）：ぎゅっと つぶれて ゆれる
   if (s.st > 0) { const h = s.st; sx *= 1 + .15 * h; sy *= 1 - .15 * h; rz += Math.sin(t * 50) * .1 * h; }

@@ -27,7 +27,7 @@ import { GEAR_IDS } from './data/gear.js';
 import { CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
 import { WORDS, fill } from './data/words.js';
 import { audio, sfx } from './sound.js';
-import { loadSave, save, calc, applyBuild, SAVE, pointsAll } from './build.js';
+import { loadSave, save, calc, applyBuild, SAVE, pointsAll, expFor } from './build.js';
 import { initProc, updProc, onKilled, dot } from './proc.js';
 import { makeSummons, updSummons, clearSummons } from './summon.js';
 import { mountBase, showBase, hideBase, render as renderBase, summarize, stageInfo } from './base.js';
@@ -186,7 +186,7 @@ mountTunePanel({
     ...BUILD_IDS.map(b => ['ビルド ' + b, () => { applyBuild(b); rebuild(); note('ビルド ' + b); }]),
     ['全部 解放', () => { for (const id of [...GEAR_IDS, ...CUSTOM_IDS, ...SKILL_IDS, ...SPECIAL_IDS]) SAVE.own[id] = 1; save(); rebuild(); }],
     ['素材 +50', () => { const A = {}; for (const k in DIMS) { const D = DIMS[k]; A[D.drop.id] = 50; A[D.rare.id] = 3; } for (const m in A) SAVE.mats[m] = (SAVE.mats[m] || 0) + A[m]; save(); rebuild(); }],   // 同じ 素材は 1回だけ
-    ['ポイント たっぷり', () => { SAVE.exp = Math.max(SAVE.exp, TUNE.spMax * TUNE.spExp); save(); rebuild(); }],
+    ['ポイント たっぷり', () => { SAVE.exp = Math.max(SAVE.exp, expFor(TUNE.spMax)); save(); rebuild(); }],
     ['セーブを 消す', () => { try { localStorage.removeItem('world-reroll.save.v1'); } catch (_) { } location.reload(); }],
     [WORDS.ui.home, () => goBase('home')], ['見本（ポーズ・敵・武器）', () => openGal('pose')], ['必殺技 すぐ', fb(() => { ctx.P.spT = 0; })],
     ['めずらしい 素材', fb(() => spawnDrop(ctx.P.pos.x + 1.5, ctx.P.pos.z, ctx.R.side === 0 ? 'grass' : 'desert', 'rare'))],

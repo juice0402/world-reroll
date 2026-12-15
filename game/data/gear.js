@@ -45,6 +45,9 @@ export const GEAR = {
   thankBell: { slot: 'acc', cost: { spiritLeaf: 1, wood: 10 }, fx: [{ t: 'on', ev: 'heal', cd: 4, act: { do: 'barrier', of: 'heal', pow: 150 } }] },   // D20 返礼の鈴
   magnetStone: { slot: 'acc', cost: { ember: 8, wood: 8 }, fx: [{ t: 'add', s: 'magnet', v: 1.5 }] },                      // D27 拾い上げの磁石
   starGuard: { slot: 'acc', cost: { starShard: 1, frost: 10 }, fx: [{ t: 'on', ev: 'hpCross', cd: 12, act: { do: 'barrier', of: 'hp', pow: 50 } }] },   // A16 星晶の守り
-  snowCharm: { slot: 'acc', cost: { snowFur: 1, frost: 15 }, fx: [{ t: 'on', ev: 'hpCross', cd: 10, act: { do: 'barrier', of: 'hp', pow: 40 } }] },                            // 雪の大うさぎ
+  snowCharm: { slot: 'acc', cost: { snowFur: 1, frost: 15 }, fx: [{ t: 'on', ev: 'hpCross', cd: 10, act: { do: 'barrier', of: 'hp', pow: 40 } }] },
+  magmaShell: { slot: 'acc', cost: { magmaPlate: 1, ember: 15 }, fx: [{ t: 'add', s: 'def', v: 6 }, { t: 'on', ev: 'hurt', cd: 3, act: { do: 'nova', pow: 90, r: 2.2 } }] },   // 溶岩の大甲虫：うけたら 熱の 衝撃
+  owlQuill: { slot: 'acc', cost: { owlPlume: 1, wood: 15 }, fx: [{ t: 'add', s: 'aspd', v: 8 }, { t: 'add', s: 'crit', v: 5 }] },   // 森の大ふくろう
+  clawWard: { slot: 'acc', cost: { prismClaw: 1, gemShard: 15 }, fx: [{ t: 'add', s: 'guard', v: 8 }, { t: 'on', ev: 'blocked', cd: 2, act: { do: 'nova', pow: 60, r: 1.8 } }] },   // 水晶の大がに：ふせいだら はじく                            // 雪の大うさぎ
 };
 export const GEAR_IDS = Object.keys(GEAR);

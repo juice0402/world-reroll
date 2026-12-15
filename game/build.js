@@ -57,7 +57,11 @@ export function unlock(id) {
 }
 
 // ツリーの ポイント（レベルは 出さない。たまった 経験から 直接）
-export const pointsAll = () => Math.min(TUNE.spMax, Math.floor(SAVE.exp / TUNE.spExp));
+// はじめの spEasy 点は spExp ずつ・そのあとは spExp2 ずつ（expFor：n 点に いる 数・expNext：次の 1点まで あと いくつ）
+export const expFor = n => n <= TUNE.spEasy ? n * TUNE.spExp : TUNE.spEasy * TUNE.spExp + (n - TUNE.spEasy) * TUNE.spExp2;
+const ptsOf = e => { const a = TUNE.spEasy * TUNE.spExp; return e < a ? Math.floor(e / TUNE.spExp) : TUNE.spEasy + Math.floor((e - a) / TUNE.spExp2); };
+export const pointsAll = () => Math.min(TUNE.spMax, ptsOf(SAVE.exp));
+export const expNext = () => expFor(ptsOf(SAVE.exp) + 1) - SAVE.exp;
 export const pointsUsed = () => Object.keys(SAVE.tree).reduce((a, id) => a + (NODES[id] ? NODES[id].pt : 0), 0);
 export const pointsLeft = () => pointsAll() - pointsUsed();
 
@@ -75,7 +79,7 @@ export function applyBuild(name) {
   SAVE.gear = { weapon: b.weapon, armor: b.armor, acc: b.acc.slice() };
   SAVE.custom = b.custom.slice(); SAVE.skills = b.skills.slice(); SAVE.special = b.special;
   SAVE.tree = {}; for (const id of b.tree) SAVE.tree[id] = 1;
-  SAVE.exp = Math.max(SAVE.exp, TUNE.spMax * TUNE.spExp); save();
+  SAVE.exp = Math.max(SAVE.exp, expFor(TUNE.spMax)); save();
 }
 
 // 今の 効果を ぜんぶ 集める（src：どこから）

@@ -4,7 +4,7 @@ import { SAVE, HOLE_OWNER, calc } from './build.js';
 import { GEAR } from './data/gear.js';
 import { CUSTOMS, SPECIALS } from './data/kit.js';
 import { WORDS, nameOf, fill } from './data/words.js';
-import { lines, actLine, needNotes } from './describe.js';
+import { lines, actLine, needNotes, wnote } from './describe.js';
 import { iconImg, iconSpin } from './icons.js';
 import { GY } from './glyphs.js';
 import { KEEPER_IDS } from './keepers.js';
@@ -59,7 +59,7 @@ export function detPage() {
   const k = UI.slot, f = famOf(k), id = UI.pick, d = dataOf(id), own = !!SAVE.own[id], now = cur(k);
   const gearSlot = f === 'weapon' || f === 'armor' || f === 'acc';
   const rows = [];
-  if (GEAR[id] && GEAR[id].slot === 'weapon') rows.push(...wpnRows(GEAR[id].kind));
+  if (GEAR[id] && GEAR[id].slot === 'weapon') { rows.push(...wpnRows(GEAR[id].kind)); if (wnote(GEAR, id)) rows.push(['', wnote(GEAR, id)]); }
   if (SPECIALS[id]) rows.push([U.cdSec.replace(' {n}秒', ''), d.cd + '秒'], ['', actLine(d.act)]);
   for (const l of lines(d.fx)) rows.push(['', l]);
   for (const l of needNotes(d.fx, calc(SAVE))) rows.push(['', '※ ' + l]);   // 条件が たりない 効果
