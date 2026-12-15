@@ -83,13 +83,15 @@ const sprite = (tex, s, add) => { const m = new T.Sprite(new T.SpriteMaterial({ 
 
 // 顔（目・ハイライト・眉・くちばし）と ダウンの 目（へ）
 function face(skin, sh) {
-  const [eA, eT, eW, eH] = P.eye, open = new T.Group(), shut = new T.Group(); skin.add(open); skin.add(shut); shut.visible = false;
+  const [eA, eT, eW, eH, tilt, hl] = P.eye, open = new T.Group(), shut = new T.Group(); skin.add(open); skin.add(shut); shut.visible = false;
   for (const sg of [-1, 1]) {
-    const s = surf(sg * eA, eT, .02), e = new T.Group(); e.position.set(s.x, s.y, s.z); e.rotation.set(0, s.ry, sg * .2); open.add(e);
+    const s = surf(sg * eA, eT, .02), e = new T.Group(); e.position.set(s.x, s.y, s.z); e.rotation.set(0, s.ry, sg * tilt); open.add(e);
     bx(e, eW, eH, .06, 0, 0, 0, C.eye, null, false);
-    bx(e, .03, .03, .02, sg * .015, .025, .035, 0xffffff, null, false);                 // 白い ハイライト
-    const b = surf(sg * (eA - .02), P.face[3] + P.face[4] * (eA - .15) + .005, .025), w = new T.Group(); w.position.set(b.x, b.y, b.z); w.rotation.set(0, b.ry, sg * .38); open.add(w);
-    bx(w, .15, .04, .06, 0, 0, 0, C.cap, null, false);                                   // きりっとした 眉
+    bx(e, hl, hl, .02, sg * (eW / 2 - hl / 2 - .004), eH / 2 - hl / 2 - .006, .035, 0xffffff, null, false);   // 白い ハイライト（上の 外がわ）
+    if (P.brow) {   // 眉（細く 少しだけ かたむける）
+      const [bl, bh, bt, bdt] = P.brow, b = surf(sg * (eA - .02), eT + bdt, .025), w = new T.Group(); w.position.set(b.x, b.y, b.z); w.rotation.set(0, b.ry, sg * bt); open.add(w);
+      bx(w, bl, bh, .06, 0, 0, 0, C.cap, null, false);
+    }
     const d = new T.Group(); d.position.set(s.x, s.y, s.z); d.rotation.set(0, s.ry, 0); shut.add(d);
     bx(d, .065, .025, .05, -.026, -.01, 0, C.eye, null, false).rotation.z = .55; bx(d, .065, .025, .05, .026, -.01, 0, C.eye, null, false).rotation.z = -.55;   // 「へ」
   }
