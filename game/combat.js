@@ -11,6 +11,7 @@ import { bit, burst } from './bits.js';
 import { slashFx } from './fx3d.js';
 import { sfx } from './sound.js';
 import { dmgFoe, doAct, emit } from './proc.js';
+import { cutArc, cutCircle } from './grass.js';
 import { ctx } from './state.js';
 
 const BL = [], SW = {};
@@ -62,6 +63,7 @@ export function updCombat(dt) {
       return false;
     });
     if (gone) { BL[i] = BL[BL.length - 1]; BL.pop(); continue; }
+    if (b.m === 'wave') cutCircle(b.x, b.z, .9);
     const s = b.m === 'wave' ? 1 + b.t * 1.2 : 1;
     SW[b.m].put(b.x, .6, b.z, b.a, s, 1, 1, null, 0, 0, b.m === 'bolt' ? b.t * 10 : 0);
   }
@@ -76,6 +78,7 @@ function slash(P, W, dmg, area, o) {
     if (Math.abs(a) <= half) { const dx = e.x - x, dz = e.z - z, L = Math.hypot(dx, dz) || 1; dmgFoe(e, dmg, Object.assign({ kx: dx / L * W.knock * 8, kz: dz / L * W.knock * 8 }, o)); }
     return false;
   });
+  cutArc(x, z, reach, P.aim, half);   // 草も 切れる
   slashFx(x, z, P.aim, reach, W.bash ? 0xe8d6b0 : W.model === 'greatsword' ? 0xffe2a0 : 0xfff4dc);   // 切った あとの 三日月の すじ
   for (let k = 0; k < 4; k++) {   // 先の ほうに 小さな きらめき
     const a = P.aim - half * .7 + half * 1.4 * Math.random(), r = reach * (.7 + Math.random() * .3);

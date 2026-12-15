@@ -28,7 +28,7 @@ export function spawnFoe(k, dim, x, z, pk = null, delay = 0) {
   if (L.length >= CAP) return null;
   const d = FOES[k], hp = d.hp * TUNE.enemyHp;
   const e = { k, d, dim, pal: DIMS[dim].foe[k], x, z, y: 6, vx: 0, vz: 0, kx: 0, kz: 0, hp, max: hp, t: Math.random() * 9, fl: 0, ry: Math.random() * 6,
-    drop: .45 + delay, fall: false, vy: 0, mode: 'walk', mt: 0, cd: 1 + Math.random() * 2, dx: x, dz: z, side: sideOf(x), pk, frz: 0, psn: 0, psnT: 0 };
+    drop: .45 + delay, fall: false, vy: 0, mode: 'walk', mt: 0, cd: 1 + Math.random() * 2, dx: x, dz: z, side: sideOf(x, z), pk, frz: 0, psn: 0, psnT: 0 };
   L.push(e); return e;
 }
 
@@ -105,7 +105,7 @@ export function hitFoe(e, dmg, kx, kz, src, meta) {
 }
 
 // 片側が くずれた：そこの 敵は いっしょに 落ちる（落とし物なし）
-export function fallSide(i) { for (const e of L) if (sideOf(e.x) === i) { e.fall = true; e.vy = 0; } for (const s of SH) if (sideOf(s.x) === i) s.t = 99; }
+export function fallSide(i) { for (const e of L) if (sideOf(e.x, e.z) === i) { e.fall = true; e.vy = 0; } for (const s of SH) if (sideOf(s.x, s.z) === i) s.t = 99; }
 
 function think(e, dt, P) {
   const d = e.d, dx = P.pos.x - e.x, dz = P.pos.z - e.z, dist = Math.hypot(dx, dz) || 1, ux = dx / dist, uz = dz / dist;

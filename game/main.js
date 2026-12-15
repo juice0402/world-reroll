@@ -28,6 +28,8 @@ import { initProc, updProc, onKilled, dot } from './proc.js';
 import { makeSummons, updSummons, clearSummons } from './summon.js';
 import { mountBase, showBase, hideBase, render as renderBase, summarize, repHtml, stageRect } from './base.js';
 import { makeBase3d } from './base3d.js';
+import { makeGrass, updGrass, clearGrass } from './grass.js';
+import { mountOrb, drawOrb } from './orb.js';
 import { ctx } from './state.js';
 
 const $ = id => document.getElementById(id);
@@ -46,7 +48,7 @@ const fwd = new T.Vector3();
 const cam = createCamera(stage.cam), vox = createVoxBatch(stage.scene);
 Object.assign(ctx, { stage, scene: stage.scene, cam, stageEl, rnd: makeRnd(fixedScene ? 7 : (Date.now() % 100000) + 1), shake: 0 });
 
-makeSky(ctx.rnd); makeBits(); makeFoes(); makeDrops(); makeCombat(); makePlayer(); makeFx3d(); makeSummons();
+makeSky(ctx.rnd); makeBits(); makeFoes(); makeDrops(); makeCombat(); makePlayer(); makeFx3d(); makeSummons(); makeGrass();
 loadSave(); ctx.B = calc(); applyLook(); ctx.mode = 'base';
 const base3d = makeBase3d(stage.scene.background);
 const v3 = new T.Vector3(), focus = new T.Vector3();
@@ -55,6 +57,7 @@ const charAt = () => cam.project(v3.set(ctx.P.pos.x, .5, ctx.P.pos.z)), tapChar 
 const stick = createStick({ stage: stageEl, el: $('stick'), charAt, onTapChar: tapChar, dirs: () => TUNE.dirs, dead: () => TUNE.dead, on: () => !!TUNE.stick && ctx.mode === 'battle' });
 const hold = createHold({ stage: stageEl, charAt, onTapChar: tapChar, dirs: () => TUNE.dirs, dead: () => TUNE.dead, on: () => !TUNE.stick && ctx.mode === 'battle' });
 ctx.hold = { vec: () => (TUNE.stick ? stick : hold).vec(), clear: () => { stick.clear(); hold.clear(); }, stick };
+mountOrb($('stick'));
 // たおした：ゲージ・落とし物・必殺技の 待ちを ちぢめる（必殺技から 始まった 分は ちぢめない・1回の 待ちで 待ちの TUNE.spCutMax まで）
 ctx.onKill = (e, src, meta) => {
   ring(e.x, e.z, .25, 1.15, .3, 0xffffff, .55); addKill(); spawnDrop(e.x, e.z, e.dim);
@@ -67,7 +70,7 @@ ctx.onRare = it => note(`${it.name} ×1 獲得`);
 // 出撃（もう一度）：ビルドを 計算して 体に うつす
 let runN = 0, runDone = false;
 function startRun() {
-  runN++; runDone = false; clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d(); clearSummons();
+  runN++; runDone = false; clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d(); clearSummons(); clearGrass();
   ctx.B = calc(); applyLook(); ctx.mode = 'battle'; hideBase(); $('app').classList.remove('inbase'); $('over').hidden = true;
   const seed = fixedScene ? 1 : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
   initField('grass', 'desert', seed);
@@ -83,7 +86,7 @@ function layout() {
   cam.setAngles(0, TUNE.camEl); cam.setView(w, h, Math.min(top, 80), 0);
   cam.setBounds(-F.W / 2 - 1.5, F.W / 2 + 1.5, -F.H / 2 - 1.5, F.H / 2 + 3);
   cam.zoomTiles(TUNE.viewTiles, 8); if (ctx.P) cam.follow(target(), 1);
-  const sk = $('stick'); sk.hidden = !TUNE.stick; sk.classList.toggle('ring', !!TUNE.stickShow); sk.style.setProperty('--r', TUNE.stickR + 'px'); sk.style.setProperty('--y', TUNE.stickY + 'px');
+  const sk = $('stick'); sk.hidden = !TUNE.stick; sk.classList.toggle('noorb', !TUNE.stickOrb); sk.classList.toggle('noaura', !TUNE.stickAura); sk.style.setProperty('--r', TUNE.stickR + 'px'); sk.style.setProperty('--y', TUNE.stickY + 'px');
   $('app').style.setProperty('--sb', (TUNE.stick ? TUNE.stickY + TUNE.stickR * 2 - 10 : 22) + 'px');   // お知らせと ヒントは スティックの 上
 }
 
@@ -127,7 +130,7 @@ mountTunePanel({
 function tick(dt) {
   ctx.t += dt;
   if (!ctx.P.down) updRoll(dt);
-  updField(dt); updPlayer(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updDrops(dt); updFx3d(dt); updBits(dt); updSky(dt);
+  updField(dt); updPlayer(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updDrops(dt); updFx3d(dt); updBits(dt); updSky(dt);
   if (ctx.P.down && ctx.P.downT > 1.1) finishRun();
   cam.follow(target(), Math.min(1, dt * TUNE.camK));
   if (ctx.shake > 0) { ctx.shake = Math.max(0, ctx.shake - dt); const k = ctx.shake * .6; cam.frust(cam.cx + (Math.random() - .5) * k, cam.cy + (Math.random() - .5) * k); }
@@ -151,6 +154,7 @@ function frame(now) {
     base3d.view(w, h, cy, hh); base3d.upd(dt, SAVE.gear, show); stage.renderer.render(base3d.scene, base3d.cam); return;
   }
   try { if (!ctx.paused) tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) location.reload(); }
+  if (TUNE.stick && TUNE.stickOrb) drawOrb(dt, stick.state(), TUNE.stickR * TUNE.orbK);
   vox.sync(); stage.renderer.render(stage.scene, stage.cam);
   if (isDev) { fpsN++; fpsT += dt; if (fpsT >= .5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; devInfo(fps, { foes: foeCount(), drops: dropCount(), bits: bitCount() }); } }
 }

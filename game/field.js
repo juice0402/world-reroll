@@ -1,7 +1,7 @@
 // フィールド：左右 2つの 世界（side 0＝左・1＝右）。地面と かざりの 箱を 片側ごとに InstancedMesh 1つで 描く
 // 片側の ようす state：ok（あそべる）→ warn（くずれる 警告・まだ 歩ける）→ fall（落ちる・もう 歩けない）→ gone（ない）→ build（組み上がる）→ ok
 // 床の 当たり（歩けるか）は 箱の 動きと べつ（演出の 箱は 落ちても、当たりは state で すぐ 決まる）
-import { T, BOX, bounce } from '../engine/core.js';
+import { T, BOX, bounce, makeRnd } from '../engine/core.js';
 import { TUNE } from './data/tune.js';
 import { buildSide } from './terrain.js';
 import { ctx } from './state.js';
@@ -10,11 +10,22 @@ const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), P = new T.
 const C = new T.Color(), WARN = new T.Color(0xd8644a), CRACK = new T.Color(0x3b2e26);
 const MAT = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .92, metalness: 0 });
 const NB = 10;   // 箱 1つの 数字：x y z はば 高さ おく 回り 層 列（中心からの 近さ 0〜1） 乱数
-export const F = { W: 32, H: 48, hw: 16, sides: [null, null] };
+export const F = { W: 32, H: 48, hw: 16, sides: [null, null], split: new Int16Array(48).fill(16) };
+
+// 左右の さかい：行ごとの 列（ここより 左が 左側）。まっすぐに しない・まん中から TUNE.seam マスまで ずれる・2行は 続く
+function makeSplit(seed) {
+  const r = makeRnd(seed * 13 + 5), a = Math.max(0, TUNE.seam | 0), sp = new Int16Array(F.H);
+  let off = 0;
+  for (let z = 0; z < F.H; z++) {
+    if (z % 2 === 0 && r() < .6) off += (r() < .5 + off * .12 ? -1 : 1);
+    off = Math.max(-a, Math.min(a, off)); sp[z] = F.hw + off;
+  }
+  return sp;
+}
 
 // 片側を 作る（並びは terrain.js）
 function makeSide(i, dim, seed) {
-  const { blocked, B, feats } = buildSide(i, dim, seed, F.W, F.H);
+  const { blocked, B, feats } = buildSide(i, dim, seed, F.W, F.H, F.split);
   const n = B.length / 11, a = new Float32Array(n * NB), col = new Float32Array(n * 3);
   for (let j = 0; j < n; j++) {
     for (let q = 0; q < NB; q++) a[j * NB + q] = B[j * 11 + q];
@@ -25,7 +36,7 @@ function makeSide(i, dim, seed) {
   im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false;
   for (let j = 0; j < n; j++) { C.setRGB(col[j * 3], col[j * 3 + 1], col[j * 3 + 2]); im.setColorAt(j, C); }
   ctx.scene.add(im);
-  return { i, dim, blocked, feats, a, col, n, im, state: 'ok', t: 0, warnSec: 1, shook: false };
+  return { i, dim, seed, blocked, feats, a, col, n, im, state: 'ok', t: 0, warnSec: 1, shook: false };
 }
 
 function setM(s, j, dy, rx, rz, k, dx = 0, dz = 0) {
@@ -40,7 +51,7 @@ function drop(s) { if (!s) return; ctx.scene.remove(s.im); s.im.dispose(); }
 // 両側を 作りなおす（はじめ・もう一度）
 export function initField(dimL, dimR, seed = 1) {
   drop(F.sides[0]); drop(F.sides[1]);
-  F.W = TUNE.fieldW; F.H = TUNE.fieldH; F.hw = F.W / 2;
+  F.W = TUNE.fieldW; F.H = TUNE.fieldH; F.hw = F.W / 2; F.split = makeSplit(seed);
   F.sides = [makeSide(0, dimL, seed * 7 + 1), makeSide(1, dimR, seed * 7 + 2)];
   for (const s of F.sides) rest(s);
 }
@@ -99,20 +110,23 @@ function animate(s, dt) {
 }
 
 // 当たり
-export const sideOf = x => x < 0 ? 0 : 1;
+// どちら側か（さかいは 行ごとに ちがう）
+const owner = (ix, iz) => ix < F.split[Math.max(0, Math.min(F.H - 1, iz))] ? 0 : 1;
+export const sideOf = (x, z) => owner(Math.floor(x + F.W / 2), Math.floor(z + F.H / 2));
+export const splitX = z => F.split[Math.max(0, Math.min(F.H - 1, Math.floor(z + F.H / 2)))] - F.W / 2;   // その 行の さかいの x
 export function walkCell(ix, iz) {
   if (ix < 0 || iz < 0 || ix >= F.W || iz >= F.H) return false;
-  const i = ix < F.hw ? 0 : 1, s = F.sides[i];
+  const s = F.sides[owner(ix, iz)];
   if (!s || (s.state !== 'ok' && s.state !== 'warn')) return false;
-  return !s.blocked[iz * F.hw + (i === 0 ? ix : ix - F.hw)];
+  return !s.blocked[iz * F.W + ix];
 }
 export const cellOf = (x, z) => [Math.floor(x + F.W / 2), Math.floor(z + F.H / 2)];
 export function walkAt(x, z) { const [ix, iz] = cellOf(x, z); return walkCell(ix, iz); }
 // 弾が 通れるか（地面と 池の 上）
 export function flyAt(x, z) {
   const [ix, iz] = cellOf(x, z); if (ix < 0 || iz < 0 || ix >= F.W || iz >= F.H) return false;
-  const i = ix < F.hw ? 0 : 1, s = F.sides[i]; if (!s || (s.state !== 'ok' && s.state !== 'warn')) return false;
-  const b = s.blocked[iz * F.hw + (i === 0 ? ix : ix - F.hw)]; return b === 0 || b === 3;
+  const s = F.sides[owner(ix, iz)]; if (!s || (s.state !== 'ok' && s.state !== 'warn')) return false;
+  const b = s.blocked[iz * F.W + ix]; return b === 0 || b === 3;
 }
 // 半径 r の 体が x,z に いられるか（4すみを 見る）
 export function free(x, z, r) { return walkAt(x - r, z - r) && walkAt(x + r, z - r) && walkAt(x - r, z + r) && walkAt(x + r, z + r); }
@@ -121,9 +135,9 @@ export const sideDim = i => F.sides[i] && F.sides[i].dim;
 
 // 片側の あいた マスを 1つ（cond(x,z) が true の 所）
 export function randomSpot(i, rnd, cond) {
-  for (let k = 0; k < 40; k++) {
-    const ix = (i === 0 ? 0 : F.hw) + (rnd() * F.hw | 0), iz = rnd() * F.H | 0;
-    if (!walkCell(ix, iz)) continue;
+  for (let k = 0; k < 50; k++) {
+    const ix = (i === 0 ? 0 : F.hw - TUNE.seam) + (rnd() * (F.hw + TUNE.seam) | 0), iz = rnd() * F.H | 0;
+    if (owner(ix, iz) !== i || !walkCell(ix, iz)) continue;
     const x = ix - F.W / 2 + .5, z = iz - F.H / 2 + .5;
     if (!cond || cond(x, z)) return [x, z];
   }

@@ -23,7 +23,7 @@ export function spawnDrop(x, z, dim, force) {
   L.push({ x, z, y: .5, vy: 4.5, vx: Math.cos(a) * v, vz: Math.sin(a) * v, it, rare, t: 0, mag: false, fall: false, pal: { a: it.c, w: 0xffffff } });
 }
 
-export function fallDrops(i) { for (const d of L) if (sideOf(d.x) === i) d.fall = true; }
+export function fallDrops(i) { for (const d of L) if (sideOf(d.x, d.z) === i) d.fall = true; }
 
 export function updDrops(dt) {
   const P = ctx.P; sw.begin();
