@@ -1,0 +1,152 @@
+// きっかけで 動く 効果（データは game/build.js の いちばん上の 形）。当てる・状態異常・回復・バリア・成績も ここ
+// 連鎖は TUNE.chainMax 段まで（ふつうの 攻撃が 0 段・そこから 動いた 効果が 1 段…）。1こまに 動く 数も TUNE.procBudget まで
+// origin：'atk' ふつう／'sp' 必殺技から 始まった（必殺技の 待ちを ちぢめない）
+import { TUNE } from './data/tune.js';
+import { foesNear, hitFoe } from './enemies.js';
+import { ring } from './fx3d.js';
+import { bit, burst } from './bits.js';
+import { sfx } from './sound.js';
+import { spawnSummon } from './summon.js';
+import { spawnWave } from './combat.js';
+import { ctx } from './state.js';
+
+const EVS = ['tick', 'move', 'attack', 'lowhp', 'hit', 'kill', 'hurt', 'status', 'heal', 'overheal', 'barrierBreak'];
+const ELEM_STAT = { none: 'dmgNone', ice: 'dmgIce', poison: 'dmgPoison' };
+const TIMED = { tick: 1, move: 1, lowhp: 1 };
+let H = {}, budget = 0, lx = 0, lz = 0, galeK = 0;
+const later = [];
+
+export function initProc() {
+  H = {}; for (const e of EVS) H[e] = [];
+  for (const h of ctx.B.hooks) H[h.fx.ev].push({ fx: h.fx, src: h.src, cdT: 0, acc: 0 });
+  later.length = 0; lx = ctx.P.pos.x; lz = ctx.P.pos.z;
+  ctx.REP = { dmg: {}, fires: {}, kills: 0, healed: 0, barrier: 0, capped: 0, deep: 0 };
+}
+
+const need = (n, d) => n === 'crit' ? !!d.crit : n === 'frz' ? !!(d.e && d.e.frz > 0) : n === 'psn' ? !!(d.e && d.e.psn > 0) : true;
+function ready(h, d) {
+  const fx = h.fx;
+  if (h.cdT > ctx.t || (fx.need && !need(fx.need, d)) || (fx.p && Math.random() >= fx.p)) return false;
+  h.cdT = ctx.t + (fx.cd || .05); return true;
+}
+function fire(h, d, depth) {
+  if (--budget < 0) { ctx.REP.capped++; return; }
+  const R = ctx.REP; R.fires[h.src] = (R.fires[h.src] || 0) + 1; R.deep = Math.max(R.deep, depth);
+  doAct(h.fx.act, d, depth, h.src, d.origin || 'atk');
+}
+
+// きっかけを 知らせる（depth：いまの 段）
+export function emit(ev, d = {}, depth = 0) {
+  const L = H[ev]; if (!L || !L.length || ctx.P.down) return;
+  if (depth >= TUNE.chainMax) { ctx.REP.capped++; return; }
+  for (const h of L) {
+    if (h.fx.every && ev === 'attack') { if (++h.acc < h.fx.every) continue; h.acc = 0; }
+    else if (TIMED[ev]) continue;
+    if (ready(h, d)) fire(h, d, depth + 1);
+  }
+}
+
+// 効果を 動かす
+export function doAct(a, d, depth, src, origin) {
+  const P = ctx.P, S = ctx.B.S, tg = (a.at === 'target' || (!a.at && d.e)) && d.e;
+  const x = tg ? d.e.x : P.pos.x, z = tg ? d.e.z : P.pos.z;
+  const base = a.of === 'amt' ? (d.amt || 0) : S[a.of || 'atk'] || 0, v = base * (a.pow || 0) / 100;
+  const o = { src, depth, origin }, dur = 1 + S.dur / 100;
+  switch (a.do) {
+    case 'nova': {
+      const r = (a.r || 2) * (1 + S.area / 100);
+      foesNear(x, z, r, (e, dd) => { const L = dd || 1; o.kx = (e.x - x) / L * (a.big ? 6 : 2.5); o.kz = (e.z - z) / L * (a.big ? 6 : 2.5); dmgFoe(e, v, o); return false; });
+      if (a.big) {
+        for (let k = 0; k < 36; k++) { const q = k / 36 * Math.PI * 2; bit(x, .4, z, Math.sin(q) * r * 2.4, 1.5, Math.cos(q) * r * 2.4, k % 2 ? 0xffe2a0 : 0xfff6e0, .26, .42, 2); }
+        burst(x, .6, z, 0xffd27a, 24, 7, .22, .7); ring(x, z, .4, r, .45, 0xffe2a0, 1); ring(x, z, .2, r * .6, .3, 0xffffff, .8); ctx.shake = .35; sfx('boom');
+      } else ring(x, z, .2, r, .28, a.of === 'def' ? 0xd8c08a : 0xfff1d0, .75);
+      break;
+    }
+    case 'freeze': case 'poison': {
+      const put = e => a.do === 'freeze' ? freeze(e, a.sec, depth, origin) : poison(e, a.sec, depth, origin);
+      if (a.r) { foesNear(P.pos.x, P.pos.z, a.r, e => { put(e); return false; }); ring(P.pos.x, P.pos.z, .3, a.r, .4, a.do === 'freeze' ? 0xbfe8ff : 0x9fd36a, .7); }
+      else if (d.e) put(d.e);
+      break;
+    }
+    case 'heal': healP(v, depth, origin); break;
+    case 'barrier':
+      addBarrier(v);
+      if (a.push) foesNear(P.pos.x, P.pos.z, 3, (e, dd) => { const L = dd || 1; e.kx += (e.x - P.pos.x) / L * 9; e.kz += (e.z - P.pos.z) / L * 9; return false; });
+      break;
+    case 'boom': {
+      const r = a.r * (1 + S.area / 100);
+      foesNear(x, z, r, e => { dmgFoe(e, v, Object.assign({ elem: 'poison' }, o)); poison(e, a.sec, depth, origin); return false; });
+      burst(x, .5, z, 0x8fc25a, 10, 4, .16, .45); ring(x, z, .2, r, .3, 0x9fd36a, .8);
+      break;
+    }
+    case 'summon': spawnSummon(a.sec * dur, origin); break;
+    case 'wave': spawnWave(v, depth, origin); break;
+    case 'gale': P.galeT = a.sec * dur; P.iT = Math.max(P.iT, .6); galeK = 0; sfx('ready'); break;
+    case 'pull':
+      foesNear(P.pos.x, P.pos.z, a.r, e => { e.kx += (P.pos.x - e.x) * 3.2; e.kz += (P.pos.z - e.z) * 3.2; if (e.pk) e.pk.aggro = true; return false; });
+      ring(P.pos.x, P.pos.z, a.r, .4, .35, 0xd6c2ff, .8);
+      later.push({ t: ctx.t + .35, a: { do: 'nova', pow: a.pow, r: 3, big: 1 }, d: {}, depth, src, origin });
+      break;
+    case 'cdr': P.spT = Math.max(0, P.spT - a.sec); break;
+  }
+}
+
+// 敵に 当てる（ふつうの 攻撃・効果・召喚 みんな ここ）。o：{ src, depth, origin, elem?, kx?, kz?, noCrit?, noHit? }
+export function dmgFoe(e, base, o) {
+  if (e.hp <= 0) return false;
+  const B = ctx.B, S = B.S, elem = o.elem || 'none';
+  let crit = S.crit; for (const q of B.vs) if (e[q.st] > 0) crit += q.v;
+  const isCrit = !o.noCrit && Math.random() * 100 < crit;
+  const dmg = base * (1 + (S[ELEM_STAT[elem]] || 0) / 100) * (isCrit ? S.critDmg / 100 : 1) * TUNE.atkDmg;
+  const R = ctx.REP; R.dmg[o.src] = (R.dmg[o.src] || 0) + Math.min(dmg, e.hp);
+  const meta = { depth: o.depth, origin: o.origin, src: o.src };
+  const killed = hitFoe(e, dmg, o.kx || 0, o.kz || 0, o.origin === 'sp' ? 'sp' : 'atk', meta);
+  if (isCrit) bit(e.x, .9, e.z, 0, 3, 0, 0xffe08a, .16, .3, 6);
+  if (o.depth === 0 && S.leech > 0) healP(dmg * S.leech / 100, 0, o.origin);
+  if (!o.noHit) emit('hit', { e, amt: dmg, crit: isCrit, origin: o.origin }, o.depth);
+  return killed;
+}
+// たおした（main の onKill から）
+export function onKilled(e, meta) { ctx.REP.kills++; if (meta) emit('kill', { e, origin: meta.origin }, meta.depth || 0); }
+
+// 状態異常（こおる：動けない・毒：0.5秒ごとに ダメージ）
+export function freeze(e, sec, depth, origin) {
+  if (e.hp <= 0) return; e.frz = Math.max(e.frz || 0, sec * (1 + ctx.B.S.dur / 100));
+  emit('status', { e, kind: 'frz', origin }, depth);
+}
+export function poison(e, sec, depth, origin) {
+  if (e.hp <= 0) return; e.psn = Math.max(e.psn || 0, sec * (1 + ctx.B.S.dur / 100)); e.psnD = ctx.B.S.atk * .4; e.psnDepth = depth; e.psnOrigin = origin; e.psnT = e.psnT || .5;
+  emit('status', { e, kind: 'psn', origin }, depth);
+}
+export function dot(e) { dmgFoe(e, e.psnD * .5, { src: 'poisonDot', depth: e.psnDepth || 1, origin: e.psnOrigin, elem: 'poison', noCrit: true, noHit: true }); }
+
+// 回復と バリア（あふれた 分は overheal）
+export function healP(amt, depth = 0, origin) {
+  const P = ctx.P; if (P.down || amt <= 0) return;
+  const got = Math.min(P.max - P.hp, amt), over = amt - got;
+  P.hp += got; ctx.REP.healed += got;
+  if (got > .5) { emit('heal', { amt: got, origin }, depth); if (got > 4) bit(P.pos.x, 1.2, P.pos.z, 0, 2.5, 0, 0x9be27a, .18, .4, 0); }
+  if (over > .5) emit('overheal', { amt: over, origin }, depth);
+}
+export function addBarrier(amt) {
+  const P = ctx.P; if (P.down || amt <= 0) return;
+  const v = amt * (1 + ctx.B.S.barrier / 100), b0 = P.bar;
+  P.bar = Math.min(P.max, P.bar + v); ctx.REP.barrier += P.bar - b0;
+}
+
+// 毎こま：時間・歩いた・HPが 少ない・疾風・あとで 動く 効果
+export function updProc(dt) {
+  budget = TUNE.procBudget;
+  const P = ctx.P; if (P.down) return;
+  const run = (h, add) => { h.acc += add; if (h.acc >= h.fx.every) { h.acc -= h.fx.every; if (ready(h, {})) fire(h, {}, 1); } };
+  for (const h of H.tick) run(h, dt);
+  const low = P.hp < P.max * .3; for (const h of H.lowhp) if (low) run(h, dt); else h.acc = 0;
+  const mv = Math.hypot(P.pos.x - lx, P.pos.z - lz); lx = P.pos.x; lz = P.pos.z;
+  if (mv < 2) for (const h of H.move) run(h, mv);
+  if (P.galeT > 0) {
+    P.galeT -= dt; galeK += dt;
+    if (galeK > .22) { galeK = 0; doAct({ do: 'nova', pow: 60, r: 1.6 }, {}, 1, 'gale', 'sp'); }
+    if (Math.random() < .5) bit(P.pos.x, .3, P.pos.z, (Math.random() - .5) * 2, 1, (Math.random() - .5) * 2, 0xe6f6ff, .14, .35, 0);
+  }
+  for (let i = later.length - 1; i >= 0; i--) { const l = later[i]; if (ctx.t >= l.t) { later.splice(i, 1); doAct(l.a, l.d, l.depth, l.src, l.origin); } }
+}

@@ -8,7 +8,7 @@
 
 ## 作りの決まり
 - 数字は game/data/tune.js の 表だけ。しょーくんは ?dev=1 の 調整パネルから「WORLD REROLL の調整 {…}」を 貼ってくる → その 数字を 表に 写す
-- 中身（世界・敵・武器・形）は game/data/ の 表に 1行 足して ふやす。ゲームの 直しで engine/ を 読まない
+- 中身（世界・敵・武器・装備・カスタム・スキル・ツリー・形）は game/data/ の 表に 1行 足して ふやす（効果の 書き方は game/build.js の いちばん上・名前は data/words.js）。ゲームの 直しで engine/ を 読まない
 - 確かめは tools/shot.py（?scene=… の 場面を スマホの 大きさで 1枚に ならべる）と tools/perf.py。遊んで 待たない
 - 1ファイル 400行まで。絵は コードだけ（箱を 積む）。base64 を 埋めこまない
 - 出口は index.html＋assets/（three.js も assets/ に 置く・CDN に しない）

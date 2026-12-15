@@ -36,7 +36,7 @@ export function updDrops(dt) {
       if (dist < .45) { take(d); L[i] = L[L.length - 1]; L.pop(); continue; }
     } else {
       if (d.vy !== 0 || d.y > .3) { d.vy -= 18 * dt; d.y += d.vy * dt; d.x += d.vx * dt; d.z += d.vz * dt; if (d.y <= .3 && d.vy < 0) { d.y = .3; d.vy = 0; } }
-      if (!P.down && Math.hypot(P.pos.x - d.x, P.pos.z - d.z) < TUNE.magnet && d.t > .25) { d.mag = true; d.t = 0; }
+      if (!P.down && Math.hypot(P.pos.x - d.x, P.pos.z - d.z) < TUNE.magnet + ctx.B.S.magnet && d.t > .25) { d.mag = true; d.t = 0; }
     }
     const s = d.rare ? 1.5 : 1, bob = d.vy === 0 && !d.mag ? Math.sin(ctx.t * 3 + i) * .06 : 0;
     sw.put(d.x, d.y + bob, d.z, ctx.t * 2 + i, s, s, s, d.pal, d.rare ? .25 + .25 * Math.sin(ctx.t * 8) : 0, .62, .62);

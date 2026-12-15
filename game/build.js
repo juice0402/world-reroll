@@ -1,0 +1,108 @@
+// ビルド：セーブ（素材・解放・つけている物・ツリー）と ステータスの 計算
+//
+// ■ 効果の 書き方（装備・カスタム・スキル・ツリー すべて 同じ 形）
+//   { t:'add',  s:'atk', v:10 }               数を 足す
+//   { t:'mul',  s:'atk', v:15 }               ％で 足す（足した あとに かける）
+//   { t:'conv', from:'def', to:'atk', v:30 }  from の 30％を to に 足す（変換で 増えた 分は もう 変換しない＝ぐるぐる しない）
+//   { t:'vs',   st:'frz', s:'crit', v:35 }    こおった 敵へ だけ s を 足す
+//   { t:'elem', v:'ice' }                     ふつうの 攻撃の 属性を かえる
+//   { t:'flag', v:'solo' }                    とくべつな ルール
+//   { t:'on', ev, every?, p?, cd?, need?, act }  きっかけで 動く（game/proc.js）
+//      ev：tick（every 秒ごと）・move（every マスごと）・attack（every 回ごと）・lowhp（every 秒ごと）・hit・kill・hurt・status・heal・overheal・barrierBreak
+//      p：確率（0〜1）・cd：同じ 効果は この 秒に 1回まで・need：crit（会心で）／frz（こおった 敵）／psn（毒の 敵）
+//      act：{ do, of?, pow?, r?, sec?, at? }  do：nova・freeze・poison・heal・barrier・boom・summon・wave・gale・pull・cdr
+//           of：何の 値の pow％か（atk・def・hp・heal・amt＝きっかけの 量）・at：target（その 敵）／self（自分の まわり）
+// ■ 計算の じゅん：もと → add → mul → conv（mul の あとの 値から）→ 上限
+import { STATS, STAT_IDS } from './data/stats.js';
+import { GEAR } from './data/gear.js';
+import { CUSTOMS, SKILLS, SPECIALS } from './data/kit.js';
+import { NODES } from './data/tree.js';
+import { BUILDS } from './data/builds.js';
+import { WEAPONS } from './data/weapons.js';
+import { TUNE } from './data/tune.js';
+
+const KEY = 'world-reroll.save.v1';
+const fresh = () => ({
+  v: 1, mats: {}, exp: 0,
+  own: { ironSword: 1, cloth: 1, luckyCharm: 1, sharp: 1, quick: 1, shock: 1, blast: 1 },
+  gear: { weapon: 'ironSword', armor: 'cloth', acc: ['luckyCharm', null] },
+  custom: [null, null, null, null, null, null, null, null], skills: ['shock', null, null], special: 'blast', tree: {},
+  last: null,
+});
+export let SAVE = fresh();
+export function loadSave() {
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) SAVE = Object.assign(fresh(), s); } catch (_) { }
+  return SAVE;
+}
+export function save() { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (_) { } }
+
+// どの 表の 物か
+export const kitOf = id => GEAR[id] ? 'gear' : CUSTOMS[id] ? 'custom' : SKILLS[id] ? 'skill' : SPECIALS[id] ? 'special' : null;
+export const dataOf = id => GEAR[id] || CUSTOMS[id] || SKILLS[id] || SPECIALS[id] || NODES[id];
+
+// 素材
+export const canPay = cost => !cost || Object.keys(cost).every(k => (SAVE.mats[k] || 0) >= cost[k]);
+export function unlock(id) {
+  const d = dataOf(id); if (!d || SAVE.own[id] || !canPay(d.cost)) return false;
+  for (const k in d.cost || {}) SAVE.mats[k] -= d.cost[k];
+  SAVE.own[id] = 1; save(); return true;
+}
+
+// ツリーの ポイント（レベルは 出さない。たまった 経験から 直接）
+export const pointsAll = () => Math.min(TUNE.spMax, Math.floor(SAVE.exp / TUNE.spExp));
+export const pointsUsed = () => Object.keys(SAVE.tree).reduce((a, id) => a + (NODES[id] ? NODES[id].pt : 0), 0);
+export const pointsLeft = () => pointsAll() - pointsUsed();
+
+// カスタムの 穴（8つ）：0・1 武器 2・3 防具 4・5 装飾品1 6・7 装飾品2
+export const HOLE_OWNER = ['weapon', 'weapon', 'armor', 'armor', 'acc0', 'acc0', 'acc1', 'acc1'];
+export function setCustom(hole, id) {
+  if (id) { const at = SAVE.custom.indexOf(id); if (at >= 0) SAVE.custom[at] = null; }   // 同じ 物は 1か所だけ（うつす）
+  SAVE.custom[hole] = id; save();
+}
+
+// 試しの ビルド（足りない 物は 解放）
+export function applyBuild(name) {
+  const b = BUILDS[name]; if (!b) return;
+  for (const id of [b.weapon, b.armor, ...b.acc, ...b.custom, ...b.skills, b.special]) if (id) SAVE.own[id] = 1;
+  SAVE.gear = { weapon: b.weapon, armor: b.armor, acc: b.acc.slice() };
+  SAVE.custom = b.custom.slice(); SAVE.skills = b.skills.slice(); SAVE.special = b.special;
+  SAVE.tree = {}; for (const id of b.tree) SAVE.tree[id] = 1;
+  SAVE.exp = Math.max(SAVE.exp, TUNE.spMax * TUNE.spExp); save();
+}
+
+// 今の 効果を ぜんぶ 集める（src：どこから）
+export function collect(S0 = SAVE) {
+  const out = [], g = S0.gear, push = (src, list) => { for (const fx of list || []) out.push({ fx, src }); };
+  for (const id of [g.weapon, g.armor, ...g.acc]) if (id && GEAR[id]) push(id, GEAR[id].fx);
+  const has = { weapon: !!g.weapon, armor: !!g.armor, acc0: !!g.acc[0], acc1: !!g.acc[1] };   // 装備が ない 所の 穴は 効かない
+  S0.custom.forEach((id, h) => { if (id && CUSTOMS[id] && has[HOLE_OWNER[h]]) push(id, CUSTOMS[id].fx); });
+  for (const id of S0.skills) if (id && SKILLS[id]) push(id, SKILLS[id].fx);
+  for (const id in S0.tree) if (NODES[id]) push(id, NODES[id].fx);
+  return out;
+}
+
+// ステータスを 計算する（拠点の 表示と 戦いの 両方で 使う）
+export function calc(S0 = SAVE) {
+  const list = collect(S0), add = {}, mul = {}, convs = [], hooks = [], vs = [], flags = {};
+  let elem = 'none';
+  for (const { fx, src } of list) {
+    if (fx.t === 'add') add[fx.s] = (add[fx.s] || 0) + fx.v;
+    else if (fx.t === 'mul') mul[fx.s] = (mul[fx.s] || 0) + fx.v;
+    else if (fx.t === 'conv') convs.push(fx);
+    else if (fx.t === 'vs') vs.push(fx);
+    else if (fx.t === 'elem') elem = fx.v;
+    else if (fx.t === 'flag') flags[fx.v] = 1;
+    else if (fx.t === 'on') hooks.push({ fx, src });
+  }
+  const pre = {}, S = {};
+  for (const k of STAT_IDS) pre[k] = S[k] = (STATS[k].base + (add[k] || 0)) * (1 + (mul[k] || 0) / 100);
+  for (const c of convs) S[c.to] += pre[c.from] * c.v / 100;
+  if (flags.solo && S.summon > 1) { S.sumPow += (S.summon - 1) * 70; S.summon = 1; }
+  for (const k of STAT_IDS) {
+    const m = STATS[k].max; if (m != null) S[k] = Math.min(m, S[k]);
+    if (STATS[k].u === '.') S[k] = Math.round(S[k] * 10) / 10; else S[k] = Math.round(S[k]);
+  }
+  S.hp = Math.max(1, S.hp); S.aspd = Math.max(30, S.aspd); S.mspd = Math.max(40, S.mspd); S.summon = Math.max(0, S.summon);
+  const wid = S0.gear.weapon || 'ironSword', sp = SPECIALS[S0.special] || SPECIALS.blast;
+  return { S, pre, elem, vs, flags, hooks, gear: S0.gear, weapon: wid, W: WEAPONS[GEAR[wid].kind], special: S0.special || 'blast', spCd: sp.cd * (1 - S.cdr / 100) };
+}

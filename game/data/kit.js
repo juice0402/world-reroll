@@ -1,0 +1,52 @@
+// カスタム（8つの 穴に はめる・全部の 装備で 共通・同じ 物は 1か所だけ）・自動スキル（3枠）・必殺技（1枠）
+// 名前は data/words.js・効果の 書き方は game/build.js の いちばん上・cost：解放に いる 素材（null は はじめから）
+export const CUSTOMS = {
+  sharp: { cost: null, fx: [{ t: 'mul', s: 'atk', v: 12 }] },
+  quick: { cost: null, fx: [{ t: 'add', s: 'aspd', v: 15 }] },
+  keen: { cost: { leaf: 10 }, fx: [{ t: 'add', s: 'crit', v: 8 }] },
+  heavy: { cost: { sand: 12 }, fx: [{ t: 'add', s: 'critDmg', v: 40 }] },
+  plain: { cost: { leaf: 10, sand: 10 }, fx: [{ t: 'add', s: 'dmgNone', v: 30 }] },
+  echo: { cost: { sand: 15, amber: 1 }, fx: [{ t: 'on', ev: 'hit', need: 'crit', cd: .25, act: { do: 'nova', pow: 60, r: 1.8, at: 'target' } }] },
+  wide: { cost: { leaf: 10 }, fx: [{ t: 'add', s: 'area', v: 20 }] },
+  swift: { cost: { leaf: 8 }, fx: [{ t: 'add', s: 'mspd', v: 12 }] },
+  wall: { cost: { sand: 10 }, fx: [{ t: 'add', s: 'def', v: 12 }] },
+  bulwark: { cost: { sand: 20, frost: 10 }, fx: [{ t: 'conv', from: 'def', to: 'atk', v: 35 }] },
+  arcane: { cost: { frost: 20 }, fx: [{ t: 'conv', from: 'atk', to: 'barrier', v: 300 }] },
+  overflow: { cost: { leaf: 15, frost: 10 }, fx: [{ t: 'on', ev: 'overheal', cd: .3, act: { do: 'barrier', of: 'amt', pow: 100 } }] },
+  backlash: { cost: { frost: 15, sand: 10 }, fx: [{ t: 'on', ev: 'barrierBreak', cd: 1, act: { do: 'nova', pow: 300, r: 3 } }] },
+  smite: { cost: { leaf: 15, gleaf: 1 }, fx: [{ t: 'conv', from: 'heal', to: 'atk', v: 40 }, { t: 'on', ev: 'heal', cd: .5, act: { do: 'nova', of: 'amt', pow: 150, r: 2.2 } }] },
+  lifebond: { cost: { leaf: 20, gleaf: 1 }, fx: [{ t: 'conv', from: 'hp', to: 'sumPow', v: 25 }] },
+  pack: { cost: { leaf: 12, sand: 8 }, fx: [{ t: 'add', s: 'summon', v: 1 }] },
+  partner: { cost: { frost: 15, core: 1 }, fx: [{ t: 'flag', v: 'solo' }] },
+  chill: { cost: { frost: 15 }, fx: [{ t: 'vs', st: 'frz', s: 'crit', v: 35 }] },
+  frostEdge: { cost: { frost: 12 }, fx: [{ t: 'on', ev: 'hit', p: .2, cd: .15, act: { do: 'freeze', sec: 1.2, at: 'target' } }] },
+  plague: { cost: { leaf: 15, sand: 10 }, fx: [{ t: 'on', ev: 'kill', need: 'psn', cd: .1, act: { do: 'boom', pow: 60, r: 2, sec: 3, at: 'target' } }] },
+  pierce: { cost: { sand: 10 }, fx: [{ t: 'add', s: 'pierce', v: 1 }] },
+  split: { cost: { sand: 12, leaf: 8 }, fx: [{ t: 'add', s: 'split', v: 1 }] },
+  leech: { cost: { leaf: 12 }, fx: [{ t: 'add', s: 'leech', v: 3 }] },
+  focus: { cost: { frost: 10 }, fx: [{ t: 'add', s: 'cdr', v: 15 }] },
+  linger: { cost: { leaf: 8, frost: 8 }, fx: [{ t: 'add', s: 'dur', v: 30 }] },
+};
+
+export const SKILLS = {
+  shock: { cost: null, fx: [{ t: 'on', ev: 'tick', every: 1.6, act: { do: 'nova', pow: 70, r: 2.6 } }] },
+  trail: { cost: { sand: 15 }, fx: [{ t: 'on', ev: 'move', every: 3, act: { do: 'nova', pow: 60, r: 1.8 } }] },
+  frostBreath: { cost: { frost: 20 }, fx: [{ t: 'on', ev: 'tick', every: 4, act: { do: 'freeze', r: 3, sec: 1.5 } }] },
+  miasma: { cost: { leaf: 20 }, fx: [{ t: 'on', ev: 'tick', every: 3, act: { do: 'poison', r: 3, sec: 4 } }] },
+  shell: { cost: { frost: 15, sand: 10 }, fx: [{ t: 'on', ev: 'tick', every: 4, act: { do: 'barrier', of: 'atk', pow: 150 } }] },
+  counter: { cost: { sand: 20 }, fx: [{ t: 'on', ev: 'hurt', cd: .5, act: { do: 'nova', of: 'def', pow: 200, r: 2.5 } }] },
+  mend: { cost: { leaf: 15 }, fx: [{ t: 'on', ev: 'tick', every: 4, act: { do: 'heal', of: 'heal', pow: 150 } }] },
+  callPen: { cost: { leaf: 15, sand: 15 }, fx: [{ t: 'add', s: 'summon', v: 2 }, { t: 'on', ev: 'tick', every: 2.5, act: { do: 'summon', sec: 14 } }] },
+  lastStand: { cost: { frost: 12, leaf: 8 }, fx: [{ t: 'on', ev: 'lowhp', every: 1, act: { do: 'heal', of: 'hp', pow: 4 } }] },
+};
+
+// 必殺技：cd 待ちの 秒（強い 技ほど 長い）。キャラを タップで act
+export const SPECIALS = {
+  blast: { cost: null, cd: 24, act: { do: 'nova', pow: 600, r: 5, big: 1 } },
+  heal: { cost: { leaf: 15 }, cd: 20, act: { do: 'heal', of: 'hp', pow: 45 } },
+  barrier: { cost: { frost: 15 }, cd: 22, act: { do: 'barrier', of: 'hp', pow: 60, push: 1 } },
+  gale: { cost: { sand: 15 }, cd: 14, act: { do: 'gale', sec: 3 } },
+  vortex: { cost: { sand: 20, amber: 1 }, cd: 26, act: { do: 'pull', r: 7, pow: 320 } },
+};
+
+export const CUSTOM_IDS = Object.keys(CUSTOMS), SKILL_IDS = Object.keys(SKILLS), SPECIAL_IDS = Object.keys(SPECIALS);
