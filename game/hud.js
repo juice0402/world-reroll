@@ -69,19 +69,21 @@ export function updHud(dt) {
   if (!$('over').hidden) set($('overMsg'), 'over', `ロール ${R.roll} まで・素材 ${bag} こ`);
 }
 
-// 方向の ガイド：キャラから 8方向に 線を のばして、画面の はしと まじわる 所に 小さな 矢印
+// 方向の ガイド：キャラから 線を のばして、画面の はしと まじわる 所に 小さな 矢印
+// 8方向（TUNE.dirs 8）のときは 8つ（おしている 向きが こい）・360度の ときは おしている 向きに 1つだけ
 function guide(w, h, P) {
-  const g = $('guide'), on = TUNE.guide && !P.down && ctx.hold.used !== undefined;
+  const g = $('guide'), eight = TUNE.dirs === 8, on = TUNE.guide && !P.down && (eight || P.moving);
   g.hidden = !on; if (!on) return;
   const [cx, cy] = scr(P.pos.x, .5, P.pos.z), top = $('hud').getBoundingClientRect().bottom + 10, m = 18, bot = h - m;
   for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI / 4, dx = Math.cos(a), dy = Math.sin(a);
+    const el0 = g.children[i]; el0.hidden = !eight && i > 0; if (el0.hidden) continue;
+    const a = eight ? i * Math.PI / 4 : P.dirA, dx = Math.cos(a), dy = Math.sin(a);
     let t = 1e9;
     if (dx > 0) t = Math.min(t, (w - m - cx) / dx); if (dx < 0) t = Math.min(t, (m - cx) / dx);
     if (dy > 0) t = Math.min(t, (bot - cy) / dy); if (dy < 0) t = Math.min(t, (top - cy) / dy);
     const el = g.children[i], x = cx + dx * t, y = cy + dy * t;
-    el.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) rotate(${i * 45}deg)`;
-    el.classList.toggle('on', P.dirI === i);
+    el.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) rotate(${(a * 180 / Math.PI).toFixed(1)}deg)`;
+    el.classList.toggle('on', eight ? P.dirI === i : true);
   }
 }
 

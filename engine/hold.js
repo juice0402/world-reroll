@@ -34,7 +34,7 @@ export function createHold({ stage, charAt, onTapChar, dirs = () => 8, dead = ()
   window.addEventListener('blur', () => { H.keys.clear(); pts.clear(); order = []; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { H.keys.clear(); pts.clear(); order = []; } });
 
-  // いまの 向き（x：右 y：下・m は 0 か 1）と、8方向の 番号 i（右=0 から 時計まわり・止まっていれば -1）
+  // いまの 向き（x：右 y：下・m は 0 か 1）・角度 a・8方向の 番号 i（右=0 から 時計まわり・そろえない／止まっていれば -1）
   H.vec = () => {
     let x = 0, y = 0;
     const id = order[order.length - 1], p = id != null && pts.get(id);
@@ -46,10 +46,10 @@ export function createHold({ stage, charAt, onTapChar, dirs = () => 8, dead = ()
       if (k.has('ArrowLeft') || k.has('a')) x--; if (k.has('ArrowRight') || k.has('d')) x++;
       if (k.has('ArrowUp') || k.has('w')) y--; if (k.has('ArrowDown') || k.has('s')) y++;
     }
-    const L = Math.hypot(x, y); if (!L) return { x: 0, y: 0, m: 0, i: -1 };
+    const L = Math.hypot(x, y); if (!L) return { x: 0, y: 0, m: 0, i: -1, a: 0 };
     let a = Math.atan2(y, x), i = -1;
     if (dirs() === 8) { i = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; a = i * Math.PI / 4; }
-    return { x: Math.cos(a), y: Math.sin(a), m: 1, i };
+    return { x: Math.cos(a), y: Math.sin(a), m: 1, i, a };
   };
   H.down = () => pts.size > 0;
   H.clear = () => { pts.clear(); order = []; H.keys.clear(); };

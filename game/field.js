@@ -20,8 +20,13 @@ function makeSide(i, dim, seed) {
   const D = DIMS[dim], hw = F.hw, H = F.H, W = F.W, rnd = makeRnd(seed), blocked = new Uint8Array(hw * H);
   const nearC = lx => i === 0 ? lx >= hw - 2 : lx <= 1;   // まん中の 2列は 通れる（左右を 行き来できる）
   const at = (lx, lz) => lx >= 0 && lz >= 0 && lx < hw && lz < H && blocked[lz * hw + lx];
+  // 世界は 縦長の 楕円（はば W・たて H の 四角に 入る）。外の マスは 2（地面なし）。rad：楕円の まん中 0 〜 ふち 1
+  const cx = lx => (i === 0 ? lx : hw + lx) - W / 2 + .5, cz = lz => lz - H / 2 + .5;
+  const rad = (lx, lz) => Math.hypot(cx(lx) / (W / 2), cz(lz) / (H / 2));
+  let inside = 0;
+  for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) { if (rad(lx, lz) > 1) blocked[lz * hw + lx] = 2; else inside++; }
   const decos = [];
-  const want = Math.round(hw * H * TUNE.obstacle);
+  const want = Math.round(inside * TUNE.obstacle);
   for (let n = 0, tries = 0; n < want && tries < want * 40; tries++) {
     const lx = rnd() * hw | 0, lz = rnd() * H | 0;
     if (nearC(lx) || blocked[lz * hw + lx]) continue;
@@ -37,10 +42,10 @@ function makeSide(i, dim, seed) {
   const B = [];
   const push = (x, y, z, w, h, d, ry, c, layer, near) => B.push(x, y, z, w, h, d, ry, layer, near, rnd(), c);
   for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) {
-    const gx = i === 0 ? lx : hw + lx, x = gx - W / 2 + .5, z = lz - H / 2 + .5;
-    const ex = i === 0 ? lx : hw - 1 - lx, ez = Math.min(lz, H - 1 - lz), e = Math.min(ex, ez);
+    if (blocked[lz * hw + lx] === 2) continue;
+    const x = cx(lx), z = cz(lz);
     const near = i === 0 ? lx / (hw - 1) : 1 - lx / (hw - 1);
-    const bump = rnd() * .08, depth = .9 + Math.min(e, 4) * .45 + rnd() * .5;
+    const bump = rnd() * .08, depth = .8 + Math.min(1, (1 - rad(lx, lz)) * 4) * 2.4 + rnd() * .5;   // ふちは うすく・まん中は あつい（浮かぶ 島）
     push(x, (bump - .5) / 2, z, 1, .5 + bump, 1, 0, D.top[rnd() * D.top.length | 0], 1, near);
     push(x, -.775, z, 1, .55, 1, 0, D.soil[rnd() * D.soil.length | 0], 0, near);
     const dh = Math.max(.2, depth - .55); push(x, -1.05 - dh / 2, z, 1, dh, 1, 0, D.deep, 0, near);

@@ -23,35 +23,46 @@ export function clearFoes() { L.length = 0; SH.length = 0; }
 
 const pickW = (o, r) => { let t = 0; for (const k in o) t += o[k]; let v = r() * t; for (const k in o) { v -= o[k]; if (v <= 0) return k; } return Object.keys(o)[0]; };
 
-// 1体 わかせる（上から ぽとっと 落ちてくる）
-export function spawnFoe(k, dim, x, z) {
+// 1体 わかせる（上から ぽとっと 落ちてくる）。pk：群れ（気づくまで 群れの まわりを うろうろ）
+export function spawnFoe(k, dim, x, z, pk = null, delay = 0) {
   if (L.length >= CAP) return null;
   const d = FOES[k], hp = d.hp * TUNE.enemyHp;
   const e = { k, d, dim, pal: DIMS[dim].foe[k], x, z, y: 6, vx: 0, vz: 0, kx: 0, kz: 0, hp, max: hp, t: Math.random() * 9, fl: 0, ry: Math.random() * 6,
-    drop: .45, fall: false, vy: 0, mode: 'walk', mt: 0, cd: 1 + Math.random() * 2, dx: 0, dz: 0, side: sideOf(x) };
+    drop: .45 + delay, fall: false, vy: 0, mode: 'walk', mt: 0, cd: 1 + Math.random() * 2, dx: x, dz: z, side: sideOf(x), pk };
   L.push(e); return e;
 }
 
-// 片側に まとめて わかせる（新しい 世界の 最初の 波・確かめの ボタン）
-export function wave(i, n) {
-  const P = ctx.P, dim = sideDim(i), D = DIMS[dim];
-  for (let j = 0; j < n; j++) {
-    const s = randomSpot(i, ctx.rnd, (x, z) => Math.hypot(x - P.pos.x, z - P.pos.z) > 5);
-    if (s) spawnFoe(pickW(D.mix, ctx.rnd), dim, s[0], s[1]);
+// 群れ 1つ：主人公から far より はなれた 所に n体 かたまって わく（半分くらいは 同じ 種類）
+function pack(i, n, far) {
+  const P = ctx.P, dim = sideDim(i), D = DIMS[dim], r = ctx.rnd;
+  const c = randomSpot(i, r, (x, z) => Math.hypot(x - P.pos.x, z - P.pos.z) > far); if (!c) return 0;
+  const pk = { x: c[0], z: c[1], aggro: false }, main = pickW(D.mix, r);
+  let made = 0;
+  for (let j = 0, tries = 0; j < n && tries < n * 6; tries++) {
+    const a = r() * Math.PI * 2, rr = Math.sqrt(r()) * TUNE.packR, x = c[0] + Math.cos(a) * rr, z = c[1] + Math.sin(a) * rr;
+    if (!free(x, z, .3)) continue;
+    if (spawnFoe(r() < .55 ? main : pickW(D.mix, r), dim, x, z, pk, j * .06)) made++;
+    j++;
   }
+  return made;
+}
+const packN = () => TUNE.packMin + (ctx.rnd() * (Math.max(TUNE.packMin, TUNE.packMax) - TUNE.packMin + 1) | 0);
+
+// 片側に まとめて わかせる（新しい 世界の 最初の 波・確かめの ボタン）。群れに わけて
+export function wave(i, n) {
+  for (let left = n, k = 0; left > 0 && k < 80; k++) { const m = Math.min(left, packN()); pack(i, m, 8); left -= m; }
 }
 
-// ふだん わく（くずれる 側には わかない）
+// ふだん わく（くずれる 側には わかない）。ためた 数が 群れ 1つぶんに なったら 群れで
+let want = 0;
 function trickle(dt) {
   if (L.length >= TUNE.enemyMax) return;
   acc += dt * TUNE.spawnPerSec;
-  while (acc >= 1) {
-    acc--;
-    const ok = [0, 1].filter(i => sideState(i) === 'ok'); if (!ok.length) return;
-    const i = ok[ctx.rnd() * ok.length | 0], P = ctx.P;
-    const s = randomSpot(i, ctx.rnd, (x, z) => Math.hypot(x - P.pos.x, z - P.pos.z) > 7);
-    if (s) spawnFoe(pickW(DIMS[sideDim(i)].mix, ctx.rnd), sideDim(i), s[0], s[1]);
-  }
+  if (!want) want = packN();
+  if (acc < want) return;
+  const ok = [0, 1].filter(i => sideState(i) === 'ok'); if (!ok.length) return;
+  const i = ok[ctx.rnd() * ok.length | 0], n = Math.min(want, TUNE.enemyMax - L.length);
+  pack(i, n, 10); acc -= want; want = 0;
 }
 
 // ならびの 表（1マス ごと）
@@ -86,7 +97,7 @@ export function nearest(x, z, r) {
 // 当てる（src：'atk' ふつう／'sp' 必殺技）。たおしたら true
 export function hitFoe(e, dmg, kx, kz, src) {
   if (e.hp <= 0) return false;
-  e.hp -= dmg; e.fl = 1; e.kx += kx; e.kz += kz;
+  e.hp -= dmg; e.fl = 1; e.kx += kx; e.kz += kz; if (e.pk) e.pk.aggro = true;
   if (e.hp > 0) { sfx('hit'); return false; }
   burst(e.x, .4, e.z, e.pal.a, 9, 4.5, .16, .5); burst(e.x, .4, e.z, e.pal.b, 4, 3, .12, .4);
   sfx('kill'); ctx.kills++; ctx.onKill && ctx.onKill(e, src);
@@ -100,6 +111,16 @@ function think(e, dt, P) {
   const d = e.d, dx = P.pos.x - e.x, dz = P.pos.z - e.z, dist = Math.hypot(dx, dz) || 1, ux = dx / dist, uz = dz / dist;
   const sp = d.spd * TUNE.enemySpd, alive = !P.down;
   let tx = 0, tz = 0;
+  const pk = e.pk;
+  if (pk && !pk.aggro && alive && dist < TUNE.aggro) pk.aggro = true;   // 1体が 気づけば 群れごと
+  if (pk && !pk.aggro) {   // 気づくまで 群れの まわりを うろうろ
+    e.mt -= dt;
+    if (e.mt <= 0) { const a = Math.random() * Math.PI * 2, r = Math.random() * TUNE.packR; e.mt = 1.2 + Math.random() * 2.2; e.dx = pk.x + Math.cos(a) * r; e.dz = pk.z + Math.sin(a) * r; }
+    const wx = e.dx - e.x, wz = e.dz - e.z, wl = Math.hypot(wx, wz);
+    if (wl > .25) { tx = wx / wl * sp * .35; tz = wz / wl * sp * .35; }
+    const k = Math.min(1, dt * 4); e.vx += (tx - e.vx) * k; e.vz += (tz - e.vz) * k;
+    return;
+  }
   if (d.act === 'chase') { if (alive) { tx = ux * sp; tz = uz * sp; } }
   else if (d.act === 'shoot') {
     if (alive) {

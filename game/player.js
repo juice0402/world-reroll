@@ -48,6 +48,19 @@ export function resetPlayer(x, z) {
   P.pos.set(x, 0, z); P.g.rotation.set(0, 0, 0); P.face = 0; P.g.visible = true;
 }
 
+// あるく：x と z を べつに 動かして 壁に そって すべる。正面から ぶつかって 進めないときは、少し 向きを ずらして すり抜ける
+const R = .28, SLIP = [.45, -.45, .9, -.9, 1.3, -1.3];
+function walk(P, mx, mz, sp) {
+  const x0 = P.pos.x, z0 = P.pos.z;
+  if (free(x0 + mx * sp, z0, R)) P.pos.x += mx * sp;
+  if (free(P.pos.x, z0 + mz * sp, R)) P.pos.z += mz * sp;
+  if (Math.hypot(P.pos.x - x0, P.pos.z - z0) > sp * .5) return;
+  for (const a of SLIP) {
+    const c = Math.cos(a), s = Math.sin(a), nx = mx * c - mz * s, nz = mx * s + mz * c;
+    if (free(x0 + nx * sp, z0 + nz * sp, R)) { P.pos.x = x0 + nx * sp; P.pos.z = z0 + nz * sp; return; }
+  }
+}
+
 const turn = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
 
 export function updPlayer(dt) {
@@ -60,14 +73,12 @@ export function updPlayer(dt) {
   }
   P.iT = Math.max(0, P.iT - dt); P.hurtT += dt; P.aimT += dt;
   if (P.hurtT > 2.5) P.hp = Math.min(P.max, P.hp + TUNE.regen * dt);
-  const v = ctx.hold.vec(); P.moving = !!v.m; P.dirI = v.i;
+  const v = ctx.hold.vec(); P.moving = !!v.m; P.dirI = v.i; P.dirA = v.a;
   let mx = 0, mz = 0;
   if (v.m) {
     [mx, mz] = ctx.cam.screenToWorldDir(v.x, v.y);
     const L = Math.hypot(mx, mz) || 1, sp = TUNE.speed * dt; mx /= L; mz /= L;
-    const r = .32, x = P.pos.x, z = P.pos.z;
-    if (free(x + mx * sp, z, r)) P.pos.x += mx * sp;
-    if (free(P.pos.x, z + mz * sp, r)) P.pos.z += mz * sp;
+    walk(P, mx, mz, sp);
     P.walkT += dt;
   }
   const want = P.aimT < .35 ? P.aim : v.m ? Math.atan2(mx, mz) : P.face;
