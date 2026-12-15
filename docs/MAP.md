@@ -13,20 +13,23 @@
 - 足した 2つは あとで【voxel】に 伝える（エンジンを 共有の リポジトリに 出すとき いっしょに）
 
 ## game/
-- main.js：つなぐ・1こまの 動き tick（ロール → 床 → 主人公 → 敵 → 攻撃 → 落とし物 → かけら → 空 → カメラ → 表示）・画面合わせ layout・もう一度 newRun・調整パネルの ボタン・?dev=1 の window.__ctx・__step(こま)
+- main.js：光（日なた あたたかく・かげ 青み・TUNE.expo）と 見ている 所の 少し 奥からの もや（TUNE.haze）・空の グラデーション・ctx.paused（確かめ用：止めて 撮る）・つなぐ・1こまの 動き tick（ロール → 床 → 主人公 → 敵 → 攻撃 → 落とし物 → かけら → 空 → カメラ → 表示）・画面合わせ layout・もう一度 newRun・調整パネルの ボタン・?dev=1 の window.__ctx・__step(こま)
 - state.js：ctx（P 主人公・R ロール・bag 素材・onKill・onRare）
-- field.js：左右の 世界（side 0 左・1 右）。全体は 縦長の 楕円（外の マスは blocked 2＝地面なし・ふちは うすく まん中は あつい）。片側ごとに 地面と かざりの 箱を InstancedMesh 1つ（makeSide）。state：ok → warn（点めつ・ひび・ゆれ）→ fall（外から 落ちる）→ gone → build（積み木のように 組み上がる）→ ok。歩けるか walkCell/walkAt/free（演出の 箱と べつ）・あいた マス randomSpot。通れない かざりは まわり 8マスに ならべない＋まん中の 2列は あける（かこまれない・左右を 行き来できる）
+- terrain.js：片側の 並び buildSide（1マスを TUNE.res × res の ボクセルに）。島は でこぼこの 楕円（ゆるい 波＋ノイズ＋ところどころ 欠ける・ふちの 外に 浮かぶ かけら）。コースの 表情：北に 小高い 山（K.HILL・dims.js の hill：草原 木の 丘・砂漠 台地・氷原 雪山）・南に 池（K.WATER）と 奈落へ 落ちる 滝（feats.falls）・岩山（K.MOUNT）。まん中から 行けない 地面は 山に する。地面の 色は ノイズの まだら・池の ほとりは しめった 色・岩山と 山の そばは かげ。blocked：0 歩ける・1 通れない・2 地面なし・3 水（弾は 通る）
+- noise.js：なめらかな ノイズ・色を くらく dark・まぜる mix
+- field.js：左右の 世界（side 0 左・1 右）。片側ごとに terrain.js の 箱を InstancedMesh 1つ（makeSide・1つずつ ほんの 少し 明るさを ずらす）。state：ok → warn（点めつ・ひび・のこり 3秒で ブロックが ガタガタ）→ fall（ガタガタ → 外から ばらばらの 順に はじけて 落ちる）→ gone → build（積み木のように 組み上がる）→ ok。歩けるか walkCell/walkAt/free・弾が 通れるか flyAt（演出の 箱と べつ）・あいた マス randomSpot。通れないのは 岩山だけ（3〜5マスの かたまりを 片側 TUNE.mounts こ・ほかの 岩山と ふちと まん中の 2列の となりには 置かない＝かこまれない・左右を 行き来できる。形と 色は dims.js の mount）
 - roll.js：撃破ゲージ → warn（3つの 世界・えらぶ choose）→ fall（その 側の 主人公・敵・落とし物も 落ちる）→ build → 新しい 波 wave。左右 かわりばんこ・警告は いつも 3秒 以上
 - player.js：ペンギン（箱）・あるく walk（hold の 向き → カメラで 世界の 向き・壁に そって すべる・正面で つまったら 向きを ずらして すり抜け）・よちよち・ひれの 振り・体力と 回復・たおれる setDown（'hp' か 'fall'）・必殺技が 使えると 淡く 光る・足もとの 輪
 - combat.js：自動の 攻撃（いちばん 近い 敵へ。剣＝扇の 中を ぜんぶ・杖＝弾）・必殺技 special（キャラを タップ・必殺技で たおしても もどりを ちぢめない）
 - enemies.js：敵（data/foes.js の act：chase・shoot・charge）・群れで わく pack（trickle は ためて 群れ 1つずつ・波 wave も 群れに わける）・群れは 気づくまで うろうろ（TUNE.aggro の 近さか 当てられたら 群れごと 向かってくる）・ならびの 表（1マス ごと）で 近くだけ 見る foesNear/nearest・当てる hitFoe・くずれた 側は 落ちる fallSide・敵の 弾。形ごとに むれ描き 1つ
 - drops.js：落とし物（ぽんと 出る → すいよせ → ひろう・めずらしい 物だけ 1行）・くずれた 側は 落ちる fallDrops
+- fx3d.js：影と エフェクト（板の むれ描き）。足もとの まるい 影（主人公・敵・落とし物）・剣の 三日月 slashFx・輪 ring（必殺技の 衝撃・たおした とき）・めずらしい 素材の 光の 柱・空気の つぶ（草原 花粉・砂漠 砂・氷原 雪）・歩く 土けむり・ほこり dust（くずれる／組み上がる）・滝の しぶきと もや・池の きらめき・くずれる 側の ほこりと かけら
 - bits.js：かけら（当たり・たおした・剣の すじ・必殺技）。むれ描き 1つ
 - hud.js：上の ゲージと 3つの 世界・くずれる 側の 赤み・にげて・方向の ガイド（画面の はしに・360度なら おしている 向きに 1つ・8方向なら 8つ）・小さな 体力（へったときだけ）・めずらしい 素材の 1行・たおれた・?dev=1 の こまの 速さ
 - scenes.js：?scene= の 場面（start choose danger fall build horde staff drops dead）
 - sky.js：島の 下を 流れる 雲
 - sound.js：コードの 短い 音（曲は まだ）
-- style.css：画面の 見た目
+- style.css：画面の 見た目（#vig：まわりを 少し くらく・右上から ひだまり）
 - boot.js：よみこみの 見はり
 
 ## game/data/（中身は ここに 1行 足して ふやす）

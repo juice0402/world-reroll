@@ -5,7 +5,7 @@ import { TUNE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
 import { FOES, FOE_IDS } from './data/foes.js';
 import { SHOT } from './data/models.js';
-import { F, free, walkAt, sideOf, sideState, sideDim, randomSpot } from './field.js';
+import { F, free, flyAt, sideOf, sideState, sideDim, randomSpot } from './field.js';
 import { hurt } from './player.js';
 import { burst } from './bits.js';
 import { sfx } from './sound.js';
@@ -171,7 +171,7 @@ export function updFoes(dt) {
   // 敵の 弾
   for (let i = SH.length - 1; i >= 0; i--) {
     const s = SH[i]; s.t += dt; s.x += s.vx * dt; s.z += s.vz * dt;
-    let gone = s.t > 4 || !walkAt(s.x, s.z);
+    let gone = s.t > 4 || !flyAt(s.x, s.z);
     if (!gone && !P.down && Math.hypot(s.x - P.pos.x, s.z - P.pos.z) < .45) { hurt(s.dmg * TUNE.enemyDmg); gone = true; }
     if (gone) { SH[i] = SH[SH.length - 1]; SH.pop(); }
   }

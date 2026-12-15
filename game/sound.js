@@ -13,9 +13,10 @@ const S = {
   warn: [{ f: 330, f2: 300, d: .14, type: 'square' }, .07, .2],
   rumble: [{ f: 90, f2: 40, d: .9, type: 'sawtooth' }, .18, .5],
   build: [{ f: 520, f2: 980, d: .08, type: 'triangle' }, .07, .06],
+  crack: [{ f: 260 + Math.random() * 300, f2: 90, d: .05, type: 'square' }, .05, .03],
   boom: [{ f: 140, f2: 40, d: .5, type: 'square' }, .2, .3],
   ready: [{ f: 990, f2: 1320, d: .12, type: 'sine' }, .08, .3],
   pickCard: [{ f: 660, f2: 990, d: .07, type: 'triangle' }, .09, .05],
 };
-export function sfx(n) { const s = S[n]; if (s) A.tone(n, s[0], s[1], s[2]); }
+export function sfx(n) { const s = S[n]; if (!s) return; if (n === 'crack') s[0].f = 200 + Math.random() * 420; A.tone(n, s[0], s[1], s[2]); }
 export const audio = A;

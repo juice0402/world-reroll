@@ -8,10 +8,12 @@ import { fallSide, wave } from './enemies.js';
 import { fallDrops } from './drops.js';
 import { setDown } from './player.js';
 import { sfx } from './sound.js';
+import { dust } from './fx3d.js';
 import { ctx } from './state.js';
 
-export function initRoll(first = 0) {
-  ctx.R = { roll: 0, gauge: 0, phase: 'hunt', next: first, side: first, t: 0, warn: TUNE.warnSec, cands: [], pick: null, seed: 100, beep: 0 };
+// base：この 冒険の シード（作りかわる 世界の シードは base から 順に・同じ base なら 同じ 島が 同じ 順に 出る）
+export function initRoll(first = 0, base = 1) {
+  ctx.R = { roll: 0, gauge: 0, phase: 'hunt', next: first, side: first, t: 0, warn: TUNE.warnSec, cands: [], pick: null, base, seed: base * 1000 + 100, beep: 0 };
 }
 export function addKill() { const R = ctx.R; if (R.phase === 'hunt') R.gauge += TUNE.perKill / 100; }
 export function fillGauge() { const R = ctx.R; if (R.phase === 'hunt') R.gauge = 1; }
@@ -31,7 +33,7 @@ function collapse() {
   if (!R.pick) R.pick = R.cands[ctx.rnd() * R.cands.length | 0];
   collapseSide(R.side); fallSide(R.side); fallDrops(R.side);
   if (!P.down && sideOf(P.pos.x) === R.side) setDown('fall');
-  Object.assign(R, { phase: 'fall', t: 0 }); ctx.shake = .45; sfx('rumble');
+  Object.assign(R, { phase: 'fall', t: 0 }); ctx.shake = .45; sfx('rumble'); dust(R.side, 70);
 }
 
 export function updRoll(dt) {
@@ -42,10 +44,11 @@ export function updRoll(dt) {
     if (left <= 3 && Math.ceil(left) !== R.beep) { R.beep = Math.ceil(left); sfx('warn'); }
     if (left <= 0) collapse();
   } else if (R.phase === 'fall') {
-    if (R.t >= TUNE.fallSec) { R.seed++; rebuildSide(R.side, R.pick, R.seed); Object.assign(R, { phase: 'build', t: 0 }); sfx('build'); }
+    if (R.t < 1.5 && (R.crack = (R.crack || 0) - dt) <= 0) { R.crack = .05 + Math.random() * .09; sfx('crack'); }   // バラバラ
+    if (sideState(R.side) === 'gone') { R.seed++; rebuildSide(R.side, R.pick, R.seed); Object.assign(R, { phase: 'build', t: 0 }); sfx('build'); }
   } else if (R.phase === 'build') {
     if (sideState(R.side) === 'ok') {
-      wave(R.side, TUNE.waveBurst);
+      wave(R.side, TUNE.waveBurst); dust(R.side, 36);
       Object.assign(R, { phase: 'hunt', t: 0, roll: R.roll + 1, gauge: 0, next: 1 - R.side, cands: [], pick: null });
     }
   }

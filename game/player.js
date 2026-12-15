@@ -28,7 +28,7 @@ export function makePlayer() {
   const glow = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .6 }));
   glow.scale.set(2.4, 2.4, 1); glow.position.y = .6; glow.visible = false; g.add(glow);
   const ring = new T.Mesh(new T.PlaneGeometry(1.3, 1.3), new T.MeshBasicMaterial({ map: ringTex(), transparent: true, depthWrite: false, opacity: .55 }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = .03; g.add(ring);
+  ring.rotation.x = -Math.PI / 2; ring.position.y = .15; ring.renderOrder = 5;   // 地面の でこぼこの 上 g.add(ring);
   ctx.scene.add(g);
   const P = { g, body, fr, fl, wg, glow, pos: g.position, face: 0, hp: TUNE.hp, max: TUNE.hp, iT: 0, hurtT: 9, down: false, downT: 0, why: '', vy: 0,
     weapon: '', atkT: 0, aim: 0, aimT: 9, swing: 0, spT: TUNE.spCd, ready: false, moving: false, dirI: -1, walkT: 0 };

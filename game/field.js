@@ -1,10 +1,9 @@
 // フィールド：左右 2つの 世界（side 0＝左・1＝右）。地面と かざりの 箱を 片側ごとに InstancedMesh 1つで 描く
 // 片側の ようす state：ok（あそべる）→ warn（くずれる 警告・まだ 歩ける）→ fall（落ちる・もう 歩けない）→ gone（ない）→ build（組み上がる）→ ok
 // 床の 当たり（歩けるか）は 箱の 動きと べつ（演出の 箱は 落ちても、当たりは state で すぐ 決まる）
-import { T, BOX, makeRnd, bounce } from '../engine/core.js';
+import { T, BOX, bounce } from '../engine/core.js';
 import { TUNE } from './data/tune.js';
-import { DIMS } from './data/dims.js';
-import { DECOR } from './data/models.js';
+import { buildSide } from './terrain.js';
 import { ctx } from './state.js';
 
 const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), P = new T.Vector3(), S = new T.Vector3();
@@ -13,63 +12,25 @@ const MAT = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .92, metaln
 const NB = 10;   // 箱 1つの 数字：x y z はば 高さ おく 回り 層 列（中心からの 近さ 0〜1） 乱数
 export const F = { W: 32, H: 48, hw: 16, sides: [null, null] };
 
-const pickW = (list, r) => { let t = 0; for (const [, w] of list) t += w; let v = r() * t; for (const [k, w] of list) { v -= w; if (v <= 0) return k; } return list[0][0]; };
-
-// 片側を 作る（箱の 並びと 通れない マス）
+// 片側を 作る（並びは terrain.js）
 function makeSide(i, dim, seed) {
-  const D = DIMS[dim], hw = F.hw, H = F.H, W = F.W, rnd = makeRnd(seed), blocked = new Uint8Array(hw * H);
-  const nearC = lx => i === 0 ? lx >= hw - 2 : lx <= 1;   // まん中の 2列は 通れる（左右を 行き来できる）
-  const at = (lx, lz) => lx >= 0 && lz >= 0 && lx < hw && lz < H && blocked[lz * hw + lx];
-  // 世界は 縦長の 楕円（はば W・たて H の 四角に 入る）。外の マスは 2（地面なし）。rad：楕円の まん中 0 〜 ふち 1
-  const cx = lx => (i === 0 ? lx : hw + lx) - W / 2 + .5, cz = lz => lz - H / 2 + .5;
-  const rad = (lx, lz) => Math.hypot(cx(lx) / (W / 2), cz(lz) / (H / 2));
-  let inside = 0;
-  for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) { if (rad(lx, lz) > 1) blocked[lz * hw + lx] = 2; else inside++; }
-  const decos = [];
-  const want = Math.round(inside * TUNE.obstacle);
-  for (let n = 0, tries = 0; n < want && tries < want * 40; tries++) {
-    const lx = rnd() * hw | 0, lz = rnd() * H | 0;
-    if (nearC(lx) || blocked[lz * hw + lx]) continue;
-    let ok = true;   // まわり 8マスに 通れない物が あれば 置かない＝かこまれた 所が できない
-    for (let a = -1; a <= 1 && ok; a++) for (let b = -1; b <= 1; b++) if (at(lx + a, lz + b)) { ok = false; break; }
-    if (!ok) continue;
-    blocked[lz * hw + lx] = 1; decos.push([lx, lz, pickW(D.block, rnd)]); n++;
-  }
-  for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) {
-    if (blocked[lz * hw + lx]) continue;
-    for (const [k, p] of D.deco) if (rnd() < p) { decos.push([lx, lz, k]); break; }
-  }
-  const B = [];
-  const push = (x, y, z, w, h, d, ry, c, layer, near) => B.push(x, y, z, w, h, d, ry, layer, near, rnd(), c);
-  for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) {
-    if (blocked[lz * hw + lx] === 2) continue;
-    const x = cx(lx), z = cz(lz);
-    const near = i === 0 ? lx / (hw - 1) : 1 - lx / (hw - 1);
-    const bump = rnd() * .08, depth = .8 + Math.min(1, (1 - rad(lx, lz)) * 4) * 2.4 + rnd() * .5;   // ふちは うすく・まん中は あつい（浮かぶ 島）
-    push(x, (bump - .5) / 2, z, 1, .5 + bump, 1, 0, D.top[rnd() * D.top.length | 0], 1, near);
-    push(x, -.775, z, 1, .55, 1, 0, D.soil[rnd() * D.soil.length | 0], 0, near);
-    const dh = Math.max(.2, depth - .55); push(x, -1.05 - dh / 2, z, 1, dh, 1, 0, D.deep, 0, near);
-  }
-  for (const [lx, lz, k] of decos) {
-    const gx = i === 0 ? lx : hw + lx, x = gx - W / 2 + .5, z = lz - H / 2 + .5, near = i === 0 ? lx / (hw - 1) : 1 - lx / (hw - 1);
-    const ry = (rnd() * 4 | 0) * Math.PI / 2, sc = .9 + rnd() * .22, cs = Math.cos(ry), sn = Math.sin(ry);
-    for (const [w, h, d, bx, by, bz, c] of DECOR[k]) push(x + (bx * cs + bz * sn) * sc, by * sc, z + (-bx * sn + bz * cs) * sc, w * sc, h * sc, d * sc, ry, c, 2, near);
-  }
+  const { blocked, B, feats } = buildSide(i, dim, seed, F.W, F.H);
   const n = B.length / 11, a = new Float32Array(n * NB), col = new Float32Array(n * 3);
   for (let j = 0; j < n; j++) {
     for (let q = 0; q < NB; q++) a[j * NB + q] = B[j * 11 + q];
-    C.setHex(B[j * 11 + 10]); col[j * 3] = C.r; col[j * 3 + 1] = C.g; col[j * 3 + 2] = C.b;
+    C.setHex(B[j * 11 + 10]); if (B[j * 11 + 7] > 0) C.multiplyScalar(.95 + B[j * 11 + 9] * .1);   // 1つずつ ほんの 少し 明るさを ずらす
+    col[j * 3] = C.r; col[j * 3 + 1] = C.g; col[j * 3 + 2] = C.b;
   }
   const im = new T.InstancedMesh(BOX, MAT, n);
   im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false;
   for (let j = 0; j < n; j++) { C.setRGB(col[j * 3], col[j * 3 + 1], col[j * 3 + 2]); im.setColorAt(j, C); }
   ctx.scene.add(im);
-  return { i, dim, blocked, a, col, n, im, state: 'ok', t: 0, warnSec: 1, shook: false };
+  return { i, dim, blocked, feats, a, col, n, im, state: 'ok', t: 0, warnSec: 1, shook: false };
 }
 
-function setM(s, j, dy, rx, rz, k) {
+function setM(s, j, dy, rx, rz, k, dx = 0, dz = 0) {
   const a = s.a, o = j * NB;
-  E.set(rx, a[o + 6], rz); Q.setFromEuler(E); P.set(a[o], a[o + 1] + dy, a[o + 2]); S.set(a[o + 3] * k, a[o + 4] * k, a[o + 5] * k);
+  E.set(rx, a[o + 6], rz); Q.setFromEuler(E); P.set(a[o] + dx, a[o + 1] + dy, a[o + 2] + dz); S.set(a[o + 3] * k, a[o + 4] * k, a[o + 5] * k);
   M.compose(P, Q, S); s.im.setMatrixAt(j, M);
 }
 function rest(s) { for (let j = 0; j < s.n; j++) setM(s, j, 0, 0, 0, 1); s.im.instanceMatrix.needsUpdate = true; }
@@ -105,17 +66,27 @@ function animate(s, dt) {
       C.lerp(WARN, blink); s.im.setColorAt(j, C);
     }
     s.im.instanceColor.needsUpdate = true;
-    if (left < 2) { const amp = .05 * (1 - left / 2); for (let j = 0; j < n; j++) setM(s, j, Math.sin(s.t * 47 + a[j * NB + 9] * 30) * amp, 0, 0, 1); s.im.instanceMatrix.needsUpdate = true; s.shook = true; }
+    if (left < 3) {   // のこり 3秒：ブロックが 1つずつ ガタガタ ゆれはじめる（だんだん 強く）
+      const g = (1 - left / 3) ** 1.5;
+      for (let j = 0; j < n; j++) {
+        const r9 = a[j * NB + 9], on = r9 < .35 + g;   // ゆれる ブロックが だんだん ふえる
+        if (!on) { setM(s, j, 0, 0, 0, 1); continue; }
+        setM(s, j, Math.max(0, Math.sin(s.t * (38 + r9 * 30) + r9 * 40)) * .09 * g, Math.sin(s.t * 29 + r9 * 17) * .07 * g, Math.sin(s.t * 33 + r9 * 23) * .07 * g, 1);
+      }
+      s.im.instanceMatrix.needsUpdate = true; s.shook = true;
+    }
   } else if (s.state === 'fall') {
-    const T0 = TUNE.fallSec * .55;
+    // バラバラ：まず ガタガタ → 外の 方から ばらばらの 順に 1つずつ 落ちる（はじけて 回りながら）
+    const T0 = TUNE.fallSec * .7;
     for (let j = 0; j < n; j++) {
-      const o = j * NB, d = ((1 - a[o + 8]) * .7 + a[o + 9] * .3) * T0 + (a[o + 7] === 2 ? 0 : .05), t = s.t - d;
-      if (t <= 0) { setM(s, j, 0, 0, 0, 1); continue; }
-      const dy = -12 * t * t - 1.2 * t, sp = (a[o + 9] - .5) * 1.6 * t;
-      setM(s, j, dy, sp, sp * .7, Math.max(0, 1 + dy / 9));   // 落ちながら 小さく なって 消える
+      const o = j * NB, r9 = a[o + 9], r2 = (r9 * 7.31 + .17) % 1, r3 = (r9 * 13.7 + .61) % 1, r4 = (r9 * 29.3 + .43) % 1;
+      const d = (r2 * .6 + (1 - a[o + 8]) * .4) * T0 + (a[o + 7] === 2 ? 0 : .04), t = s.t - d;
+      if (t <= 0) { const sh = Math.min(1, s.t / .25); setM(s, j, Math.max(0, Math.sin(s.t * 52 + r9 * 40)) * .1 * sh, Math.sin(s.t * 31 + r9 * 9) * .08 * sh, Math.sin(s.t * 27 + r3 * 9) * .08 * sh, 1); continue; }
+      const vy = (r3 - .3) * 2.6, dy = vy * t - 11 * t * t, spin = (r4 - .5) * 7 * t;
+      setM(s, j, dy, spin, spin * .8, dy < -7 ? Math.max(0, 1 + (dy + 7) / 7) : 1, (r3 - .5) * 1.8 * t, (r4 - .5) * 1.8 * t);
     }
     s.im.instanceMatrix.needsUpdate = true;
-    if (s.t > TUNE.fallSec + .4) { s.state = 'gone'; s.im.visible = false; }
+    if (s.t > TUNE.fallSec * .7 + 1.3) { s.state = 'gone'; s.im.visible = false; }
   } else if (s.state === 'build') {
     const span = Math.max(.3, TUNE.buildSec - .45);
     for (let j = 0; j < n; j++) {
@@ -137,6 +108,12 @@ export function walkCell(ix, iz) {
 }
 export const cellOf = (x, z) => [Math.floor(x + F.W / 2), Math.floor(z + F.H / 2)];
 export function walkAt(x, z) { const [ix, iz] = cellOf(x, z); return walkCell(ix, iz); }
+// 弾が 通れるか（地面と 池の 上）
+export function flyAt(x, z) {
+  const [ix, iz] = cellOf(x, z); if (ix < 0 || iz < 0 || ix >= F.W || iz >= F.H) return false;
+  const i = ix < F.hw ? 0 : 1, s = F.sides[i]; if (!s || (s.state !== 'ok' && s.state !== 'warn')) return false;
+  const b = s.blocked[iz * F.hw + (i === 0 ? ix : ix - F.hw)]; return b === 0 || b === 3;
+}
 // 半径 r の 体が x,z に いられるか（4すみを 見る）
 export function free(x, z, r) { return walkAt(x - r, z - r) && walkAt(x + r, z - r) && walkAt(x - r, z + r) && walkAt(x + r, z + r); }
 export const sideState = i => F.sides[i] ? F.sides[i].state : 'gone';
