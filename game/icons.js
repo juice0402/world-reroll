@@ -1,59 +1,94 @@
-// アイコン：10×10 の ドット絵を コードで（装備・スキル・必殺技・カスタム・ツリー）。画像の URL を 作って おぼえる
-// 1文字が 1点：. すけ・ほかは PAL の 色（c は そのアイコンの 色 tint）
-const PAL = { W: 0xe8ecef, w: 0xb9c0c6, G: 0xe2bf6a, g: 0xa8862e, B: 0x7a5638, b: 0x4a3322, K: 0x2b2f36, R: 0xd8644a, Y: 0xffe28a, L: 0x9fe4ff, P: 0xf1efe8, O: 0xe39a3a };
-const PIX = {
-  sword: ['........WW', '.......WWw', '......WWw.', '.....WWw..', '.G..WWw...', '..GWWw....', '...GG.....', '..BgG.....', '.B..G.....', 'b.........'],
-  greatsword: ['.......YGG', '......YGGg', '.....YGGg.', '....YGGg..', '.G.YGGg...', '..GGGg....', '...GG.....', '..BgG.....', '.B..G.....', 'b.........'],
-  staff: ['.......LL.', '......LccL', '......LccL', '.....G.LL.', '....B.....', '...B......', '..B.......', '.B........', 'B.........', '..........'],
-  bow: ['...BB.....', '..B..P....', '.B....P...', '.B.....P..', 'B......P..', 'B......P..', '.B.....P..', '.B....P...', '..B..P....', '...BB.....'],
-  shield: ['..GGGGGG..', '.GccccccG.', 'GcccWWcccG', 'GccWccWccG', 'GcccWWcccG', 'GccccccccG', '.GccccccG.', '..GccccG..', '...GccG...', '....GG....'],
-  armor: ['..c....c..', '.ccc..ccc.', 'cccccccccc', 'cc.cccc.cc', '...cccc...', '...cGGc...', '...cccc...', '...cccc...', '...c..c...', '..........'],
-  gem: ['...GGG....', '..G...G...', '...GGG....', '...cWc....', '..cWccc...', '.cWccccc..', '.ccccccc..', '..ccccc...', '...ccc....', '....c.....'],
-  ring: ['....cc....', '...cWcc...', '....cc....', '..GGGGGG..', '.GG....GG.', 'GG......GG', 'G........G', 'GG......GG', '.GG....GG.', '..GGGGGG..'],
-  heart: ['..........', '.cc...cc..', 'cWcc.cccc.', 'cWccccccc.', 'ccccccccc.', '.ccccccc..', '..ccccc...', '...ccc....', '....c.....', '..........'],
-  bell: ['....GG....', '...GYYG...', '..GYYYYG..', '..GYYYYG..', '..GYYYYG..', '.GYYYYYYG.', 'GGGGGGGGGG', '....gg....', '..........', '..........'],
-  feather: ['.......cc.', '......cWc.', '.....cWc..', '....cWc...', '...cWc....', '..cWc.....', '..Wc......', '.W........', 'W.........', '..........'],
-  fang: ['..........', 'PPPPPPPPP.', '.PPccPPP..', '..PccPP...', '..Pcc.P...', '..Pc...P..', '..P.....P.', '..........', '..........', '..........'],
-  wave: ['..........', '....cc....', '..cc..cc..', '.c......c.', 'c..cccc..c', 'c.c....c.c', '..c.WW.c..', '....WW....', '..........', '..........'],
-  foot: ['..........', '.cc....cc.', 'cccc..cccc', 'cccc..cccc', '.cc....cc.', '..........', '.c.c..c.c.', '..........', '..........', '..........'],
-  flake: ['....c.....', '..c.c.c...', '...ccc....', 'cc.cWc.cc.', '...ccc....', '..c.c.c...', '....c.....', '..........', '..........', '..........'],
-  drop: ['....c.....', '....c.....', '...ccc....', '..ccccc...', '.ccWcccc..', '.cWccccc..', '.ccccccc..', '..ccccc...', '...ccc....', '..........'],
-  bubble: ['...cccc...', '..c....c..', '.c.WW...c.', 'c.W......c', 'c........c', 'c........c', '.c......c.', '..c....c..', '...cccc...', '..........'],
-  plus: ['..........', '...cccc...', '...cWWc...', '.cccWWccc.', '.cWWWWWWc.', '.cWWWWWWc.', '.cccWWccc.', '...cWWc...', '...cccc...', '..........'],
-  penguin: ['...KKKK...', '..KKKKKK..', '..KPKKPK..', '..KKOOKK..', '.KKPPPPKK.', '.KPPPPPPK.', '.KPPPPPPK.', '..KPPPPK..', '..O....O..', '..........'],
-  boom: ['....Y.....', '.Y..Y..Y..', '..YYcYY...', '..YcccY...', 'YYcccccYY.', '..YcccY...', '..YYcYY...', '.Y..Y..Y..', '....Y.....', '..........'],
-  wind: ['..........', 'cccccc....', '......c...', '.cccccc...', '..........', 'ccccccccc.', '........c.', '..cccccc..', '..........', '..........'],
-  spiral: ['..cccccc..', '.c......c.', 'c..cccc..c', 'c.c....c.c', 'c.c.cc.c.c', 'c.c..c..c.', 'c..cc...c.', '.c......c.', '..cccccc..', '..........'],
-  star: ['....c.....', '....c.....', '...ccc....', 'ccccWcccc.', '..cWWWc...', '...ccc....', '..cc.cc...', '.c.....c..', '..........', '..........'],
-  diamond: ['....c.....', '...cWc....', '..cWccc...', '.cWccccc..', 'cccccccc..', '.cccccc...', '..cccc....', '...cc.....', '..........', '..........'],
-  mountain: ['..........', '....W.....', '...WWc....', '..WcccW...', '.cccccc...', 'cccccccc..', '..........', '..........', '..........', '..........'],
-};
-const ICON_OF = {
-  ironSword: ['sword'], amberBlade: ['greatsword'], oakStaff: ['staff', 0x7fd0ff], shortBow: ['bow'], roundShield: ['shield', 0x8f6a44],
-  cloth: ['armor', 0x8a3b32], ironMail: ['armor', 0x9aa3ac], mageRobe: ['armor', 0x4a5c9e], furCoat: ['armor', 0xd9cbb0],
-  luckyCharm: ['gem', 0x9fe4ff], featherPin: ['feather', 0xf1efe8], heartLocket: ['heart', 0xd8644a], bellCharm: ['bell'], frostRing: ['ring', 0x9fe4ff], venomFang: ['fang', 0x9fd36a],
-  shock: ['wave', 0xffe2a0], trail: ['foot', 0xd9c08c], frostBreath: ['flake', 0xbfe8ff], miasma: ['drop', 0x9fd36a], shell: ['bubble', 0xa8d8ff], counter: ['shield', 0xd8644a],
-  mend: ['plus', 0x7fc76a], callPen: ['penguin'], lastStand: ['heart', 0xf09a7a],
-  blast: ['boom', 0xe8836a], heal: ['plus', 0x7fc76a], barrier: ['bubble', 0x9fd8ff], gale: ['wind', 0xd8f0ff], vortex: ['spiral', 0xc9b3ff],
-  atk: ['sword'], def: ['shield', 0x6e8bb0], spd: ['wind', 0xa8e0b0], odd: ['star', 0xc9b3ff],
-};
-// カスタムの 色（効果の 中身で）
-const CUSTOM_C = { atk: 0xe8836a, aspd: 0xffd27a, crit: 0xffe28a, critDmg: 0xf2b05a, def: 0x7fa6d8, barrier: 0x9fd8ff, heal: 0x7fc76a, hp: 0xe39aa6, summon: 0xc9b3ff, sumPow: 0xc9b3ff, mspd: 0xa8e0b0 };
-const hex = c => '#' + c.toString(16).padStart(6, '0');
+// アイコン：ボクセルの 模型を 小さな 画面で 撮る（ゲームと 同じ 光）。1まい（とまる）と 12こま（くるくる 回る）
+// 撮るのは はじめて 出す ときだけ（おぼえて 使い回す）。模型は data/iconmodels.js・武器は models.js・防具は ペンギンに 着せる
+import { T, bx } from '../engine/core.js';
+import { WEAPON_MODEL, MINI, DECOR } from './data/models.js';
+import { DIMS } from './data/dims.js';
+import { WEAPONS } from './data/weapons.js';
+import { GEAR } from './data/gear.js';
+import { ICON_MODEL, ICON_OF } from './data/iconmodels.js';
+import { buildPenguin, dress } from './penguin.js';
+
+const S = 96, FR = 12;   // 1こまの 大きさ（点）・回る こま数
+let R = null, scene = null, cam = null, hold = null;
 const CACHE = new Map();
 
-export function iconURL(name, tint = 0xe2bf6a) {
-  const key = name + tint; if (CACHE.has(key)) return CACHE.get(key);
-  const P = PIX[name] || PIX.diamond, c = document.createElement('canvas'); c.width = c.height = 10;
-  const g = c.getContext('2d');
-  P.forEach((row, y) => { for (let x = 0; x < 10; x++) { const ch = row[x]; if (ch === '.' || !ch) continue; g.fillStyle = hex(ch === 'c' ? tint : PAL[ch]); g.fillRect(x, y, 1, 1); } });
-  let url = ''; try { url = c.toDataURL(); } catch (_) { }
-  CACHE.set(key, url); return url;
+function init() {
+  R = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  R.setPixelRatio(1); R.setSize(S, S, false); R.setClearColor(0x000000, 0);
+  scene = new T.Scene();
+  scene.add(new T.HemisphereLight(0xe8f0f8, 0x8c8068, 1.25));
+  const sun = new T.DirectionalLight(0xfff0d8, 2.4); sun.position.set(-2, 4, 3); scene.add(sun);
+  cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 20); cam.position.set(0, 1.3, 4); cam.lookAt(0, 0, 0);
+  hold = new T.Group(); scene.add(hold);
 }
-// 物の id → アイコンの URL（カスタムは ひし形を 効果の 色で）
-export function iconOf(id, fx) {
-  if (ICON_OF[id]) { const [n, t] = ICON_OF[id]; return iconURL(n, t); }
-  const f = fx && fx[0], s = f && (f.s || f.to || (f.act && (f.act.do === 'freeze' ? 'barrier' : f.act.do === 'poison' || f.act.do === 'boom' ? 'heal' : 'atk')));
-  return iconURL('diamond', CUSTOM_C[s] || 0xe2bf6a);
+
+// 模型を 作る（まん中に・大きさを そろえる）
+function build(id, tint) {
+  if (id.startsWith('world:')) return diorama(id.slice(6));
+  const g = new T.Group(), [kind, c0] = ICON_OF[id] || (ICON_MODEL[id] ? [id, tint] : ['gem', tint]), c = tint != null && !ICON_OF[id] ? tint : c0;
+  let span = 1;
+  if (kind === 'weapon' || kind.startsWith('weaponOf:')) {
+    const w = kind === 'weapon' ? WEAPONS[GEAR[id].kind].model : kind.slice(9), list = WEAPON_MODEL[w];
+    const inner = new T.Group(); for (const b of list) bx(inner, ...b, null, false);
+    let y0 = 9, y1 = -9; for (const b of list) { y0 = Math.min(y0, b[4] - b[1] / 2); y1 = Math.max(y1, b[4] + b[1] / 2); }
+    inner.position.y = -(y0 + y1) / 2; if (w !== 'shield') inner.scale.set(1.9, 1, 1.9);   // アイコンでは 少し 太く
+    const tilt = new T.Group(); tilt.add(inner); tilt.rotation.z = w === 'shield' ? 0 : -.75; g.add(tilt); span = (y1 - y0) * (w === 'shield' ? 1.1 : .78);
+  } else if (kind === 'armor') {
+    const pg = buildPenguin(false); dress(pg, { weapon: 'ironSword', armor: id, acc: [] }); pg.wg.visible = false; pg.g.position.y = -.62; g.add(pg.g); span = 1.2;
+  } else if (kind === 'mini') {
+    for (const b of MINI) bx(g, b[0], b[1], b[2], b[3], b[4] - .3, b[5], b[6], null, false); span = .7;
+  } else {
+    for (const b of ICON_MODEL[kind]) { const m = bx(g, b[0], b[1], b[2], b[3], b[4], b[5], b[6] === 'c' ? (c ?? 0xe2bf6a) : b[6], null, false); if (b[7]) m.rotation.z = b[7]; }
+    span = 1.05;
+  }
+  const k = 1.55 / span; g.scale.setScalar(k);
+  return g;
 }
-export const iconImg = (id, fx, cls = 'ic') => `<img class="${cls}" alt="" src="${iconOf(id, fx)}">`;
+
+// 世界の 小さな 浮き島（3択の カードの 絵）：地面・土・その 世界の 木や サボテン
+function diorama(dim) {
+  const D = DIMS[dim] || DIMS.grass, g = new T.Group();
+  const cells = [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [2, 0], [-2, 0], [0, 2], [0, -2]];
+  cells.forEach(([x, z], i) => {
+    bx(g, 1, .3, 1, x, -.15, z, D.top[i % D.top.length], null, false);
+    bx(g, .98, .5, .98, x, -.55, z, D.soil[i % D.soil.length], null, false);
+    if (Math.abs(x) + Math.abs(z) < 2) bx(g, .8, .7, .8, x * .8, -1.1, z * .8, D.deep, null, false);
+  });
+  const put = (k, x, z, s = 1) => { for (const [w, h, d, px, py, pz, c] of DECOR[k] || []) bx(g, w * s, h * s, d * s, x + px * s, py * s, z + pz * s, c, null, false); };
+  put(D.mount.top[0], .45, -.35, 1.25); put(D.hill.deco[0], -.9, .2, .8);
+  if (D.deco[0]) { put(D.deco[0][0], .9, .6); put(D.deco[0][0], -.3, .9); }
+  if (D.flora && D.flora.fc.length) for (const [x, z] of [[-.6, -.6], [.2, .8], [1.2, -.2]]) put('flower', x, z);
+  g.rotation.x = .12; g.position.y = .2; g.scale.setScalar(.5);
+  return g;
+}
+
+// 撮る（frames こま・1こま ごとに 横に 回す）→ 画像の URL
+function shoot(id, tint, frames) {
+  if (!R) init();
+  const g = build(id, tint); hold.add(g);
+  const cv = document.createElement('canvas'); cv.width = S * frames; cv.height = S; const c2 = cv.getContext('2d');
+  for (let i = 0; i < frames; i++) {
+    g.rotation.y = (frames === 1 ? -.55 : 0) + i / frames * Math.PI * 2;
+    R.render(scene, cam); c2.drawImage(R.domElement, i * S, 0);
+  }
+  hold.remove(g);
+  let url = ''; try { url = cv.toDataURL(); } catch (_) { }
+  return url;
+}
+function get(id, tint, frames) {
+  const key = id + ':' + tint + ':' + frames; if (CACHE.has(key)) return CACHE.get(key);
+  const u = shoot(id, tint, frames); CACHE.set(key, u); return u;
+}
+
+// カスタムの 色（効果の 中身で）
+const CUSTOM_C = { atk: 0xe8836a, aspd: 0xffd27a, crit: 0xffe28a, critDmg: 0xf2b05a, def: 0x7fa6d8, barrier: 0x9fd8ff, heal: 0x7fc76a, hp: 0xe39aa6, summon: 0xc9b3ff, sumPow: 0xc9b3ff, mspd: 0xa8e0b0, area: 0xf4c88a, pierce: 0xd8dde2, split: 0xd8dde2, dur: 0xc9b3ff, leech: 0xd8644a, cdr: 0x9fe4ff, dmgNone: 0xf4f0e6 };
+function tintOf(id, fx) {
+  if (ICON_OF[id]) return null;
+  const f = fx && fx[0]; if (!f) return 0xe2bf6a;
+  const s = f.s || f.to || (f.act && ({ freeze: 'barrier', poison: 'heal', boom: 'heal', nova: 'atk', barrier: 'barrier', heal: 'heal' }[f.act.do]));
+  return CUSTOM_C[s] || (f.t === 'vs' ? 0x9fe4ff : 0xe2bf6a);
+}
+export const iconURL = (id, tint) => get(id, tint, 1);
+// HTML：とまった アイコン（cls に big など）・回る アイコン
+export const iconImg = (id, fx, cls = 'ic') => `<img class="${cls}" alt="" src="${get(id, tintOf(id, fx), 1)}">`;
+export const iconSpin = (id, fx, cls = 'ic big') => `<span class="${cls} spin" style="--u:url(${get(id, tintOf(id, fx), FR)})"></span>`;
