@@ -1,4 +1,4 @@
-// アイコン：ボクセルの 模型を 小さな 画面で 撮る（ゲームと 同じ 光）。1まい（とまる）と 12こま（くるくる 回る）
+// アイコン：ボクセルの 模型を 小さな 画面で 撮る（ゲームと 同じ 光）。とまる アイコンは 1まいの 絵・回る アイコンは 毎こま 描く（なめらか）
 // 撮るのは はじめて 出す ときだけ（おぼえて 使い回す）。模型は data/iconmodels.js・武器は models.js・防具は ペンギンに 着せる
 import { T, bx } from '../engine/core.js';
 import { WEAPON_MODEL, MINI, DECOR } from './data/models.js';
@@ -8,7 +8,7 @@ import { GEAR } from './data/gear.js';
 import { ICON_MODEL, ICON_OF } from './data/iconmodels.js';
 import { buildPenguin, dress } from './penguin.js';
 
-const S = 96, FR = 12;   // 1こまの 大きさ（点）・回る こま数
+const S = 96;   // 1まいの 大きさ（点）
 let R = null, scene = null, cam = null, hold = null;
 const CACHE = new Map();
 
@@ -91,4 +91,21 @@ function tintOf(id, fx) {
 export const iconURL = (id, tint) => get(id, tint, 1);
 // HTML：とまった アイコン（cls に big など）・回る アイコン
 export const iconImg = (id, fx, cls = 'ic') => `<img class="${cls}" alt="" src="${get(id, tintOf(id, fx), 1)}">`;
-export const iconSpin = (id, fx, cls = 'ic big') => `<span class="${cls} spin" style="--u:url(${get(id, tintOf(id, fx), FR)})"></span>`;
+export const iconSpin = (id, fx, cls = 'ic big') => `<canvas class="${cls} live" width="${S}" height="${S}" data-icon="${id}" data-tint="${tintOf(id, fx) ?? ''}"></canvas>`;
+
+// 回る アイコン：画面に ある canvas.live に 毎こま 模型を 描く（模型は おぼえる・見えている 物だけ）
+const LIVE = new Map();
+let liveT = 0;
+export function updLiveIcons(dt, root = document) {
+  liveT += dt;
+  const list = root.querySelectorAll('canvas.live'); if (!list.length) return;
+  if (!R) init();
+  for (const cv of list) {
+    if (!cv.offsetParent) continue;
+    const id = cv.dataset.icon, tint = cv.dataset.tint === '' ? null : +cv.dataset.tint, key = id + ':' + tint;
+    let g = LIVE.get(key); if (!g) { g = build(id, tint); LIVE.set(key, g); }
+    hold.add(g); g.rotation.y = liveT * 1.3;
+    R.render(scene, cam); hold.remove(g);
+    const c2 = cv.getContext('2d'); c2.clearRect(0, 0, S, S); c2.drawImage(R.domElement, 0, 0);
+  }
+}

@@ -10,9 +10,7 @@
 #base button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #base .gl{color:var(--ink2)}
 .ic{width:24px;height:24px;flex:none;object-fit:contain}
-.ic.spin{display:inline-block;position:relative;overflow:hidden}
-.ic.spin::before{content:'';position:absolute;left:0;top:0;bottom:0;width:1200%;background:var(--u) 0 0/100% 100% no-repeat;animation:vspin 2.4s steps(12) infinite}
-@keyframes vspin{to{transform:translateX(-100%)}}
+canvas.ic{display:block}
 .ic.big{width:52px;height:52px}
 .ic.none{display:inline-block;border:1px dashed rgba(242,238,227,.3);border-radius:4px}
 .mt{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 7px;background:rgba(22,28,36,.7);border:1px solid var(--gline);border-radius:4px;white-space:nowrap;color:var(--ink2)}
