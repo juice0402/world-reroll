@@ -20,7 +20,7 @@ canvas.ic{display:block}
 .st{font-size:12px;color:var(--iv2);font-weight:600}
 
 /* 土台：見出し（もどる｜題 ……… 右の 小物）とページ */
-#base{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px calc(env(safe-area-inset-bottom,0px) + 12px);color:var(--iv)}
+#base{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) max(14px,calc((100% - 560px) / 2)) calc(env(safe-area-inset-bottom,0px) + 12px);color:var(--iv)}   /* iPad でも 板の はばは 560 まで */
 #base[data-p=shop]{background:linear-gradient(180deg,rgba(18,22,28,.55) 0,rgba(18,22,28,0) 90px)}
 #base[data-p=chg],#base[data-p=cus],#base[data-p=tree]{background:linear-gradient(180deg,rgba(18,20,25,.1) 0,rgba(18,20,25,.82) 120px,rgba(18,20,25,.93) 100%)}
 #app.inbase #hud,#app.inbase #stick,#app.inbase #guide,#app.inbase #hpb,#app.inbase #flee,#app.inbase #danger,#app.inbase #tip,#app.inbase #signs,#app.inbase #tgtBtn,#app.inbase #pauseBtn,#app.inbase #vig{display:none!important}
@@ -185,7 +185,8 @@ canvas.ic{display:block}
 .sst{position:relative;flex:none;height:clamp(200px,34vh,330px);margin:-8px -14px 0}
 .say{position:absolute;left:14px;top:52px;max-width:56%;padding:8px 12px;font-size:12px;font-weight:700;line-height:1.45;color:#2a2216;background:#fbf4e2;border:1px solid #d9c08a;border-radius:12px;box-shadow:0 4px 12px rgba(10,14,20,.25)}
 .say::after{content:'';position:absolute;right:22px;bottom:-7px;width:12px;height:12px;background:#fbf4e2;border-right:1px solid #d9c08a;border-bottom:1px solid #d9c08a;transform:rotate(45deg)}
-.pnl.shop{flex:1;min-height:0;margin-top:-20px}
+.pnl.shop{flex:1;min-height:0;margin-top:-20px;overflow-y:auto}
+.pnl>*:not(.scroll){flex:none}
 .pnl.shop .scroll{flex:none;max-height:186px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .mc{display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(255,255,255,.045);border:1px solid rgba(242,235,218,.1);border-radius:10px}

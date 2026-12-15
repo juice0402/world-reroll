@@ -92,8 +92,8 @@ function build() {
 const layerOf = z => z < -150 ? 0 : z < -45 ? 1 : 2;
 const LAYERS = [];
 function init() {
-  R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-  R.setPixelRatio(1); R.setClearColor(0x000000, 0);
+  R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });   // すけない 絵だけ（すけた 層を 重ねると iPad で 色の ちりが 出た）
+  R.setPixelRatio(1);
   scene = new T.Scene();
   const sky = document.createElement('canvas'); sky.width = 2; sky.height = 256; const g = sky.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 256);
   l.addColorStop(0, '#4f8fcf'); l.addColorStop(.42, '#8fc0e6'); l.addColorStop(.62, '#d4e6f2'); l.addColorStop(1, '#eef4f8'); g.fillStyle = l; g.fillRect(0, 0, 2, 256);
@@ -111,18 +111,31 @@ function init() {
   cam = new T.PerspectiveCamera(60, 1, .5, 600);
 }
 
-// ぼかして 描く（canvas の blur が 使えれば それ・なければ 小さく して 大きく もどす）
+// ぼかして 描く：自分で 箱ぼかしを 3回（どの ブラウザでも 同じ 見た目・canvas の filter は 使わない）
+function boxBlur(d, w, h, r) {
+  const t = new Uint8ClampedArray(d.length), n = r * 2 + 1;
+  for (const [a, b, len, cnt, sa, sb] of [[d, t, w, h, 4, w * 4], [t, d, h, w, w * 4, 4]]) {   // 横 → たて
+    for (let j = 0; j < cnt; j++) for (let c = 0; c < 3; c++) {
+      const o = j * sb + c; let acc = 0;
+      for (let i = -r; i <= r; i++) acc += a[o + Math.min(len - 1, Math.max(0, i)) * sa];
+      for (let i = 0; i < len; i++) {
+        b[o + i * sa] = acc / n; b[o + i * sa + 3 - c] = 255;
+        acc += a[o + Math.min(len - 1, i + r + 1) * sa] - a[o + Math.max(0, i - r) * sa];
+      }
+    }
+  }
+}
 function blurDraw(o, src, bw, bh, px) {
-  if (px <= .05) { o.drawImage(src, 0, 0, bw, bh); return; }
-  o.filter = `blur(${px}px)`;
-  if (o.filter === `blur(${px}px)`) { const m = px * 3; o.drawImage(src, -m, -m, bw + m * 2, bh + m * 2); o.filter = 'none'; return; }
-  const k = 1 / (1 + px * .9), c = document.createElement('canvas'); c.width = Math.max(8, Math.round(bw * k)); c.height = Math.max(8, Math.round(bh * k));
-  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height); o.imageSmoothingQuality = 'high'; o.drawImage(c, 0, 0, bw, bh);
+  o.drawImage(src, 0, 0, bw, bh);
+  const r = Math.round(px); if (r < 1) return;
+  const im = o.getImageData(0, 0, bw, bh);
+  for (let k = 0; k < 3; k++) boxBlur(im.data, bw, bh, r);
+  o.putImageData(im, 0, 0);
 }
 
 // 景色を 撮って ぼかした 絵（w・h は 画面の 点）
 // level：soft（ホーム・出撃：遠くほど ぼける 被写界深度）／deep（装備・お店：しっかり ぼかす）／dusk（成績：夕方の 色）
-const BLUR = { soft: [2.6, 1.1, .5], dusk: [2.6, 1.1, .5], deep: [7, 6.5, 6] };
+const BLUR = { soft: [2, 1, 0], dusk: [2, 1, 0], deep: [3, 3, 4] };
 export function backdrop(w, h, level) {
   w = Math.max(64, Math.round(w)); h = Math.max(64, Math.round(h));
   const key = w + 'x' + h + level; if (CACHE.has(key)) return CACHE.get(key);
@@ -132,12 +145,15 @@ export function backdrop(w, h, level) {
   cam.aspect = asp; cam.fov = Math.min(68, Math.max(38, 2 * Math.atan(Math.tan(17 * Math.PI / 180) / asp) * 180 / Math.PI)); cam.updateProjectionMatrix();
   cam.position.set(-2, 10, 30); cam.lookAt(0, -2, -90);
   const out = document.createElement('canvas'); out.width = bw; out.height = bh; const o = out.getContext('2d');
-  // 層ごとに 撮って、遠い 層ほど 強く ぼかして 重ねる（いちばん 遠い 層に 空）
+  // 遠い 層から 順に 撮る：前の 層を ぼかした 絵を うしろに して 次の 層を 重ね、また ぼかす（遠い 層ほど 何度も ぼける）
+  let back = scene.userData.sky, tmp = null;
   BLUR[level].forEach((px, k) => {
     LAYERS.forEach((g, j) => { g.visible = j === k; });
-    scene.background = k === 0 ? scene.userData.sky : null;
-    R.render(scene, cam); blurDraw(o, R.domElement, bw, bh, px);
+    scene.background = back; R.render(scene, cam);
+    blurDraw(o, R.domElement, bw, bh, px);
+    if (k < 2) { if (tmp) tmp.dispose(); const c = document.createElement('canvas'); c.width = bw; c.height = bh; c.getContext('2d').drawImage(out, 0, 0); tmp = back = new T.CanvasTexture(c); back.colorSpace = T.SRGBColorSpace; }
   });
+  if (tmp) tmp.dispose();
   if (level === 'deep') { o.fillStyle = 'rgba(28,36,50,.2)'; o.fillRect(0, 0, bw, bh); }
   if (level === 'dusk') {   // 夕方：上は むらさき〜下は だいだいの 光
     const gr = o.createLinearGradient(0, 0, 0, bh); gr.addColorStop(0, 'rgba(80,70,150,.26)'); gr.addColorStop(.45, 'rgba(255,140,100,.16)'); gr.addColorStop(1, 'rgba(255,190,120,.06)');
