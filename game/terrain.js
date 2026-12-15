@@ -1,33 +1,46 @@
 // 地形づくり：片側の 箱の 並びと 通れない マス（field.js が 描く・動かす）
-// 1マスを res × res の 小さな ボクセルに わける（TUNE.res：1・2・4）。歩けるかは 1マス ごと
-// 地面の 色は 大きな まだら（ノイズ）で まぜる＝市松もように ならない。ふちは 小さな ボクセルで 丸く・下は 浮かぶ 島
+// 1マスを res × res の 小さな ボクセルに わける（TUNE.res）。歩けるかは 1マス ごと
+// 島の 形は 縦長の 楕円を でこぼこに（ところどころ 欠ける・ふちの 外に かけらが 浮かぶ）
+// コースの 表情：上（北）に 小高い 山・下（南）に 池と 奈落へ 落ちる 滝（世界ごとの 色と かざり・dims.js の hill と water）
 import { makeRnd } from '../engine/core.js';
 import { TUNE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
 import { DECOR } from './data/models.js';
+import { noise, dark, mix } from './noise.js';
 
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-// なめらかな ノイズ（0〜1）
-const hash = (x, z, s) => { let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ Math.imul(s, 1442695041); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
-function noise(x, z, s) {
-  const xi = Math.floor(x), zi = Math.floor(z), fx = x - xi, fz = z - zi, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
-  const a = hash(xi, zi, s), b = hash(xi + 1, zi, s), c = hash(xi, zi + 1, s), d = hash(xi + 1, zi + 1, s);
-  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-}
+// マスの 種類：0 地面（歩ける） 1 岩山 2 島の 外 3 池 4 山（北）。歩けるのは 0 だけ
+export const K = { GROUND: 0, MOUNT: 1, OUT: 2, WATER: 3, HILL: 4 };
 
-// 戻り値：blocked（0 歩ける・1 岩山・2 地面なし）と B（箱 1つ 11こ：x y z はば 高さ おく 回り 層 近さ 乱数 色）
 export function buildSide(i, dim, seed, W, H) {
-  const D = DIMS[dim], hw = W / 2, rnd = makeRnd(seed), blocked = new Uint8Array(hw * H);
+  const D = DIMS[dim], hw = W / 2, rnd = makeRnd(seed), kind = new Uint8Array(hw * H);
   const r = Math.max(1, TUNE.res | 0), s = 1 / r, sd = seed % 9973;
-  const nearC = lx => i === 0 ? lx >= hw - 2 : lx <= 1;   // まん中の 2列は 通れる（左右を 行き来できる）
-  const at = (lx, lz) => lx >= 0 && lz >= 0 && lx < hw && lz < H && blocked[lz * hw + lx];
+  const nearC = lx => i === 0 ? lx >= hw - 2 : lx <= 1;   // まん中の 2列は 地面のまま（左右を 行き来できる）
+  const at = (lx, lz) => lx >= 0 && lz >= 0 && lx < hw && lz < H ? kind[lz * hw + lx] : K.OUT;
   const cx = lx => (i === 0 ? lx : hw + lx) - W / 2 + .5, cz = lz => lz - H / 2 + .5;
-  const radP = (x, z) => Math.hypot(x / (W / 2), z / (H / 2));   // 楕円の まん中 0 〜 ふち 1
-  for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) if (radP(cx(lx), cz(lz)) > 1) blocked[lz * hw + lx] = 2;
+  const radP = (x, z) => Math.hypot(x / (W / 2), z / (H / 2));
+  // でこぼこの ふち：ゆるい 波＋ノイズ＋ところどころ 欠ける
+  const p1 = rnd() * 6.28, p2 = rnd() * 6.28;
+  const edgeR = (x, z) => { const th = Math.atan2(z / (H / 2), x / (W / 2)); return .975 + .03 * Math.sin(3 * th + p1) + .025 * Math.sin(7 * th + p2) + (noise(x * .2, z * .2, sd + 21) - .5) * .1 - Math.max(0, noise(x * .5, z * .5, sd + 23) - .64) * .35; };
+  const inside = (x, z) => radP(x, z) <= edgeR(x, z);
+  for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) if (!inside(cx(lx), cz(lz))) kind[lz * hw + lx] = K.OUT;
+  const colTop = lx => { for (let lz = 0; lz < H; lz++) if (kind[lz * hw + lx] !== K.OUT) return lz; return H >> 1; };
+  const colBot = lx => { for (let lz = H - 1; lz >= 0; lz--) if (kind[lz * hw + lx] !== K.OUT) return lz; return H >> 1; };
+  const mid = i === 0 ? (hw - 3) / 2 : hw - (hw - 3) / 2 - 1;   // 片側の まん中の 列（まん中の 2列を さけた はばの）
+  const blob = (k, lxC, lzC, rx, rz, salt) => {
+    for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) {
+      if (kind[lz * hw + lx] !== K.GROUND || nearC(lx) || (i === 0 ? lx >= hw - 3 : lx <= 2)) continue;
+      const e = ((lx - lxC) / rx) ** 2 + ((lz - lzC) / rz) ** 2 + (noise(lx * .45, lz * .45, sd + salt) - .5) * .7;
+      if (e <= 1) kind[lz * hw + lx] = k;
+    }
+  };
+  // 北の 小高い 山・南の 池（池は 南の ふちに つながる＝滝に なる）
+  const hx = mid + (rnd() - .5) * 4; blob(K.HILL, hx, colTop(Math.round(hx)) + 2.2, 3.6 + rnd() * 1.8, 2.6 + rnd() * 1.2, 31);
+  const px = mid + (rnd() - .5) * 4; blob(K.WATER, px, colBot(Math.round(px)) - 1.2, 2.3 + rnd() * .9, 1.7 + rnd() * .6, 37);
 
-  // 岩山：3〜5マスの かたまりを 少しだけ。ほかの 岩山・ふち・まん中の 2列の となりには 置かない＝かこまれた 所が できない
+  // 岩山：3〜5マスの かたまりを 少しだけ。ほかの ものと ふちと まん中の 2列の となりには 置かない
   const okCell = (x, z) => {
-    if (nearC(x) || x < 0 || z < 0 || x >= hw || z >= H || blocked[z * hw + x]) return false;
+    if (nearC(x) || x < 0 || z < 0 || x >= hw || z >= H || kind[z * hw + x]) return false;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (at(x + a, z + b)) return false;
     return true;
   };
@@ -41,41 +54,75 @@ export function buildSide(i, dim, seed, W, H) {
       cells.push([nx, nz]); own.add(nz * hw + nx);
     }
     if (cells.length < TUNE.mountMin) continue;
-    for (const [x, z] of cells) blocked[z * hw + x] = 1;
+    for (const [x, z] of cells) kind[z * hw + x] = K.MOUNT;
     mounts.push({ cells, own });
   }
-  const nearMt = (lx, lz) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (at(lx + a, lz + b) === 1) return true; return false; };
-  // 岩山からの きょりで 少し くらく（かげ・ふちに むかって なめらかに 明るく）
-  const mtShade = (lx, lz, x, z) => {
-    let d = 9;
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (at(lx + a, lz + b) === 1) {
-      const mx = cx(lx + a), mz = cz(lz + b), ex = Math.max(0, Math.abs(x - mx) - .5), ez = Math.max(0, Math.abs(z - mz) - .5);
-      d = Math.min(d, Math.hypot(ex, ez));
-    }
-    return 1 - .16 * Math.max(0, 1 - d / .9);
-  };
+  // まん中から 行けない 地面は 山に する（とじこめられた 所を のこさない）
+  const seen = new Uint8Array(hw * H), q = [];
+  for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) if (nearC(lx) && kind[lz * hw + lx] === K.GROUND && Math.abs(lz - H / 2) < H * .3) { seen[lz * hw + lx] = 1; q.push(lz * hw + lx); }
+  for (let h = 0; h < q.length; h++) {
+    const k = q[h], lx = k % hw, lz = (k / hw) | 0;
+    for (const [dx, dz] of D4) { const nx = lx + dx, nz = lz + dz; if (nx < 0 || nz < 0 || nx >= hw || nz >= H) continue; const n = nz * hw + nx; if (!seen[n] && kind[n] === K.GROUND) { seen[n] = 1; q.push(n); } }
+  }
+  for (let k = 0; k < hw * H; k++) if (kind[k] === K.GROUND && !seen[k]) kind[k] = K.HILL;
 
-  const B = [], near = x => 1 - Math.abs(x) / (W / 2);
+  // ここから 箱
+  const B = [], near = x => Math.max(0, 1 - Math.abs(x) / (W / 2));
   const push = (x, y, z, w, h, d, ry, c, layer) => B.push(x, y, z, w, h, d, ry, layer, near(x), rnd(), c);
   const pal = (l, x, z, k) => l[Math.min(l.length - 1, Math.floor((noise(x * .22, z * .22, sd + k) * .7 + noise(x * .8, z * .8, sd + k + 5) * .3) * l.length * 1.15) % l.length)];
-  const depthAt = (x, z) => .55 + Math.min(1, (1 - radP(x, z)) * 4) * 2.6 + noise(x * .5, z * .5, sd + 9) * .6;   // ふちは うすく・まん中は あつい
+  const depthAt = (x, z) => .55 + Math.min(1, (1 - radP(x, z) / edgeR(x, z)) * 4) * 2.6 + noise(x * .5, z * .5, sd + 9) * .6;   // ふちは うすく・まん中は あつい
+  const shadeAt = (lx, lz, x, z) => {   // 岩山と 山の そばは なめらかに くらく
+    let d = 9;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const t = at(lx + a, lz + b); if (t === K.MOUNT || t === K.HILL) { const ex = Math.max(0, Math.abs(x - cx(lx + a)) - .5), ez = Math.max(0, Math.abs(z - cz(lz + b)) - .5); d = Math.min(d, Math.hypot(ex, ez)); } }
+    return 1 - .16 * Math.max(0, 1 - d / .9);
+  };
+  const wetAt = (lx, lz, x, z) => {   // 池の ほとりは しめった 色
+    let d = 9;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (at(lx + a, lz + b) === K.WATER) { const ex = Math.max(0, Math.abs(x - cx(lx + a)) - .5), ez = Math.max(0, Math.abs(z - cz(lz + b)) - .5); d = Math.min(d, Math.hypot(ex, ez)); }
+    return Math.max(0, 1 - d / .8);
+  };
+  const W8 = D.water, falls = [], ponds = [];
 
-  // 地面（上は 小さな ボクセル・まわりの 土は ふちだけ 小さく）
+  // 地面と 池（上は 小さな ボクセル・土は ふちだけ 小さく）
   for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) {
-    const b = blocked[lz * hw + lx]; if (b === 2) continue;
+    const k = kind[lz * hw + lx]; if (k === K.OUT) continue;
     const x0 = cx(lx) - .5, z0 = cz(lz) - .5;
     let edge = false;
-    for (const [dx, dz] of D4) { const nx = lx + dx, nz = lz + dz; if (nz < 0 || nz >= H || (nx >= 0 && nx < hw && blocked[nz * hw + nx] === 2) || (i === 0 ? nx < 0 : nx >= hw)) edge = true; }
-    const shade = b !== 1 && nearMt(lx, lz);   // 岩山の そばは 少し くらく（かげ）
+    for (const [dx, dz] of D4) if (at(lx + dx, lz + dz) === K.OUT && !(i === 0 ? lx + dx >= hw : lx + dx < 0)) edge = true;
     for (let u = 0; u < r; u++) for (let v = 0; v < r; v++) {
       const x = x0 + (u + .5) * s, z = z0 + (v + .5) * s;
-      if (edge && r > 1 && radP(x, z) > 1) continue;
-      const rel = r > 1 ? noise(x * .7, z * .7, sd + 3) * .07 + rnd() * .035 : rnd() * .08;   // ほんの 少しの でこぼこ（光と かげの きめ）
-      let c = pal(D.top, x, z, 1); if (shade) c = dark(c, mtShade(lx, lz, x, z));
-      push(x, (rel - .5) / 2, z, s, .5 + rel, s, 0, c, 1);
-      if (edge || r === 1) { const dp = depthAt(x, z); push(x, -.5 - .25, z, s, .5, s, 0, pal(D.soil, x, z, 2), 0); push(x, -1 - (dp - .5) / 2, z, s, Math.max(.2, dp - .5), s, 0, D.deep, 0); }
+      if (edge && !inside(x, z)) continue;
+      if (k === K.WATER) {
+        push(x, -.32, z, s, .36, s, 0, pal(W8.c, x, z, 7), 1);
+        if (!inside(x, z + s)) { falls.push([x, z + s / 2, s]); fallColumn(x, z + s / 2); }   // ふちに 来たら 滝
+        if (u === 0 && v === 0) ponds.push([cx(lx), cz(lz)]);
+      } else {
+        const rel = r > 1 ? noise(x * .7, z * .7, sd + 3) * .07 + rnd() * .035 : rnd() * .08;
+        let c = pal(D.top, x, z, 1); c = dark(c, shadeAt(lx, lz, x, z)); const wt = wetAt(lx, lz, x, z); if (wt > 0) c = mix(c, D.bank, wt * .75);
+        push(x, (rel - .5) / 2, z, s, .5 + rel, s, 0, c, 1);
+      }
+      if (edge || r === 1) { const dp = depthAt(x, z); push(x, -.75, z, s, .5, s, 0, pal(D.soil, x, z, 2), 0); push(x, -1 - (dp - .5) / 2, z, s, Math.max(.2, dp - .5), s, 0, D.deep, 0); }
     }
     if (!edge && r > 1) { const x = cx(lx), z = cz(lz), dp = depthAt(x, z); push(x, -.75, z, 1, .5, 1, 0, pal(D.soil, x, z, 2), 0); push(x, -1 - (dp - .5) / 2, z, 1, Math.max(.2, dp - .5), 1, 0, D.deep, 0); }
+  }
+  // 滝：池の ふちから 奈落へ（下ほど 白く 細く・ところどころ とぎれる）
+  function fallColumn(x, z) {
+    const len = 6 + rnd() * 3;
+    for (let y = -.14, n = 0; y > -len; y -= .5, n++) {
+      const t = -y / len; if (n > 2 && rnd() < .12) continue;
+      push(x + (rnd() - .5) * .06, y - .25, z + .12 + t * .5, s * (1 - t * .35), .5, s * .7, 0, mix(W8.fall, 0xffffff, t * .7), 2);
+    }
+  }
+
+  // 浮かぶ かけら（ふちの 外・ところどころ）
+  for (let n = 0; n < 6; n++) {
+    const th = (i === 0 ? Math.PI / 2 : -Math.PI / 2) + (rnd() - .5) * Math.PI * .95, R0 = .99, out = 1.2 + rnd() * 2.6;
+    const ex = Math.cos(th) * W / 2 * R0, ez = Math.sin(th) * H / 2 * R0;
+    const fx = ex + Math.cos(th) * out, fz = ez + Math.sin(th) * out, y0 = -.3 - rnd() * 2.4, m = 2 + (rnd() * 5 | 0);
+    for (let k = 0; k < m; k++) {
+      const x = fx + ((rnd() * 3 | 0) - 1) * s, z = fz + ((rnd() * 3 | 0) - 1) * s, th2 = .25 + rnd() * .4;
+      push(x, y0 - th2 / 2, z, s, th2, s, 0, pal(D.top, x, z, 1), 2); push(x, y0 - th2 - .3, z, s * .9, .6, s * .9, 0, pal(D.soil, x, z, 2), 2);
+    }
   }
 
   // 通れる かざり（花・草・小石）
@@ -84,31 +131,42 @@ export function buildSide(i, dim, seed, W, H) {
     for (const [w, h, d, bx, by, bz, c] of DECOR[k]) push(x + (bx * cs + bz * sn) * sc, y0 + by * sc, z + (-bx * sn + bz * cs) * sc, w * sc, h * sc, d * sc, ry, c, 2);
   };
   for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) {
-    if (blocked[lz * hw + lx]) continue;
+    if (kind[lz * hw + lx]) continue;
     for (const [k, p] of D.deco) if (rnd() < p * (r > 1 ? 1.6 : 1)) { model(k, cx(lx) + (rnd() - .5) * .4, cz(lz) + (rnd() - .5) * .4, .05); break; }
   }
 
-  // 岩山：小さな ボクセルの 柱。ふちから 内へ 高く（段々の 山）・下は こい 岩・上は 岩・てっぺんは コケや雪
-  const MT = D.mount;
-  for (const { cells, own } of mounts) {
-    const mem = new Map();   // 小さな マス → ふちからの きょり
+  // 段々の 柱（岩山も 山も）：ふち〔歩ける 所との さかい〕から 内へ 高く
+  const terrace = (cells, hf, look) => {
+    const mem = new Map();
     for (const [lx, lz] of cells) for (let u = 0; u < r; u++) for (let v = 0; v < r; v++) mem.set(((lz * r + v) << 12) | (lx * r + u), 0);
-    const q = [];
-    for (const k of mem.keys()) { const gx = k & 4095, gz = k >> 12; if (D4.some(([dx, dz]) => !mem.has(((gz + dz) << 12) | (gx + dx)))) { mem.set(k, 1); q.push(k); } }
-    for (let h = 0; h < q.length; h++) { const k = q[h], gx = k & 4095, gz = k >> 12, d = mem.get(k); for (const [dx, dz] of D4) { const n = ((gz + dz) << 12) | (gx + dx); if (mem.get(n) === 0) { mem.set(n, d + 1); q.push(n); } } }
-    let top = null, topH = 0;
-    for (const [k, d] of mem) {
+    const qq = [], open = (gx, gz) => { const t = at(Math.floor(gx / r), Math.floor(gz / r)); return t === K.GROUND || t === K.WATER; };
+    for (const k of mem.keys()) { const gx = k & 4095, gz = k >> 12; if (D4.some(([dx, dz]) => !mem.has(((gz + dz) << 12) | (gx + dx)) && open(gx + dx, gz + dz))) { mem.set(k, 1); qq.push(k); } }
+    for (let h = 0; h < qq.length; h++) { const k = qq[h], gx = k & 4095, gz = k >> 12, d = mem.get(k); for (const [dx, dz] of D4) { const n = ((gz + dz) << 12) | (gx + dx); if (mem.get(n) === 0) { mem.set(n, d + 1); qq.push(n); } } }
+    const tops = [];
+    for (const [k, d0] of mem) {
       const gx = k & 4095, gz = k >> 12, x = cx(0) - .5 + (gx + .5) * s, z = -H / 2 + (gz + .5) * s;
-      const hRaw = .55 + d * s * 1.15 + noise(x * 1.3, z * 1.3, sd + 11) * .45, h = Math.max(s, Math.round(hRaw / s) * s);
-      const lo = Math.max(s, Math.round(h * .45 / s) * s);
-      push(x, lo / 2, z, s, lo, s, 0, dark(pal(MT.rock, x, z, 4), .82), 2);
-      if (h - lo > s) push(x, lo + (h - lo - s) / 2, z, s, h - lo - s, s, 0, pal(MT.rock, x, z, 5), 2);
-      push(x, h - s / 2, z, s, s, s, 0, MT.cap || pal(MT.rock, x, z, 6), 2);
-      if (h > topH) { topH = h; top = [x, z]; }
+      if (!inside(x, z)) continue;
+      const d = d0 || 9, h = Math.max(s, Math.round(hf(d, x, z) / s) * s), lo = Math.max(s, Math.round(h * .45 / s) * s);
+      push(x, lo / 2, z, s, lo, s, 0, dark(look.side(x, z), .82), 2);
+      if (h - lo > s) push(x, lo + (h - lo - s) / 2, z, s, h - lo - s, s, 0, look.side(x, z), 2);
+      push(x, h - s / 2, z, s, s, s, 0, look.top(x, z), 2);
+      tops.push([x, z, h]);
     }
-    if (top && rnd() < MT.top[1]) model(MT.top[0], top[0], top[1], topH);
+    return tops;
+  };
+  const MT = D.mount;
+  for (const { cells } of mounts) {
+    const tops = terrace(cells, (d, x, z) => .55 + d * s * 1.15 + noise(x * 1.3, z * 1.3, sd + 11) * .45, { side: (x, z) => pal(MT.rock, x, z, 5), top: (x, z) => MT.cap || pal(MT.rock, x, z, 6) });
+    const t = tops.reduce((a, b) => (b[2] > a[2] ? b : a), [0, 0, 0]);
+    if (t[2] > 0 && rnd() < MT.top[1]) model(MT.top[0], t[0], t[1], t[2]);
   }
-  return { blocked, B };
+  const HL = D.hill, hc = [];
+  for (let lz = 0; lz < H; lz++) for (let lx = 0; lx < hw; lx++) if (kind[lz * hw + lx] === K.HILL) hc.push([lx, lz]);
+  const htops = terrace(hc, (d, x, z) => { const h = .45 + Math.min(d, 9) * s * HL.slope + noise(x * .9, z * .9, sd + 41) * .4; return HL.flat ? Math.min(h, HL.flat + noise(x * .3, z * .3, sd + 43) * .3) : h; },
+    { side: (x, z) => pal(HL.side, x, z, 8), top: (x, z) => pal(HL.top || D.top, x, z, 1) });
+  for (const [x, z, h] of htops) if (rnd() < HL.deco[1] * s * s) model(HL.deco[0], x, z, h);
+
+  const blocked = new Uint8Array(hw * H);   // 0 歩ける・1 通れない・2 地面なし・3 水（弾は 通る）
+  for (let k = 0; k < hw * H; k++) blocked[k] = kind[k] === K.GROUND ? 0 : kind[k] === K.OUT ? 2 : kind[k] === K.WATER ? 3 : 1;
+  return { blocked, B, feats: { falls, ponds, water: W8 } };
 }
-// 色を くらく
-function dark(c, k) { return (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k); }

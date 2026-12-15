@@ -14,7 +14,7 @@ export const F = { W: 32, H: 48, hw: 16, sides: [null, null] };
 
 // 片側を 作る（並びは terrain.js）
 function makeSide(i, dim, seed) {
-  const { blocked, B } = buildSide(i, dim, seed, F.W, F.H);
+  const { blocked, B, feats } = buildSide(i, dim, seed, F.W, F.H);
   const n = B.length / 11, a = new Float32Array(n * NB), col = new Float32Array(n * 3);
   for (let j = 0; j < n; j++) {
     for (let q = 0; q < NB; q++) a[j * NB + q] = B[j * 11 + q];
@@ -25,12 +25,12 @@ function makeSide(i, dim, seed) {
   im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false;
   for (let j = 0; j < n; j++) { C.setRGB(col[j * 3], col[j * 3 + 1], col[j * 3 + 2]); im.setColorAt(j, C); }
   ctx.scene.add(im);
-  return { i, dim, blocked, a, col, n, im, state: 'ok', t: 0, warnSec: 1, shook: false };
+  return { i, dim, blocked, feats, a, col, n, im, state: 'ok', t: 0, warnSec: 1, shook: false };
 }
 
-function setM(s, j, dy, rx, rz, k) {
+function setM(s, j, dy, rx, rz, k, dx = 0, dz = 0) {
   const a = s.a, o = j * NB;
-  E.set(rx, a[o + 6], rz); Q.setFromEuler(E); P.set(a[o], a[o + 1] + dy, a[o + 2]); S.set(a[o + 3] * k, a[o + 4] * k, a[o + 5] * k);
+  E.set(rx, a[o + 6], rz); Q.setFromEuler(E); P.set(a[o] + dx, a[o + 1] + dy, a[o + 2] + dz); S.set(a[o + 3] * k, a[o + 4] * k, a[o + 5] * k);
   M.compose(P, Q, S); s.im.setMatrixAt(j, M);
 }
 function rest(s) { for (let j = 0; j < s.n; j++) setM(s, j, 0, 0, 0, 1); s.im.instanceMatrix.needsUpdate = true; }
@@ -66,17 +66,27 @@ function animate(s, dt) {
       C.lerp(WARN, blink); s.im.setColorAt(j, C);
     }
     s.im.instanceColor.needsUpdate = true;
-    if (left < 2) { const amp = .05 * (1 - left / 2); for (let j = 0; j < n; j++) setM(s, j, Math.sin(s.t * 47 + a[j * NB + 9] * 30) * amp, 0, 0, 1); s.im.instanceMatrix.needsUpdate = true; s.shook = true; }
+    if (left < 3) {   // のこり 3秒：ブロックが 1つずつ ガタガタ ゆれはじめる（だんだん 強く）
+      const g = (1 - left / 3) ** 1.5;
+      for (let j = 0; j < n; j++) {
+        const r9 = a[j * NB + 9], on = r9 < .35 + g;   // ゆれる ブロックが だんだん ふえる
+        if (!on) { setM(s, j, 0, 0, 0, 1); continue; }
+        setM(s, j, Math.max(0, Math.sin(s.t * (38 + r9 * 30) + r9 * 40)) * .09 * g, Math.sin(s.t * 29 + r9 * 17) * .07 * g, Math.sin(s.t * 33 + r9 * 23) * .07 * g, 1);
+      }
+      s.im.instanceMatrix.needsUpdate = true; s.shook = true;
+    }
   } else if (s.state === 'fall') {
-    const T0 = TUNE.fallSec * .55;
+    // バラバラ：まず ガタガタ → 外の 方から ばらばらの 順に 1つずつ 落ちる（はじけて 回りながら）
+    const T0 = TUNE.fallSec * .7;
     for (let j = 0; j < n; j++) {
-      const o = j * NB, d = ((1 - a[o + 8]) * .7 + a[o + 9] * .3) * T0 + (a[o + 7] === 2 ? 0 : .05), t = s.t - d;
-      if (t <= 0) { setM(s, j, 0, 0, 0, 1); continue; }
-      const dy = -12 * t * t - 1.2 * t, sp = (a[o + 9] - .5) * 1.6 * t;
-      setM(s, j, dy, sp, sp * .7, Math.max(0, 1 + dy / 9));   // 落ちながら 小さく なって 消える
+      const o = j * NB, r9 = a[o + 9], r2 = (r9 * 7.31 + .17) % 1, r3 = (r9 * 13.7 + .61) % 1, r4 = (r9 * 29.3 + .43) % 1;
+      const d = (r2 * .6 + (1 - a[o + 8]) * .4) * T0 + (a[o + 7] === 2 ? 0 : .04), t = s.t - d;
+      if (t <= 0) { const sh = Math.min(1, s.t / .25); setM(s, j, Math.max(0, Math.sin(s.t * 52 + r9 * 40)) * .1 * sh, Math.sin(s.t * 31 + r9 * 9) * .08 * sh, Math.sin(s.t * 27 + r3 * 9) * .08 * sh, 1); continue; }
+      const vy = (r3 - .3) * 2.6, dy = vy * t - 11 * t * t, spin = (r4 - .5) * 7 * t;
+      setM(s, j, dy, spin, spin * .8, dy < -7 ? Math.max(0, 1 + (dy + 7) / 7) : 1, (r3 - .5) * 1.8 * t, (r4 - .5) * 1.8 * t);
     }
     s.im.instanceMatrix.needsUpdate = true;
-    if (s.t > TUNE.fallSec + .4) { s.state = 'gone'; s.im.visible = false; }
+    if (s.t > TUNE.fallSec * .7 + 1.3) { s.state = 'gone'; s.im.visible = false; }
   } else if (s.state === 'build') {
     const span = Math.max(.3, TUNE.buildSec - .45);
     for (let j = 0; j < n; j++) {
@@ -98,6 +108,12 @@ export function walkCell(ix, iz) {
 }
 export const cellOf = (x, z) => [Math.floor(x + F.W / 2), Math.floor(z + F.H / 2)];
 export function walkAt(x, z) { const [ix, iz] = cellOf(x, z); return walkCell(ix, iz); }
+// 弾が 通れるか（地面と 池の 上）
+export function flyAt(x, z) {
+  const [ix, iz] = cellOf(x, z); if (ix < 0 || iz < 0 || ix >= F.W || iz >= F.H) return false;
+  const i = ix < F.hw ? 0 : 1, s = F.sides[i]; if (!s || (s.state !== 'ok' && s.state !== 'warn')) return false;
+  const b = s.blocked[iz * F.hw + (i === 0 ? ix : ix - F.hw)]; return b === 0 || b === 3;
+}
 // 半径 r の 体が x,z に いられるか（4すみを 見る）
 export function free(x, z, r) { return walkAt(x - r, z - r) && walkAt(x + r, z - r) && walkAt(x - r, z + r) && walkAt(x + r, z + r); }
 export const sideState = i => F.sides[i] ? F.sides[i].state : 'gone';

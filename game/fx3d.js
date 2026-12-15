@@ -8,6 +8,7 @@ import { DIMS } from './data/dims.js';
 import { foes } from './enemies.js';
 import { drops } from './drops.js';
 import { F, sideOf, sideDim, walkAt } from './field.js';
+import { TUNE } from './data/tune.js';
 import { bit } from './bits.js';
 import { ctx } from './state.js';
 
@@ -97,7 +98,37 @@ export function updFx3d(dt) {
     stepT = .16; const D = DIMS[sideDim(sideOf(P.pos.x))];
     if (D) bit(P.pos.x + (Math.random() - .5) * .3, .15, P.pos.z + (Math.random() - .5) * .3, (Math.random() - .5) * .6, .8 + Math.random() * .6, (Math.random() - .5) * .6, D.soil[0], .16, .45, 2);
   }
+  updWater(dt); updCrumble();
   updMotes(dt);
+}
+
+// 滝の しぶき・池の きらめき（あそべる 側だけ）
+let wAcc = 0;
+function updWater(dt) {
+  wAcc += dt * 60;
+  for (const sd of F.sides) {
+    if (!sd || (sd.state !== 'ok' && sd.state !== 'warn') || !sd.feats) continue;
+    const { falls, ponds, water } = sd.feats;
+    for (let k = 0; k < 2 && falls.length; k++) {   // しぶき：ふちから 下へ
+      const [x, z, w] = falls[Math.random() * falls.length | 0];
+      bit(x + (Math.random() - .5) * w, -.15, z + .25, (Math.random() - .5) * .3, -1.5 - Math.random() * 2.5, .25 + Math.random() * .4, Math.random() < .5 ? 0xffffff : water.fall, .08 + Math.random() * .1, 1 + Math.random() * .6, 7);
+    }
+    if (falls.length && Math.random() < .25) { const [x, z] = falls[Math.random() * falls.length | 0]; bit(x, -.1, z + .1, (Math.random() - .5) * .6, .4, .3, 0xf4fbff, .22, .7, -.6); }   // もや
+    if (ponds.length && Math.random() < .35) { const [x, z] = ponds[Math.random() * ponds.length | 0]; bit(x + (Math.random() - .5), .02, z + (Math.random() - .5), 0, 0, 0, 0xffffff, .09, .35, 0); }   // きらめき
+  }
+  wAcc = 0;
+}
+// くずれる 側の ほこりと かけら
+function updCrumble() {
+  for (const sd of F.sides) {
+    if (!sd || sd.state !== 'fall' || sd.t > TUNE.fallSec * .7 + .3) continue;
+    const D = DIMS[sd.dim], P = ctx.P, x0 = sd.i === 0 ? -F.W / 2 : 0;
+    for (let k = 0; k < 4; k++) {
+      const x = x0 + Math.random() * F.W / 2, z = P.pos.z + (Math.random() - .5) * 28;
+      if (Math.random() < .5) bit(x, .1, z, (Math.random() - .5) * 1.5, 1 + Math.random() * 2, (Math.random() - .5) * 1.5, D.soil[0], .2 + Math.random() * .15, .8, 2.5);
+      else bit(x, .2, z, (Math.random() - .5) * 2.5, Math.random() * 2.5, (Math.random() - .5) * 2.5, D.top[0], .14 + Math.random() * .12, 1.2, 14);
+    }
+  }
 }
 
 // 空気の つぶ：見ている あたりに ふわふわ。種類は その 場所の 世界で きまる

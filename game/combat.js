@@ -5,7 +5,7 @@ import { TUNE } from './data/tune.js';
 import { WEAPONS } from './data/weapons.js';
 import { BOLT } from './data/models.js';
 import { foesNear, nearest, hitFoe } from './enemies.js';
-import { walkAt } from './field.js';
+import { flyAt } from './field.js';
 import { bit, burst } from './bits.js';
 import { ring, slashFx } from './fx3d.js';
 import { sfx } from './sound.js';
@@ -31,7 +31,7 @@ export function updCombat(dt) {
   boltSw.begin();
   for (let i = BL.length - 1; i >= 0; i--) {
     const b = BL[i]; b.t += dt; b.x += b.vx * dt; b.z += b.vz * dt;
-    let gone = b.t > b.life || !walkAt(b.x, b.z);
+    let gone = b.t > b.life || !flyAt(b.x, b.z);
     if (!gone) foesNear(b.x, b.z, .35, e => { hitFoe(e, b.W.dmg * TUNE.atkDmg, b.vx / b.W.speed * b.W.knock * 8, b.vz / b.W.speed * b.W.knock * 8, 'atk'); burst(b.x, .6, b.z, 0x9fe4ff, 4, 2.5, .1, .3); gone = true; return true; });
     if (gone) { BL[i] = BL[BL.length - 1]; BL.pop(); continue; }
     boltSw.put(b.x, .6, b.z, Math.atan2(b.vx, b.vz), 1, 1, 1, null, 0, 0, b.t * 10);

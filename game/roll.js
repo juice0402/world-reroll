@@ -43,7 +43,8 @@ export function updRoll(dt) {
     if (left <= 3 && Math.ceil(left) !== R.beep) { R.beep = Math.ceil(left); sfx('warn'); }
     if (left <= 0) collapse();
   } else if (R.phase === 'fall') {
-    if (R.t >= TUNE.fallSec) { R.seed++; rebuildSide(R.side, R.pick, R.seed); Object.assign(R, { phase: 'build', t: 0 }); sfx('build'); }
+    if (R.t < 1.5 && (R.crack = (R.crack || 0) - dt) <= 0) { R.crack = .05 + Math.random() * .09; sfx('crack'); }   // バラバラ
+    if (sideState(R.side) === 'gone') { R.seed++; rebuildSide(R.side, R.pick, R.seed); Object.assign(R, { phase: 'build', t: 0 }); sfx('build'); }
   } else if (R.phase === 'build') {
     if (sideState(R.side) === 'ok') {
       wave(R.side, TUNE.waveBurst); dust(R.side, 36);
