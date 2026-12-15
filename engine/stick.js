@@ -1,24 +1,22 @@
 // ボクセルエンジン：画面の 下に 固定した スティックで あるく（12/15 reroll で足した・hold.js と 同じ 口）
-// el：スティックの 丸（CSS で 置く・pointer-events:none）。中の 1つめの 子が つまみ
-// 丸の まわり（R × grab）で おしはじめた 指が スティックを 動かす。つまみは 丸の 中まで
+// el：スティックの 場所（CSS で 置く・pointer-events:none・見えなくて よい）。中の 1つめの 子が 指の 所に 出る 光（--k：たおした 強さ 0〜1）
+// 場所の まわり（R × grab）で おしはじめた 指が スティックを 動かす。向きは 場所の まん中 → 指
 // ほかの 所で キャラクターの 近くを みじかく おして はなすと onTapChar()
 // charAt()：キャラクターの 画面の 点 [x, y]（stage の 左上から）・on()：いま これを 使うか
 export function createStick({ stage, el, charAt, onTapChar, dirs = () => 0, dead = () => 44, grab = () => 1.7, on = () => true }) {
   const H = { keys: new Set(), used: false };
   const knob = el.firstElementChild;
-  let pid = null, kx = 0, ky = 0, sim = null;   // つまみの ずれ（点）
+  let pid = null, kx = 0, ky = 0, sim = null;   // 指の ずれ（点・まん中から）
   const taps = new Map();   // キャラを たたく 指：id → { sx, sy, t, moved }
   const rel = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const orb = () => { const s = stage.getBoundingClientRect(), r = el.getBoundingClientRect(); return [r.left - s.left + r.width / 2, r.top - s.top + r.height / 2, r.width / 2]; };
   const show = () => {
+    const R = orb()[2] || 1;
     knob.style.transform = `translate(${kx.toFixed(1)}px,${ky.toFixed(1)}px)`;
+    el.style.setProperty('--k', Math.min(1, Math.hypot(kx, ky) / R).toFixed(2));
     el.classList.toggle('on', pid != null || !!sim);
   };
-  const aim = (x, y) => {
-    const [cx, cy, R] = orb(); let dx = x - cx, dy = y - cy; const L = Math.hypot(dx, dy);
-    if (L > R) { dx *= R / L; dy *= R / L; }
-    kx = dx; ky = dy; show();
-  };
+  const aim = (x, y) => { const [cx, cy] = orb(); kx = x - cx; ky = y - cy; show(); };
 
   stage.addEventListener('pointerdown', e => {
     if (!on()) return;
@@ -50,11 +48,11 @@ export function createStick({ stage, el, charAt, onTapChar, dirs = () => 0, dead
   document.addEventListener('visibilitychange', () => { if (document.hidden) drop(); });
 
   // いまの 向き（x：右 y：下・m は 0 か 1）・角度 a・8方向の 番号 i（そろえない／止まっていれば -1）
-  // 丸の 半径の 18% より 内は あるかない。外なら 同じ 速さ
+  // まん中から 半径の 14% より 内は あるかない。外なら 同じ 速さ
   H.vec = () => {
     let x = 0, y = 0;
     if (sim) [x, y] = sim;
-    else if (pid != null) { const R = orb()[2] || 1; x = kx / R; y = ky / R; if (Math.hypot(x, y) < .18) x = y = 0; }
+    else if (pid != null) { const R = orb()[2] || 1; x = kx / R; y = ky / R; if (Math.hypot(x, y) < .14) x = y = 0; }
     else {
       const k = H.keys;
       if (k.has('ArrowLeft') || k.has('a')) x--; if (k.has('ArrowRight') || k.has('d')) x++;

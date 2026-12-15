@@ -64,8 +64,8 @@ function layout() {
   cam.setAngles(0, TUNE.camEl); cam.setView(w, h, Math.min(top, 80), 0);
   cam.setBounds(-F.W / 2 - 1.5, F.W / 2 + 1.5, -F.H / 2 - 1.5, F.H / 2 + 3);
   cam.zoomTiles(TUNE.viewTiles, 8); if (ctx.P) cam.follow(target(), 1);
-  const sk = $('stick'); sk.hidden = !TUNE.stick; sk.style.setProperty('--r', TUNE.stickR + 'px'); sk.style.setProperty('--y', TUNE.stickY + 'px');
-  $('app').style.setProperty('--sb', (TUNE.stick ? TUNE.stickY + TUNE.stickR * 2 + 12 : 22) + 'px');   // お知らせと ヒントは スティックの 上
+  const sk = $('stick'); sk.hidden = !TUNE.stick; sk.classList.toggle('ring', !!TUNE.stickShow); sk.style.setProperty('--r', TUNE.stickR + 'px'); sk.style.setProperty('--y', TUNE.stickY + 'px');
+  $('app').style.setProperty('--sb', (TUNE.stick ? TUNE.stickY + TUNE.stickR * 2 - 10 : 22) + 'px');   // お知らせと ヒントは スティックの 上
 }
 
 mountHud(newRun);
@@ -110,7 +110,7 @@ function frame(now) {
 new ResizeObserver(layout).observe(stageEl);
 newRun();
 if (fixedScene) applyScene(sceneName, n => { for (let i = 0; i < n; i++) tick(.05); });
-else { wave(0, 8); wave(1, 8); tip(TUNE.stick ? '下の まるで あるく ・ ペンギンを タップで 必殺技' : '画面を 長おしで あるく ・ ペンギンを タップで 必殺技', 7); }
+else { wave(0, 8); wave(1, 8); tip(TUNE.stick ? '下の まん中を おして あるく ・ ペンギンを タップで 必殺技' : '画面を 長おしで あるく ・ ペンギンを タップで 必殺技', 7); }
 $('loading').hidden = true; window.__boot = performance.now();
 if (isDev) { window.__ctx = ctx; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; window.__tune = TUNE; window.__newRun = newRun; }
 requestAnimationFrame(frame);
