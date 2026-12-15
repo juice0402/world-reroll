@@ -24,6 +24,8 @@ export const WORDS = {
     blast: '大爆発', heal: 'ヒール', barrier: 'バリア', gale: '疾風', vortex: '吸引',
     summonPen: 'こぺん', wave: '斬撃', poisonDot: '毒',
     leaf: '草のせんい', sand: '砂岩のかけら', frost: '氷のかけら', gleaf: 'こがねの葉', amber: '太陽のこはく', core: '雪結晶のしん',   // 素材
+    horn: '大角のかけら', stormTail: '砂嵐の尾毛', giantCore: '巨人の氷核', royalJelly: '女王のみつ', scorpShell: '大蠍の甲殻', snowFur: '大うさぎの雪毛',   // ボスと 中ボスの 素材
+    hornCrest: '大角の紋章', stormBand: '砂嵐の腕輪', giantHeart: '巨人の心臓石', queenNectar: '女王のしずく', shellGuard: '大蠍の盾章', snowCharm: '雪毛のお守り',   // 固有の 素材で 解放
   },
   // お店（店主の ひとことは あいさつ・解放した とき）
   shop: { smith: '鍛冶屋', scholar: 'スキル屋', jeweler: '宝石屋', master: '必殺技屋' },
@@ -74,7 +76,7 @@ export const WORDS = {
     nextPt: 'つぎの1点まで あと {n}体', maxPt: 'ポイントは さいだい', playT: 'あそびかた', solo2: 'ソロ', pair2: 'ペア', pairSoon: '通信のあとで',
     startT: '開始', startRoll: 'ロール {n} から', bossLock: 'ボスをたおすと', lastT: '前回の成績', noLast: 'まだ出撃していないよ',
     sound: '音', on: 'ON', off: 'OFF', orb: 'スティックの玉', show: '見せる', hide: 'かくす', lang: '言語', langJa: '日本語',
-    pause: '一時停止', resume: 'つづける', quit: '拠点にもどる', quitNote: '集めた素材は ぜんぶ 持ちかえるよ',
+    pause: '一時停止', resume: 'つづける', quit: '拠点にもどる', quitNote: '終えると、たおれたときと 同じく 救済枠の 素材だけ 持ちかえるよ',
     overT: 'たおれた…', overMsg: 'ロール {r} まで・素材 {n} こ', bag: '素材 {n}', rare: '{n} ×1 獲得', near: '近く', boss: 'ボス優先', tgtNear: 'ねらい：近くの敵', tgtBoss: 'ねらい：ボス優先',
     flee: 'にげて', tipStick: '下の まん中を おして あるく ・ ペンギンを タップで 必殺技', tipHold: '画面を 長おしで あるく ・ ペンギンを タップで 必殺技',
     matsT: '持っている素材', kind: '種類', rate: '攻撃の速さ', mult: '威力', reachT: 'とどく', rateV: '1秒に{n}回', multV: '攻撃力の{n}%', reachV: '{n}マス', pierceT: 'つらぬく',
@@ -83,7 +85,12 @@ export const WORDS = {
     sndT: 'サウンド', se: '効果音', bgmSoon: '曲は このあと', ctrlT: '操作・表示', stickA: 'スティックの濃さ', lite: 'エフェクト軽減', liteSub: '画面のゆれ・空気のつぶを へらす', charT: 'キャラクター',
     resT: '冒険終了', reachR: '到達ロール', killsT: '撃破', ptsGot: '獲得ポイント', matsGot: '持ち帰った素材', noMatsGot: '今回は 素材なし', detailT: '戦闘詳細', backHome: '拠点へ戻る',
     resNote: 'いまの試作では、たおれても 素材は ぜんぶ 持ちかえるよ（帰還ポータルと 救済枠は このあと）',
-    resume2: '戦闘に戻る', quitT: '冒険を終了', quitAsk: 'もう一度 押すと 終了', quitNote2: '終了すると 今回の冒険は 終わるよ', menuSet: '設定', nearT: '近くの敵',
+    bossDown: 'ボスをたおした！ 次の3つに「帰還の地」があるよ', bossCome: '{n} があらわれた！', resoCome: '共鳴！ {n} があらわれた！', bossLock2: 'ボスをたおすと えらべるよ',
+    presetT: 'プリセット', pName: 'プリセット {n}', pEmpty: 'まだ ないよ', pSave: '保存', pLoad: '呼び出す', pSaved: 'プリセット {n} に保存したよ', pLoaded: 'プリセット {n} を呼び出したよ', pLocked: 'まだ解放していない物があるよ',
+    resOk: '帰還成功', resNoteOk: '帰還ポータルから もどったので、集めた素材は ぜんぶ 持ちかえり！',
+    resNoteLost: '今回は {n}ロール すすんだので、救済枠の 素材だけ 持ちかえったよ', resNoteNone: '5ロールより前に おわったので、今回の素材は 持ちかえれなかったよ（拠点の素材は そのまま）',
+    rescueT: '救済枠 {a} / {n}', rescueNote: '持ちかえる素材を えらんでね（1枠＝1種類ぜんぶ）。えらばなかった素材は なくなるよ', rescueKeep: '持ちかえる', rescueAsk: 'もう一度 押すと 決定（のこりは なくなる）', rFull: '救済枠は {n}つまで',
+    resume2: '戦闘に戻る', quitT: '冒険を終了', quitAsk: 'もう一度 押すと 終了', quitNote2: '終了すると 救済枠の 素材だけ 持ちかえるよ（帰還ポータルなら ぜんぶ）', menuSet: '設定', nearT: '近くの敵',
   },
 };
 export const nameOf = id => WORDS.name[id] || id;

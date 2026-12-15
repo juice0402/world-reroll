@@ -1,19 +1,24 @@
 // ロール：撃破ゲージ → 上に 3つの 世界（えらぶ）＋ くずれる 側の 警告 → 落ちる → 組み上がる → 新しい 波。左右 かわりばんこ
 // R.phase：hunt（ゲージを ためる）→ warn（警告・えらぶ）→ fall（落ちる）→ build（組み上がる）→ hunt
+//   10ロールめ（roll が 9 → 10 に なる ロール）は ボスを 3つから えらぶ → build の あと boss（ゲージは とまる・ボスを たおすと すすむ）
+//   ボスを たおすと すぐ 次の 3択（帰還の地が かならず 1つ・R.post）。帰還の地には 帰還ポータル（game/adventure.js）
 // 安全：警告は いつも 3秒 以上（ゲージが 急に たまっても、えらぶ・にげる 時間を のこす）
+// ロール番号：R.roll は 組み上がった 回数（開始難易度の ぶんから）。ボスの ロールも 1つ・ボスの あとの 3択は 次の ふつうの ロール（二重に 数えない）
 import { TUNE } from './data/tune.js';
 import { DIM_IDS } from './data/dims.js';
+import { BOSSES, BOSS_IDS } from './data/bosses.js';
 import { warnSide, collapseSide, rebuildSide, sideState, sideOf } from './field.js';
 import { fallSide, wave } from './enemies.js';
 import { fallDrops } from './drops.js';
 import { setDown } from './player.js';
+import { spawnBoss, checkReso, placePortal, bossAlive } from './adventure.js';
 import { sfx } from './sound.js';
 import { dust } from './fx3d.js';
 import { ctx } from './state.js';
 
-// base：この 冒険の シード（作りかわる 世界の シードは base から 順に・同じ base なら 同じ 島が 同じ 順に 出る）
-export function initRoll(first = 0, base = 1) {
-  ctx.R = { roll: 0, gauge: 0, phase: 'hunt', next: first, side: first, t: 0, warn: TUNE.warnSec, cands: [], pick: null, base, seed: base * 1000 + 100, beep: 0 };
+// base：この 冒険の シード（作りかわる 世界の シードは base から 順に・同じ base なら 同じ 島が 同じ 順に 出る）・start：開始難易度の ロール
+export function initRoll(first = 0, base = 1, start = 0) {
+  ctx.R = { roll: start, start, gauge: 0, phase: 'hunt', next: first, side: first, t: 0, warn: TUNE.warnSec, cands: [], pick: null, base, seed: base * 1000 + 100, beep: 0, post: false, resoOn: false, bossKills: 0 };
 }
 export function addKill() { const R = ctx.R; if (R.phase === 'hunt') R.gauge += TUNE.perKill / 100; }
 export function fillGauge() { const R = ctx.R; if (R.phase === 'hunt') R.gauge = 1; }
@@ -21,11 +26,15 @@ export function choose(i) {
   const R = ctx.R; if (R.phase !== 'warn' || !R.cands[i]) return;
   R.pick = R.cands[i]; sfx('pickCard');
 }
+export const isBossPick = id => !!BOSSES[id];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = ctx.rnd() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 function startWarn() {
-  const R = ctx.R, list = DIM_IDS.slice();
-  for (let i = list.length - 1; i > 0; i--) { const j = ctx.rnd() * (i + 1) | 0; [list[i], list[j]] = [list[j], list[i]]; }
-  Object.assign(R, { phase: 'warn', t: 0, side: R.next, warn: Math.max(3, TUNE.warnSec), cands: list.slice(0, 3), pick: null, beep: 0, gauge: 1 });
+  const R = ctx.R, normal = shuffle(DIM_IDS.slice());
+  const cands = R.post ? shuffle(['home', ...normal.slice(0, 2)])   // ボスの あと：帰還の地は かならず
+    : (R.roll + 1) % 10 === 0 ? shuffle(BOSS_IDS.slice()).slice(0, 3)   // 10ロールめ：ボスを えらぶ
+      : normal.slice(0, 3);
+  Object.assign(R, { phase: 'warn', t: 0, side: R.next, warn: Math.max(3, TUNE.warnSec), cands, pick: null, beep: 0, gauge: 1 });
   warnSide(R.side, R.warn); sfx('warn');
 }
 function collapse() {
@@ -39,17 +48,24 @@ function collapse() {
 export function updRoll(dt) {
   const R = ctx.R; R.t += dt;
   if (R.phase === 'hunt') { R.gauge = Math.min(1, R.gauge + dt / TUNE.gaugeSec); if (R.gauge >= 1) startWarn(); }
-  else if (R.phase === 'warn') {
+  else if (R.phase === 'boss') {   // ボスを たおすまで すすまない（時間では ロールしない）
+    if (!bossAlive()) { R.post = true; R.bossKills++; ctx.onBossDown && ctx.onBossDown(R.roll); startWarn(); }
+  } else if (R.phase === 'warn') {
     const left = R.warn - R.t;
     if (left <= 3 && Math.ceil(left) !== R.beep) { R.beep = Math.ceil(left); sfx('warn'); }
     if (left <= 0) collapse();
   } else if (R.phase === 'fall') {
     if (R.t < 1.5 && (R.crack = (R.crack || 0) - dt) <= 0) { R.crack = .05 + Math.random() * .09; sfx('crack'); }   // バラバラ
-    if (sideState(R.side) === 'gone') { R.seed++; rebuildSide(R.side, R.pick, R.seed); Object.assign(R, { phase: 'build', t: 0 }); sfx('build'); }
+    if (sideState(R.side) === 'gone') { R.seed++; rebuildSide(R.side, BOSSES[R.pick] ? BOSSES[R.pick].dim : R.pick, R.seed); Object.assign(R, { phase: 'build', t: 0 }); sfx('build'); }
   } else if (R.phase === 'build') {
     if (sideState(R.side) === 'ok') {
-      wave(R.side, TUNE.waveBurst); dust(R.side, 36);
-      Object.assign(R, { phase: 'hunt', t: 0, roll: R.roll + 1, gauge: 0, next: 1 - R.side, cands: [], pick: null });
+      const boss = BOSSES[R.pick];
+      if (boss) spawnBoss(R.pick, R.side);
+      else if (R.pick === 'home') placePortal(R.side);
+      else wave(R.side, TUNE.waveBurst);
+      dust(R.side, 36);
+      Object.assign(R, { phase: boss ? 'boss' : 'hunt', t: 0, roll: R.roll + 1, gauge: boss ? 1 : 0, next: 1 - R.side, cands: [], post: false, pick: boss ? R.pick : null });
+      checkReso(R.side);
     }
   }
 }

@@ -32,9 +32,10 @@ export function stepAttack(e, d, dt, P) {
     if (e.mt <= 0) { e.mode = 'hit'; e.mt = e.mw = A.hitT; strike(e, d, A, P); }
   } else if (e.mode === 'hit') {
     if (A.lunge) { V.x = e.dx * A.lunge; V.z = e.dz * A.lunge; }
-    if (LUNGE[A.kind] && !e.done && !P.down && Math.hypot(P.pos.x - e.x, P.pos.z - e.z) < d.r + .4) { e.done = true; hurt(d.dmg * (A.mult || 1) * TUNE.enemyDmg); }
+    if (LUNGE[A.kind] && !e.done && !P.down && Math.hypot(P.pos.x - e.x, P.pos.z - e.z) < d.r + .4) { e.done = true; hurt(d.dmg * (A.mult || 1) * (e.pow || 1) * TUNE.enemyDmg); }
     if (e.mt <= 0) {
       e.mode = 'rec'; e.mt = e.mw = A.rec;
+      if (A.area) slamAt(e, d, e.x, e.z, A.area, d.dmg * (A.mult || 1));   // 大きな 着地は まわりへ 衝撃
       if ((A.kind === 'leap' || A.kind === 'pounce') && close(e, 8)) burst(e.x, .1, e.z, 0xe8e0d0, 4, 1.5, .1, .35);   // 着地の けむり
     }
   } else if (e.mode === 'rec' && e.mt <= 0) {
@@ -45,7 +46,7 @@ export function stepAttack(e, d, dt, P) {
 
 // 攻撃の しゅんかん：はさむ・刺すは 前の 扇の 中だけ・たたきつけるは まわり
 function strike(e, d, A, P) {
-  const near = close(e), dmg = d.dmg * (A.mult || 1) * TUNE.enemyDmg;
+  const near = close(e), dmg = d.dmg * (A.mult || 1) * (e.pow || 1) * TUNE.enemyDmg;
   if (A.kind === 'pinch' || A.kind === 'sting' || A.kind === 'bite') {
     const dx = P.pos.x - e.x, dz = P.pos.z - e.z, dist = Math.hypot(dx, dz);
     let a = Math.atan2(dx, dz) - Math.atan2(e.dx, e.dz); while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2;
@@ -58,6 +59,14 @@ function strike(e, d, A, P) {
     for (let k = 0; k < (ctx.lite ? 5 : 10); k++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 2; bit(x, .15, z, Math.sin(a) * v, 2 + Math.random() * 2, Math.cos(a) * v, Math.random() < .5 ? 0xe8f4fb : 0x9fd8f2, .14, .6, 12); }
     if (near) { snd('slam', .2); ctx.shake = Math.max(ctx.shake || 0, .16); }
   } else if (near) snd('whoosh');
+}
+
+// まわりへ 衝撃（ボスの 突進の おわり・大きな 着地）：輪と かけら・近ければ ゆれ
+export function slamAt(e, d, x, z, r, base) {
+  const P = ctx.P;
+  if (!P.down && Math.hypot(P.pos.x - x, P.pos.z - z) < r + .3) hurt(base * (e.pow || 1) * TUNE.enemyDmg);
+  ring(x, z, .3, r, .4, 0xfff0d0, .85); burst(x, .2, z, 0xe8dcc0, ctx.lite ? 5 : 10, 3, .16, .5);
+  if (close(e)) { snd('slam', .2); ctx.shake = Math.max(ctx.shake || 0, .2); }
 }
 
 // イノシシの 踏み鳴らし（予備動作の あいだ）：前足の 所に 土けむりと 小さな 音

@@ -128,6 +128,28 @@ export const FOES = {
     ],
   },
 };
+// ボスと 共鳴の 中ボス（data/bosses.js）：もとの 敵を 大きく・こまも 同じ・boss 1（ねらいの「ボス優先」・上に 名前と 体力）・cap むれの 数
+// slamEnd：突進の おわりに まわりへ 衝撃（半径）・atk.area：とびかかり／はねるの 着地に まわりへ 衝撃
+const big = (ps, s) => ps && ps.map(b => [b[0] * s, b[1] * s, b[2] * s, b[3] * s, b[4] * s, b[5] * s, b[6]]);
+function boss(k, s, o) {
+  const d = FOES[k], P = {}; for (const n in d.poses || {}) P[n] = big(d.poses[n], s);
+  return Object.assign({}, d, { model: big(d.model, s), model2: big(d.model2, s), poses: P, size: (d.size || 1) * s, r: d.r * s * .8, boss: 1, cap: 3 }, o);
+}
+Object.assign(FOES, {
+  bossBoar: boss('boar', 2.3, { name: '大角イノシシ', hp: 1100, dmg: 14, spd: 1.7, near: 9, windup: 1.1, dash: 12, dashT: .75, cd: 2.4, slamEnd: 2.4,
+    pal: { a: 0x6e4630, b: 0x4a2e20, c: 0xe8b04a, p: 0xe8a3a0, w: 0xfff6e0, e: 0x1c1410 } }),
+  bossFennec: boss('fennec', 2.4, { name: '砂嵐の大フェネック', hp: 950, dmg: 12, spd: 3, atk: { kind: 'pounce', wind: .6, reach: 4, hitT: .42, lunge: 11, hop: .9, rec: .6, cd: 1.3, area: 1.9 },
+    pal: { a: 0xd9a86a, w: 0xfaf0e0, p: 0xe8a8a0, k: 0x2a2018 } }),
+  bossGolem: boss('golem', 1.8, { name: '雪山の巨人', hp: 1500, dmg: 18, spd: 1.1, atk: { kind: 'slam', wind: 1, reach: 2.4, area: 3, hitT: .25, rec: .9, cd: 2.2 },
+    pal: { a: 0x8a9298, b: 0x707880, c: 0x7fd0f6, w: 0xf8fbfd, g: 0x4fe0ff, m: 0x6f8a4a } }),
+  queenBee: boss('bee', 2.2, { name: 'ハチの女王', hp: 520, dmg: 10, spd: 2.6, look: { fps: 16, fly: .9 }, atk: { kind: 'dive', wind: .5, reach: 4, hitT: .4, lunge: 12, rec: .5, cd: 1.6 },
+    pal: { a: 0xf0b83a, k: 0x2a2018, g: 0xff7ad8, v: 0xfff6fb } }),
+  giantScorp: boss('scorpion', 2, { name: '巨大砂蠍', hp: 700, dmg: 12, spd: 1.4,
+    atk: { kind: 'pinch', wind: .55, reach: 1.6, arc: 120, hitT: .18, lunge: 3, rec: .45, cd: 1.1, alt: { kind: 'sting', wind: .7, reach: 2.6, arc: 50, hitT: .22, lunge: 0, rec: .55, mult: 1.4 } },
+    pal: { a: 0x5a3a2c, b: 0x3a2620, c: 0xf0c040, g: 0xffe070 } }),
+  snowHare: boss('bunny', 2.4, { name: '雪の大うさぎ', hp: 560, dmg: 11, spd: 2.4, atk: { kind: 'leap', wind: .55, reach: 4.2, hitT: .5, lunge: 8, hop: 1.4, rec: .5, cd: 1.4, area: 1.7 },
+    pal: { a: 0xfcfdff, c: 0x5fb0e8, p: 0xf0a8b8 } }),
+});
 export const FOE_IDS = Object.keys(FOES);
 
 // こまの 並び：0 歩き A・1 歩き B・2 予備動作・3 攻撃・4 しぐさ・5 予備動作 2・6 攻撃 2（ない こまは 近い こまで うめる）

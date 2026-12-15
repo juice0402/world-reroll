@@ -338,3 +338,15 @@ canvas.ic{display:block}
 .mt2.rare{border-color:rgba(240,205,130,.55);box-shadow:inset 0 0 14px rgba(240,205,130,.18)}
 .rowb{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;font-size:15px!important;font-weight:700;letter-spacing:.1em}
 .rowb span{flex:1;text-align:left}
+/* 冒険の あと：帰還成功（晴れ）・救済枠の えらび・プリセット */
+.rtop.ok b{color:#ffe9a8;text-shadow:0 0 12px rgba(255,220,140,.6)}
+.rp{display:block;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
+.mt2.sel{border-color:rgba(240,210,130,.9);box-shadow:0 0 0 2px rgba(240,210,130,.35)}
+.mt2.dim{opacity:.55}
+.gold.arm{background:linear-gradient(180deg,#ffd2c0,#f19b79 60%,#c66a4e);color:#2a140e}
+.prow{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:10px 12px;margin-bottom:8px}
+.prow b{grid-column:1/-1;font-size:14px}
+.prow span{display:flex;align-items:center;gap:6px;min-width:0}.prow span .ic{width:28px;height:28px}.prow small{font-size:12px;color:var(--iv2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow button{min-height:38px;padding:0 14px;font:inherit;font-size:13px;font-weight:700;border-radius:10px}
+.drw[data-a]{cursor:pointer}
+

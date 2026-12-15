@@ -8,6 +8,7 @@ import { TREE, NODES } from './data/tree.js';
 import { WEAPONS } from './data/weapons.js';
 import { BASE8, STAT_IDS, STATS } from './data/stats.js';
 import { DIMS } from './data/dims.js';
+import { BOSS_MATS } from './data/bosses.js';
 import { WORDS, nameOf, fill } from './data/words.js';
 import { lines, actLine, statText } from './describe.js';
 import { sfx, chime } from './sound.js';
@@ -19,9 +20,10 @@ import { shopPage, treePage } from './pageshop.js';
 
 export const $ = id => document.getElementById(id), U = WORDS.ui;
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-export const MAT_IDS = []; for (const k in DIMS) MAT_IDS.push(DIMS[k].drop.id, DIMS[k].rare.id);
+export const MAT_IDS = []; for (const k in DIMS) for (const m of [DIMS[k].drop.id, DIMS[k].rare.id]) if (!MAT_IDS.includes(m)) MAT_IDS.push(m);
+for (const m in BOSS_MATS) MAT_IDS.push(m);   // ボスと 中ボスの 固有の 素材
 const RARE = new Set(Object.values(DIMS).map(D => D.rare.id));
-export const UI = { page: 'home', slot: 'weapon', pick: null, hole: 0, cpick: null, shop: 'smith', tab: 0, spick: null, node: 'a1', wk: 'all', said: '', saidT: 0 };
+export const UI = { page: 'home', slot: 'weapon', pick: null, hole: 0, cpick: null, shop: 'smith', tab: 0, spick: null, node: 'a1', wk: 'all', said: '', saidT: 0, start: 0, rsel: [], rArm: 0 };
 let O = {}, hist = [], lastPage = '';
 export const basePage = () => UI.page;
 
@@ -123,6 +125,7 @@ export function render() {
   $('bTitle').textContent = TITLE[p] ? TITLE[p]() : '';
   $('bX').innerHTML = p === 'tree' ? `<span class="ptx">${U.pts}<b>${pointsLeft()}</b></span>` : p === 'gear' ? `<button type="button" class="mini" data-a="stats">${GY.stats}<span>${U.stats}</span></button>`
     : p === 'shop' ? `<button type="button" class="mini" data-a="mats">${iconImg('leaf')}<span>${U.mats}</span></button>` : '';
+  if (p === 'gear') $('bX').insertAdjacentHTML('afterbegin', `<button type="button" class="mini" data-a="presets">${GY.redo}<span>${U.presetT}</span></button>`);
   const pg = $('bpage'); pg.innerHTML = PAGES[p]();
   if (p !== lastPage) { pg.classList.remove('enter'); void pg.offsetWidth; pg.classList.add('enter'); lastPage = p; }
 }
@@ -132,7 +135,8 @@ export function stageInfo() {
   const p = UI.page, el = $('st3d'), h = window.innerHeight;
   const mode = p === 'shop' ? 'shop:' + UI.shop : el && el.dataset.m === 'pen' ? 'pen' : 'none';
   // お店は 工房を くっきり・まわりの 景色は うすく やわらかく（全体を 強く ぼかさない・指南書 43）
-  const blur = p === 'res' ? 'dusk' : p === 'home' || p === 'go' || p === 'diff' || p === 'set' || p === 'shop' ? 'soft' : 'deep', pose = p === 'res' ? 'tired' : '';
+  const won = p === 'res' && SAVE.last && SAVE.last.ok;   // 帰還成功は 晴れて ぴょん・冒険終了は 夕方で すわる
+  const blur = p === 'res' ? (won ? 'soft' : 'dusk') : p === 'home' || p === 'go' || p === 'diff' || p === 'set' || p === 'shop' ? 'soft' : 'deep', pose = p === 'res' ? (won ? 'cheer' : 'tired') : '';
   let gear = SAVE.gear;
   if (p === 'det' && UI.pick && GEAR[UI.pick]) { const k = UI.slot; gear = JSON.parse(JSON.stringify(SAVE.gear)); if (k.startsWith('acc')) gear.acc[+k[3]] = UI.pick; else gear[k] = UI.pick; }
   if (!el || mode === 'none') return { mode: 'none', blur, cy: h * .4, hh: h * .5, cw: 300, gear, pose };
@@ -182,10 +186,33 @@ function onClick(e) {
   else if (a === 'close') closeSheet();
   else if (a === 'body') { SAVE.body = id; save(); sfx('tap'); O.onOpt && O.onOpt(); render(); }
   else if (a === 'opt') { SAVE.opt = Object.assign({}, SAVE.opt, { [k]: +b.dataset.v }); save(); O.onOpt && O.onOpt(); sfx('tap'); render(); }
-  else if (a === 'solo') { sfx('equip'); O.onGo && O.onGo(); }
+  else if (a === 'solo') { sfx('equip'); O.onGo && O.onGo(UI.start || 0); }
+  else if (a === 'diff') { const n = +b.dataset.n; if (n <= (SAVE.unlock || 0)) { UI.start = n; sfx('tap'); render(); } else { toast(U.bossLock2); sfx('hurt'); } }
+  else if (a === 'rpick') { const s = UI.rsel || (UI.rsel = []), i = s.indexOf(k); if (i >= 0) s.splice(i, 1); else if (s.length < SAVE.pend.slots) s.push(k); else { toast(fill(U.rFull, { n: SAVE.pend.slots })); sfx('hurt'); return; } UI.rArm = 0; sfx('tap'); render(); }
+  else if (a === 'rkeep') keepRescue(b);
+  else if (a === 'psave' || a === 'pload') preset(a, +b.dataset.i);
+  else if (a === 'presets') openSheet('presets');
   else if (a === 'home') { sfx('back'); showBase('home'); }
   else if (a === 'pback') O.onPauseBack && O.onPauseBack();
   else if (a === 'pair') toast(U.pairSoon);
+}
+
+// 救済枠：えらんだ 素材を 持ちかえる（えらべる 数より 少ない ときは もう一度 押して 確定・えらばなかった 物は なくなる）
+function keepRescue(btn) {
+  const P = SAVE.pend; if (!P) return; const s = (UI.rsel || []).filter(m => P.bag[m]);
+  if (s.length < Math.min(P.slots, Object.keys(P.bag).length) && !UI.rArm) { UI.rArm = 1; sfx('warn'); render(); return; }
+  const kept = {}; for (const m of s) { SAVE.mats[m] = (SAVE.mats[m] || 0) + P.bag[m]; kept[m] = P.bag[m]; }
+  if (SAVE.last) { SAVE.last.bag = kept; SAVE.last.got = Object.values(kept).reduce((a, b) => a + b, 0); }
+  SAVE.pend = null; UI.rsel = []; UI.rArm = 0; save(); chime(); burst(btn); render();
+}
+// プリセット（3つ）：装備・カスタム・スキル・必殺技・ツリーを まとめて 保存／呼び出す（解放して いない 物は 呼び出さない）
+function preset(a, i) {
+  SAVE.presets = SAVE.presets || [null, null, null];
+  if (a === 'psave') { SAVE.presets[i] = JSON.parse(JSON.stringify({ gear: SAVE.gear, custom: SAVE.custom, skills: SAVE.skills, special: SAVE.special, tree: SAVE.tree })); save(); chime(); toast(fill(U.pSaved, { n: i + 1 })); }
+  else { const p = SAVE.presets[i]; if (!p) return; const ids = [p.gear.weapon, p.gear.armor, ...(p.gear.acc || []), ...p.custom, ...p.skills, p.special].filter(Boolean);
+    if (ids.some(id => !SAVE.own[id])) { toast(U.pLocked); sfx('hurt'); return; }
+    Object.assign(SAVE, JSON.parse(JSON.stringify(p))); save(); sfx('equip'); toast(fill(U.pLoaded, { n: i + 1 })); }
+  openSheet('presets'); render();
 }
 
 function toggleNode(id, btn) {
@@ -200,10 +227,15 @@ function toggleNode(id, btn) {
 // 下から 出る 板（ステータス・素材・前回の 成績）
 function openSheet(k) {
   $('sheet').hidden = false; sfx('tap');
-  const T = { stats: U.stats, mats: U.matsT, last: U.lastT }[k]; $('sTitle').textContent = T;
-  $('sList').innerHTML = k === 'stats' ? statsHtml() : k === 'mats' ? `<div class="mgrid">${MAT_IDS.map(m => matCard(m)).join('')}</div>` : SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`;
+  const T = { stats: U.stats, mats: U.matsT, last: U.lastT, presets: U.presetT }[k]; $('sTitle').textContent = T;
+  $('sList').innerHTML = k === 'stats' ? statsHtml() : k === 'mats' ? `<div class="mgrid">${MAT_IDS.map(m => matCard(m)).join('')}</div>` : k === 'presets' ? presetHtml() : SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`;
 }
 function closeSheet() { $('sheet').hidden = true; }
+function presetHtml() {
+  const L = SAVE.presets || [];
+  return [0, 1, 2].map(i => { const p = L[i]; return `<div class="card prow"><b>${fill(U.pName, { n: i + 1 })}</b><span>${p ? [p.gear.weapon, p.special].map(id => iconImg(id, null, 'ic')).join('') + `<small>${esc(nameOf(p.gear.weapon))}</small>` : `<small>${U.pEmpty}</small>`}</span>
+    <button type="button" class="glass" data-a="psave" data-i="${i}">${U.pSave}</button><button type="button" class="gold${p ? '' : ' off'}" data-a="pload" data-i="${i}">${U.pLoad}</button></div>`; }).join('');
+}
 function statsHtml() {
   const B = calc(), row = k => `<div class="sr"><span>${WORDS.stat[k]}</span><b>${statText(k, B.S[k])}</b></div>`;
   const sp = STAT_IDS.filter(k => !BASE8.includes(k) && B.S[k] !== STATS[k].base);
