@@ -1,8 +1,8 @@
 // 場面（?scene=名前）：遊んで 待たなくても たしかめられる。tools/shot.py が 撮る
-// 拠点：base 装備（無属性の ビルド）／sheet カスタムの 一覧／stats くわしく／tree ツリー（魔法タンク）／go 出撃
+// 拠点：home ホーム／base 装備（無属性の ビルド）／stats ステータス／tree ツリー（魔法タンク）／go 出撃／set 設定／chg 変更の 一覧／det くわしく／cus カスタム／smith scholar jeweler master お店
 // ビルドで 戦う：b_plain b_shield b_mage b_summon b_amber（敵 60体・3秒）
 // drop 札が 落ちてくる とちゅう／signs 札が つるされた／choose 札を えらんだ
-// fx エフェクト／start ふつう／walk スティックを 右上に たおして あるく／choose 3つから えらぶ／danger くずれる 側に いる／fall 落ちる／build 組み上がる／horde 敵 200体／staff 杖／dead たおれた
+// pause 一時停止／hurt 体力が へった／fx エフェクト／start ふつう／walk スティックを 右上に たおして あるく／choose 3つから えらぶ／danger くずれる 側に いる／fall 落ちる／build 組み上がる／horde 敵 200体／staff 杖／dead たおれた
 import { fillGauge, choose } from './roll.js';
 import { wave, foes } from './enemies.js';
 import { setDown } from './player.js';
@@ -11,20 +11,29 @@ import { spawnDrop } from './drops.js';
 import { healFx, burnFx, scorch } from './fx16.js';
 import { addBarrier, poison } from './proc.js';
 import { ctx } from './state.js';
+import { UI } from './base.js';
 
 export function applyScene(name, step, toBase) {
   if (toBase) {
     SAVE.mats = { leaf: 34, sand: 22, frost: 9, gleaf: 1 }; applyBuild(name === 'tree' ? 'mage' : 'plain');
     if (name === 'tree') { delete SAVE.tree.o2; }
+    // 拠点の ページ（chg 変更の 一覧・det くわしく・cus カスタム・smith〜master お店）
+    if (name === 'chg') Object.assign(UI, { slot: 'weapon', pick: 'roundShield', wk: 'all' });
+    if (name === 'det') { Object.assign(UI, { slot: 'weapon', pick: 'roundShield' }); SAVE.own.roundShield = 1; }
+    if (name === 'cus') Object.assign(UI, { slot: 'weapon', hole: 1, cpick: null });
+    if (name === 'res') SAVE.last = { roll: 7, kills: 236, got: 31, pts: 3, bag: { leaf: 14, gleaf: 1, sand: 12, amber: 1, frost: 3 }, dmg: [['ironSword', 5320], ['shock', 1210]], fires: [['shock', 88]], healed: 40, barrier: 0, capped: 0 };
+    if (['smith', 'scholar', 'jeweler', 'master'].includes(name)) Object.assign(UI, { shop: name, tab: 0, spick: null });
     toBase();
     const click = sel => { const el = document.querySelector(sel); if (el) el.click(); };
-    if (name === 'sheet') click('[data-k="hole0"]'); else if (name === 'stats') click('[data-a="stats"]');
+    if (name === 'stats') click('[data-a="stats"]');
     return;
   }
   const P = ctx.P, R = ctx.R;
   if (name.startsWith('b_')) { ctx.useBuild(name.slice(2)); const run2 = sec => step(Math.round(sec / .05)); ctx.P.pos.set(-3, 0, 4); wave(0, 36); wave(1, 24); for (const e of foes) if (e.pk) e.pk.aggro = true; run2(3.2); ctx.P.spT = 0; run2(.3); return; }
   const run = (sec) => step(Math.round(sec / .05));
   if (name === 'start') { wave(0, 10); wave(1, 10); run(1.2); }
+  else if (name === 'pause') { wave(0, 14); wave(1, 10); run(1); P.hp = P.max * .6; run(.1); document.getElementById('pauseBtn').click(); }
+  else if (name === 'hurt') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(1); P.hp = P.max * .55; run(.1); }
   else if (name === 'choose') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(.8); fillGauge(); run(1.5); choose(1); run(.2); }
   else if (name === 'drop') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(.6); fillGauge(); run(.45); }
   else if (name === 'signs') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(.6); fillGauge(); run(1.6); }

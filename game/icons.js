@@ -8,6 +8,7 @@ import { GEAR } from './data/gear.js';
 import { ICON_MODEL, ICON_OF } from './data/iconmodels.js';
 import { buildPenguin, dress } from './penguin.js';
 import { posePenguin } from './poses.js';
+import { keeperPortrait } from './keepers.js';
 
 const S = 96;   // 1まいの 大きさ（点）
 let R = null, scene = null, cam = null, hold = null;
@@ -26,6 +27,7 @@ function init() {
 // 模型を 作る（まん中に・大きさを そろえる）
 function build(id, tint) {
   if (id.startsWith('world:')) return diorama(id.slice(6));
+  if (id.startsWith('keeper:')) { const g = keeperPortrait(id.slice(7)); g.scale.setScalar(1.6); return g; }
   const g = new T.Group(), [kind, c0] = ICON_OF[id] || (ICON_MODEL[id] ? [id, tint] : ['gem', tint]), c = tint != null && !ICON_OF[id] ? tint : c0;
   let span = 1;
   if (kind === 'weapon' || kind.startsWith('weaponOf:')) {

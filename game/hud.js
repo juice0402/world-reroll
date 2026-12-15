@@ -7,6 +7,8 @@ import { F, sideOf, sideState, splitX } from './field.js';
 import { warnLeft } from './roll.js';
 import { mountSigns, updSigns } from './signs.js';
 import { ctx } from './state.js';
+import { WORDS, fill } from './data/words.js';
+const U = WORDS.ui;
 
 const $ = id => document.getElementById(id);
 const v3 = new T.Vector3(), hex = c => '#' + c.toString(16).padStart(6, '0');
@@ -14,8 +16,7 @@ let noteT = 0, tipT = 0, cache = {};
 const set = (el, k, v) => { if (cache[k] !== v) { cache[k] = v; el.textContent = v; } };
 
 export function mountHud(onAgain) {
-  mountSigns();
-  $('again').addEventListener('click', onAgain);
+  mountSigns(); $('flee').textContent = U.flee;
   const g = $('guide'); for (let i = 0; i < 8; i++) { const s = document.createElement('i'); g.appendChild(s); }
 }
 // 下の まん中の 帯（icon：画像の URL があれば 左に）
@@ -27,11 +28,11 @@ const scr = (x, y, z) => ctx.cam.project(v3.set(x, y, z));
 export function updHud(dt) {
   const R = ctx.R, P = ctx.P, w = ctx.stageEl.clientWidth, h = ctx.stageEl.clientHeight;
   // ゲージ
-  set($('rollN'), 'roll', String(R.roll % 10).padStart(2, '0') + ' / 10');   // ボスまでの ロール（10ごと）
+  set($('rollN'), 'roll', 'ROLL ' + String(R.roll).padStart(2, '0'));   // いまの ロール（30〜32 の HUD）
   $('gFill').style.transform = `scaleX(${R.gauge.toFixed(3)})`; $('gauge').style.setProperty('--g', (R.gauge * 100).toFixed(1) + '%');
   $('gauge').classList.toggle('full', R.phase !== 'hunt');
   let bag = 0; for (const k in ctx.bag) bag += ctx.bag[k];
-  set($('bagN'), 'bag', '素材 ' + bag);
+  set($('bagN'), 'bag', fill(U.bag, { n: bag }));
   // 3つの 世界：ロープで つるした 札（signs.js）
   updSigns(dt);
   // くずれる 側の 赤み（画面の 外でも 向きが わかるように はしに 帯）
@@ -47,16 +48,14 @@ export function updHud(dt) {
   const [px, py] = scr(P.pos.x, 1.2, P.pos.z);
   if (onDoom) { fl.className = doomed === 0 ? 'r' : 'l'; fl.style.transform = `translate(${px.toFixed(0)}px,${(py - 34).toFixed(0)}px)`; }
   // 小さな 体力（へっているときだけ）
-  const hb = $('hpb'), [hx, hy] = scr(P.pos.x, 0, P.pos.z);
+  const hb = $('hpb'), [hx, hy] = scr(P.pos.x, 1.75, P.pos.z);   // 頭の 上（へっているときだけ）
   hb.hidden = P.down || P.hp >= P.max - .01;
-  if (!hb.hidden) { hb.style.transform = `translate(${hx.toFixed(0)}px,${(hy + 14).toFixed(0)}px)`; hb.firstChild.style.transform = `scaleX(${(P.hp / P.max).toFixed(3)})`; hb.classList.toggle('low', P.hp < P.max * .3); }
+  if (!hb.hidden) { hb.style.transform = `translate(${hx.toFixed(0)}px,${(hy - 6).toFixed(0)}px)`; hb.firstChild.style.transform = `scaleX(${(P.hp / P.max).toFixed(3)})`; hb.classList.toggle('low', P.hp < P.max * .3); }
   guide(w, h, P); $('stick').classList.toggle('off', P.down);
   // めずらしい 素材の 1行・はじめの ヒント
   if (noteT > 0 && (noteT -= dt) <= 0) $('note').classList.remove('on');
   if (tipT > 0) { if (P.moving && tipT > 2) tipT = 2; if ((tipT -= dt) <= 0) $('tip').hidden = true; }
-  // たおれた
-  $('over').hidden = !(P.down && P.downT > 1.1);
-  if (!$('over').hidden) set($('overMsg'), 'over', `ロール ${R.roll} まで・素材 ${bag} こ`);
+  // たおれた あとは 冒険の あとの 画面（main.js の endRun）
 }
 
 // 方向の ガイド：キャラから 線を のばして、画面の はしと まじわる 所に 小さな 矢印

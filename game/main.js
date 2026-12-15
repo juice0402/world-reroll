@@ -23,11 +23,13 @@ import { DIMS } from './data/dims.js';
 import { BUILD_IDS } from './data/builds.js';
 import { GEAR_IDS } from './data/gear.js';
 import { CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
-import { WORDS } from './data/words.js';
-import { loadSave, save, calc, applyBuild, SAVE } from './build.js';
+import { WORDS, fill } from './data/words.js';
+import { audio, sfx } from './sound.js';
+import { loadSave, save, calc, applyBuild, SAVE, pointsAll } from './build.js';
 import { initProc, updProc, onKilled, dot } from './proc.js';
 import { makeSummons, updSummons, clearSummons } from './summon.js';
-import { mountBase, showBase, hideBase, render as renderBase, summarize, repHtml, stageRect } from './base.js';
+import { mountBase, showBase, hideBase, render as renderBase, summarize, stageInfo } from './base.js';
+import { setPage } from './basepages.js';
 import { makeBase3d } from './base3d.js';
 import { makeGallery, GAL_PAGES } from './gallery.js';
 import { makeGrass, updGrass, clearGrass } from './grass.js';
@@ -54,7 +56,7 @@ Object.assign(ctx, { stage, scene: stage.scene, cam, stageEl, rnd: makeRnd(fixed
 
 makeSky(ctx.rnd); makeBits(); makeFoes(); makeDrops(); makeCombat(); makePlayer(); makeFx3d(); makeFx16(); makeSummons(); makeGrass(); makeSeam();
 loadSave(); ctx.B = calc(); applyLook(); ctx.mode = 'base';
-const base3d = makeBase3d(stage.scene.background), gal = makeGallery(stage.scene.background); ctx.gal = gal;
+const base3d = makeBase3d(), gal = makeGallery(stage.scene.background); ctx.gal = gal;
 const v3 = new T.Vector3(), focus = new T.Vector3();
 // あるく：下の まん中に 固定の スティック（TUNE.stick 1）か、長押し（0・キャラ → 指の 向き）
 const charAt = () => cam.project(v3.set(ctx.P.pos.x, .5, ctx.P.pos.z)), tapChar = () => special();
@@ -69,23 +71,24 @@ ctx.onKill = (e, src, meta) => {
   onKilled(e, meta);
 };
 ctx.onDot = dot;
-ctx.onRare = it => note(`${it.name} ×1 獲得`, iconURL('gem', it.c));
+const U = WORDS.ui;
+ctx.onRare = it => note(fill(U.rare, { n: WORDS.name[it.id] || it.name }), iconURL(it.id || 'gem', it.c));
 // ねらいの 切りかえ（近くの 敵 ⇔ ボス優先）
 ctx.tgt = 'near';
-const tgtShow = () => { const b = $('tgtBtn'); b.classList.toggle('boss', ctx.tgt === 'boss'); b.querySelector('b').textContent = ctx.tgt === 'boss' ? 'ボス優先' : '近く'; };
-$('tgtBtn').addEventListener('click', () => { ctx.tgt = ctx.tgt === 'boss' ? 'near' : 'boss'; tgtShow(); note(ctx.tgt === 'boss' ? 'ねらい：ボス優先' : 'ねらい：近くの敵'); });
+const tgtShow = () => { const b = $('tgtBtn'); b.classList.toggle('boss', ctx.tgt === 'boss'); b.querySelector('b').textContent = ctx.tgt === 'boss' ? U.boss : U.nearT; };
+$('tgtBtn').addEventListener('click', () => { ctx.tgt = ctx.tgt === 'boss' ? 'near' : 'boss'; tgtShow(); note(ctx.tgt === 'boss' ? U.tgtBoss : U.tgtNear); });
 tgtShow();
 
 // 出撃（もう一度）：ビルドを 計算して 体に うつす
 let runN = 0, runDone = false;
 function startRun() {
   runN++; runDone = false; clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d(); clearFx16(); clearSummons(); clearGrass();
-  ctx.B = calc(); applyLook(); ctx.mode = 'battle'; hideBase(); $('app').classList.remove('inbase'); $('over').hidden = true;
+  ctx.B = calc(); applyLook(); ctx.mode = 'battle'; hideBase(); $('app').classList.remove('inbase');
   const seed = fixedScene ? 1 : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
   initField('grass', 'desert', seed);
   initRoll(0, seed); resetPlayer(-1.5, 6); initProc(); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
   layout(); cam.follow(target(), 1);
-  if (!fixedScene) { wave(0, 8); wave(1, 8); if (runN === 1) tip(TUNE.stick ? '下の まん中を おして あるく ・ ペンギンを タップで 必殺技' : '画面を 長おしで あるく ・ ペンギンを タップで 必殺技', 7); }
+  if (!fixedScene) { wave(0, 8); wave(1, 8); if (runN === 1) tip(TUNE.stick ? U.tipStick : U.tipHold, 7); }
 }
 const target = () => focus.set(ctx.P.pos.x, 0, ctx.P.pos.z - TUNE.camLead);
 
@@ -103,12 +106,14 @@ function layout() {
 function finishRun() {
   if (runDone) return; runDone = true;
   let got = 0; for (const k in ctx.bag) { SAVE.mats[k] = (SAVE.mats[k] || 0) + ctx.bag[k]; got += ctx.bag[k]; }
-  SAVE.exp += ctx.kills; SAVE.last = summarize(ctx.REP, { roll: ctx.R.roll, got }); save();
-  $('overRep').innerHTML = repHtml(SAVE.last);
+  const p0 = pointsAll(); SAVE.exp += ctx.kills;
+  SAVE.last = summarize(ctx.REP, { roll: ctx.R.roll, got, bag: Object.assign({}, ctx.bag), pts: pointsAll() - p0 }); save();
 }
+// 冒険の おわり（たおれた・一時停止から 終了）→ 冒険の あとの 画面
+function endRun() { finishRun(); goBase('res'); }
 function goBase(p) {
   if (ctx.mode === 'battle') finishRun();
-  ctx.mode = 'base'; $('over').hidden = true; $('app').classList.add('inbase'); $('app').classList.remove('ingal'); $('gal').hidden = true; ctx.hold.clear(); showBase(p);
+  setPause(false); ctx.mode = 'base'; $('app').classList.add('inbase'); $('app').classList.remove('ingal'); $('gal').hidden = true; ctx.hold.clear(); showBase(p);
 }
 // 見本の ページ（ペンギンの ポーズ・敵・武器）
 function openGal(p) {
@@ -123,8 +128,32 @@ function rebuild() {
 }
 
 mountHud(startRun);
-$('toBase').addEventListener('click', () => goBase('home'));
-mountBase({ onGo: startRun, toast: s => note(s) });
+mountBase({ onGo: startRun, react: () => base3d.react(), onOpt: applyOpt, onPauseBack: () => pauseView('menu') });
+// 設定（音・スティックの 玉）を うつす
+function applyOpt(soft) {
+  const o = SAVE.opt || {}; audio.setOn(o.snd !== 0 && (o.se ?? .8) > 0); audio.setVol(.5, (o.se ?? .8)); TUNE.orbA = o.oa ?? .55; ctx.lite = !!o.lite;
+  if (ctx.mode === 'battle') applyLook(); if (!soft && !$('pause').hidden && pv === 'set') pauseView('set');
+}
+applyOpt();
+// 一時停止（左上の ボタン・アプリが 裏に 回ったら 自動で）
+// 一時停止（右上の ボタン・アプリが 裏に 回ったら 自動で）：戦闘に戻る／設定／冒険を終了（もう一度 押して 確定）
+let pv = 'menu', quitArm = 0;
+function pauseView(v) {
+  pv = v; quitArm = 0; const box = $('pbox');
+  box.innerHTML = v === 'set' ? `<b class="pt">${U.menuSet}</b>${setPage(true)}`
+    : `<b class="pt">${U.pause}</b><button type="button" class="gold" id="pGo">${U.resume2}</button><button type="button" class="glass" id="pSet">${U.menuSet}</button><button type="button" class="glass quit" id="pQuit">${U.quitT}</button><small id="pNote">${U.quitNote2}</small>`;
+}
+function setPause(on) {
+  on = !!on && ctx.mode === 'battle' && !ctx.P.down; ctx.paused = on; $('pause').hidden = !on; $('pauseBtn').classList.toggle('on', on); if (on) { ctx.hold.clear(); pauseView('menu'); }
+}
+$('pauseBtn').addEventListener('click', () => { sfx('tap'); setPause(true); });
+$('pause').addEventListener('click', e => {
+  const id = e.target.closest('button') && e.target.closest('button').id;
+  if (id === 'pGo') { sfx('tap'); setPause(false); }
+  else if (id === 'pSet') { sfx('tap'); pauseView('set'); }
+  else if (id === 'pQuit') { if (quitArm) { endRun(); } else { quitArm = 1; sfx('warn'); const b = $('pQuit'); b.textContent = U.quitAsk; b.classList.add('arm'); } }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && !fixedScene) setPause(true); });
 mountTunePanel({
   btn: $('tuneBtn'), tune: TUNE, rows: TUNE_UI, label: 'WORLD REROLL の調整', toast: s => note(s), onChange: layout,
   actions: [
@@ -146,8 +175,9 @@ function tick(dt) {
   ctx.t += dt;
   if (!ctx.P.down) updRoll(dt);
   updField(dt); updPlayer(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updSeam(); updDrops(dt); updFx3d(dt); updFx16(dt); updBits(dt); updSky(dt);
-  if (ctx.P.down && ctx.P.downT > 1.1) finishRun();
+  if (ctx.P.down && ctx.P.downT > 1.8 && !runDone) endRun();
   cam.follow(target(), Math.min(1, dt * TUNE.camK));
+  if (ctx.lite) ctx.shake = 0;   // エフェクト軽減（設定）：画面の ゆれ なし
   if (ctx.shake > 0) { ctx.shake = Math.max(0, ctx.shake - dt); const k = ctx.shake * .6; cam.frust(cam.cx + (Math.random() - .5) * k, cam.cy + (Math.random() - .5) * k); }
   const f = ctx.P.pos;   // 影は 主人公の まわり
   stage.sun.position.set(f.x - 7, 16, f.z + 9); stage.sun.target.position.set(f.x, 0, f.z);
@@ -166,8 +196,8 @@ function frame(now) {
   const dt = pace.step(now); if (dt < 0) return;
   if (ctx.mode === 'gal') { const w = stageEl.clientWidth, h = stageEl.clientHeight; gal.view(w, h, 56, 70); gal.upd(dt); stage.renderer.render(gal.scene, gal.cam); return; }
   if (ctx.mode === 'base') {   // 拠点：見本の ペンギンだけ 描く
-    const w = stageEl.clientWidth, h = stageEl.clientHeight, [cy, hh, show, cw] = stageRect();
-    base3d.view(w, h, cy, hh, cw); base3d.upd(dt, SAVE.gear, show); stage.renderer.render(base3d.scene, base3d.cam); updLiveIcons(dt); return;
+    const w = stageEl.clientWidth, h = stageEl.clientHeight, v = stageInfo();
+    base3d.bg(w, h, v.blur); base3d.view(w, h, v.cy, v.hh, v.cw, v.mode); base3d.upd(dt, v.gear, v.pose); stage.renderer.render(base3d.scene, base3d.cam); updLiveIcons(dt); return;
   }
   try { if (!ctx.paused) tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) location.reload(); }
   if (TUNE.stick && TUNE.stickOrb) drawOrb(dt, stick.state(), TUNE.stickR * TUNE.orbK, TUNE.orbA);
@@ -177,7 +207,7 @@ function frame(now) {
 
 new ResizeObserver(layout).observe(stageEl);
 ctx.useBuild = b => { applyBuild(b); startRun(); };
-const BASE_SCENES = { home: 'home', base: 'gear', tree: 'tree', sheet: 'gear', stats: 'gear' };
+const BASE_SCENES = { home: 'home', base: 'gear', tree: 'tree', sheet: 'gear', stats: 'gear', go: 'go', set: 'set', chg: 'chg', det: 'det', cus: 'cus', diff: 'diff', res: 'res', smith: 'shop', scholar: 'shop', jeweler: 'shop', master: 'shop' };
 if (fixedScene && GAL_PAGES.includes(sceneName)) openGal(sceneName);
 else if (fixedScene && BASE_SCENES[sceneName]) applyScene(sceneName, null, () => goBase(BASE_SCENES[sceneName]));
 else if (fixedScene) { startRun(); applyScene(sceneName, n => { for (let i = 0; i < n; i++) tick(.05); }); }

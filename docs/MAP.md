@@ -14,7 +14,7 @@
 - 足した 3つは あとで【voxel】に 伝える（エンジンを 共有の リポジトリに 出すとき いっしょに）
 
 ## game/
-- main.js：拠点 ⇔ 出撃（ctx.mode 'base'／'battle'・startRun で ビルドを 計算 ctx.B・finishRun で 素材と たおした 数を 持ちかえる〔Phase 2 の 仮：たおれても ぜんぶ〕・goBase）・拠点では base3d の 場面だけ 描く・光（日なた あたたかく・かげ 青み・TUNE.expo）と 見ている 所の 少し 奥からの もや（TUNE.haze）・空の グラデーション・ctx.paused（確かめ用：止めて 撮る）・つなぐ・1こまの 動き tick（ロール → 床 → 主人公 → 敵 → 攻撃 → 落とし物 → かけら → 空 → カメラ → 表示）・あるく 入力（TUNE.stick 1 スティック／0 長押し → ctx.hold.vec）・画面合わせ layout（スティックの 大きさと 高さ・お知らせと ヒントは スティックの 上 --sb）・もう一度 newRun・調整パネルの ボタン・?dev=1 の window.__ctx・__step(こま)
+- main.js：拠点 ⇔ 出撃（ctx.mode 'base'／'battle'・startRun で ビルドを 計算 ctx.B・finishRun で 素材と たおした 数を 持ちかえる〔Phase 2 の 仮：たおれても ぜんぶ〕・goBase）・拠点では base3d の 場面だけ 描く・光（日なた あたたかく・かげ 青み・TUNE.expo）と 見ている 所の 少し 奥からの もや（TUNE.haze）・空の グラデーション・ctx.paused（確かめ用：止めて 撮る）・つなぐ・1こまの 動き tick（ロール → 床 → 主人公 → 敵 → 攻撃 → 落とし物 → かけら → 空 → カメラ → 表示）・あるく 入力（TUNE.stick 1 スティック／0 長押し → ctx.hold.vec）・画面合わせ layout（スティックの 大きさと 高さ・お知らせと ヒントは スティックの 上 --sb）・もう一度 newRun・調整パネルの ボタン・設定を うつす applyOpt（音・スティックの 濃さ・エフェクト軽減 ctx.lite）・一時停止 setPause／pauseView（右上の ボタン・裏に 回ると 自動・戦闘に戻る／設定／冒険を終了は 2回 押す）・冒険の おわり endRun → res・?dev=1 の window.__ctx・__step(こま)
 - state.js：ctx（P 主人公・R ロール・B ビルド〔build.js の calc〕・REP 成績・bag 素材・mode・onKill・onDot・onRare）
 - build.js：セーブ（localStorage world-reroll.save.v1：素材・解放 own・装備 gear・カスタム 8つ・スキル 3つ・必殺技・ツリー・たおした数 exp・前回の 成績）と ステータスの 計算 calc（もと → add → mul → conv → 上限）。**いちばん上に 効果の 書き方**。解放 unlock・カスタムは 1か所だけ setCustom・試しの ビルド applyBuild・ツリーの ポイント（exp ÷ TUNE.spExp・TUNE.spMax まで）
 - proc.js：きっかけで 動く 効果（emit・doAct）・当てる dmgFoe（会心・属性・HP吸収）・こおる freeze・毒 poison／dot・回復 healP（あふれは overheal）・バリア addBarrier・毎こま updProc（時間・歩いた・HPが 少ない・疾風・あとで 動く）・成績 ctx.REP。連鎖は TUNE.chainMax 段・1こま TUNE.procBudget まで
@@ -24,12 +24,18 @@
 - poses.js：ポーズ posePenguin（待機・よちよち・踏みこみ 攻撃・ダウン・必殺技の 準備・拠点で 武器を 前に hold）。部品の 回転だけ。主人公・拠点・アイコン・見本で 同じ
 - gallery.js：見本の ページ（調整パネルの「見本」・?scene=pose／foe／gear）。ペンギンの ポーズ 6・敵 6・武器 4＋持った ところ を 浮き島に 2列 × 3段。名前は #gal
 - foelook.js：敵の 見た目の 動き foeMotion（こま A／B・はずむ・飛ぶ・はねる・かたむく。data/foes.js の look）・色 foePal・見本用の 1体 foeModel
-- base.js：拠点の 枠の 出し入れ・下から 出る 一覧・タップの ふりわけ・成績・設定（からだの 色 SAVE.body・色は models.js の PENGUIN.bodies）（ページの 中身は basepages.js）。むかしの 説明：拠点の 画面（装備：ペンギンが 主役で まわりに 枠と カスタムの 穴・スキル 3つと 必殺技・ステータス／ツリー：5本の 道を 下から 上へ／出撃：ソロ・前回の 成績）・下から 出る 一覧 sheet（図鑑も かねる・解放・つける・うつす）・成績 repHtml
-- basepages.js：拠点の ページ（ホーム：ロゴ・ペンギン・装備／スキルツリー・出撃／装備：四すみの 枠〔カスタムの しるし〕・スキル 3つと 必殺技・えらんだ 枠の くわしい 欄と 変更／スキルツリー：5本の 道の まるい 点・えらんだ 点の 欄と 取得・振り直し）
-- icons.js：ボクセルの アイコン（模型を 小さな べつの レンダラーで 撮る・とまる 物は 1まいの 絵を おぼえる・回る 物は canvas.live に 毎こま 描く updLiveIcons）。模型は data/iconmodels.js（武器は models.js・防具は ペンギンに 着せる・世界は 小さな 浮き島 world:〇〇＝3択の カードの 絵）・iconImg／iconSpin／iconURL
+- base.js：拠点の ページの 行き来（UI.page・nav／back）・タップの ふりわけ・つけかえ put・解放 doUnlock（お店だけ・きらきら burst・店主が よろこぶ）・ツリーの 取得・下から 出る 板（ステータス・素材・前回の 成績）・お知らせ toast・3D を どこに 描くか stageInfo（mode・ぼかし・置く 所・着せる 装備・ポーズ）・成績 summarize／repHtml。ページ：home ホーム／gear 装備／chg 変更の 一覧／det くわしく／cus カスタム／tree スキルツリー／shop お店／go 出撃／diff 開始難易度／set 設定／res 冒険の あと。素材で 解放するのは お店だけ（12/15）
+- basepages.js：ホーム（ロゴ・ペンギン・装備／スキルツリー・出撃・右上の 歯車）・出撃（ソロ／ペア〔通信の あとで〕）・開始難易度（いまは 最初から だけ）・設定（効果音・スティックの 濃さ・エフェクト軽減・体色。一時停止の 中でも 同じ setPage(true)）・冒険の あと（冒険終了・到達ロール・撃破・獲得ポイント・持ち帰った 素材・戦闘詳細）
+- pagegear.js：装備（四すみの 枠と カスタムの 点・スキル 3つと 必殺技・えらんだ 枠・店主 4人）・変更の 一覧（いま つけている 物・武器の 種類の タブ・一覧・えらんだ 物の 欄と 比べ）・くわしく（つけた 姿・数字の 行・装備時の 比較・カスタム 2つ）・カスタム（穴 2つ・共通カスタムの 一覧・発動効果）
+- pageshop.js：お店（上に 舞台と 店主の ひとこと・タブ・一覧・必要素材・解放）・スキルツリー（縦 5本・ひし形・道ごとの 色 PATH_C）
+- base3d.js：拠点の 3D（うしろは backdrop.js の ぼかした 景色・浮き島〔草・石レンガの ふちと 刻印・つた・花と ルピナス・段々に 細く なる 石〕と ペンギン・流れる 雲・まばたき・冒険の あとの ポーズ tired／cheer・お店の 舞台は shop3d.js）。view(w, h, cy, hh, cw, mode)・upd(dt, gear, pose)
+- backdrop.js：うしろの 景色（遠くの 雪山・谷と 川・段々の 崖・浮き島と 滝・遺跡・大木と 石の 門・雲の 海を ボクセルで）。べつの 小さな レンダラーで 1回だけ 撮る：遠景／中景／近景の 3層を 遠いほど 強く ぼかして 重ねる（被写界深度・大気遠近）。level soft（ホーム・出撃）／deep（装備・お店）／dusk（冒険の あと）。画面の 大きさ ごとに おぼえる
+- shop3d.js：お店の 舞台 4つ（鍛冶屋 かまどと 火・金床と 火花・旗・武器の 台／スキル屋 本棚・はしご・机・地球儀・浮かぶ 光の カード／宝石屋 水晶の 棚・宝箱・台・首かざり／必殺技屋 石の 壁と 門・的・旗・金の 光）。はじめて 開く ときに 作る
+- keepers.js：店主ペン 4人（鍛冶屋 帽子と エプロンと 金づち・スキル屋 丸めがねと フードと 本・宝石屋 ターバンと 宝石・必殺技屋 白い まゆと ひげと 腕組み）・動き animKeeper・似顔絵 keeperPortrait（icons.js の keeper:〇〇）
+- glyphs.js：ボタンの 線の しるし（もどる・歯車・一時停止・振り直し・かぎ・チェック など）。物の 絵は ボクセルの アイコン
+- icons.js：ボクセルの アイコン（店主の 似顔絵 keeper:〇〇 も）（模型を 小さな べつの レンダラーで 撮る・とまる 物は 1まいの 絵を おぼえる・回る 物は canvas.live に 毎こま 描く updLiveIcons）。模型は data/iconmodels.js（武器は models.js・防具は ペンギンに 着せる・世界は 小さな 浮き島 world:〇〇＝3択の カードの 絵）・iconImg／iconSpin／iconURL
 - seam.js：左右の さかいの 光る 金の 線（くずれる 警告で 赤み）
-- base3d.js：拠点の 見本（小さな 浮き島と ペンギン・正射影・見る 所は base.js の stageRect）
-- base.css：拠点と 成績の 見た目（金ぶちの すけた 板 .gl・金の ボタン .gold）
+- base.css：拠点・一時停止・冒険の あとの 見た目（36 の 共通トークン：金の ボタン .gold・チャコールの ボタン .glass・カード .card・下の 板 .pnl・つまみ .rng・スイッチ .sw2）
 - terrain.js：島の ふちは 石レンガ（段ごとに ずれる・dims.js の rim）と たれる つた（氷原は 雪）・石の アーチ（草原・柱 2マスは 通れない・あいだは くぐれる・dims.js の arch）・砂の ななめの さざ波（ripple）。片側の 並び buildSide（並びは はば W・さかいは split〔行ごと〕で 相手側は OTHER・1マスを TUNE.res × res の ボクセルに）。島は でこぼこの 楕円（ゆるい 波＋ノイズ＋ところどころ 欠ける・ふちの 外に 浮かぶ かけら）。コースの 表情：北に 小高い 山（K.HILL・dims.js の hill：草原 木の 丘・砂漠 台地・氷原 雪山）・南に 池（K.WATER）と 奈落へ 落ちる 滝（feats.falls）・岩山（K.MOUNT）。まん中から 行けない 地面は 山に する。地面の 色は ノイズの まだら・池の ほとりは しめった 色・岩山と 山の そばは かげ。blocked：0 歩ける・1 通れない・2 地面なし・3 水（弾は 通る）
 - noise.js：なめらかな ノイズ・色を くらく dark・まぜる mix
 - field.js：左右の 世界（side 0 左・1 右）。さかいは まっすぐ ではない：F.split（行ごとの 列・makeSplit・TUNE.seam マスまで ずれる・シードで 決まる）・どちら側か sideOf(x, z)・その 行の さかい splitX(z)。片側ごとに terrain.js の 箱を InstancedMesh 1つ（makeSide・1つずつ ほんの 少し 明るさを ずらす）。state：ok → warn（点めつ・ひび・のこり 3秒で ブロックが ガタガタ）→ fall（ガタガタ → 外から ばらばらの 順に はじけて 落ちる）→ gone → build（積み木のように 組み上がる）→ ok。歩けるか walkCell/walkAt/free・弾が 通れるか flyAt（演出の 箱と べつ）・あいた マス randomSpot。通れないのは 岩山だけ（3〜5マスの かたまりを 片側 TUNE.mounts こ・ほかの 岩山と ふちと まん中の 2列の となりには 置かない＝かこまれない・左右を 行き来できる。形と 色は dims.js の mount）
@@ -44,8 +50,8 @@
 - orb.js：スティックの 白い ガラスの 玉（キャンバス 1まい・押す 向きに 虹色の 光の 波が よって うねる・うすい 虹の 膜・こさは TUNE.orbA）
 - bits.js：かけら（当たり・たおした・剣の すじ・必殺技）。むれ描き 1つ
 - signs.js：3つから えらぶ カード（上に 挿絵つきの カード 3まいと のこり 秒・上から どんっと 落ちて はずむ・えらぶと 金に 光って ほかは うすく・くずれ はじめると 上へ）
-- hud.js：上の「07 / 10」（ボスまでの ロール）と 金の ゲージ・カード（signs.js）・下の 帯 note(字, アイコン)・くずれる 側の 赤み・にげて・方向の ガイド（長押しの ときだけ・画面の はしに・360度なら おしている 向きに 1つ・8方向なら 8つ）・小さな 体力（へったときだけ）・めずらしい 素材の 1行・たおれた・?dev=1 の こまの 速さ
-- scenes.js：?scene= の 場面（fx エフェクト〔バリア・回復・燃える・毒の もや・こげ跡〕・pose foe gear は 見本の ページ・drop signs〔札〕・拠点 base sheet stats tree go・ビルドで 戦う b_plain b_shield b_mage b_summon b_amber・start walk choose danger fall build horde staff drops dead）
+- hud.js：左上の「ROLL 07」と 細い 金の ゲージ（右上は 一時停止・main.js）・カード（signs.js）・下の 帯 note(字, アイコン)・くずれる 側の 赤み・にげて・方向の ガイド（長押しの ときだけ・画面の はしに・360度なら おしている 向きに 1つ・8方向なら 8つ）・頭の 上の 小さな 体力（へったときだけ）・めずらしい 素材の 1行・たおれた・?dev=1 の こまの 速さ
+- scenes.js：?scene= の 場面（拠点 home base go diff set chg det cus tree res smith scholar jeweler master・戦闘 pause hurt・fx エフェクト〔バリア・回復・燃える・毒の もや・こげ跡〕・pose foe gear は 見本の ページ・drop signs〔札〕・拠点 base sheet stats tree go・ビルドで 戦う b_plain b_shield b_mage b_summon b_amber・start walk choose danger fall build horde staff drops dead）
 - sky.js：島の 下を 流れる 雲
 - sound.js：コードの 短い 音（曲は まだ）
 - style.css：画面の 見た目（#vig：まわりを 少し くらく・右上から ひだまり／#stick：見えない さわる 場所〔.ring で 丸〕と 指の 所の 光の オーラ）
@@ -55,7 +61,7 @@
 - tune.js：数字 ぜんぶ（仕様書の 仮の 値）と 調整パネルの 行 TUNE_UI
 - stats.js：基本の 8つと とくべつな 数（もとの 値・見せ方・上限）
 - gear.js：装備（武器 5・防具 4・装飾品 6）・kit.js：カスタム・自動スキル・必殺技・tree.js：5本の 道・builds.js：試しの ビルド 5つ（無属性・盾アタッカー・魔法タンク・召喚・こはくの 大剣）
-- iconmodels.js：アイコンの 模型（宝石・ハート・鈴・指輪・羽・牙・十字・星・雪の 結晶・波・足あと・しずく・泡・爆発・風・うず・山）と id → 模型・色
+- iconmodels.js：アイコンの 模型（宝石・ハート・鈴・指輪・羽・牙・十字・星・雪の 結晶・波・足あと・しずく・泡・爆発・風・うず・山・剣・矢・わかれ矢・砂時計・くつ・盾・葉・石・かけら）と id → 模型・色（カスタム・素材・ツリーの 点も）・道の 色 PATH_C
 - words.js：ことばの 表（名前・ステータス・効果の 文の かた・拠点の 字）。言語ごとに ファイルを 足せる 形
 - dims.js：世界（草原・砂漠・氷原）。色・かざり・世界で 色を かえる 敵（いまは きのこ）・わく 敵の 重み（草原 ハチ・イノシシ／砂漠 フェネック・砂サソリ／氷原 雪うさぎ・氷ゴーレム＋きのこ 少し）・島の ふち rim・アーチ arch・さざ波 ripple・素材
 - foes.js：敵の 行動と 形（設定画 10：イノシシ 突進・ハチ 飛ぶ・砂サソリ かたい・フェネック 速い・雪うさぎ はねる・氷ゴーレム 大きく 遅い・きのこ 撃つ）。こま A／B（model・model2）・色 pal・動き look

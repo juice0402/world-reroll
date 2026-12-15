@@ -21,7 +21,17 @@ export const WORDS = {
     callPen: 'こぺん呼び', lastStand: 'ふんばり',
     blast: '大爆発', heal: 'ヒール', barrier: 'バリア', gale: '疾風', vortex: '吸引',
     summonPen: 'こぺん', wave: '斬撃', poisonDot: '毒',
+    leaf: '草のせんい', sand: '砂岩のかけら', frost: '氷のかけら', gleaf: 'こがねの葉', amber: '太陽のこはく', core: '雪結晶のしん',   // 素材
   },
+  // お店（店主の ひとことは あいさつ・解放した とき）
+  shop: { smith: '鍛冶屋', scholar: 'スキル屋', jeweler: '宝石屋', master: '必殺技屋' },
+  hello: {
+    smith: ['いい素材があれば、なんでも打ってやるぞ！', 'まいど！ 大事に使えよ！'],
+    scholar: ['ふむ…この本に、新しい技がのっているよ。', 'よし、書き写しておいたよ。'],
+    jeweler: ['いらっしゃい！ きらきらの品がそろってるよ。', 'お目が高い！ よく似合うよ！'],
+    master: ['わしの技、見ていくかの？', 'うむ。あとは実戦でみがくのじゃ。'],
+  },
+  tab: { weapon: '武器', armor: '防具', acc: '装飾品', custom: 'カスタム', skill: 'スキル', special: '必殺技' },
   path: { atk: '攻め', def: '守り', heal: '回復', spd: '速さ', odd: 'ふしぎ' },
   node: { h4: 'あふれる守り', d4: '守りを攻めに' },   // ツリーの 点で 長い 物だけ 短い 名前（取ると 全文が 出る）
   // 効果の 説明
@@ -53,6 +63,23 @@ export const WORDS = {
     pt: '{n}点', base: 'もと', now: 'いま', wpn: '{kind}・1秒に{rate}回・攻撃力の{mult}%', reach: '・とどく{r}マス', range: '・弾{r}マス', pierceW: '・つらぬく{n}',
     hole: '穴', free: 'あき', elemRow: '攻撃の属性', stats: 'ステータス', special: '特別な数', exp: 'たおした数 {n}', home: '拠点へ帰る（確かめ用）',
     lastNone: 'まだ出撃していないよ', treeT: 'スキルツリー', change: '変更', custom: 'カスタム', skills: 'スキル', status: 'ステータス', back: 'もどる', go2: '出撃', pts: '残りポイント', taken: '取得ずみ', step: '{p}の道・{n}段め', roll: 'ロール {n}', kills: 'たおした {n}', got: '素材 {n}',
+    // 12/15 UI の 作り込み
+    chgT: '{s}変更', detT: '{s}詳細', cusT: 'カスタム', goT: '出撃', setT: '設定', equipped: '装備中', all: 'すべて', see: 'くわしく', doEquip: '装備する',
+    cmp: '装備時の比較', same: 'かわらない', unset: '未設定', common: '共通カスタム', set: 'セット', done: '完了', fxT: '発動効果', whole: 'キャラクター全体に効く',
+    toShop: '{s}へ', lockedAt: '{s}で解放', unlocked: '解放済み', needT: '必要素材', wear: 'つけにいく', short: '素材がたりない', gotIt: '{n} を解放！',
+    nextPt: 'つぎの1点まで あと {n}体', maxPt: 'ポイントは さいだい', playT: 'あそびかた', solo2: 'ソロ', pair2: 'ペア', pairSoon: '通信のあとで',
+    startT: '開始', startRoll: 'ロール {n} から', bossLock: 'ボスをたおすと', lastT: '前回の成績', noLast: 'まだ出撃していないよ',
+    sound: '音', on: 'ON', off: 'OFF', orb: 'スティックの玉', show: '見せる', hide: 'かくす', lang: '言語', langJa: '日本語',
+    pause: '一時停止', resume: 'つづける', quit: '拠点にもどる', quitNote: '集めた素材は ぜんぶ 持ちかえるよ',
+    overT: 'たおれた…', overMsg: 'ロール {r} まで・素材 {n} こ', bag: '素材 {n}', rare: '{n} ×1 獲得', near: '近く', boss: 'ボス優先', tgtNear: 'ねらい：近くの敵', tgtBoss: 'ねらい：ボス優先',
+    flee: 'にげて', tipStick: '下の まん中を おして あるく ・ ペンギンを タップで 必殺技', tipHold: '画面を 長おしで あるく ・ ペンギンを タップで 必殺技',
+    matsT: '持っている素材', kind: '種類', rate: '攻撃の速さ', mult: '威力', reachT: 'とどく', rateV: '1秒に{n}回', multV: '攻撃力の{n}%', reachV: '{n}マス', pierceT: 'つらぬく',
+    loading: 'よみこみ中…',
+    soloSub: '1人で冒険', pairSub: '2人で冒険', diffT: '開始難易度', fromStart: '最初から', rollEq: '{n}ロール相当', nextBoss: '次のボス：{n}ロール目', lockT: '未解放',
+    sndT: 'サウンド', se: '効果音', bgmSoon: '曲は このあと', ctrlT: '操作・表示', stickA: 'スティックの濃さ', lite: 'エフェクト軽減', liteSub: '画面のゆれ・空気のつぶを へらす', charT: 'キャラクター',
+    resT: '冒険終了', reachR: '到達ロール', killsT: '撃破', ptsGot: '獲得ポイント', matsGot: '持ち帰った素材', noMatsGot: '今回は 素材なし', detailT: '戦闘詳細', backHome: '拠点へ戻る',
+    resNote: 'いまの試作では、たおれても 素材は ぜんぶ 持ちかえるよ（帰還ポータルと 救済枠は このあと）',
+    resume2: '戦闘に戻る', quitT: '冒険を終了', quitAsk: 'もう一度 押すと 終了', quitNote2: '終了すると 今回の冒険は 終わるよ', menuSet: '設定', nearT: '近くの敵',
   },
 };
 export const nameOf = id => WORDS.name[id] || id;
