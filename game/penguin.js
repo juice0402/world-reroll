@@ -83,9 +83,9 @@ const sprite = (tex, s, add) => { const m = new T.Sprite(new T.SpriteMaterial({ 
 
 // 顔（目・ハイライト・眉・くちばし）と ダウンの 目（へ）
 function face(skin, sh) {
-  const [eA, eT, eW, eH, tilt, hl, hx = 0] = P.eye, open = new T.Group(), shut = new T.Group(); skin.add(open); skin.add(shut); shut.visible = false;
+  const [eA, eT, eW, eH, tilt, hl, hx = 0, fw = 1] = P.eye, open = new T.Group(), shut = new T.Group(); skin.add(open); skin.add(shut); shut.visible = false;
   for (const sg of [-1, 1]) {
-    const s = surf(sg * eA, eT, .02), e = new T.Group(); e.position.set(s.x, s.y, s.z); e.rotation.set(0, s.ry, sg * tilt); open.add(e);
+    const s = surf(sg * eA, eT, .02), e = new T.Group(); e.position.set(s.x, s.y, s.z); e.rotation.set(0, s.ry * fw, sg * tilt); open.add(e);   // fw：目の 向き（1＝顔の 面に そう・0＝まっすぐ 前）
     bx(e, eW, eH, .06, 0, 0, 0, C.eye, null, false);
     bx(e, hl, hl, .02, hx * (eW / 2 - hl / 2 - .004), eH / 2 - hl / 2 - .006, .035, 0xffffff, null, false);   // 白い ハイライト（上の まん中＝こっちを 見る。外がわや 片がわに よせると よそを 向いて 見える）
     if (P.brow) {   // 眉（細く 少しだけ かたむける）
