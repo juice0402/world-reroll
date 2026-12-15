@@ -1,13 +1,14 @@
 // お店（設定画 21・22）と スキルツリー（20 の 縦5本）
 // お店：上に 工房の 舞台と 店主（3D・ひとこと）・タブ・一覧・えらんだ 物・必要素材・解放（解放は ここだけ）
 // ツリー：5本の 道を 下から 上へ・ひし形の 点（道ごとの 色）・取得ずみ／えらんでいる／取れる／まだ を 見た目で 分ける
-import { SAVE, pointsLeft, pointsAll } from './build.js';
+import { SAVE, pointsLeft, pointsAll, expNext } from './build.js';
 import { TUNE } from './data/tune.js';
 import { TREE, NODES } from './data/tree.js';
 import { SPECIALS } from './data/kit.js';
 import { PATH_C } from './data/iconmodels.js';
 import { WORDS, nameOf, fill } from './data/words.js';
-import { lines, actLine } from './describe.js';
+import { lines, actLine, wnote } from './describe.js';
+import { GEAR } from './data/gear.js';
 import { iconImg, iconSpin } from './icons.js';
 import { GY } from './glyphs.js';
 import { U, UI, esc, dataOf, tagOf, matCard, SHOP_TABS, canBuy } from './base.js';
@@ -23,7 +24,7 @@ export function shopPage() {
   const cells = ids.map(id => { const own = !!SAVE.own[id];
     return `<button type="button" class="card cell sm${id === pick ? ' sel' : ''}${own ? ' own' : ''}" data-a="spick" data-id="${id}">${iconImg(id, dataOf(id).fx)}<b>${esc(nameOf(id))}</b>${own ? `<span class="ck">${GY.check}</span>` : canBuy(id) ? '<span class="can"></span>' : ''}</button>`; }).join('');
   const d = dataOf(pick), own = !!SAVE.own[pick], cost = d.cost || {};
-  const sub = SPECIALS[pick] ? `<small>${esc(actLine(d.act))}</small><small class="cd">${GY.redo}${fill(U.cdSec, { n: d.cd })}</small>` : lines(d.fx).slice(0, 2).map(l => `<small>${esc(l)}</small>`).join('');
+  const sub = SPECIALS[pick] ? `<small>${esc(actLine(d.act))}</small><small class="cd">${GY.redo}${fill(U.cdSec, { n: d.cd })}</small>` : [wnote(GEAR, pick), ...lines(d.fx).slice(0, 2)].filter(Boolean).map(l => `<small>${esc(l)}</small>`).join('');
   const need = own ? `<p class="st okm">${GY.check}${U.unlocked}</p>` : `<div class="lb"><b>${U.needT}</b><i></i></div><div class="mgrid">${Object.keys(cost).map(m => matCard(m, cost[m])).join('')}</div>`;
   const btn = own ? `<button type="button" class="glass" data-a="wear" data-id="${pick}">${U.wear}${GY.next}</button>`
     : `<button type="button" class="gold${canBuy(pick) ? '' : ' off'}" data-a="unlock" data-id="${pick}">${U.unlock}</button>`;
@@ -45,7 +46,7 @@ export function treePage() {
     return `<div class="tcol" style="--c:${c};--lit:${Math.max(0, lit - 1) / 3}"><div class="tnodes">${nodes}</div><b class="tpath">${WORDS.path[p.id]}</b></div>`;
   }).join('');
   const n = NODES[UI.node] || NODES.a1, taken = SAVE.tree[n.id], c = hex(PATH_C[n.path]);
-  const nxt = all >= TUNE.spMax ? U.maxPt : fill(U.nextPt, { n: TUNE.spExp - (SAVE.exp % TUNE.spExp) });
+  const nxt = all >= TUNE.spMax ? U.maxPt : fill(U.nextPt, { n: expNext() });
   return `<div class="tcols">${cols}</div><p class="tnext">${nxt}</p>
     <div class="pnl"><div class="dh"><span class="dia big" style="--c:${c}">${iconSpin(n.id, null)}</span><span class="nt"><small>${fill(U.step, { p: WORDS.path[n.path], n: n.i + 1 })}${n.pt > 1 ? '・' + fill(U.pt, { n: n.pt }) : ''}</small><b>${esc(WORDS.node[n.id] || lines(n.fx)[0])}</b>${lines(n.fx).map(l => `<small>${esc(l)}</small>`).join('')}</span></div>
     <div class="drow"><button type="button" class="glass" data-a="reset">${GY.redo}${U.reset}</button><button type="button" class="gold${taken ? ' off' : ''}${!taken && left < n.pt ? ' dim' : ''}" data-a="take">${taken ? U.drop : U.take}</button></div></div>`;

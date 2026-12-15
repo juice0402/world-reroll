@@ -41,6 +41,9 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 .sign.on{border-color:#ffd27a;box-shadow:inset 0 0 0 2px rgba(20,24,30,.7),0 0 0 2px #ffd27a,0 0 22px rgba(255,214,140,.8)}
 .sign.on b{color:#ffd27a}
 .sign.dim{opacity:.5}
+.sign .tags{position:absolute;left:7px;right:7px;top:7px;display:flex;flex-wrap:wrap;gap:3px;pointer-events:none}
+.sign .tags i{padding:2px 5px;font-size:10px;font-style:normal;font-weight:800;line-height:1.2;color:#342719;background:rgba(255,242,205,.92);border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sign .tags i.reso{color:#fff;background:linear-gradient(135deg,#b06ad8,#6a4ac8)}
 #signs .tm{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;color:#f6efdc;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 #signs .tm b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;border-bottom:1px solid rgba(255,240,200,.6);padding:0 2px 2px}
 #signs .tm small{font-size:12px;font-weight:800;color:#ffb39e}
@@ -82,7 +85,7 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #note{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + var(--sb,22px));z-index:3;display:flex;align-items:center;gap:10px;transform:translate(-50%,8px);opacity:0;transition:opacity .25s,transform .25s;white-space:nowrap;padding:9px 22px;font-size:15px;font-weight:700;letter-spacing:.06em;color:#f6efdc;background:linear-gradient(180deg,rgba(46,52,58,.9),rgba(26,30,36,.92));border:1px solid rgba(226,191,106,.7);border-radius:6px;box-shadow:inset 0 0 0 3px rgba(20,24,30,.6),inset 0 0 0 4px rgba(226,191,106,.25),0 4px 14px rgba(10,16,24,.35);pointer-events:none}
 #note img{width:26px;height:26px}
 #note.on{opacity:1;transform:translate(-50%,0)}
-#tip{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + var(--sb,22px) + 42px);z-index:3;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none}
+#tip{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:3;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none}
 
 /* たおれた */
 #over{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:rgba(18,22,20,.45)}
@@ -116,3 +119,9 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #tune .row button{flex:1;font:inherit;font-weight:800;font-size:13px;min-height:42px;border:0;background:#20261f;color:#f6f3ea;cursor:pointer}
 #tune .row.acts button{flex:1 1 30%}
 #tune .row button.sub{background:#e3dfd2;color:#20261f}
+#tip.off{visibility:hidden}
+#portalArrow{position:absolute;left:0;top:0;z-index:3;width:0;height:0;pointer-events:none}
+#portalArrow i{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,#fff6d8 0 30%,#ffd27a 31% 60%,rgba(255,210,122,0) 62%);box-shadow:0 0 14px rgba(255,214,140,.9)}
+#portalArrow i::after{content:'';position:absolute;left:28px;top:8px;border:7px solid transparent;border-left:11px solid #ffd27a;filter:drop-shadow(0 0 3px rgba(0,0,0,.4))}
+#portalArrow b{position:absolute;left:-30px;top:16px;width:60px;text-align:center;font-size:12px;font-weight:800;color:#fff3cf;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#app.inbase #portalArrow{display:none}

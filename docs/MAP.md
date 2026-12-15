@@ -23,7 +23,7 @@
 - summon.js：召喚の こぺん（むれ描き 1つ・召喚数まで・つつく）
 - penguin.js：ペンギンの 形（設定画 17：たまご型の ボクセルを InstancedMesh 1つ・表面の 箱だけ・φ と t で 色〔おなか・顔・頭の 黒の さかい・ほお〕・目は 体の ボクセルに 黒を ぬる〔出っぱらない・eyeCells〕と 平たい ハイライト・とじた 目〔白で おおって shut へ・blink ー・squint ＞＜〕・くちばし・ひれ・足・杖の 先の 光 pg.tip）・装着点 rig（指南書 44：pg.S の head_top・face・neck・torso_front・back・acc_1／acc_2・wing_R_grip／wing_L_grip・foot_R／foot_L・torso・head〔論理の 頭〕。数は data/models.js の PENGUIN.sock）・つける attach(pg, 装着点, fn)・確かめの 点 showSocketsと 装備の 見た目 dress（旅人 cloth＝赤い マフラーの 輪と なびく 尾・ななめがけの ベルト・留め具・腰の ポーチ／none＝素体）。必殺技の 準備の 金の ふち（体を 少し 大きく して 先に 描く hull）・きらめき・ダウンの 星。体の 表面の 点 surf(φ, t)
 - poses.js：ポーズ posePenguin（指南書 38。下半身〔歩き・前かがみの ばね・曲がる 慣性〕と 上半身〔ひれ・武器・ひねり〕を 重ねる。待機の まばたき・首かしげ・持ち直しは 1羽ごとに ばらばら pg.L・呼吸・速さで 歩はば・武器ごとの ため ch〔剣 ひく・盾 胸へ・杖 先に 光 pg.tip・弓 ひく〕と 攻撃 sw・被弾 hurt〔目 ＞＜〕・盾で 受ける guard・必殺技の ため spW → 解放 spR・ダウン・起きる getup・すわる sit〔冒険終了〕・帰還 cheer・拠点で 武器を 前に hold）。部品の 回転と 大きさだけ。主人公・拠点・店主・アイコン・見本で 同じ
-- gallery.js：見本の ページ（調整パネルの「見本」・?scene=pose 動き／pose2 しぐさ／foe 敵の くりかえし／foe3 新しい 敵／foe2 予告〔予備動作で 止める〕／gear 武器／rig 装着点〔店主と 旅人に 色の 点〕。&gt=秒 で 時間を 止めて 撮る）。浮き島に 2列 × 3段。名前は #gal
+- gallery.js：見本の ページ（調整パネルの「見本」・?scene=pose 動き／pose2 しぐさ／foe 敵の くりかえし／bosses ボスと 共鳴の 中ボス／foe3 新しい 敵／foe2 予告〔予備動作で 止める〕／gear 武器／rig 装着点〔店主と 旅人に 色の 点〕。&gt=秒 で 時間を 止めて 撮る）。浮き島に 2列 × 3段。名前は #gal
 - foelook.js：敵の 見た目の 動き foeMotion（こま 7つ〔data/foes.js の foeFrames〕・はずむ・飛ぶ・はねる・しぐさ・予備動作・攻撃・もどり・よろめき・たおれ方 roll／pop／flip／crumble。返す：こま・高さ・つぶれ・rx rz ry・前への ずれ oz）・むれ描きの 部品 foeParts（こまの ビット）・色 foePal・見本用の 1体 foeModel（くりかえし か 形で 止める）
 - foeact.js：敵の 攻め方（walk → wind 予備動作 → hit → rec。tryAttack・stepAttack〔はさむ・刺すは 前の 扇・たたきつけは 地面の 予告 warnFx と まわり・突っこむ／とびかかる／はねるは 攻撃の あいだに ぶつかったら〕・イノシシの 踏み鳴らし stomp・同じ 音を かさねない snd・近くだけ close）。当たるのは 攻撃の ときだけ
 - base.js：拠点の ページの 行き来（UI.page・nav／back）・タップの ふりわけ・つけかえ put・解放 doUnlock（お店だけ・きらきら burst・店主が よろこぶ）・ツリーの 取得・下から 出る 板（ステータス・素材・前回の 成績）・お知らせ toast・3D を どこに 描くか stageInfo（mode・ぼかし・置く 所・着せる 装備・ポーズ）・成績 summarize／repHtml。ページ：home ホーム／gear 装備／chg 変更の 一覧／det くわしく／cus カスタム／tree スキルツリー／shop お店／go 出撃／diff 開始難易度／set 設定／res 冒険の あと。素材で 解放するのは お店だけ（12/15）
@@ -54,8 +54,8 @@
 - grass.js：動く 草むら（dims.js の flora）。風で そよぐ・主人公と 敵が 通ると 押されて ゆれる・剣の 扇 cutArc と 大きな 衝撃 cutCircle で 切れて TUNE.regrow 秒で 生えなおす・衝撃 blast で 外へ たおれる・花は 花びらが 舞う。片側が 作りかわると 作りなおす（くずれる 側は 落ちる・組み上がる 側は あとから 生える）。見えている あたりだけ 描く（むれ描き 2つ・影なし）
 - orb.js：スティックの 白い ガラスの 玉（キャンバス 1まい・押す 向きに 虹色の 光の 波が よって うねる・うすい 虹の 膜・こさは TUNE.orbA）
 - bits.js：かけら（当たり・たおした・剣の すじ・必殺技）。むれ描き 1つ
-- signs.js：3つから えらぶ カード（上に 挿絵つきの カード 3まいと のこり 秒・上から どんっと 落ちて はずむ・えらぶと 金に 光って ほかは うすく・くずれ はじめると 上へ）
-- hud.js：左上の「ROLL 07」と 細い 金の ゲージ（右上は 一時停止・main.js）・カード（signs.js）・下の 帯 note(字, アイコン)・くずれる 側の 赤み・にげて・方向の ガイド（長押しの ときだけ・画面の はしに・360度なら おしている 向きに 1つ・8方向なら 8つ）・頭の 上の 小さな 体力（へったときだけ）・めずらしい 素材の 1行・たおれた・?dev=1 の こまの 速さ
+- signs.js：3つから えらぶ カード（上に 挿絵つきの カード 3まいと のこり 秒・上から どんっと 落ちて はずむ・えらぶと 金に 光って ほかは うすく・くずれ はじめると 上へ）。札の ひとこと：のこる 側と そろって 中ボスが 出る 札に「共鳴」・特別な 世界と 帰還の地に WORDS.hint
+- hud.js：左上の「ROLL 07」と 細い 金の ゲージ（右上は 一時停止・main.js）・カード（signs.js）・下の 帯 note(字, アイコン)・くずれる 側の 赤み・にげて・方向の ガイド（長押しの ときだけ・画面の はしに・360度なら おしている 向きに 1つ・8方向なら 8つ）・頭の 上の 小さな 体力（へったときだけ）・めずらしい 素材の 1行・たおれた・?dev=1 の こまの 速さ。帰還の 門が 画面の 外なら はしに 金の 矢印（portalArrow）・はじめの ヒントは 上（3択の 間は かくす）
 - scenes.js：?scene= の 場面（w_左_右 その 世界で はじめる〔例 w_volcano_forest・w_crystal_gold・w_slime_star〕・拠点 home base go diff set chg det cus tree res smith scholar jeweler master・戦闘 pause hurt・fx エフェクト〔バリア・回復・燃える・毒の もや・こげ跡〕・pose foe gear は 見本の ページ・drop signs〔札〕・拠点 base sheet stats tree go・ビルドで 戦う b_plain b_shield b_mage b_summon b_amber・start walk choose danger fall build horde staff drops dead）
 - sky.js：島の 下を 流れる 雲
 - sound.js：コードの 短い 音（曲は まだ）
@@ -69,7 +69,7 @@
 - iconmodels.js：アイコンの 模型（宝石・ハート・鈴・指輪・羽・牙・十字・星・雪の 結晶・波・足あと・しずく・泡・爆発・風・うず・山・剣・矢・わかれ矢・砂時計・くつ・盾・葉・石・かけら）と id → 模型・色（カスタム・素材・ツリーの 点も）・道の 色 PATH_C
 - words.js：ことばの 表（名前・ステータス・効果の 文の かた・拠点の 字）。言語ごとに ファイルを 足せる 形
 - dims.js：世界（草原・砂漠・氷原・火山・森林・結晶洞窟＋特別な 世界 cat adv〔スライム大発生 burst・覚醒領域 buff・癒やしの聖域 buff〕／treasure〔黄金郷 chests・宝石の楽園 rareMul・星降る世界 stars〕＋帰還の地 home〔special・peace〕）・3択の 重み CHOICE_W・星のかけら SPECIAL_MATS。色・かざり・世界で 色を かえる 敵（いまは きのこ）・わく 敵の 重み（草原 ハチ・イノシシ／砂漠 フェネック・砂サソリ／氷原 雪うさぎ・氷ゴーレム＋きのこ 少し）・島の ふち rim・アーチ arch・さざ波 ripple・素材
-- bosses.js：ボス 3（大角イノシシ・砂嵐の大フェネック・雪山の巨人）と 共鳴の 中ボス 3（ハチの女王・巨大砂蠍・雪の大うさぎ）の 世界・固有の 素材・加点、救済枠 rescueSlots、開始難易度 STARTS
+- bosses.js：ボス 3（大角イノシシ・砂嵐の大フェネック・雪山の巨人）と 共鳴の 中ボス 6（溶岩の大甲虫・森の大ふくろう・水晶の大がに・ハチの女王・巨大砂蠍・雪の大うさぎ）の 世界・固有の 素材・加点、救済枠 rescueSlots、開始難易度 STARTS
 - foes2.js：火山・森林・結晶洞窟の 敵（溶岩甲虫・火の精霊・若葉の精・フクロウ術師・結晶カニ・結晶の精）と スライム・宝箱（act idle・loot）
 - foes.js：（foes2.js を まぜる・ボスと 中ボスは いちばん 下で もとの 敵を 大きく boss()）敵の 行動と 形（設定画 10：イノシシ 突進・ハチ 飛ぶ・砂サソリ かたい・フェネック 速い・雪うさぎ はねる・氷ゴーレム 大きく 遅い・きのこ 撃つ）。こま A／B（model・model2）と poses（wind 予備動作・hit 攻撃・quirk しぐさ・wind2／hit2）・攻め方 atk（指南書 38：ハチ 突っこむ・サソリ はさむ と 尾で 刺す〔1回おき〕・フェネック とびかかる・うさぎ はねて ぶつかる・ゴーレム たたきつける）・しぐさ quirk・たおれ方 die・色 pal・動き look。こまの 並び foeFrames
 - weapons.js：武器の 種類（剣・大剣・杖・弓・盾・フリッパー twin〔左右 かわりばんこ〕・ソリ sled〔glide：勢いと 体あたりの 数〕の 動き・mult・形）

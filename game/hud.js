@@ -5,6 +5,7 @@ import { TUNE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
 import { F, sideOf, sideState, splitX } from './field.js';
 import { warnLeft } from './roll.js';
+import { portalAt } from './adventure.js';
 import { mountSigns, updSigns } from './signs.js';
 import { ctx } from './state.js';
 import { WORDS, fill } from './data/words.js';
@@ -12,13 +13,14 @@ const U = WORDS.ui;
 
 const $ = id => document.getElementById(id);
 const v3 = new T.Vector3(), hex = c => '#' + c.toString(16).padStart(6, '0');
-let noteT = 0, tipT = 0, cache = {};
+let noteT = 0, tipT = 0, cache = {}, hadPortal = false, spTold = false;
 const set = (el, k, v) => { if (cache[k] !== v) { cache[k] = v; el.textContent = v; } };
 
 export function mountHud(onAgain) {
   mountSigns(); $('flee').textContent = U.flee;
   const bb = document.createElement('div'); bb.id = 'bossBar'; bb.hidden = true; bb.innerHTML = '<b></b><i><em></em></i>'; $('app').appendChild(bb);   // ボスの 名前と 細い 体力（30〜32）
   const g = $('guide'); for (let i = 0; i < 8; i++) { const s = document.createElement('i'); g.appendChild(s); }
+  const pa = document.createElement('div'); pa.id = 'portalArrow'; pa.hidden = true; pa.innerHTML = `<i></i><b>${U.portalGo}</b>`; $('app').appendChild(pa);   // 帰還の 門の 向き（門が 画面の 外の とき）
 }
 // 下の まん中の 帯（icon：画像の URL があれば 左に）
 export function note(text, icon) { const n = $('note'); n.textContent = ''; if (icon) { const im = document.createElement('img'); im.src = icon; im.alt = ''; n.appendChild(im); } n.appendChild(document.createTextNode(text)); n.classList.add('on'); noteT = 2.6; }
@@ -59,8 +61,23 @@ export function updHud(dt) {
   guide(w, h, P); $('stick').classList.toggle('off', P.down);
   // めずらしい 素材の 1行・はじめの ヒント
   if (noteT > 0 && (noteT -= dt) <= 0) $('note').classList.remove('on');
-  if (tipT > 0) { if (P.moving && tipT > 2) tipT = 2; if ((tipT -= dt) <= 0) $('tip').hidden = true; }
+  if (!spTold && P.spT <= 0 && !P.down && R.phase === 'hunt') { spTold = true; tip(U.tipSp, 3); }   // はじめて 必殺技が 使える とき 1回
+  if (tipT > 0) { if (P.moving && tipT > 2 && !spTold) tipT = 2; if ((tipT -= dt) <= 0) $('tip').hidden = true; }
+  $('tip').classList.toggle('off', R.phase === 'warn');   // 3択の カードと かさねない
+  portalArrow(w, h, P);
   // たおれた あとは 冒険の あとの 画面（main.js の endRun）
+}
+
+// 帰還の 門：できた ときに 1行・画面の 外なら はしに 金の 矢印と「帰還」
+function portalArrow(w, h, P) {
+  const p = portalAt(), el = $('portalArrow');
+  if (p && !hadPortal) note(U.portalIn); hadPortal = !!p;
+  if (!p || P.down) { el.hidden = true; return; }
+  const [x, y] = scr(p[0], .3, p[1]), top = $('hud').getBoundingClientRect().bottom + 24, m = 30, bot = h - m - 40;
+  if (x > m && x < w - m && y > top && y < bot) { el.hidden = true; return; }
+  const [cx, cy] = scr(P.pos.x, .5, P.pos.z), a = Math.atan2(y - cy, x - cx), dx = Math.cos(a), dy = Math.sin(a);
+  let t = 1e9; if (dx > 0) t = Math.min(t, (w - m - cx) / dx); if (dx < 0) t = Math.min(t, (m - cx) / dx); if (dy > 0) t = Math.min(t, (bot - cy) / dy); if (dy < 0) t = Math.min(t, (top - cy) / dy);
+  el.hidden = false; el.style.transform = `translate(${(cx + dx * t).toFixed(0)}px,${(cy + dy * t).toFixed(0)}px)`; el.firstChild.style.transform = `rotate(${(a * 180 / Math.PI).toFixed(1)}deg)`;
 }
 
 // 方向の ガイド：キャラから 線を のばして、画面の はしと まじわる 所に 小さな 矢印
