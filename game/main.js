@@ -30,7 +30,7 @@ import { audio, sfx } from './sound.js';
 import { loadSave, save, calc, applyBuild, SAVE, pointsAll, expFor } from './build.js';
 import { initProc, updProc, onKilled, dot } from './proc.js';
 import { makeSummons, updSummons, clearSummons } from './summon.js';
-import { mountBase, showBase, hideBase, render as renderBase, summarize, stageInfo } from './base.js';
+import { mountBase, showBase, hideBase, render as renderBase, summarize, stageInfo, arm2 } from './base.js';
 import { setPage } from './basepages.js';
 import { makeBase3d } from './base3d.js';
 import { makeGallery, GAL_PAGES } from './gallery.js';
@@ -159,9 +159,9 @@ function applyOpt(soft) {
 applyOpt();
 // 一時停止（左上の ボタン・アプリが 裏に 回ったら 自動で）
 // 一時停止（右上の ボタン・アプリが 裏に 回ったら 自動で）：戦闘に戻る／設定／冒険を終了（もう一度 押して 確定）
-let pv = 'menu', quitArm = 0;
+let pv = 'menu'; const QA = { q: 0 };
 function pauseView(v) {
-  pv = v; quitArm = 0; const box = $('pbox');
+  pv = v; QA.q = 0; const box = $('pbox');
   box.innerHTML = v === 'set' ? `<b class="pt">${U.menuSet}</b>${setPage(true)}`
     : `<b class="pt">${U.pause}</b><button type="button" class="gold" id="pGo">${U.resume2}</button><button type="button" class="glass" id="pSet">${U.menuSet}</button><button type="button" class="glass quit" id="pQuit">${U.quitT}</button><small id="pNote">${U.quitNote2}</small>`;
 }
@@ -174,8 +174,8 @@ $('pause').addEventListener('click', e => {
   const id = e.target.closest('button') && e.target.closest('button').id;
   if (id === 'pGo') { sfx('tap'); setPause(false); }
   else if (id === 'pSet') { sfx('tap'); pauseView('set'); }
-  // 終える 確認は 出してから 0.3秒は 受けない（2度押しで 読む前に 終わらない）
-  else if (id === 'pQuit') { if (quitArm) { if (performance.now() - quitArm > 300) endRun(); } else { quitArm = performance.now(); sfx('warn'); const b = $('pQuit'); b.textContent = U.quitAsk; b.classList.add('arm'); } }
+  // 終える 確認：前の 押下から 少し あけた 2度目で 決める（連打では 決まらない・base.js の arm2）
+  else if (id === 'pQuit') { const r = arm2(QA, 'q'); if (r === 'go') endRun(); else if (r === 'arm') { sfx('warn'); const b = $('pQuit'); b.textContent = U.quitAsk; b.classList.add('arm'); } }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !fixedScene) setPause(true); });
 const fb = f => () => ctx.mode === 'battle' && ctx.R ? f() : note('出撃中だけ');   // 戦いの 調整は 出撃中だけ

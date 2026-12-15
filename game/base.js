@@ -2,6 +2,7 @@
 // ページ：home ホーム／gear 装備／chg 変更の 一覧／det くわしく／cus カスタム／tree スキルツリー／shop お店／go 出撃／set 設定
 // 素材で 解放するのは お店だけ（12/15 しょーくん）。装備の 画面は つけるだけ。カスタムは 枠に おぼえる
 import { SAVE, save, calc, unlock, canPay, setCustom, pointsLeft, HOLE_OWNER } from './build.js';
+import { TUNE } from './data/tune.js';
 import { GEAR, GEAR_IDS } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS, CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
 import { TREE, NODES } from './data/tree.js';
@@ -26,8 +27,15 @@ for (const m in BOSS_MATS) MAT_IDS.push(m);   // ボスと 中ボスの 固有�
 for (const m in SPECIAL_MATS) MAT_IDS.push(m);   // 星のかけら
 const RARE = new Set(Object.values(DIMS).map(D => D.rare.id));
 export const UI = { page: 'home', slot: 'weapon', pick: null, hole: 0, cpick: null, shop: 'smith', tab: 0, spick: null, node: 'a1', wk: 'all', said: '', saidT: 0, start: 0, rsel: [], rArm: 0 };
-let O = {}, hist = [], lastPage = '', lastKey = '';
+let O = {}, hist = [], lastPage = '', lastKey = '', calmT = 0;
 export const basePage = () => UI.page;
+// 2度押しで 決める：1回目で 構え（'arm'）→ 前の 押下から TUNE.armGap 秒 あけた 押下で 決める（'go'）。連打の あいだは 'wait' で 待ちが のびる
+export function arm2(o, k) {
+  const t = performance.now(); if (!o[k]) { o[k] = o[k + 'L'] = t; return 'arm'; }
+  const ok = t - o[k + 'L'] >= TUNE.armGap * 1000; o[k + 'L'] = t; return ok ? 'go' : 'wait';
+}
+// 画面が かわった あとの 少しの あいだは タップを 受けない（同じ 所の 連打が 次の 画面の ボタンに とどかない）。受けなかった タップで のびる
+const calm = () => { calmT = performance.now() + TUNE.calmSec * 1000; };
 
 export function mountBase(o) {
   O = o; $('base').addEventListener('click', onClick); $('pause').addEventListener('click', onClick);
@@ -39,7 +47,7 @@ function onRange(e) {
   SAVE.opt = Object.assign({}, SAVE.opt, { [t.dataset.k]: +t.value }); save(); t.style.setProperty('--p', ((t.value - t.min) / (t.max - t.min) * 100).toFixed(0) + '%');
   O.onOpt && O.onOpt(true);
 }
-export function showBase(p) { if (p) { UI.page = p; hist = []; } $('base').hidden = false; render(); }
+export function showBase(p) { if (p) { UI.page = p; hist = []; } $('base').hidden = false; calm(); render(); }
 export function hideBase() { $('base').hidden = true; closeSheet(); }
 
 // どの 枠か：weapon armor acc0 acc1 skill0〜2 special hole0〜7
@@ -176,6 +184,7 @@ function burst(el) {
 }
 
 function onClick(e) {
+  if (performance.now() < calmT) { calm(); return; }
   const b = e.target.closest('[data-a]'); if (!b) { if (e.target.id === 'sheet') closeSheet(); return; }
   const a = b.dataset.a, id = b.dataset.id, k = b.dataset.k;
   if (a === 'back') back();
@@ -222,11 +231,10 @@ function onClick(e) {
 function keepRescue(btn) {
   const P = SAVE.pend; if (!P) return; const s = (UI.rsel || []).filter(m => P.bag[m]);
   const short = s.length < Math.min(P.slots, Object.keys(P.bag).length);
-  if (short && !UI.rArm) { UI.rArm = performance.now(); sfx('warn'); render(); return; }
-  if (short && performance.now() - UI.rArm < 300) return;   // 確認を 出してから 0.3秒は 受けない（2度押しで 素材を なくさない）
+  if (short) { const r = arm2(UI, 'rArm'); if (r === 'arm') { sfx('warn'); render(); } if (r !== 'go') return; }   // 連打では 決まらない（素材を なくさない）
   const kept = {}; for (const m of s) { SAVE.mats[m] = (SAVE.mats[m] || 0) + P.bag[m]; kept[m] = P.bag[m]; }
   if (SAVE.last) { const lost = {}; for (const m in P.bag) if (!kept[m]) lost[m] = P.bag[m]; Object.assign(SAVE.last, { bag: kept, lost, got: Object.values(kept).reduce((a, b) => a + b, 0) }); }   // lost は 持ちかえれなかった 分だけ
-  SAVE.pend = null; UI.rsel = []; UI.rArm = 0; save(); chime(); burst(btn); render();
+  SAVE.pend = null; UI.rsel = []; UI.rArm = 0; save(); chime(); burst(btn); calm(); render();
 }
 // プリセット（3つ）：装備・カスタム・スキル・必殺技・ツリーを まとめて 保存／呼び出す（解放して いない 物は 呼び出さない）
 function preset(a, i) {

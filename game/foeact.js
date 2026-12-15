@@ -19,7 +19,7 @@ export function tryAttack(e, d, P, dist, ux, uz) {
   if (!d.atk || e.cd > 0 || P.down) return false;
   const A = cur(e, d); if (dist > A.reach + d.r + .25) return false;
   e.mode = 'wind'; e.mt = e.mw = Math.max(.05, A.wind * TUNE.foeWind); e.dx = ux; e.dz = uz; e.ry = Math.atan2(ux, uz); e.done = false;
-  if (A.kind === 'slam') warnFx(e.x + ux * .8, e.z + uz * .8, A.area, e.mw);   // 地面の 予告
+  if (A.kind === 'slam') { e.ax = e.x + ux * .8; e.az = e.z + uz * .8; e.vx = e.vz = 0; warnFx(e.ax, e.az, A.area, e.mw); }   // 地面の 予告（その 場で 構える・当たりも この 中心）
   return true;
 }
 
@@ -53,7 +53,7 @@ function strike(e, d, A, P) {
     if (!P.down && dist < A.reach + d.r + .3 && Math.abs(a) <= (A.arc || 90) / 2 * Math.PI / 180) hurt(dmg);
     if (near) { snd('snap'); const r = d.r + A.reach * .6; burst(e.x + e.dx * r, .35, e.z + e.dz * r, A.kind === 'sting' ? 0xffe27a : 0xfff1d0, 4, 2, .08, .2); }
   } else if (A.kind === 'slam') {
-    const x = e.x + e.dx * .8, z = e.z + e.dz * .8;
+    const x = e.ax ?? e.x + e.dx * .8, z = e.az ?? e.z + e.dz * .8;   // 予告を 出した 所
     if (!P.down && Math.hypot(P.pos.x - x, P.pos.z - z) < A.area + .3) hurt(dmg);
     ring(x, z, .2, A.area, .35, 0xd8f0ff, .8);
     for (let k = 0; k < (ctx.lite ? 5 : 10); k++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 2; bit(x, .15, z, Math.sin(a) * v, 2 + Math.random() * 2, Math.cos(a) * v, Math.random() < .5 ? 0xe8f4fb : 0x9fd8f2, .14, .6, 12); }

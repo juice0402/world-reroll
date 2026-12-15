@@ -15,7 +15,7 @@ import { sfx } from './sound.js';
 import { ctx } from './state.js';
 
 const CAP = 420, L = [], SH = [], SW = {};
-let shotSw = null, head = null, next = null, gw = 0, gh = 0, acc = 0;
+let shotSw = null, head = null, next = null, gw = 0, gh = 0, acc = 0, rmax = 0;   // rmax：表に いる 敵の いちばん 大きい 半径
 export const foes = L;
 
 export function makeFoes() {
@@ -75,19 +75,20 @@ function trickle(dt) {
 // ならびの 表（1マス ごと）
 function grid() {
   if (gw !== F.W || gh !== F.H) { gw = F.W; gh = F.H; head = new Int32Array(gw * gh); next = new Int32Array(CAP + 32); }   // ボスは 上限を こえて 出せる 分だけ 余分に
-  head.fill(-1);
+  head.fill(-1); rmax = 0;
   for (let i = 0; i < L.length; i++) {
-    const e = L[i]; if (e.fall) continue;
+    const e = L[i]; if (e.fall) continue; if (e.d.r > rmax) rmax = e.d.r;
     const ix = Math.floor(e.x + gw / 2), iz = Math.floor(e.z + gh / 2);
     if (ix < 0 || iz < 0 || ix >= gw || iz >= gh) continue;
     const c = iz * gw + ix; next[i] = head[c]; head[c] = i;
   }
 }
-// x,z から 半径 r の 敵を ひとつずつ（fn が true を 返したら やめる）
+// x,z から 半径 r の 敵を ひとつずつ（fn が true を 返したら やめる）。敵の 半径も 足して 見るので、マスの はんいも いちばん 大きい 半径 ぶん 広げる
 export function foesNear(x, z, r, fn) {
   if (!head) return;
-  const x0 = Math.max(0, Math.floor(x - r + gw / 2)), x1 = Math.min(gw - 1, Math.floor(x + r + gw / 2));
-  const z0 = Math.max(0, Math.floor(z - r + gh / 2)), z1 = Math.min(gh - 1, Math.floor(z + r + gh / 2));
+  const R = r + rmax;
+  const x0 = Math.max(0, Math.floor(x - R + gw / 2)), x1 = Math.min(gw - 1, Math.floor(x + R + gw / 2));
+  const z0 = Math.max(0, Math.floor(z - R + gh / 2)), z1 = Math.min(gh - 1, Math.floor(z + R + gh / 2));
   for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) {
     for (let i = head[iz * gw + ix]; i >= 0; i = next[i]) {
       const e = L[i]; if (!e || e.hp <= 0 || e.drop > 0) continue;
@@ -149,12 +150,13 @@ function think(e, dt, P) {
     e.mt -= dt; e.cd -= dt;
     if (e.mode === 'walk') { if (alive) { tx = ux * sp; tz = uz * sp; } if (alive && dist < d.near && e.cd <= 0) { e.mode = 'wind'; e.mt = e.mw = d.windup * TUNE.foeWind; e.dx = ux; e.dz = uz; e.ry = Math.atan2(ux, uz); } }
     else if (e.mode === 'wind') { e.fl = .18 + .18 * Math.sin(e.mt * 30); stomp(e, dt); if (e.mt <= 0) { e.mode = 'dash'; e.mt = e.mw = d.dashT; if (close(e)) snd('whoosh'); } }   // 前足を 踏み鳴らして 向きを 見せる
-    else if (e.mode === 'dash') { tx = e.dx * d.dash; tz = e.dz * d.dash; if (e.mt <= 0) { if (d.slamEnd) { e.mode = 'rear'; e.mt = e.mw = d.rearT || .6; warnFx(e.x, e.z, d.slamEnd, e.mw); } else { e.mode = 'walk'; e.cd = d.cd; } } }
-    // 大きな 突進の おわり：前足を 上げて 足もとの 輪が 広がりきってから 踏み下ろす → 鼻を ふる すき（指南書 38 の 予備動作・12/16）
-    else if (e.mode === 'rear') { if (e.mt <= 0) { slamAt(e, d, e.x, e.z, d.slamEnd, d.dmg); e.mode = 'sniff'; e.mt = e.mw = d.sniffT || .6; } }
+    else if (e.mode === 'dash') { tx = e.dx * d.dash; tz = e.dz * d.dash; if (e.mt <= 0) { if (d.slamEnd) { e.mode = 'rear'; e.mt = e.mw = d.rearT || .6; tx = tz = e.vx = e.vz = 0; e.ax = e.x; e.az = e.z; warnFx(e.ax, e.az, d.slamEnd, e.mw); } else { e.mode = 'walk'; e.cd = d.cd; } } }
+    // 大きな 突進の おわり：その 場で 止まって 前足を 上げ、足もとの 輪が 広がりきってから 踏み下ろす → 鼻を ふる すき（指南書 38 の 予備動作・12/16）
+    // 当たりと 衝撃の 輪は 予告を 出した 所（e.ax・e.az）
+    else if (e.mode === 'rear') { if (e.mt <= 0) { slamAt(e, d, e.ax ?? e.x, e.az ?? e.z, d.slamEnd, d.dmg); e.mode = 'sniff'; e.mt = e.mw = d.sniffT || .6; } }
     else if (e.mode === 'sniff') { if (e.mt <= 0) { e.mode = 'walk'; e.cd = d.cd; } }
   }
-  const k = e.mode === 'dash' || e.mode === 'hit' ? 1 : Math.min(1, dt * 6);
+  const k = e.mode === 'dash' || e.mode === 'hit' || e.mode === 'rear' ? 1 : Math.min(1, dt * 6);   // 踏み下ろしの 構えは すべらない
   e.vx += (tx - e.vx) * k; e.vz += (tz - e.vz) * k;
   // ぶつかって 当たるのは 突進の ときだけ（予備動作の ない 敵は ふれると 当たる）
   if (alive && dist < d.r + .35 && (e.mode === 'dash' || (!d.atk && d.act === 'chase'))) hurt(d.dmg * e.pow * TUNE.enemyDmg);

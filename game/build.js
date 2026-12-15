@@ -28,7 +28,7 @@ import { TUNE } from './data/tune.js';
 
 const KEY = 'world-reroll.save.v1';
 const fresh = () => ({
-  v: 1, mats: {}, exp: 0,
+  v: 1, sp: 2, mats: {}, exp: 0,
   own: { ironSword: 1, cloth: 1, luckyCharm: 1, sharp: 1, quick: 1, shock: 1, blast: 1 },
   gear: { weapon: 'ironSword', armor: 'cloth', acc: ['luckyCharm', null] },
   custom: [null, null, null, null, null, null, null, null], skills: ['shock', null, null], special: 'blast', tree: {},
@@ -39,8 +39,17 @@ export let SAVE = fresh();
 const MEMO = typeof location !== 'undefined' && new URLSearchParams(location.search).has('scene');
 export function loadSave() {
   if (MEMO) return SAVE;
-  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) SAVE = Object.assign(fresh(), s); } catch (_) { }
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) { const old = s.sp !== 2; SAVE = Object.assign(fresh(), s); if (old) { spMigrate(); save(); } } } catch (_) { }
   return SAVE;
+}
+// 12/16 ツリーの 点の 数え方が かわった（前は ずっと 60体で 1点）。印 sp:2 の ない セーブは 1回だけ 新しい 数え方に 直す
+// 前の 点の 数と 次の 点までの すすみ（わりあい）を そのまま 新しい 経験に うつす。取った 点が 総数を こえないよう 足りなければ おぎなう
+const OLD_EXP = 60;
+function spMigrate() {
+  const e = SAVE.exp || 0, p = Math.min(TUNE.spMax, Math.floor(e / OLD_EXP)), rest = e - p * OLD_EXP;
+  SAVE.exp = p < TUNE.spMax ? expFor(p) + Math.floor(rest / OLD_EXP * (expFor(p + 1) - expFor(p))) : expFor(p) + rest;
+  const used = Math.min(TUNE.spMax, pointsUsed()); if (pointsAll() < used) SAVE.exp = expFor(used);
+  SAVE.sp = 2;
 }
 export function save() { if (MEMO) return; try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (_) { } }
 

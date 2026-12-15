@@ -64,16 +64,24 @@ export function updHud(dt) {
   if (!spTold && P.spT <= 0 && !P.down && R.phase === 'hunt') { spTold = true; tip(U.tipSp, 3); }   // はじめて 必殺技が 使える とき 1回
   if (tipT > 0) { if (P.moving && tipT > 2 && !spTold) tipT = 2; if ((tipT -= dt) <= 0) $('tip').hidden = true; }
   $('tip').classList.toggle('off', R.phase === 'warn');   // 3択の カードと かさねない
+  $('tip').classList.toggle('low', !bb.hidden);   // ボスの 名前と 体力が 出ている ときは その 下へ
   portalArrow(w, h, P);
   // たおれた あとは 冒険の あとの 画面（main.js の endRun）
 }
 
+// 上に 出ている 物（ROLL と ゲージ・ボスの 名前・3択の カードと 説明・ヒント）の いちばん 下（矢印は この 下に 出す）
+const UP = ['hud', 'bossBar', 'signs', 'tip'];
+function topEdge() {
+  let b = 0;
+  for (const id of UP) { const el = $(id); if (el.hidden || (id === 'signs' && !el.classList.contains('on')) || (id === 'tip' && el.classList.contains('off'))) continue; b = Math.max(b, el.getBoundingClientRect().bottom); }
+  return b;
+}
 // 帰還の 門：できた ときに 1行・画面の 外なら はしに 金の 矢印と「帰還」
 function portalArrow(w, h, P) {
   const p = portalAt(), el = $('portalArrow');
   if (p && !hadPortal) note(U.portalIn); hadPortal = !!p;
   if (!p || P.down) { el.hidden = true; return; }
-  const [x, y] = scr(p[0], .3, p[1]), top = $('hud').getBoundingClientRect().bottom + 24, m = 30, bot = h - m - 40;
+  const [x, y] = scr(p[0], .3, p[1]), top = topEdge() + 24, m = 30, bot = h - m - 40;
   if (x > m && x < w - m && y > top && y < bot) { el.hidden = true; return; }
   const [cx, cy] = scr(P.pos.x, .5, P.pos.z), a = Math.atan2(y - cy, x - cx), dx = Math.cos(a), dy = Math.sin(a);
   let t = 1e9; if (dx > 0) t = Math.min(t, (w - m - cx) / dx); if (dx < 0) t = Math.min(t, (m - cx) / dx); if (dy > 0) t = Math.min(t, (bot - cy) / dy); if (dy < 0) t = Math.min(t, (top - cy) / dy);
