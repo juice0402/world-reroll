@@ -1,0 +1,42 @@
+# 地図（world-reroll）
+
+出口は index.html＋assets/（code-rules.md の D）。ビルドはなし（ES モジュールを そのまま 読む）。向きは game → engine だけ。
+
+## 出口と外の部品
+- index.html：遊ぶ人が 開く ページ（場所と 名前は 変えない）。game/style.css・game/boot.js・game/main.js を 読む
+- assets/three.<中身の印>.js：three.js r187 の 使っている 部品だけを 縮めた 1ファイル。tools/slim-three.mjs が 作る・手で 直さない・読まない。engine/core.js だけが import する・three.LICENSE
+
+## engine/（ボクセルエンジン。ぺたぺたアイランド penguin-island の engine/ を 12/15 に 写した〔main 96e0480〕）
+- core.js・voxbatch.js・camera.js・grid.js・fx.js・audio.js・input.js・pace.js・tunepanel.js：写した まま（中身は penguin-island の docs/MAP.md）
+- hold.js（reroll で 足した）：長押しで あるく createHold（キャラ → 指の 向きを 8方向に・キャラの 近くは あるかない・そこを みじかく おすと onTapChar・指 2本は あとの 指・キーボード WASD と スペース）
+- swarm.js（reroll で 足した）：むれ描き createSwarm（同じ 形の 物を InstancedMesh 1つで。begin → put → end・色は 0x か 色の表の 名前・白く 光る fl）
+- 足した 2つは あとで【voxel】に 伝える（エンジンを 共有の リポジトリに 出すとき いっしょに）
+
+## game/
+- main.js：つなぐ・1こまの 動き tick（ロール → 床 → 主人公 → 敵 → 攻撃 → 落とし物 → かけら → 空 → カメラ → 表示）・画面合わせ layout・もう一度 newRun・調整パネルの ボタン・?dev=1 の window.__ctx・__step(こま)
+- state.js：ctx（P 主人公・R ロール・bag 素材・onKill・onRare）
+- field.js：左右の 世界（side 0 左・1 右）。片側ごとに 地面と かざりの 箱を InstancedMesh 1つ（makeSide）。state：ok → warn（点めつ・ひび・ゆれ）→ fall（外から 落ちる）→ gone → build（積み木のように 組み上がる）→ ok。歩けるか walkCell/walkAt/free（演出の 箱と べつ）・あいた マス randomSpot。通れない かざりは まわり 8マスに ならべない＋まん中の 2列は あける（かこまれない・左右を 行き来できる）
+- roll.js：撃破ゲージ → warn（3つの 世界・えらぶ choose）→ fall（その 側の 主人公・敵・落とし物も 落ちる）→ build → 新しい 波 wave。左右 かわりばんこ・警告は いつも 3秒 以上
+- player.js：ペンギン（箱）・あるく（hold の 向き → カメラで 世界の 向き）・よちよち・ひれの 振り・体力と 回復・たおれる setDown（'hp' か 'fall'）・必殺技が 使えると 淡く 光る・足もとの 輪
+- combat.js：自動の 攻撃（いちばん 近い 敵へ。剣＝扇の 中を ぜんぶ・杖＝弾）・必殺技 special（キャラを タップ・必殺技で たおしても もどりを ちぢめない）
+- enemies.js：敵（data/foes.js の act：chase・shoot・charge）・わく trickle と 波 wave・ならびの 表（1マス ごと）で 近くだけ 見る foesNear/nearest・当てる hitFoe・くずれた 側は 落ちる fallSide・敵の 弾。形ごとに むれ描き 1つ
+- drops.js：落とし物（ぽんと 出る → すいよせ → ひろう・めずらしい 物だけ 1行）・くずれた 側は 落ちる fallDrops
+- bits.js：かけら（当たり・たおした・剣の すじ・必殺技）。むれ描き 1つ
+- hud.js：上の ゲージと 3つの 世界・くずれる 側の 赤み・にげて・方向の ガイド（画面の はしに 8つ）・小さな 体力（へったときだけ）・めずらしい 素材の 1行・たおれた・?dev=1 の こまの 速さ
+- scenes.js：?scene= の 場面（start choose danger fall build horde staff drops dead）
+- sky.js：島の 下を 流れる 雲
+- sound.js：コードの 短い 音（曲は まだ）
+- style.css：画面の 見た目
+- boot.js：よみこみの 見はり
+
+## game/data/（中身は ここに 1行 足して ふやす）
+- tune.js：数字 ぜんぶ（仕様書の 仮の 値）と 調整パネルの 行 TUNE_UI
+- dims.js：世界（草原・砂漠・氷原）。色・かざり・敵の 色・わく 敵の 重み・素材
+- foes.js：敵の 行動と 形（見た目の 色は dims.js）
+- weapons.js：武器（剣・杖）と 必殺技の 名前
+- models.js：かざり・ペンギン・武器・落とし物・かけら・弾の 形
+
+## tools/
+- shot.py：場面の スクショを ならべる（python3 tools/shot.py start choose …）→ tools/out/shots.png
+- perf.py：重さ（描く回数・三角・1こまの 計算）
+- slim-three.mjs：three.js を 小さく（新しい T.〇〇 を 使ったら cd tools && npm i && node slim-three.mjs）

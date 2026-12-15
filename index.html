@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>WORLD REROLL</title>
+<link rel="stylesheet" href="game/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage"></div>
+  <div id="danger" hidden aria-hidden="true"></div>
+  <div id="guide" aria-hidden="true"></div>
+  <header id="hud">
+    <div id="gauge"><span id="rollN">ロール 0</span><span class="bar"><i id="gFill"></i></span><span id="bagN">素材 0</span></div>
+    <div id="cards" hidden>
+      <div class="ctop"><b id="cWhere"></b><span class="tbar"><i id="cTime"></i></span></div>
+      <div id="cRow"></div>
+    </div>
+  </header>
+  <div id="hpb" hidden aria-hidden="true"><i></i></div>
+  <div id="flee" hidden>にげて</div>
+  <div id="note" role="status"></div>
+  <div id="tip" hidden></div>
+  <button type="button" id="tuneBtn">調整</button>
+  <div id="devInfo" hidden></div>
+  <div id="over" hidden>
+    <div class="box"><b>たおれた…</b><p id="overMsg"></p><button type="button" id="again">もう一度</button></div>
+  </div>
+  <div id="loading">よみこみ中…</div>
+</div>
+<script src="game/boot.js"></script>
+<script type="module" src="game/main.js"></script>
+</body>
+</html>

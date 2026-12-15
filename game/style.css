@@ -1,0 +1,87 @@
+/* WORLD REROLL の 画面。3D は 全面・上に ゲージと 3つの 世界・ほかは 出すときだけ
+   色は 落ちついた 自然：こい 灰みどりの 板・うすい 金の 線。うしろのぼかし（backdrop-filter）は 使わない */
+:root{color-scheme:light;--ink:#f2eee3;--sub:#c9c3b2;--pl:rgba(30,36,32,.76);--ln:rgba(242,238,227,.2);--gold:#e2bf6a;--red:#d8644a;--sky:#9cc6e0}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--sky)}
+body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+#app{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;inset:0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+
+/* 上：ロールの ゲージ（満タンで 金に 光る） */
+#hud{position:absolute;left:0;right:0;top:0;z-index:3;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 0;pointer-events:none}
+#gauge{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--pl);border:1px solid var(--ln);border-radius:3px;padding:6px 10px;font-size:12px;letter-spacing:.02em}
+#gauge .bar{height:6px;background:rgba(242,238,227,.14);overflow:hidden}
+#gFill{display:block;height:100%;background:var(--ink);transform-origin:left;transform:scaleX(0)}
+#gauge.full #gFill{background:var(--gold)}
+#bagN{color:var(--sub);font-variant-numeric:tabular-nums}
+
+/* 3つの 世界（戦いを 止めない・画面を おおわない） */
+#cards{margin-top:6px;pointer-events:auto}
+.ctop{display:flex;align-items:center;gap:10px;margin-bottom:5px;font-size:12px}
+.ctop b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap}
+#cards.r .ctop{flex-direction:row-reverse}
+.tbar{flex:1;height:3px;background:rgba(255,255,255,.25)}
+#cTime{display:block;height:100%;background:var(--red);transform-origin:left}
+#cRow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.card{display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 8px;font:inherit;font-size:13px;color:var(--ink);background:var(--pl);border:1px solid var(--ln);border-radius:3px;cursor:pointer;text-align:left}
+.card.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:rgba(52,48,30,.86)}
+.card b{font-weight:800}
+/* 世界の 小さな 箱（上の 面と 横の 面） */
+.sw{flex:none;width:22px;height:22px;background:linear-gradient(var(--t) 0 58%,var(--s) 58% 100%);border:1px solid rgba(0,0,0,.35)}
+
+/* くずれる 側の 赤み（--x が 境目の 画面の 位置） */
+#danger{position:absolute;top:0;bottom:0;z-index:1;pointer-events:none;--x:50%}
+#danger.l{left:0;width:max(var(--x),10px);background:linear-gradient(90deg,rgba(216,100,74,.55),rgba(216,100,74,.18))}
+#danger.r{left:min(var(--x),calc(100% - 10px));right:0;background:linear-gradient(270deg,rgba(216,100,74,.55),rgba(216,100,74,.18))}
+#flee{position:absolute;left:0;top:0;z-index:3;pointer-events:none;margin:-14px 0 0 -40px;width:80px;text-align:center;font-size:13px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6),0 0 6px rgba(216,100,74,.9)}
+#flee::after{display:block;font-size:18px;line-height:1}
+#flee.r::after{content:'→ → →'}
+#flee.l::after{content:'← ← ←'}
+
+/* 方向の ガイド（画面の はしに 8つ・おしている 向きが こくなる） */
+#guide{position:absolute;inset:0;z-index:2;pointer-events:none}
+#guide i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;opacity:.28;transition:opacity .12s}
+#guide i::before{content:'';position:absolute;inset:0;border-top:3px solid #fff;border-right:3px solid #fff;transform:rotate(45deg) translate(-2px,2px);filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+#guide i.on{opacity:.95}
+
+/* 小さな 体力（へっているときだけ・キャラの 足もと） */
+#hpb{position:absolute;left:-22px;top:0;z-index:2;width:44px;height:5px;background:rgba(20,24,22,.6);pointer-events:none}
+#hpb i{display:block;height:100%;background:#9fd27a;transform-origin:left}
+#hpb.low i{background:var(--red)}
+
+/* めずらしい 素材の 1行・はじめの ヒント */
+#note{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);z-index:3;transform:translate(-50%,8px);opacity:0;transition:opacity .25s,transform .25s;white-space:nowrap;background:var(--pl);border:1px solid var(--gold);border-radius:3px;padding:6px 14px;font-size:13px;pointer-events:none}
+#note.on{opacity:1;transform:translate(-50%,0)}
+#tip{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);z-index:3;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none}
+
+/* たおれた */
+#over{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:rgba(18,22,20,.45)}
+#over .box{min-width:220px;text-align:center;background:var(--pl);border:1px solid var(--ln);border-radius:3px;padding:20px 22px}
+#over b{font-size:20px;letter-spacing:.06em}
+#over p{margin:8px 0 16px;color:var(--sub);font-size:13px}
+#again{font:inherit;font-weight:800;font-size:15px;min-height:46px;padding:0 28px;color:#20261f;background:var(--gold);border:0;border-radius:3px;cursor:pointer}
+
+/* よみこみ */
+#loading{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:var(--sky);color:#fff;font-weight:800;letter-spacing:.08em;text-shadow:0 1px 2px rgba(0,0,0,.35);text-align:center;padding:24px}
+#loading small{font-weight:600;font-size:12px;letter-spacing:0}
+#loading button{margin-top:14px;font:inherit;color:#fff;background:rgba(0,0,0,.2);border:1px solid #fff;border-radius:3px;padding:10px 22px;cursor:pointer}
+
+/* 確かめ用（?dev=1） */
+#tuneBtn{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 52px);z-index:5;font:inherit;font-size:12px;font-weight:800;min-height:36px;padding:0 12px;color:var(--ink);background:var(--pl);border:1px solid var(--ln);border-radius:3px}
+#cards:not([hidden]) ~ #tuneBtn{top:auto}
+#devInfo{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 52px);z-index:3;font:11px/1.3 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
+#tune{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:7;width:min(calc(100% - 24px),440px);max-height:62%;overflow:auto;background:#f6f3ea;color:#20261f;padding:12px 14px;border-radius:3px;font:600 14px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+#tune h2{margin:0 0 4px;font-size:15px;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#tune h2 button{font:inherit;font-size:12px;font-weight:800;border:0;background:#e3dfd2;color:#20261f;min-height:32px;padding:0 12px;cursor:pointer}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center;margin:4px 0}
+.tr label{font-size:13px}
+.tr output{font-weight:800;font-variant-numeric:tabular-nums}
+.tr input{grid-column:1/-1;width:100%;height:30px;accent-color:#7a6a32}
+#tune textarea{width:100%;font:13px/1.4 ui-monospace,monospace;border:1px solid #cfc9b8;padding:6px 8px;resize:none;color:#20261f;margin-top:6px}
+#tune .row{display:flex;gap:8px;margin-top:8px}
+#tune .row.acts{flex-wrap:wrap}
+#tune .row button{flex:1;font:inherit;font-weight:800;font-size:13px;min-height:42px;border:0;background:#20261f;color:#f6f3ea;cursor:pointer}
+#tune .row.acts button{flex:1 1 30%}
+#tune .row button.sub{background:#e3dfd2;color:#20261f}

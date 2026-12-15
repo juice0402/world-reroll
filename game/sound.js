@@ -1,0 +1,21 @@
+// 音（Phase 1 は コードの 短い 音だけ・曲は まだ）。名前 → 音の 形
+import { createAudio } from '../engine/audio.js';
+
+const A = createAudio({ files: {}, on: true });
+const S = {
+  hit: [{ f: 520, f2: 300, d: .04, type: 'square' }, .05, .03],
+  kill: [{ f: 700, f2: 1100, d: .05, type: 'triangle' }, .06, .03],
+  pick: [{ f: 1300, f2: 1800, d: .04, type: 'sine' }, .05, .04],
+  rare: [{ f: 880, f2: 1760, d: .3, type: 'triangle' }, .22, .2],
+  hurt: [{ f: 220, f2: 110, d: .12, type: 'sawtooth' }, .12, .15],
+  shot: [{ f: 460, f2: 380, d: .05, type: 'sine' }, .04, .08],
+  swing: [{ f: 300, f2: 600, d: .05, type: 'triangle' }, .035, .05],
+  warn: [{ f: 330, f2: 300, d: .14, type: 'square' }, .07, .2],
+  rumble: [{ f: 90, f2: 40, d: .9, type: 'sawtooth' }, .18, .5],
+  build: [{ f: 520, f2: 980, d: .08, type: 'triangle' }, .07, .06],
+  boom: [{ f: 140, f2: 40, d: .5, type: 'square' }, .2, .3],
+  ready: [{ f: 990, f2: 1320, d: .12, type: 'sine' }, .08, .3],
+  pickCard: [{ f: 660, f2: 990, d: .07, type: 'triangle' }, .09, .05],
+};
+export function sfx(n) { const s = S[n]; if (s) A.tone(n, s[0], s[1], s[2]); }
+export const audio = A;
