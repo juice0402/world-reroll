@@ -35,11 +35,14 @@ const fresh = () => ({
   last: null, body: 'kuro', opt: { snd: 1, orb: 1 },
 });
 export let SAVE = fresh();
+// ?scene=… の 見本は 本当の セーブを 読まず 書かない（見本の 準備で ふだんの セーブを こわさない）
+const MEMO = typeof location !== 'undefined' && new URLSearchParams(location.search).has('scene');
 export function loadSave() {
+  if (MEMO) return SAVE;
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) SAVE = Object.assign(fresh(), s); } catch (_) { }
   return SAVE;
 }
-export function save() { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (_) { } }
+export function save() { if (MEMO) return; try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (_) { } }
 
 // どの 表の 物か
 export const kitOf = id => GEAR[id] ? 'gear' : CUSTOMS[id] ? 'custom' : SKILLS[id] ? 'skill' : SPECIALS[id] ? 'special' : null;

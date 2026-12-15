@@ -97,7 +97,7 @@ export const WORDS = {
     resT: '冒険終了', reachR: '到達ロール', killsT: '撃破', ptsGot: '獲得ポイント', matsGot: '持ち帰った素材', noMatsGot: '今回は 素材なし', detailT: '戦闘詳細', backHome: '拠点へ戻る',
     resNote: 'いまの試作では、たおれても 素材は ぜんぶ 持ちかえるよ（帰還ポータルと 救済枠は このあと）',
     bossDown: 'ボスをたおした！ 次の3つに「帰還の地」があるよ', bossCome: '{n} があらわれた！', resoCome: '共鳴！ {n} があらわれた！', bossLock2: 'ボスをたおすと えらべるよ',
-    presetT: 'プリセット', pName: 'プリセット {n}', pEmpty: 'まだ ないよ', pSave: '保存', pLoad: '呼び出す', pSaved: 'プリセット {n} に保存したよ', pLoaded: 'プリセット {n} を呼び出したよ', pLocked: 'まだ解放していない物があるよ',
+    presetT: 'プリセット', pName: 'プリセット {n}', pEmpty: 'まだ ないよ', pPts: 'ツリーの ポイントが たりないよ', pSave: '保存', pLoad: '呼び出す', pSaved: 'プリセット {n} に保存したよ', pLoaded: 'プリセット {n} を呼び出したよ', pLocked: 'まだ解放していない物があるよ',
     resOk: '帰還成功', resNoteOk: '帰還ポータルから もどったので、集めた素材は ぜんぶ 持ちかえり！',
     resNoteLost: '今回は {n}ロール すすんだので、救済枠の 素材だけ 持ちかえったよ', resNoteNone: '5ロールより前に おわったので、今回の素材は 持ちかえれなかったよ（拠点の素材は そのまま）',
     rescueT: '救済枠 {a} / {n}', rescueNote: '持ちかえる素材を えらんでね（1枠＝1種類ぜんぶ）。えらばなかった素材は なくなるよ', rescueKeep: '持ちかえる', rescueAsk: 'もう一度 押すと 決定（のこりは なくなる）', rFull: '救済枠は {n}つまで',

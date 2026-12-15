@@ -51,7 +51,7 @@ function near(x, z, r, fn) {
 // 切る（剣の 扇・大きな 衝撃）。切れた 草は 先が 飛ぶ
 let clip = 0;
 function cut(p) {
-  if (p.cut > 0) return; p.cut = TUNE.regrow;
+  if (p.cut > ctx.t) return; p.cut = ctx.t + TUNE.regrow;   // 生えなおす 時こく（戦いの 時間・遠くに いても すすむ）
   if (clip-- <= 0) return;
   const c = p.f ? p.pal.h : p.pal.b, a = Math.random() * 6.3;
   bit(p.x, .32, p.z, Math.sin(a) * 1.8, 2 + Math.random() * 1.5, Math.cos(a) * 1.8, c, p.f ? .09 : .07, .55, 12);
@@ -91,7 +91,7 @@ export function updGrass(dt) {
       if (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) continue;
       let y = 0, h = p.h * grow;
       if (fallT >= 0) { const tt = fallT - p.d * TUNE.fallSec * .7; if (tt > 0) { y = -11 * tt * tt; if (y < -8) continue; } }
-      if (p.cut > 0) { p.cut -= dt; h *= p.cut > 1 ? .3 : .3 + (1 - p.cut) * .7; }
+      const left = p.cut - t; if (left > 0) h *= left > 1 ? .3 : .3 + (1 - left) * .7;
       if (h <= .02) continue;
       const c = Math.floor(p.z + F.H / 2) * gw + Math.floor(p.x + F.W / 2), px = PX[c] || 0, pz = PZ[c] || 0, L = Math.hypot(px, pz), m = L > 1 ? 1 / L : 1;
       const w = wind * (Math.sin(t * 1.6 + p.x * .55 + p.z * .35) * .6 + Math.sin(t * 2.7 + p.x * 1.3 + p.d * 5) * .4);

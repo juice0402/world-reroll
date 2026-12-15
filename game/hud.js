@@ -35,8 +35,9 @@ export function updHud(dt) {
   let bag = 0; for (const k in ctx.bag) bag += ctx.bag[k];
   set($('bagN'), 'bag', fill(U.bag, { n: bag }));
   // ボス・中ボス：上に 名前と 細い 体力
-  const big = ctx.bigs && ctx.bigs.find(o => o.hp > 0 && !o.fall), bb = $('bossBar');
-  bb.hidden = !big; if (big) { set(bb.querySelector('b'), 'bossN', big.d.name); bb.querySelector('em').style.transform = `scaleX(${Math.max(0, big.hp / big.max).toFixed(3)})`; bb.classList.toggle('reso', !!big.big.reso); }
+  // ボスが いれば ボスを 先に・3択の あいだは たたむ（カードと かさねない）
+  const live = o => o.hp > 0 && !o.fall, big = ctx.bigs && (ctx.bigs.find(o => live(o) && o.big.boss) || ctx.bigs.find(live)), bb = $('bossBar');
+  bb.hidden = !big || R.phase === 'warn'; if (big) { set(bb.querySelector('b'), 'bossN', big.d.name); bb.querySelector('em').style.transform = `scaleX(${Math.max(0, big.hp / big.max).toFixed(3)})`; bb.classList.toggle('reso', !!big.big.reso); }
   // 3つの 世界：ロープで つるした 札（signs.js）
   updSigns(dt);
   // くずれる 側の 赤み（画面の 外でも 向きが わかるように はしに 帯）

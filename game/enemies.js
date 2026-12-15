@@ -27,8 +27,8 @@ export function clearFoes() { L.length = 0; SH.length = 0; }
 const pickW = (o, r) => { let t = 0; for (const k in o) t += o[k]; let v = r() * t; for (const k in o) { v -= o[k]; if (v <= 0) return k; } return Object.keys(o)[0]; };
 
 // 1体 わかせる（上から ぽとっと 落ちてくる）。pk：群れ（気づくまで 群れの まわりを うろうろ）
-export function spawnFoe(k, dim, x, z, pk = null, delay = 0) {
-  if (L.length >= CAP) return null;
+export function spawnFoe(k, dim, x, z, pk = null, delay = 0, force = false) {
+  if (L.length >= CAP && !force) return null;
   // すすんだ ロールで 少しずつ 強く（体力だけを ふやさない：強さも 少し・仕様書 7）
   const d = FOES[k], roll = ctx.R ? ctx.R.roll : 0, hp = d.hp * TUNE.enemyHp * (1 + roll * .07), pow = 1 + roll * .05;
   const e = { k, d, dim, pal: foePal(k, dim), x, z, y: 6, vx: 0, vz: 0, kx: 0, kz: 0, hp, max: hp, t: Math.random() * 9, fl: 0, ry: Math.random() * 6,
@@ -73,7 +73,7 @@ function trickle(dt) {
 
 // ならびの 表（1マス ごと）
 function grid() {
-  if (gw !== F.W || gh !== F.H) { gw = F.W; gh = F.H; head = new Int32Array(gw * gh); next = new Int32Array(CAP); }
+  if (gw !== F.W || gh !== F.H) { gw = F.W; gh = F.H; head = new Int32Array(gw * gh); next = new Int32Array(CAP + 32); }   // ボスは 上限を こえて 出せる 分だけ 余分に
   head.fill(-1);
   for (let i = 0; i < L.length; i++) {
     const e = L[i]; if (e.fall) continue;
@@ -199,6 +199,7 @@ export function updFoes(dt) {
     if (!gone && !P.down && Math.hypot(s.x - P.pos.x, s.z - P.pos.z) < .45) { hurt(s.dmg * TUNE.enemyDmg); gone = true; }
     if (gone) { SH[i] = SH[SH.length - 1]; SH.pop(); }
   }
+  grid();   // 消えた 敵の 所に うつした 敵も、動いた 後の 場所で さがせるように（同じ こまの 攻撃が 見うしなわない）
   draw();
 }
 

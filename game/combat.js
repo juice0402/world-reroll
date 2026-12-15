@@ -46,7 +46,8 @@ export function updCombat(dt) {
     P.ch = tg ? Math.max(0, Math.min(1, 1 - P.atkT * W.rate)) : Math.max(0, P.ch - dt * 4);
     if (P.spW > 0) { if ((P.spW -= dt) <= 0) release(P, B); }   // 必殺技の ため → 解放
     if (W.sled) updSled(dt);   // ソリの 勢いと 体あたり（game/sled.js）
-    if (tg && P.atkT <= 0) {
+    // 剣などは とどく 所に 入ってから 振る（ねらうのは 少し 先から・遠い 宝箱に 空振りしない）
+    if (tg && P.atkT <= 0 && (W.kind !== 'arc' || Math.hypot(tg.x - x, tg.z - z) <= W.reach * area + tg.d.r)) {
       P.atkT = 1 / W.rate; P.swing = 1; P.ch = 0; if (W.twin) P.side = 1 - (P.side || 0);   // フリッパーは 左右 かわりばんこ
       const aid = ctx.aid = (ctx.aid || 0) + 1;   // 攻撃ID（1回の 攻撃で 何回まで・指南書 42）
       const dmg = S.atk * W.mult * sledBonus() * (zb && zb.atk ? 1 + zb.atk / 100 : 1), o = { src: B.weapon, depth: 0, origin: 'atk', elem: B.elem, aid, proj: W.kind === 'bolt' ? 1 : 0 };

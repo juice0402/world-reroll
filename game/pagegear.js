@@ -37,7 +37,7 @@ export function chgPage() {
   let ids = listFor(k);
   const kinds = f === 'weapon' ? [...new Set(ids.map(id => GEAR[id].kind))] : [];
   if (f === 'weapon' && UI.wk !== 'all') ids = ids.filter(id => GEAR[id].kind === UI.wk);
-  const pick = UI.pick && listFor(k).includes(UI.pick) ? UI.pick : now;
+  const pick = UI.pick && ids.includes(UI.pick) ? UI.pick : ids.includes(now) ? now : ids[0] || now;   // 下の 欄は いま 見えて いる 一覧の 中から
   const tabs = kinds.length ? `<div class="wtabs"><button type="button" class="${UI.wk === 'all' ? 'on' : ''}" data-a="wk" data-k="all">${GY.tree}<span>${U.all}</span></button>${kinds.map(kd => { const rep = listFor(k).find(id => GEAR[id].kind === kd); return `<button type="button" class="${UI.wk === kd ? 'on' : ''}" data-a="wk" data-k="${kd}">${iconImg(rep, null, 'ic')}<span>${WORDS.kind[kd]}</span></button>`; }).join('')}</div>` : '';
   const cells = ids.map(id => { const own = !!SAVE.own[id], other = own && where(k, id);
     return `<button type="button" class="card cell${id === pick ? ' sel' : ''}${own ? '' : ' lock'}" data-a="pick" data-id="${id}">${ic(id, 1)}<b>${esc(nameOf(id))}</b>${id === now ? `<em>${U.equipped}</em>` : other ? `<em class="o">${slotWord(other)}</em>` : ''}${own ? '' : `<span class="lk">${GY.lock}</span>`}</button>`; }).join('');
