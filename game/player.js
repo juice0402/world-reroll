@@ -3,7 +3,7 @@
 import { T } from '../engine/core.js';
 import { TUNE } from './data/tune.js';
 import { free } from './field.js';
-import { burst } from './bits.js';
+import { bit, burst } from './bits.js';
 import { sfx } from './sound.js';
 import { buildPenguin, dress } from './penguin.js';
 import { posePenguin } from './poses.js';
@@ -32,7 +32,7 @@ export function makePlayer() {
   ring.rotation.x = -Math.PI / 2; ring.position.y = .15; ring.renderOrder = 5; g.add(ring);   // 地面の でこぼこの 上
   ctx.scene.add(g);
   const P = Object.assign(pg, { glow, bub, pos: g.position, face: 0, hp: 100, max: 100, bar: 0, iT: 0, hurtT: 9, down: false, downT: 0, why: '', vy: 0,
-    atkT: 0, aim: 0, aimT: 9, swing: 0, spT: 0, spCut: 0, galeT: 0, ready: false, moving: false, dirI: -1, walkT: 0 });
+    atkT: 0, aim: 0, aimT: 9, swing: 0, spT: 0, spCut: 0, galeT: 0, ready: false, moving: false, dirI: -1, walkT: 0, ch: 0, turnV: 0, guardT: 0, spW: 0, spR: 9 });
   ctx.P = P; return P;
 }
 
@@ -47,7 +47,7 @@ export function applyLook() {
 export function resetPlayer(x, z) {
   const P = ctx.P, B = ctx.B;
   Object.assign(P, { hp: B.S.hp, max: B.S.hp, bar: 0, iT: 0, hurtT: 9, down: false, downT: 0, why: '', vy: 0, atkT: 0, aimT: 9, swing: 0,
-    spT: B.spCd, spCut: B.spCd * TUNE.spCutMax, galeT: 0, ready: false });
+    spT: B.spCd, spCut: B.spCd * TUNE.spCutMax, galeT: 0, ready: false, ch: 0, turnV: 0, guardT: 0, spW: 0, spR: 9 });
   P.pos.set(x, 0, z); P.g.rotation.set(0, 0, 0); P.face = 0; P.g.visible = true;
 }
 
@@ -78,15 +78,17 @@ export function updPlayer(dt) {
   if (P.hurtT > 2.5) P.hp = Math.min(P.max, P.hp + TUNE.regen * S.heal / 10 * dt);
   const v = ctx.hold.vec(); P.moving = !!v.m; P.dirI = v.i; P.dirA = v.a;
   let mx = 0, mz = 0;
+  const spd = S.mspd / 100 * (P.galeT > 0 ? 1.7 : 1);   // 速さの 倍（歩はばと 足の 速さ・game/poses.js）
   if (v.m) {
     [mx, mz] = ctx.cam.screenToWorldDir(v.x, v.y);
-    const L = Math.hypot(mx, mz) || 1, sp = TUNE.speed * S.mspd / 100 * (P.galeT > 0 ? 1.7 : 1) * dt; mx /= L; mz /= L;
+    const L = Math.hypot(mx, mz) || 1, sp = TUNE.speed * spd * dt; mx /= L; mz /= L;
     walk(P, mx, mz, sp);
     P.walkT += dt;
   }
-  const want = P.aimT < .35 ? P.aim : v.m ? Math.atan2(mx, mz) : P.face;
+  const want = P.aimT < .35 ? P.aim : v.m ? Math.atan2(mx, mz) : P.face, f0 = P.face;
   P.face = turn(P.face, want, Math.min(1, dt * 16)); P.g.rotation.y = P.face;
-  P.swing = Math.max(0, P.swing - dt * 5);
+  P.turnV = dt > 0 ? turn(0, P.face - f0, 1) / dt : 0;   // 向きの 変わる 速さ（マフラーと 体の 慣性だけ・向きは おくらせない）
+  P.swing = Math.max(0, P.swing - dt * 5); P.guardT = Math.max(0, P.guardT - dt); P.spR += dt;
   P.g.visible = P.iT <= 0 || P.galeT > 0 || Math.floor(P.iT * 20) % 2 === 0;
   // バリア（うすい 泡）
   P.bub.set(P.bar > .5 ? Math.min(1, P.bar / (P.max * .4)) : 0, ctx.t);
@@ -95,7 +97,9 @@ export function updPlayer(dt) {
   const ready = P.spT <= 0;
   if (ready && !P.ready) sfx('ready');
   P.ready = ready; P.glow.visible = ready; if (ready) P.glow.material.opacity = .3 + .15 * Math.sin(ctx.t * 4);
-  posePenguin(P, { t: ctx.t, dt, mv: v.m, wt: P.walkT, sw: P.swing, ready });   // ポーズ（game/poses.js）
+  const spW = P.spW > 0 ? 1 - P.spW / Math.max(.01, TUNE.spWind) : 0;
+  posePenguin(P, { t: ctx.t, dt, mv: v.m, spd, turn: P.turnV, sw: P.swing, ch: P.ch, ready: ready && !(P.spW > 0), spW, spR: P.spR / .6,
+    hurt: Math.max(0, 1 - P.hurtT / .35), guard: P.guardT / .3 });   // ポーズ（game/poses.js）
 }
 
 // 受ける：ガード → 防御 → バリア → 体力
@@ -103,6 +107,10 @@ export function hurt(d) {
   const P = ctx.P; if (P.down || P.iT > 0 || d <= 0) return;
   const S = ctx.B.S; d = d * (1 - S.guard / 100) * 100 / (100 + S.def * 2);
   P.iT = TUNE.iframes; P.hurtT = 0; sfx('hurt');
+  if (ctx.B.W.bash) {   // 盾：前に かまえて ふんばる・盾に 小さな 衝撃の 光（game/poses.js の guard）
+    P.guardT = .3; const x = P.pos.x + Math.sin(P.face) * .5, z = P.pos.z + Math.cos(P.face) * .5;
+    burst(x, .75, z, 0xfff1c8, 6, 2.2, .09, .22); bit(x, .75, z, 0, 0, 0, 0xffe7a8, .34, .12, 0);
+  }
   if (P.bar > 0) {
     const a = Math.min(P.bar, d); P.bar -= a; d -= a;
     burst(P.pos.x, .8, P.pos.z, 0xbfe4ff, 5, 3, .1, .3);

@@ -8,7 +8,7 @@ import { BOLT, ARROW, WAVE } from './data/models.js';
 import { foesNear, nearest } from './enemies.js';
 import { flyAt } from './field.js';
 import { bit, burst } from './bits.js';
-import { slashFx } from './fx3d.js';
+import { pushFx, ring } from './fx3d.js';
 import { arcFx, burnFx } from './fx16.js';
 import { sfx } from './sound.js';
 import { dmgFoe, doAct, emit } from './proc.js';
@@ -39,8 +39,11 @@ export function updCombat(dt) {
     const area = 1 + S.area / 100, reach = W.kind === 'arc' ? W.reach * area + .4 : W.range, x = P.pos.x, z = P.pos.z;
     const tg = pick(x, z, reach);
     if (tg) { P.aim = Math.atan2(tg.x - x, tg.z - z); P.aimT = 0; }
+    // 次の 一撃までの ため（剣を ひく・盾を 胸へ・杖の 先に 光・弓を ひく〔game/poses.js〕）。ねらう 敵が いない ときは ほどく
+    P.ch = tg ? Math.max(0, Math.min(1, 1 - P.atkT * W.rate)) : Math.max(0, P.ch - dt * 4);
+    if (P.spW > 0) { if ((P.spW -= dt) <= 0) release(P, B); }   // 必殺技の ため → 解放
     if (tg && P.atkT <= 0) {
-      P.atkT = 1 / W.rate; P.swing = 1;
+      P.atkT = 1 / W.rate; P.swing = 1; P.ch = 0;
       const dmg = S.atk * W.mult, o = { src: B.weapon, depth: 0, origin: 'atk', elem: B.elem };
       if (W.kind === 'arc') slash(P, W, dmg, area, o);
       else {
@@ -88,19 +91,38 @@ function slash(P, W, dmg, area, o) {
     return false;
   });
   cutArc(x, z, reach, P.aim, half);   // 草も 切れる
-  if (W.bash) {   // 盾：金の 弧と 吹き飛ぶ かけら
-    slashFx(x, z, P.aim, reach, 0xffd87a);
+  if (W.bash) {   // 盾：前へ 押し出す 面の 衝撃波（金）と 吹き飛ぶ かけら
+    pushFx(x, z, P.aim, reach, 0xffd87a); sfx('guard');
     for (let k = 0; k < 4; k++) { const a = P.aim - half * .7 + half * 1.4 * Math.random(), r = reach * (.7 + Math.random() * .3); bit(x + Math.sin(a) * r, .55, z + Math.cos(a) * r, Math.sin(a) * 3, 1.2, Math.cos(a) * 3, 0xe8d6b0, .12, .35, 8); }
   } else arcFx(x, z, P.aim, reach, half, fire ? 'fire' : 'none');   // 白い 細い 弧（炎は 橙）と 細かい かけら（game/fx16.js）
   sfx('swing');
 }
 
-// 必殺技（使えるときだけ）。待ちは ビルドの spCd（クールタイム短縮 ずみ）
+// 必殺技（使えるときだけ）。タップ → 短い ため（TUNE.spWind 秒・光が 集まる・動ける）→ 解放 → 余韻。待ちは ビルドの spCd
+// ためは 見た目と 同じ 時間（解放の しゅんかんに 効果が 出る）。たおれたら 取り消し（待ちは もどさない）
+const SP_COL = { blast: 0xffd27a, heal: 0x9fe8a8, barrier: 0xbfe4ff, gale: 0xe8f6ff, pull: 0xd6c2ff };
 export function special() {
-  const P = ctx.P, B = ctx.B; if (P.down || P.spT > 0 || ctx.mode !== 'battle') return false;
-  P.spT = B.spCd; P.spCut = B.spCd * TUNE.spCutMax; P.swing = 1;
+  const P = ctx.P, B = ctx.B; if (P.down || P.spT > 0 || P.spW > 0 || ctx.mode !== 'battle') return false;
+  P.spT = B.spCd; P.spCut = B.spCd * TUNE.spCutMax;
+  if (TUNE.spWind <= 0) { release(P, B); return true; }
+  P.spW = TUNE.spWind; sfx('charge');
+  const c = SP_COL[B.special] || 0xfff1d0, n = ctx.lite ? 6 : 12, w = TUNE.spWind;
+  for (let k = 0; k < n; k++) {   // まわりから 光の つぶが 体へ 集まる
+    const a = k / n * Math.PI * 2 + Math.random() * .4, r = 1.5 + Math.random() * .5, y = .3 + Math.random() * 1.1;
+    bit(P.pos.x + Math.sin(a) * r, y, P.pos.z + Math.cos(a) * r, -Math.sin(a) * r / w, (.7 - y) / w, -Math.cos(a) * r / w, c, .16, w, 0);
+  }
+  return true;
+}
+function release(P, B) {
+  P.spW = 0; if (P.down) return;
+  P.spR = 0;
   const R = ctx.REP; R.fires[B.special] = (R.fires[B.special] || 0) + 1;
   doAct(SPECIALS[B.special].act, {}, 1, B.special, 'sp');
-  if (B.special !== 'blast') { ctx.shake = .15; sfx('ready'); }
-  return true;
+  const x = P.pos.x, z = P.pos.z, c = SP_COL[B.special] || 0xfff1d0;
+  if (B.special === 'blast') {   // 外へ 向かう 波：地面の かけらが 外へ とぶ
+    for (let k = 0; k < (ctx.lite ? 10 : 22); k++) { const a = k / 22 * Math.PI * 2, v = 6 + Math.random() * 3; bit(x + Math.sin(a) * .5, .2, z + Math.cos(a) * .5, Math.sin(a) * v, 1.5 + Math.random() * 2, Math.cos(a) * v, Math.random() < .5 ? 0xffe2a0 : 0xc9a46a, .16, .55, 10); }
+  } else {
+    ctx.shake = .15; sfx('ready'); ring(x, z, .2, 1.6, .35, c, .7);
+    if (B.special === 'heal') for (let k = 0; k < (ctx.lite ? 6 : 12); k++) { const a = Math.random() * 6.28, r = Math.random() * .7; bit(x + Math.sin(a) * r, .3, z + Math.cos(a) * r, 0, 1.6 + Math.random() * 1.2, 0, Math.random() < .5 ? 0xd8ffd8 : c, .1, .9, -.5); }   // 上る 光
+  }
 }

@@ -91,22 +91,33 @@ function starTex(kind) {
   }
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return (TEX[kind] = t);
 }
+function glowTex() {
+  if (TEX.glow) return TEX.glow;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(235,250,255,1)'); r.addColorStop(.22, 'rgba(110,200,255,.95)'); r.addColorStop(.55, 'rgba(60,140,255,.45)'); r.addColorStop(1, 'rgba(40,110,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return (TEX.glow = t);
+}
 const sprite = (tex, s, add) => { const m = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending })); m.scale.set(s, s, 1); return m; };
 
-// 顔（目・ハイライト・眉・くちばし）と ダウンの 目（へ）
+// 顔（目・ハイライト・くちばし）と とじた 目：shut「へ」（にっこり・ダウン）・blink「ー」（まばたき）・squint「＞＜」（きゅっ）
 function face(skin, sh) {
-  const open = new T.Group(), shut = new T.Group(), v = P.v, hl = P.eye.hl; skin.add(open); skin.add(shut); shut.visible = false;
+  const G = () => { const g = new T.Group(); g.visible = false; skin.add(g); return g; };
+  const open = new T.Group(), shut = G(), blink = G(), squint = G(), v = P.v, hl = P.eye.hl; skin.add(open);
   const E = eyeCells();
   for (const sg of [-1, 1]) {
     const mine = E.filter(e => e.sg === sg), top = mine.reduce((a, e) => e.y > a.y ? e : a), cx = mine.reduce((a, e) => a + e.x, 0) / mine.length;
     bx(open, hl, hl, .006, cx, top.y + v / 2 - hl / 2 - .006, top.z + .003, 0xffffff, null, false);   // 白い ハイライト（上の まん中・平たく）
-    for (const e of mine) bx(shut, v * 1.02, v * 1.02, .006, e.x, e.y, e.z + .003, C.white, null, false);   // とじた 目：白で おおって「へ」
+    for (const g of [shut, blink, squint]) for (const e of mine) bx(g, v * 1.02, v * 1.02, .006, e.x, e.y, e.z + .003, C.white, null, false);   // 白で おおう
     const cy = mine.reduce((a, e) => a + e.y, 0) / mine.length, z = Math.max(...mine.map(e => e.z)) + .008, w = .055;
     bx(shut, w, .02, .008, cx - w * .38, cy - .005, z, C.eye, null, false).rotation.z = .55; bx(shut, w, .02, .008, cx + w * .38, cy - .005, z, C.eye, null, false).rotation.z = -.55;
+    bx(blink, w * 1.25, .02, .008, cx, cy - .012, z, C.eye, null, false);
+    const d = -Math.sign(cx) || 1, a = .022, b = .032, len = Math.hypot(2 * a, b), ang = Math.atan(b / (2 * a));   // 頂点は 顔の まん中がわ
+    bx(squint, len, .019, .008, cx, cy + b / 2 - .004, z, C.eye, null, false).rotation.z = -d * ang;
+    bx(squint, len, .019, .008, cx, cy - b / 2 - .004, z, C.eye, null, false).rotation.z = d * ang;
   }
   const k = surf(0, .655, .02), bk = new T.Group(); bk.position.set(k.x, k.y, k.z); skin.add(bk);
   bx(bk, .2, .06, .12, 0, .01, .03, C.beak, null, sh); bx(bk, .12, .045, .08, 0, -.035, .04, C.beak2, null, false);
-  return { open, shut };
+  return { open, shut, blink, squint };
 }
 
 export function buildPenguin(shadow = true) {
@@ -160,5 +171,7 @@ export function dress(pg, gear, bodyId = SAVE.body) {
   const kind = GEAR[gear.weapon] ? GEAR[gear.weapon].kind : 'sword', W = WEAPONS[kind];
   clear(pg.wg); for (const b of WEAPON_MODEL[W.model]) bx(pg.wg, ...b, null, sh);
   pg.wg.rotation.set(W.kind === 'arc' && !W.bash ? Math.PI : 0, 0, 0);
+  pg.tip = null;   // 杖の 先の 光（ためで 大きく・game/poses.js）
+  if (W.model === 'staff') { const m = sprite(glowTex(), .3, true); m.position.set(.01, .67, .02); m.visible = false; pg.wg.add(m); pg.tip = m; }
   pg.kind = kind; pg.W = W;
 }

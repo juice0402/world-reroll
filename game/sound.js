@@ -20,6 +20,13 @@ const S = {
   boing: [{ f: 140, f2: 420, d: .22, type: 'triangle' }, .12, .12],
   tap: [{ f: 900, f2: 1150, d: .035, type: 'sine' }, .05, .02],
   back: [{ f: 700, f2: 460, d: .05, type: 'sine' }, .05, .02],
+  charge: [{ f: 330, f2: 990, d: .2, type: 'triangle' }, .08, .06],
+  guard: [{ f: 260, f2: 200, d: .07, type: 'square' }, .07, .08],
+  stomp: [{ f: 120, f2: 70, d: .06, type: 'square' }, .05, .04],
+  snap: [{ f: 1200, f2: 800, d: .03, type: 'square' }, .04, .02],
+  whoosh: [{ f: 500, f2: 900, d: .1, type: 'sine' }, .04, .06],
+  slam: [{ f: 110, f2: 45, d: .25, type: 'square' }, .13, .2],
+  poof: [{ f: 900, f2: 1400, d: .05, type: 'sine' }, .035, .05],
   equip: [{ f: 520, f2: 1040, d: .09, type: 'triangle' }, .09, .05],
   c1: [{ f: 784, f2: 784, d: .12, type: 'triangle' }, .09, .01], c2: [{ f: 988, f2: 988, d: .12, type: 'triangle' }, .09, .01], c3: [{ f: 1319, f2: 1568, d: .28, type: 'triangle' }, .1, .01],
 };

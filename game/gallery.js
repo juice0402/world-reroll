@@ -8,23 +8,37 @@ import { foeModel } from './foelook.js';
 import { WEAPON_MODEL } from './data/models.js';
 
 const TRAVELER = { weapon: 'ironSword', armor: 'cloth', acc: [] };
+const GT = (() => { const v = new URLSearchParams(location.search).get('gt'); return v == null ? null : +v; })();
 const peng = (gear = TRAVELER, ry = -.5) => () => { const pg = buildPenguin(true); dress(pg, gear); pg.g.rotation.y = ry; return pg; };
 const loop = (t, len) => (t % len) / len;
+const gear = w => ({ weapon: w, armor: 'cloth', acc: [] });
+// 攻撃の くりかえし（len 秒ごとに 1回：ため ch 0→1 → 攻撃 sw 1→0）
+const atk = (len) => (o, t, dt) => { const u = loop(t, len), p = Math.min(1, u * len / .2); posePenguin(o, { t, dt, sw: u * len < .2 ? 1 - p : 0, ch: u * len < .2 ? 0 : (u * len - .2) / (len - .2) }); };
 // ページ：[名前, 作る, 動かす(物, t, dt)]
 const PAGES = {
   pose: [
     ['待機', peng(), (o, t, dt) => posePenguin(o, { t, dt })],
-    ['よちよち', peng(), (o, t, dt) => posePenguin(o, { t, dt, mv: 1, wt: t })],
-    ['踏みこみ攻撃', peng(), (o, t, dt) => { const u = loop(t, 1.1); posePenguin(o, { t, dt, sw: u < .45 ? 1 - u / .45 : 0 }); }],
-    ['ダウン', peng(TRAVELER, .1), (o, t, dt) => posePenguin(o, { t, dt, down: 1 })],
-    ['必殺技の 準備', peng(), (o, t, dt) => posePenguin(o, { t, dt, ready: 1 })],
-    ['ぐるっと', peng(TRAVELER, 0), (o, t, dt) => { o.g.rotation.y = t * .9; posePenguin(o, { t, dt }); }],
+    ['走る・止まる', peng(), (o, t, dt) => { const u = loop(t, 2.4); posePenguin(o, { t, dt, mv: u < 1.5 / 2.4, spd: 1.3 }); }],
+    ['剣', peng(), atk(.8)],
+    ['盾', peng(gear('roundShield')), atk(.9)],
+    ['杖', peng(gear('oakStaff')), atk(.9)],
+    ['弓', peng(gear('shortBow')), atk(.9)],
+  ],
+  pose2: [
+    ['被弾', peng(), (o, t, dt) => { const u = loop(t, 1.4) * 1.4; posePenguin(o, { t, dt, hurt: Math.max(0, 1 - u / .35) }); }],
+    ['盾で 受ける', peng(gear('roundShield')), (o, t, dt) => { const u = loop(t, 1.2) * 1.2; posePenguin(o, { t, dt, guard: Math.max(0, 1 - u / .3) }); }],
+    ['必殺技', peng(), (o, t, dt) => { const u = loop(t, 2.2) * 2.2; posePenguin(o, { t, dt, ready: u > 1.4, spW: u < .22 ? u / .22 : 0, spR: u >= .22 ? (u - .22) / .6 : 9 }); }],
+    ['ダウン → 起きる', peng(TRAVELER, .1), (o, t, dt) => { const u = loop(t, 3.2) * 3.2; if (u < 1.4) posePenguin(o, { t, dt, down: Math.min(1, u * 4) }); else posePenguin(o, { t, dt, pose: 'getup', k: Math.min(1, (u - 1.4) / 1.1) }); }],
+    ['帰還', peng(TRAVELER, -.2), (o, t, dt) => posePenguin(o, { t, dt, pose: 'cheer' })],
+    ['冒険終了', peng(TRAVELER, -.2), (o, t, dt) => posePenguin(o, { t, dt, pose: 'sit' })],
   ],
   foe: ['boar', 'bee', 'scorpion', 'fennec', 'bunny', 'golem'].filter(k => FOES[k]).map(k => [FOES[k].name || k, () => foeModel(k), (o, t, dt) => o.anim(t, dt)]),
+  foe2: [['boar', 'wind', '踏み鳴らす'], ['bee', 'wind', 'ひく'], ['scorpion', 'wind', 'はさみ'], ['scorpion', 'wind2', '尾'], ['fennec', 'wind', 'かまえ'], ['golem', 'wind', '腕上げ']]
+    .map(([k, f, n]) => [`${FOES[k].name} ${n}`, () => foeModel(k, f), (o, t, dt) => o.anim(t, dt)]),
   gear: [
     ['鉄の 剣', () => weapon('sword'), spin], ['鉄の 盾', () => weapon('shield'), spin], ['樫の 杖', () => weapon('staff'), spin], ['木の 弓', () => weapon('bow'), spin],
-    ['盾を 持つ', peng({ weapon: 'roundShield', armor: 'cloth', acc: [] }), (o, t, dt) => posePenguin(o, { t, dt })],
-    ['杖を 持つ', peng({ weapon: 'oakStaff', armor: 'cloth', acc: [] }), (o, t, dt) => posePenguin(o, { t, dt, sw: Math.max(0, 1 - loop(t, 1.4) * 3) })],
+    ['盾を 持つ', peng(gear('roundShield')), (o, t, dt) => posePenguin(o, { t, dt })],
+    ['杖を 持つ', peng(gear('oakStaff')), (o, t, dt) => posePenguin(o, { t, dt })],
   ],
 };
 export const GAL_PAGES = Object.keys(PAGES);
@@ -76,7 +90,7 @@ export function makeGallery(bg) {
         el.querySelectorAll('.cells b').forEach((b, i) => { const c = cells[i]; if (!c) return; v.set(c.root.position.x, c.root.position.y - .95, 0).project(cam); b.style.left = (v.x + 1) / 2 * w + 'px'; b.style.top = (1 - v.y) / 2 * h + 'px'; });
       }
     },
-    upd(dt) { t += dt; for (const c of cells) c.upd(c.o, t, dt); },
+    upd(dt) { if (GT != null) { t = GT; dt = 0; } else t += dt; for (const c of cells) c.upd(c.o, t, dt); },   // ?gt=秒 で 止めて 撮る（確かめ用）
     relabel() { lw = 0; },
   };
 }
