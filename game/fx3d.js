@@ -61,6 +61,10 @@ export function clearFx3d() { fx.length = 0; prints.length = 0; }
 // 1回の エフェクト（kind：ring 輪・slash 三日月）
 export const ring = (x, z, r0, r1, life, col = 0xffffff, a = .9) => fx.push({ k: 'ring', x, z, r0, r1, life, col, a, t: 0 });
 export const slashFx = (x, z, aim, reach, col = 0xfff4dc) => fx.push({ k: 'slash', x, z, aim, r0: reach * 1.6, r1: reach * 2.25, life: .2, col, a: 1, t: 0 });
+// 盾の 押し出し：平たい 三日月が 前へ 進む（面の 衝撃波）
+export const pushFx = (x, z, aim, reach, col = 0xffd87a) => fx.push({ k: 'push', x, z, aim, r0: .3, r1: reach * .95, life: .24, col, a: 1, t: 0 });
+// 地面の 予告（敵の 大きな 攻撃の 前・その 場所に うすい 輪が じわっと 出る）
+export const warnFx = (x, z, r, life) => fx.push({ k: 'warn', x, z, r0: r * .55, r1: r, life, col: 0xf19b79, a: .55, t: 0 });
 // ほこり（くずれる・組み上がる 側に）
 export function dust(i, n = 50) {
   const D = DIMS[sideDim(i)], col = D ? D.soil[0] : 0x9a8a70, P = ctx.P, x0 = i === 0 ? -F.W / 2 : 0;
@@ -87,6 +91,8 @@ export function updFx3d(dt) {
     if (k >= 1) { fx[i] = fx[fx.length - 1]; fx.pop(); continue; }
     const r = f.r0 + (f.r1 - f.r0) * (1 - (1 - k) * (1 - k)), a = f.a * (1 - k);
     if (f.k === 'ring') RG.put(f.x, GROUND + .02, f.z, 0, r * 2, r * 2, f.col, a);
+    else if (f.k === 'warn') RG.put(f.x, GROUND + .015, f.z, 0, r * 2, r * 2, f.col, f.a * Math.min(1, k * 4) * (.75 + .25 * Math.sin(f.t * 30)));
+    else if (f.k === 'push') SL.put(f.x + Math.sin(f.aim) * r, .45, f.z + Math.cos(f.aim) * r, f.aim - Math.PI / 2, 1.1, 1.5, f.col, a);
     else SL.put(f.x, .5, f.z, f.aim - Math.PI / 2, r, r, f.col, a);
   }
   RG.end(); SL.end();

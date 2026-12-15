@@ -66,7 +66,6 @@ export function makeBase3d() {
   const clouds = [[-3.2, -2.6, -3, 3.2, .05], [2.6, -2.2, -2, 2.6, .08], [0, -3.4, -1, 4, .04], [3.8, 1.6, -6, 2.2, .03], [-4, 2.4, -7, 2.6, .025]].map(([x, y, z, s, v]) => {
     const m = new T.Sprite(new T.SpriteMaterial({ map: ctex, transparent: true, opacity: .85, depthWrite: false })); m.position.set(x, y, z); m.scale.set(s * 1.6, s, 1); m.userData.v = v; scene.add(m); return m;
   });
-  let blinkT = 2;
   const cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 60);
   let t = 0, mode = 'pen', bgKey = '';
   return {
@@ -88,10 +87,8 @@ export function makeBase3d() {
       for (const c of clouds) { c.visible = mode === 'pen'; c.position.x += c.userData.v * dt; if (c.position.x > 6) c.position.x = -6; }
       if (mode === 'pen') {
         dress(pg, gear);
-        pg.g.rotation.y = pose ? -.2 : Math.sin(t * .45) * .55 - .15; posePenguin(pg, { t, dt, hold: !pose });   // 武器を 前へ（地面に ささらない）
-        if (pose === 'tired') { pg.body.rotation.x = -.28; pg.body.position.y -= .1; pg.fr.rotation.set(-.2, 0, -.5); pg.fl.rotation.set(-.2, 0, .5); pg.eyes.open.visible = false; pg.eyes.shut.visible = true; pg.wg.visible = false; for (const f of pg.ft) { f.rotation.x = -1.1; f.position.z = .2; } }
-        else if (pose === 'cheer') { pg.fr.rotation.set(-2.9, 0, -.3); pg.body.position.y += Math.abs(Math.sin(t * 3)) * .05; }
-        else if ((blinkT -= dt) < .12) { pg.eyes.open.visible = false; pg.eyes.shut.visible = true; if (blinkT < 0) blinkT = 2.5 + Math.random() * 3; }   // まばたき
+        // まばたき・首かしげ・持ち直しは game/poses.js。冒険の あとは すわる（tired）／ぴょんと はねて かかげる（cheer）
+        pg.g.rotation.y = pose ? -.2 : Math.sin(t * .45) * .55 - .15; posePenguin(pg, { t, dt, hold: !pose, pose: pose === 'tired' ? 'sit' : pose });
         pg.g.position.y = pose === 'tired' ? -.04 : 0;
         isl.position.y = Math.sin(t * .8) * .05;
       } else if (mode.startsWith('shop:')) shops.upd(dt, t);

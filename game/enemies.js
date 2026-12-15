@@ -4,7 +4,8 @@ import { createSwarm } from '../engine/swarm.js';
 import { TUNE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
 import { FOES, FOE_IDS } from './data/foes.js';
-import { foePal, foeMotion } from './foelook.js';
+import { foePal, foeMotion, foeParts, DIE_SEC } from './foelook.js';
+import { tryAttack, stepAttack, stomp, snd, close } from './foeact.js';
 import { SHOT } from './data/models.js';
 import { F, free, flyAt, sideOf, sideState, sideDim, randomSpot } from './field.js';
 import { hurt } from './player.js';
@@ -17,14 +18,9 @@ let shotSw = null, head = null, next = null, gw = 0, gh = 0, acc = 0;
 export const foes = L;
 
 export function makeFoes() {
-  for (const k of FOE_IDS) SW[k] = createSwarm(ctx.scene, frames(FOES[k]), CAP);   // こま A／B を 1つの むれで
+  // こま 7つ（歩き A／B・予備動作・攻撃・しぐさ・2つめ）を 1つの むれで（game/foelook.js の foeParts）・前後の かたむきは 体の 向きに そって
+  for (const k of FOE_IDS) SW[k] = createSwarm(ctx.scene, foeParts(FOES[k]), CAP, { mask: true, order: 'YXZ' });
   shotSw = createSwarm(ctx.scene, SHOT, 200, { shadow: false, mat: { emissive: 0x7a2a10 } });
-}
-// こま A と B：同じ 部品は 1つに・ちがう 部品に こまの しるし（0／1）
-function frames(d) {
-  if (!d.model2) return d.model;
-  const key = b => b.join(), A = new Set(d.model.map(key)), B = new Set(d.model2.map(key));
-  return [...d.model.map(b => B.has(key(b)) ? b : [...b, 0]), ...d.model2.filter(b => !A.has(key(b))).map(b => [...b, 1])];
 }
 export function clearFoes() { L.length = 0; SH.length = 0; }
 
@@ -35,7 +31,8 @@ export function spawnFoe(k, dim, x, z, pk = null, delay = 0) {
   if (L.length >= CAP) return null;
   const d = FOES[k], hp = d.hp * TUNE.enemyHp;
   const e = { k, d, dim, pal: foePal(k, dim), x, z, y: 6, vx: 0, vz: 0, kx: 0, kz: 0, hp, max: hp, t: Math.random() * 9, fl: 0, ry: Math.random() * 6,
-    drop: .45 + delay, fall: false, vy: 0, mode: 'walk', mt: 0, cd: 1 + Math.random() * 2, dx: x, dz: z, side: sideOf(x, z), pk, frz: 0, psn: 0, psnT: 0 };
+    drop: .45 + delay, fall: false, vy: 0, mode: 'walk', mt: 0, mw: 1, cd: 1 + Math.random() * 2, dx: x, dz: z, side: sideOf(x, z), pk, frz: 0, psn: 0, psnT: 0,
+    alt: false, done: false, st: 0, q: 0, qT: 2 + Math.random() * 5, seed: Math.random(), dead: -1, wx: x, wz: z };
   L.push(e); return e;
 }
 
@@ -105,8 +102,9 @@ export function nearest(x, z, r) {
 export function hitFoe(e, dmg, kx, kz, src, meta) {
   if (e.hp <= 0) return false;
   e.hp -= dmg; e.fl = 1; e.kx += kx; e.kz += kz; if (e.pk) e.pk.aggro = true;
-  if (e.hp > 0) { sfx('hit'); return false; }
-  burst(e.x, .4, e.z, e.pal.a, 9, 4.5, .16, .5); burst(e.x, .4, e.z, e.pal.b, 4, 3, .12, .4);
+  if (e.hp > 0) { e.st = 1; sfx('hit'); return false; }   // よろめく
+  burst(e.x, .4, e.z, e.pal.a, 5, 3.5, .13, .4);
+  e.dead = 0; e.vx = e.vz = 0; e.mode = 'walk';   // たおれる 動き（game/foelook.js）→ 最後に 淡い つぶで 消える
   sfx('kill'); ctx.kills++; ctx.onKill && ctx.onKill(e, src, meta);
   return true;
 }
@@ -119,17 +117,21 @@ function think(e, dt, P) {
   const sp = d.spd * TUNE.enemySpd, alive = !P.down;
   let tx = 0, tz = 0;
   const pk = e.pk;
-  if (e.frz > 0) { e.vx = e.vz = 0; if (e.mode !== 'walk') { e.mode = 'walk'; e.cd = d.cd || 1; } return; }   // こおった：動かない・当たらない
+  if (e.frz > 0) { e.vx = e.vz = 0; if (e.mode !== 'walk') { e.mode = 'walk'; e.cd = d.cd || (d.atk && d.atk.cd) || 1; } return; }   // こおった：動かない・当たらない（予備動作も 止まる）
   if (pk && !pk.aggro && alive && dist < TUNE.aggro) pk.aggro = true;   // 1体が 気づけば 群れごと
   if (pk && !pk.aggro) {   // 気づくまで 群れの まわりを うろうろ
     e.mt -= dt;
     if (e.mt <= 0) { const a = Math.random() * Math.PI * 2, r = Math.random() * TUNE.packR; e.mt = 1.2 + Math.random() * 2.2; e.dx = pk.x + Math.cos(a) * r; e.dz = pk.z + Math.sin(a) * r; }
     const wx = e.dx - e.x, wz = e.dz - e.z, wl = Math.hypot(wx, wz);
     if (wl > .25) { tx = wx / wl * sp * .35; tz = wz / wl * sp * .35; }
+    else if (d.quirk && e.q <= 0 && (e.qT -= dt) <= 0 && close(e, 12)) { e.q = 1; e.qT = 2.5 + Math.random() * 4; }   // 待機の しぐさ（近くの 敵だけ）
     const k = Math.min(1, dt * 4); e.vx += (tx - e.vx) * k; e.vz += (tz - e.vz) * k;
     return;
   }
-  if (d.act === 'chase') { if (alive) { tx = ux * sp; tz = uz * sp; } }
+  if (d.act === 'chase') {
+    if (d.atk && e.mode !== 'walk') { const v = stepAttack(e, d, dt, P); tx = v.x; tz = v.z; }   // 予備動作 → 攻撃 → もどり（game/foeact.js）
+    else if (alive) { tx = ux * sp; tz = uz * sp; if (d.atk) { e.cd -= dt; if (tryAttack(e, d, P, dist, ux, uz)) { tx = tz = 0; } } }
+  }
   else if (d.act === 'shoot') {
     if (alive) {
       if (dist > d.range) { tx = ux * sp; tz = uz * sp; }
@@ -140,13 +142,14 @@ function think(e, dt, P) {
     }
   } else if (d.act === 'charge') {
     e.mt -= dt; e.cd -= dt;
-    if (e.mode === 'walk') { if (alive) { tx = ux * sp; tz = uz * sp; } if (alive && dist < d.near && e.cd <= 0) { e.mode = 'wind'; e.mt = d.windup; e.dx = ux; e.dz = uz; } }
-    else if (e.mode === 'wind') { e.fl = .5 + .5 * Math.sin(e.mt * 40); if (e.mt <= 0) { e.mode = 'dash'; e.mt = d.dashT; } }
+    if (e.mode === 'walk') { if (alive) { tx = ux * sp; tz = uz * sp; } if (alive && dist < d.near && e.cd <= 0) { e.mode = 'wind'; e.mt = e.mw = d.windup * TUNE.foeWind; e.dx = ux; e.dz = uz; e.ry = Math.atan2(ux, uz); } }
+    else if (e.mode === 'wind') { e.fl = .18 + .18 * Math.sin(e.mt * 30); stomp(e, dt); if (e.mt <= 0) { e.mode = 'dash'; e.mt = e.mw = d.dashT; if (close(e)) snd('whoosh'); } }   // 前足を 踏み鳴らして 向きを 見せる
     else if (e.mode === 'dash') { tx = e.dx * d.dash; tz = e.dz * d.dash; if (e.mt <= 0) { e.mode = 'walk'; e.cd = d.cd; } }
   }
-  const k = e.mode === 'dash' ? 1 : Math.min(1, dt * 6);
+  const k = e.mode === 'dash' || e.mode === 'hit' ? 1 : Math.min(1, dt * 6);
   e.vx += (tx - e.vx) * k; e.vz += (tz - e.vz) * k;
-  if (alive && dist < d.r + .35) hurt(d.dmg * TUNE.enemyDmg);
+  // ぶつかって 当たるのは 突進の ときだけ（予備動作の ない 敵は ふれると 当たる）
+  if (alive && dist < d.r + .35 && (e.mode === 'dash' || (!d.atk && d.act === 'chase'))) hurt(d.dmg * TUNE.enemyDmg);
 }
 
 // ぶつからないように 少し はなす
@@ -163,8 +166,14 @@ function spread(e, i) {
 export function updFoes(dt) {
   const P = ctx.P; trickle(dt); grid();
   for (let i = L.length - 1; i >= 0; i--) {
-    const e = L[i]; e.t += dt; e.fl = Math.max(0, e.fl - dt * 6);
-    if (e.hp <= 0) { L[i] = L[L.length - 1]; L.pop(); continue; }
+    const e = L[i]; e.t += dt; e.fl = Math.max(0, e.fl - dt * 6); e.st = Math.max(0, e.st - dt * 5); e.q = Math.max(0, e.q - dt * 1.6);
+    if (e.hp <= 0) {   // たおれる 動き → 淡い つぶで 消える
+      if (e.dead < 0 || e.fall) { L[i] = L[L.length - 1]; L.pop(); continue; }
+      e.dead += dt / DIE_SEC(e.d); e.x += e.kx * dt * .5; e.z += e.kz * dt * .5; e.kx *= .9; e.kz *= .9;
+      if (e.d.die === 'crumble' && e.dead < .15 && (e.cr = (e.cr || 0) + 1) < 3) burst(e.x, .8, e.z, e.pal.c || 0x9fd8f2, 5, 2.5, .16, .6);
+      if (e.dead >= 1) { burst(e.x, .35, e.z, 0xf6f2e8, 6, 1.6, .12, .45); burst(e.x, .35, e.z, e.pal.a, 3, 1.4, .09, .35); if (close(e, 9)) snd('poof', .05); L[i] = L[L.length - 1]; L.pop(); }
+      continue;
+    }
     if (e.fall) { e.vy -= 22 * dt; e.y += e.vy * dt; if (e.y < -30) { L[i] = L[L.length - 1]; L.pop(); } continue; }
     if (e.drop > 0) { e.drop -= dt; e.y = Math.max(0, e.drop / .45) ** 2 * 6; continue; }
     if (!free(e.x, e.z, .05)) { e.fall = true; continue; }   // 足もとが ない（くずれた 側へ はみ出た）
@@ -175,7 +184,7 @@ export function updFoes(dt) {
     if (free(e.x + mx, e.z, r)) e.x += mx; else if (e.mode === 'dash') e.mt = 0;
     if (free(e.x, e.z + mz, r)) e.z += mz; else if (e.mode === 'dash') e.mt = 0;
     e.kx *= Math.max(0, 1 - dt * 8); e.kz *= Math.max(0, 1 - dt * 8);
-    if (Math.hypot(e.vx, e.vz) > .2) e.ry = Math.atan2(e.vx, e.vz);
+    if ((e.mode === 'walk' || e.mode === 'dash') && Math.hypot(e.vx, e.vz) > .2) e.ry = Math.atan2(e.vx, e.vz);   // 予備動作と 攻撃の あいだは 向きを かえない
     e.y = 0;
   }
   // 敵の 弾
@@ -197,12 +206,21 @@ function tinted(M, p, k, R, G, B) {
 }
 const frzPal = p => tinted(FRZ, p, .6, 190, 230, 245), psnPal = p => tinted(PSN, p, .45, 120, 200, 90);
 
-const FROZEN = { f: 0, y: 0, sx: 1.04, sy: 1.04, rz: 0 };
+const FROZEN = { f: 0, y: 0, sx: 1.04, sy: 1.04, rx: 0, rz: 0, ry: 0, oz: 0 };
+const ST = { t: 0, mv: false, mode: 'walk', k: 0, alt: false, q: 0, st: 0, dead: null, seed: 0 };
 function draw() {
   for (const k in SW) SW[k].begin();
   for (const e of L) {
-    const fz = e.frz > 0, m = fz ? FROZEN : foeMotion(e.d, e.t, e.drop <= 0 && Math.hypot(e.vx, e.vz) > .3, e.mode);   // こま・はずむ・飛ぶ・はねる（game/foelook.js）
-    SW[e.k].put(e.x, e.y + m.y, e.z, e.ry, m.sx, m.sy, m.sx, fz ? frzPal(e.pal) : e.psn > 0 ? psnPal(e.pal) : e.pal, e.fl * .8, e.fall ? e.vy * -.05 : 0, m.rz, m.f);
+    const fz = e.frz > 0 && e.hp > 0, d = e.d;
+    let m = FROZEN;
+    if (!fz) {   // こま・はずむ・飛ぶ・しぐさ・予備動作・攻撃・よろめき・たおれ方（game/foelook.js）
+      const aim = d.act === 'shoot' && e.cd < .4 && e.pk && e.pk.aggro;
+      ST.t = e.t; ST.mv = e.drop <= 0 && Math.hypot(e.vx, e.vz) > .3; ST.mode = aim ? 'wind' : e.mode; ST.k = aim ? 1 - e.cd / .4 : 1 - e.mt / (e.mw || 1);
+      ST.alt = e.alt; ST.q = e.q; ST.st = e.st; ST.dead = e.hp <= 0 ? Math.min(1, e.dead) : null; ST.seed = e.seed;
+      m = foeMotion(d, ST);
+    }
+    const ry = e.ry + m.ry, ox = Math.sin(e.ry) * m.oz, oz = Math.cos(e.ry) * m.oz;
+    SW[e.k].put(e.x + ox, e.y + m.y, e.z + oz, ry, m.sx, m.sy, m.sx, fz ? frzPal(e.pal) : e.psn > 0 ? psnPal(e.pal) : e.pal, e.hp <= 0 ? Math.min(.85, e.dead * 1.2) : e.fl * .8, e.fall ? e.vy * -.05 : m.rx, m.rz, m.f);
   }
   for (const k in SW) SW[k].end();
   shotSw.begin();
