@@ -1,4 +1,4 @@
-// スティックの 玉：すきとおった ガラスの 玉（上は くらい 灰・下は 銀色・あいだに 虹色の 光の 波）
+// スティックの 玉：すきとおった ガラスの 玉（上は くらい 灰・下は 銀色・あいだに 虹色の 光の 波）。ふちは 線なし・まわりへ ぼやけて とける
 // 押している 向きに 光の 波が よって うねる（たおすほど 大きく 速く・玉も 少し そちらへ）。キャンバス 1まい（毎こま 描く）
 let cv = null, g = null, size = 0, ang = Math.PI / 2, off = .12, amp = .05, ph = 0, lx = 0, ly = 0, glow = 0;
 const turn = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
@@ -16,8 +16,6 @@ export function drawOrb(dt, st, R) {
   ph += dt * (1.1 + 6 * k);
   lx += ((st.on ? st.x * k * R * .1 : 0) - lx) * f(10); ly += ((st.on ? st.y * k * R * .1 : 0) - ly) * f(10);
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, S, S); g.translate(S / 2 + lx, S / 2 + ly);
-  // 外の ほのかな 光（押している ときだけ）
-  if (glow > .02) { g.save(); g.shadowColor = `rgba(200,230,255,${(.7 * glow).toFixed(2)})`; g.shadowBlur = 14; g.strokeStyle = `rgba(255,255,255,${(.35 * glow).toFixed(2)})`; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R - 1, 0, Math.PI * 2); g.stroke(); g.restore(); }
   g.save(); g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.clip();
   // 中身：銀色の 側を 指の 向きへ（ふだんは 下）
   g.save(); g.rotate(ang - Math.PI / 2);
@@ -40,6 +38,12 @@ export function drawOrb(dt, st, R) {
   g.fillStyle = gr; g.fillRect(-R, -R, R * 2, R * 2);
   gr = g.createRadialGradient(0, R * .62, 0, 0, R * .62, R * .6); gr.addColorStop(0, 'rgba(255,255,255,.26)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(-R, -R, R * 2, R * 2);
+  // 押している ときは 中が ほのかに 明るく
+  if (glow > .02) { gr = g.createRadialGradient(0, 0, 0, 0, 0, R); gr.addColorStop(0, `rgba(220,238,255,${(.22 * glow).toFixed(2)})`); gr.addColorStop(1, 'rgba(220,238,255,0)'); g.fillStyle = gr; g.fillRect(-R, -R, R * 2, R * 2); }
   g.restore();
-  g.beginPath(); g.arc(0, 0, R - .6, 0, Math.PI * 2); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2; g.stroke();
+  // ふちを ぼかす：まん中は そのまま・外へ なめらかに 消える（線は 描かない）
+  g.globalCompositeOperation = 'destination-in';
+  gr = g.createRadialGradient(0, 0, 0, 0, 0, R); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.62, 'rgba(0,0,0,.95)'); gr.addColorStop(.86, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(-R - 2, -R - 2, R * 2 + 4, R * 2 + 4);
+  g.globalCompositeOperation = 'source-over';
 }

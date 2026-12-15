@@ -168,5 +168,5 @@ export function repHtml(r) {
 // ペンギンを 置く 画面の 所（base3d の view へ）
 export function stageRect() {
   const r = $('bStage').getBoundingClientRect(), h = window.innerHeight;
-  return page === 'gear' && r.height > 0 ? [r.top + r.height / 2, r.height, true] : page === 'go' ? [h * .27, h * .4, true] : [h * .4, h * .5, false];
+  return page === 'gear' && r.height > 0 ? [r.top + r.height / 2, r.height, true, r.width] : page === 'go' ? [h * .27, h * .4, true, window.innerWidth * .5] : [h * .4, h * .5, false];
 }

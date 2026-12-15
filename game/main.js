@@ -84,7 +84,7 @@ function layout() {
   const w = stageEl.clientWidth, h = stageEl.clientHeight; stage.renderer.setSize(w, h, false);
   const top = $('hud').getBoundingClientRect().bottom;
   cam.setAngles(0, TUNE.camEl); cam.setView(w, h, Math.min(top, 80), 0);
-  cam.setBounds(-F.W / 2 - 1.5, F.W / 2 + 1.5, -F.H / 2 - 1.5, F.H / 2 + 3);
+  cam.setBounds(-F.W / 2 - 1.5, F.W / 2 + 1.5, -F.H / 2 - 1.5, F.H / 2 + 40);   // 下は 止めない（いちばん 下でも キャラを 追う・スティックで かくれない）
   cam.zoomTiles(TUNE.viewTiles, 8); if (ctx.P) cam.follow(target(), 1);
   const sk = $('stick'); sk.hidden = !TUNE.stick; sk.classList.toggle('noorb', !TUNE.stickOrb); sk.classList.toggle('noaura', !TUNE.stickAura); sk.style.setProperty('--r', TUNE.stickR + 'px'); sk.style.setProperty('--y', TUNE.stickY + 'px');
   $('app').style.setProperty('--sb', (TUNE.stick ? TUNE.stickY + TUNE.stickR * 2 - 10 : 22) + 'px');   // お知らせと ヒントは スティックの 上
@@ -150,8 +150,8 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = pace.step(now); if (dt < 0) return;
   if (ctx.mode === 'base') {   // 拠点：見本の ペンギンだけ 描く
-    const w = stageEl.clientWidth, h = stageEl.clientHeight, [cy, hh, show] = stageRect();
-    base3d.view(w, h, cy, hh); base3d.upd(dt, SAVE.gear, show); stage.renderer.render(base3d.scene, base3d.cam); return;
+    const w = stageEl.clientWidth, h = stageEl.clientHeight, [cy, hh, show, cw] = stageRect();
+    base3d.view(w, h, cy, hh, cw); base3d.upd(dt, SAVE.gear, show); stage.renderer.render(base3d.scene, base3d.cam); return;
   }
   try { if (!ctx.paused) tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) location.reload(); }
   if (TUNE.stick && TUNE.stickOrb) drawOrb(dt, stick.state(), TUNE.stickR * TUNE.orbK);
