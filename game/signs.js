@@ -2,8 +2,7 @@
 // えらぶと 金に 光って ほかは うすく。くずれ はじめると 上へ もどる。戦いは 止めない（カードの 外は さわれる）
 import { DIMS } from './data/dims.js';
 import { choose } from './roll.js';
-import { paintArt } from './signart.js';
-import { iconImg } from './icons.js';
+import { iconURL } from './icons.js';
 import { sfx } from './sound.js';
 import { ctx } from './state.js';
 
@@ -13,17 +12,17 @@ let key = '', tm = null, ty = -200, tv = 0, secs = -1;
 
 export function mountSigns() {
   const box = $('signs');
-  box.innerHTML = '<div class="row">' + [0, 1, 2].map(i => `<button type="button" class="sign" data-i="${i}"><canvas></canvas><b></b></button>`).join('') +
+  box.innerHTML = '<div class="row">' + [0, 1, 2].map(i => `<button type="button" class="sign" data-i="${i}"><img alt=""><b></b></button>`).join('') +
     '<div class="tm"><b id="sgSec"></b><small id="sgSide"></small></div></div>';
   box.addEventListener('click', e => { const b = e.target.closest('.sign'); if (b && !b.classList.contains('out')) choose(+b.dataset.i); });
   tm = box.querySelector('.tm');
-  for (const el of box.querySelectorAll('.sign')) S.push({ el, cv: el.querySelector('canvas'), name: el.querySelector('b'), y: -300, vy: 0, wait: 0, out: true, id: '', landed: true });
+  for (const el of box.querySelectorAll('.sign')) S.push({ el, cv: el.querySelector('img'), name: el.querySelector('b'), y: -300, vy: 0, wait: 0, out: true, id: '', landed: true });
 }
 
 function setup(R) {
   $('sgSide').textContent = R.side === 0 ? '◀ 左' : '右 ▶';
   S.forEach((s, i) => {
-    s.id = R.cands[i]; paintArt(s.cv, s.id); s.name.innerHTML = iconImg('mountain', 0xf4ead2) + (DIMS[s.id] ? DIMS[s.id].name : s.id);
+    s.id = R.cands[i]; s.cv.src = iconURL('world:' + s.id); s.name.textContent = DIMS[s.id] ? DIMS[s.id].name : s.id;
     s.y = -260 - i * 30; s.vy = 0; s.wait = .05 + i * .09; s.out = false; s.landed = false;
   });
   ty = -200; tv = 0; secs = -1; sfx('boing');
