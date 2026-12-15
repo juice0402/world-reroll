@@ -10,12 +10,12 @@ export const CUSTOMS = {
   wide: { cost: { leaf: 10 }, fx: [{ t: 'add', s: 'area', v: 20 }] },
   swift: { cost: { leaf: 8 }, fx: [{ t: 'add', s: 'mspd', v: 12 }] },
   wall: { cost: { sand: 10 }, fx: [{ t: 'add', s: 'def', v: 12 }] },
-  bulwark: { cost: { sand: 20, frost: 10 }, fx: [{ t: 'conv', from: 'def', to: 'atk', v: 35 }] },
-  arcane: { cost: { frost: 20 }, fx: [{ t: 'conv', from: 'atk', to: 'barrier', v: 300 }] },
+  bulwark: { cost: { sand: 20, frost: 10 }, fx: [{ t: 'conv', from: 'def', to: 'atk', v: 35, cap: 50 }] },
+  arcane: { cost: { frost: 20 }, fx: [{ t: 'conv', from: 'atk', to: 'barrier', v: 300, cap: 120 }] },
   overflow: { cost: { leaf: 15, frost: 10 }, fx: [{ t: 'on', ev: 'overheal', cd: .3, act: { do: 'barrier', of: 'amt', pow: 100 } }] },
   backlash: { cost: { frost: 15, sand: 10 }, fx: [{ t: 'on', ev: 'barrierBreak', cd: 1, act: { do: 'nova', pow: 300, r: 3 } }] },
-  smite: { cost: { leaf: 15, gleaf: 1 }, fx: [{ t: 'conv', from: 'heal', to: 'atk', v: 40 }, { t: 'on', ev: 'heal', cd: .5, act: { do: 'nova', of: 'amt', pow: 150, r: 2.2 } }] },
-  lifebond: { cost: { leaf: 20, gleaf: 1 }, fx: [{ t: 'conv', from: 'hp', to: 'sumPow', v: 25 }] },
+  smite: { cost: { leaf: 15, gleaf: 1 }, fx: [{ t: 'conv', from: 'heal', to: 'atk', v: 40, cap: 40 }, { t: 'on', ev: 'heal', cd: .5, act: { do: 'nova', of: 'amt', pow: 150, r: 2.2 } }] },
+  lifebond: { cost: { leaf: 20, gleaf: 1 }, fx: [{ t: 'conv', from: 'hp', to: 'sumPow', v: 25, cap: 80 }] },
   pack: { cost: { leaf: 12, sand: 8 }, fx: [{ t: 'add', s: 'summon', v: 1 }] },
   partner: { cost: { frost: 15, core: 1 }, fx: [{ t: 'flag', v: 'solo' }] },
   chill: { cost: { frost: 15 }, fx: [{ t: 'vs', st: 'frz', s: 'crit', v: 35 }] },
@@ -43,6 +43,8 @@ export const SKILLS = {
   frostMark: { cost: { frost: 12 }, fx: [{ t: 'on', ev: 'hit', p: .25, cd: .3, act: { do: 'freeze', sec: 1, at: 'target' } }] },                // S05 氷結の印
   autoWall: { cost: { sand: 10, frost: 10 }, fx: [{ t: 'on', ev: 'hurt', cd: 2, act: { do: 'barrier', of: 'def', pow: 120 } }] },                 // S09 自動防壁（HP に ダメージ → バリア）
   healFlash: { cost: { leaf: 15 }, fx: [{ t: 'on', ev: 'heal', cd: .6, act: { do: 'nova', of: 'heal', pow: 220, r: 2.4 } }] },                    // S14 癒しの閃光（回復できたら 光で 攻撃）
+  killShock: { cost: { ember: 15 }, fx: [{ t: 'on', ev: 'kill', cd: .3, gen: 2, act: { do: 'nova', pow: 80, r: 2, at: 'target' } }] },        // S20 撃破衝撃（世代 2 まで）
+  killBreath: { cost: { wood: 15 }, fx: [{ t: 'on', ev: 'kill', cd: 1, act: { do: 'heal', of: 'heal', pow: 60 } }] },                           // S13 撃破の息吹
   sprite: { cost: { leaf: 12, sand: 8 }, fx: [{ t: 'add', s: 'summon', v: 1 }, { t: 'on', ev: 'hit', cd: 1.2, act: { do: 'summon', sec: 10 } }] },  // S25 小精霊召喚（直接 当てたら こぺん）
 };
 

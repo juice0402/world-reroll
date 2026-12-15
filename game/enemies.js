@@ -116,6 +116,7 @@ export function hitFoe(e, dmg, kx, kz, src, meta) {
 export function fallSide(i) { for (const e of L) if (sideOf(e.x, e.z) === i) { e.fall = true; e.vy = 0; } for (const s of SH) if (sideOf(s.x, s.z) === i) s.t = 99; }
 
 function think(e, dt, P) {
+  if (e.d.act === 'idle') { e.vx = e.vz = 0; e.kx = e.kz = 0; return; }   // 宝箱：動かない
   const d = e.d, dx = P.pos.x - e.x, dz = P.pos.z - e.z, dist = Math.hypot(dx, dz) || 1, ux = dx / dist, uz = dz / dist;
   const sp = d.spd * TUNE.enemySpd, alive = !P.down;
   let tx = 0, tz = 0;
@@ -157,6 +158,7 @@ function think(e, dt, P) {
 
 // ぶつからないように 少し はなす
 function spread(e, i) {
+  if (e.d.act === 'idle') return;
   foesNear(e.x, e.z, .9, o => {
     if (o === e) return false;
     const dx = e.x - o.x, dz = e.z - o.z, d = Math.hypot(dx, dz), m = e.d.r + o.d.r;

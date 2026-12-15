@@ -14,6 +14,7 @@ import { sfx } from './sound.js';
 import { dmgFoe, doAct, emit } from './proc.js';
 import { cutArc, cutCircle } from './grass.js';
 import { updSled, sledBonus } from './sled.js';
+import { zoneBuff } from './adventure.js';
 import { ctx } from './state.js';
 
 const BL = [], SW = {};
@@ -36,7 +37,8 @@ export function spawnWave(dmg, depth, origin) {
 export function updCombat(dt) {
   const P = ctx.P, B = ctx.B, S = B.S, W = B.W;
   if (!P.down) {
-    P.atkT -= dt * TUNE.atkRate * S.aspd / 100;
+    const zb = zoneBuff();   // 覚醒領域：攻撃と 攻撃速度が 上がる
+    P.atkT -= dt * TUNE.atkRate * S.aspd / 100 * (zb && zb.aspd ? 1 + zb.aspd / 100 : 1);
     const area = 1 + S.area / 100, reach = W.kind === 'arc' ? W.reach * area + .4 : W.range, x = P.pos.x, z = P.pos.z;
     const tg = pick(x, z, reach);
     if (tg) { P.aim = Math.atan2(tg.x - x, tg.z - z); P.aimT = 0; }
@@ -47,7 +49,7 @@ export function updCombat(dt) {
     if (tg && P.atkT <= 0) {
       P.atkT = 1 / W.rate; P.swing = 1; P.ch = 0; if (W.twin) P.side = 1 - (P.side || 0);   // フリッパーは 左右 かわりばんこ
       const aid = ctx.aid = (ctx.aid || 0) + 1;   // 攻撃ID（1回の 攻撃で 何回まで・指南書 42）
-      const dmg = S.atk * W.mult * sledBonus(), o = { src: B.weapon, depth: 0, origin: 'atk', elem: B.elem, aid, proj: W.kind === 'bolt' ? 1 : 0 };
+      const dmg = S.atk * W.mult * sledBonus() * (zb && zb.atk ? 1 + zb.atk / 100 : 1), o = { src: B.weapon, depth: 0, origin: 'atk', elem: B.elem, aid, proj: W.kind === 'bolt' ? 1 : 0 };
       if (W.kind === 'arc') slash(P, W, dmg, area, o);
       else {
         const n = 1 + S.split, left = 1 + (W.pierce || 0) + S.pierce;

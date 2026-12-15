@@ -12,6 +12,8 @@ import { healFx, burnFx, scorch } from './fx16.js';
 import { addBarrier, poison } from './proc.js';
 import { ctx } from './state.js';
 import { UI } from './base.js';
+import { initField } from './field.js';
+import { spawnChests } from './adventure.js';
 
 export function applyScene(name, step, toBase) {
   if (toBase) {
@@ -31,6 +33,8 @@ export function applyScene(name, step, toBase) {
   const P = ctx.P, R = ctx.R;
   if (name.startsWith('b_')) { ctx.useBuild(name.slice(2)); const run2 = sec => step(Math.round(sec / .05)); ctx.P.pos.set(-3, 0, 4); wave(0, 36); wave(1, 24); for (const e of foes) if (e.pk) e.pk.aggro = true; run2(3.2); ctx.P.spT = 0; run2(.3); return; }
   const run = (sec) => step(Math.round(sec / .05));
+  // w_左_右：その 世界で はじめる（例 w_volcano_forest・w_crystal_gold）。宝箱の 世界は 宝箱も
+  if (name.startsWith('w_')) { const [a, b] = name.slice(2).split('_'); initField(a, b || a, 1); wave(0, 14); wave(1, 14); for (const i of [0, 1]) if ([a, b || a][i] === 'gold') spawnChests(i, 6); run(1.4); return; }
   if (name === 'start') { wave(0, 10); wave(1, 10); run(1.2); }
   else if (name === 'pause') { wave(0, 14); wave(1, 10); run(1); P.hp = P.max * .6; run(.1); document.getElementById('pauseBtn').click(); }
   else if (name === 'hurt') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(1); P.hp = P.max * .55; run(.1); }

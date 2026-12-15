@@ -24,9 +24,20 @@ export const WORDS = {
     blast: '大爆発', heal: 'ヒール', barrier: 'バリア', gale: '疾風', vortex: '吸引',
     summonPen: 'こぺん', wave: '斬撃', poisonDot: '毒',
     leaf: '草のせんい', sand: '砂岩のかけら', frost: '氷のかけら', gleaf: 'こがねの葉', amber: '太陽のこはく', core: '雪結晶のしん',   // 素材
+    ember: '熱鉱石', magma: '溶岩のしん', wood: '森の木材', spiritLeaf: '精霊の葉', gemShard: '結晶片', prism: '虹のプリズム', starShard: '星のかけら',
+    lifeDrop: '生命の雫', crystalEye: '晶眼の耳飾り', amberFang: '琥珀の牙章', ripplePin: '波紋のブローチ', thankBell: '返礼の鈴', magnetStone: '拾い上げの磁石', starGuard: '星晶の守り',
+    killShock: '撃破衝撃', killBreath: '撃破の息吹', chest: '宝箱',
     horn: '大角のかけら', stormTail: '砂嵐の尾毛', giantCore: '巨人の氷核', royalJelly: '女王のみつ', scorpShell: '大蠍の甲殻', snowFur: '大うさぎの雪毛',   // ボスと 中ボスの 素材
     hornCrest: '大角の紋章', stormBand: '砂嵐の腕輪', giantHeart: '巨人の心臓石', queenNectar: '女王のしずく', shellGuard: '大蠍の盾章', snowCharm: '雪毛のお守り',   // 固有の 素材で 解放
   },
+  // 素材の 入手先（お店で たりない 素材の 下に 出す・指南書 39）
+  from: {
+    leaf: '草原', gleaf: '草原（めずらしい）', sand: '砂漠', amber: '砂漠（めずらしい）', frost: '氷原', core: '氷原（めずらしい）',
+    ember: '火山', magma: '火山（めずらしい）', wood: '森林', spiritLeaf: '森林（めずらしい）', gemShard: '結晶洞窟', prism: '結晶洞窟（めずらしい）', starShard: '星降る世界',
+    horn: '大角イノシシ（10ロールごとのボス）', stormTail: '砂嵐の大フェネック（ボス）', giantCore: '雪山の巨人（ボス）',
+    royalJelly: '草原×草原の共鳴', scorpShell: '砂漠×砂漠の共鳴', snowFur: '氷原×氷原の共鳴',
+  },
+  fromT: '入手：{w}',
   // お店（店主の ひとことは あいさつ・解放した とき）
   shop: { smith: '鍛冶屋', scholar: 'スキル屋', jeweler: '宝石屋', master: '必殺技屋' },
   hello: {

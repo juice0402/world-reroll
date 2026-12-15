@@ -36,6 +36,7 @@ const PAGES = {
     ['冒険終了', peng(TRAVELER, -.2), (o, t, dt) => posePenguin(o, { t, dt, pose: 'sit' })],
   ],
   foe: ['boar', 'bee', 'scorpion', 'fennec', 'bunny', 'golem'].filter(k => FOES[k]).map(k => [FOES[k].name || k, () => foeModel(k), (o, t, dt) => o.anim(t, dt)]),
+  foe3: ['lavaBeetle', 'fireSpirit', 'leafSprite', 'owlMage', 'crystalCrab', 'crystalSprite'].map(k => [FOES[k].name, () => foeModel(k), (o, t, dt) => o.anim(t, dt)]),
   foe2: [['boar', 'wind', '踏み鳴らす'], ['bee', 'wind', 'ひく'], ['scorpion', 'wind', 'はさみ'], ['scorpion', 'wind2', '尾'], ['fennec', 'wind', 'かまえ'], ['golem', 'wind', '腕上げ']]
     .map(([k, f, n]) => [`${FOES[k].name} ${n}`, () => foeModel(k, f), (o, t, dt) => o.anim(t, dt)]),
   // 装着点の 確かめ（指南書 44・?scene=rig）：色の 点＝装着点（赤 頭の てっぺん・黄 顔・緑 首・青 胸〜おなかの 前・紫 背中・橙 装飾品・白 握り）

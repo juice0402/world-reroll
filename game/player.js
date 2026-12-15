@@ -9,6 +9,7 @@ import { buildPenguin, dress } from './penguin.js';
 import { posePenguin } from './poses.js';
 import { makeBarrier } from './fx16.js';
 import { emit } from './proc.js';
+import { zoneBuff } from './adventure.js';
 import { ctx } from './state.js';
 
 function radTex(stops) {
@@ -76,6 +77,7 @@ export function updPlayer(dt) {
   }
   P.iT = Math.max(0, P.iT - dt); P.hurtT += dt; P.aimT += dt;
   if (P.hurtT > 2.5) P.hp = Math.min(P.max, P.hp + TUNE.regen * S.heal / 10 * dt);
+  const zb = zoneBuff(); if (zb && zb.regen) P.hp = Math.min(P.max, P.hp + zb.regen * dt);   // 癒やしの聖域
   const v = ctx.hold.vec(); P.moving = !!v.m; P.dirI = v.i; P.dirA = v.a;
   let mx = 0, mz = 0;
   const spd = S.mspd / 100 * (P.galeT > 0 ? 1.7 : 1);   // 速さの 倍（歩はばと 足の 速さ・game/poses.js）
@@ -105,7 +107,7 @@ export function updPlayer(dt) {
 // 受ける：ガード → 防御 → バリア → 体力
 export function hurt(d) {
   const P = ctx.P; if (P.down || P.iT > 0 || d <= 0) return;
-  const S = ctx.B.S; d = d * (1 - S.guard / 100) * 100 / (100 + S.def * 2);
+  const S = ctx.B.S, zb = zoneBuff(); d = d * (1 - S.guard / 100) * 100 / (100 + S.def * 2) * (zb && zb.guard ? 1 - zb.guard / 100 : 1);
   P.iT = TUNE.iframes; P.hurtT = 0; sfx('hurt');
   if (ctx.B.W.bash) {   // 盾：前に かまえて ふんばる・盾に 小さな 衝撃の 光（game/poses.js の guard）
     P.guardT = .3; const x = P.pos.x + Math.sin(P.face) * .5, z = P.pos.z + Math.cos(P.face) * .5;

@@ -3,8 +3,10 @@
 import { T } from '../engine/core.js';
 import { FOES } from './data/foes.js';
 import { BOSSES, RESO, BOSS_MATS } from './data/bosses.js';
+import { DIMS, SPECIAL_MATS } from './data/dims.js';
 import { F, randomSpot, sideDim, sideState, walkAt } from './field.js';
 import { spawnFoe, wave } from './enemies.js';
+import { sideOf } from './field.js';
 import { spawnItem, spawnDrop } from './drops.js';
 import { ring } from './fx3d.js';
 import { bit, burst } from './bits.js';
@@ -43,6 +45,24 @@ export function onBigKill(e) {
   ctx.shake = Math.max(ctx.shake || 0, .3); sfx('boom'); chime();
   ctx.bigs = ctx.bigs.filter(o => o !== e);
 }
+// 黄金郷の 宝箱（動かない・たおすと たくさん 落とす）
+export function spawnChests(side, n) {
+  const P = ctx.P, dim = sideDim(side);
+  for (let k = 0; k < n; k++) { const c = randomSpot(side, ctx.rnd, (x, z) => Math.hypot(x - P.pos.x, z - P.pos.z) > 3); if (c) spawnFoe('chest', dim, c[0], c[1], null, k * .12); }
+}
+// 星降る世界：ときどき 空から 星の かけらが 落ちてくる（光の すじ → 地面に 落とし物）
+let starT = 3;
+function updStars(dt) {
+  if ((starT -= dt) > 0) return; starT = 5 + Math.random() * 4;
+  for (const i of [0, 1]) {
+    const D = DIMS[sideDim(i)]; if (!D || !D.stars || sideState(i) !== 'ok') continue;
+    const c = randomSpot(i, ctx.rnd, () => true); if (!c) continue;
+    for (let k = 0; k < 10; k++) bit(c[0] + 1.6 - k * .16, 5 - k * .5, c[1] - 1 + k * .1, -2, -9, 1, 0xfff3a0, .14 - k * .008, .35, 0);
+    setTimeout(() => { if (ctx.mode === 'battle') { spawnItem(c[0], c[1], SPECIAL_MATS.starShard, true); ring(c[0], c[1], .2, 1.2, .4, 0xfff3a0, .9); } }, 350);
+  }
+}
+// いる 側の 世界の とくべつな 力（覚醒領域・癒やしの聖域）
+export const zoneBuff = () => { const P = ctx.P, D = DIMS[sideDim(sideOf(P.pos.x, P.pos.z))]; return D && D.buff; };
 export const bossAlive = () => ctx.bigs && ctx.bigs.find(o => o.big && o.big.boss && o.hp > 0);
 export const bigShown = () => ctx.bigs && ctx.bigs.find(o => o.hp > 0 && !o.fall);
 
@@ -66,6 +86,8 @@ export function removePortal() { if (portal) { ctx.scene.remove(portal.g); porta
 export const portalAt = () => portal && [portal.x, portal.z];
 
 export function updAdventure(dt) {
+  updStars(dt);
+  const zb = zoneBuff(); if (zb && !ctx.lite && Math.random() < dt * 6) { const P = ctx.P, a = Math.random() * 6.28; bit(P.pos.x + Math.cos(a) * .5, .2, P.pos.z + Math.sin(a) * .5, 0, 1.2, 0, zb.regen ? 0xb8f0b0 : 0xffe08a, .07, .7, -.3); }   // 力の つぶ
   if (!portal) return;
   const p = portal, P = ctx.P; p.t += dt;
   const st = sideState(p.side); if (st !== 'ok' && st !== 'warn') { removePortal(); return; }   // 帰還の地が くずれたら なくなる

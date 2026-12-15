@@ -37,6 +37,14 @@ export const GEAR = {
   giantHeart: { slot: 'acc', cost: { giantCore: 2, frost: 20 }, fx: [{ t: 'add', s: 'def', v: 15 }, { t: 'on', ev: 'hurt', cd: 3, act: { do: 'freeze', r: 2.5, sec: 1.5 } }] },   // 雪山の巨人
   queenNectar: { slot: 'acc', cost: { royalJelly: 1, leaf: 15 }, fx: [{ t: 'add', s: 'summon', v: 1 }, { t: 'on', ev: 'hit', cd: 2, act: { do: 'summon', sec: 12 } }] },         // ハチの女王
   shellGuard: { slot: 'acc', cost: { scorpShell: 1, sand: 15 }, fx: [{ t: 'add', s: 'guard', v: 10 }, { t: 'add', s: 'def', v: 10 }] },                                         // 巨大砂蠍
+  // 火山・森林・結晶洞窟・星降る世界の 素材で（指南書 41 の D04・D06・D07・D09・D20・D27・A16 に 近い 物）
+  lifeDrop: { slot: 'acc', cost: { wood: 15 }, fx: [{ t: 'add', s: 'hp', v: 45 }] },                                        // D04 生命の雫
+  crystalEye: { slot: 'acc', cost: { prism: 1, gemShard: 10 }, fx: [{ t: 'add', s: 'crit', v: 9 }] },                      // D06 晶眼の耳飾り
+  amberFang: { slot: 'acc', cost: { ember: 15, magma: 1 }, fx: [{ t: 'add', s: 'critDmg', v: 35 }] },                      // D07 琥珀の牙章
+  ripplePin: { slot: 'acc', cost: { gemShard: 12 }, fx: [{ t: 'add', s: 'area', v: 15 }] },                                 // D09 波紋のブローチ
+  thankBell: { slot: 'acc', cost: { spiritLeaf: 1, wood: 10 }, fx: [{ t: 'on', ev: 'heal', cd: 4, act: { do: 'barrier', of: 'heal', pow: 150 } }] },   // D20 返礼の鈴
+  magnetStone: { slot: 'acc', cost: { ember: 8, wood: 8 }, fx: [{ t: 'add', s: 'magnet', v: 1.5 }] },                      // D27 拾い上げの磁石
+  starGuard: { slot: 'acc', cost: { starShard: 1, frost: 10 }, fx: [{ t: 'on', ev: 'hpCross', cd: 12, act: { do: 'barrier', of: 'hp', pow: 50 } }] },   // A16 星晶の守り
   snowCharm: { slot: 'acc', cost: { snowFur: 1, frost: 15 }, fx: [{ t: 'on', ev: 'hpCross', cd: 10, act: { do: 'barrier', of: 'hp', pow: 40 } }] },                            // 雪の大うさぎ
 };
 export const GEAR_IDS = Object.keys(GEAR);
