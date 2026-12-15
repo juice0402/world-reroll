@@ -17,7 +17,8 @@ const hex = c => '#' + c.toString(16).padStart(6, '0');
 export function shopPage() {
   const id0 = UI.shop, tabs = SHOP_TABS[id0], ti = Math.min(UI.tab, tabs.length - 1), [, ids] = tabs[ti];
   const pick = UI.spick && ids.includes(UI.spick) ? UI.spick : ids.find(id => !SAVE.own[id]) || ids[0];
-  const say = WORDS.hello[id0][UI.said && performance.now() - UI.saidT < 4000 ? 1 : 0];
+  // 店主の ひとこと（指南書 44）：控えめな 1行の 字幕。お店に 入った とき・解放した ときだけ すっと 出て 数秒で 消える（えらぶ たびには 出さない）
+  const say = WORDS.hello[id0][UI.said && performance.now() - UI.saidT < 4000 ? 1 : 0], sk = id0 + '|' + say + '|' + (UI.said ? UI.saidT : 0), fresh = UI.sayKey !== sk; UI.sayKey = sk;
   const tabH = tabs.length > 1 ? `<div class="seg big">${tabs.map(([t], i) => `<button type="button" class="${i === ti ? 'on' : ''}" data-a="tab" data-i="${i}">${WORDS.tab[t]}</button>`).join('')}</div>` : '';
   const cells = ids.map(id => { const own = !!SAVE.own[id];
     return `<button type="button" class="card cell sm${id === pick ? ' sel' : ''}${own ? ' own' : ''}" data-a="spick" data-id="${id}">${iconImg(id, dataOf(id).fx)}<b>${esc(nameOf(id))}</b>${own ? `<span class="ck">${GY.check}</span>` : canBuy(id) ? '<span class="can"></span>' : ''}</button>`; }).join('');
@@ -26,8 +27,8 @@ export function shopPage() {
   const need = own ? `<p class="st okm">${GY.check}${U.unlocked}</p>` : `<div class="lb"><b>${U.needT}</b><i></i></div><div class="mgrid">${Object.keys(cost).map(m => matCard(m, cost[m])).join('')}</div>`;
   const btn = own ? `<button type="button" class="glass" data-a="wear" data-id="${pick}">${U.wear}${GY.next}</button>`
     : `<button type="button" class="gold${canBuy(pick) ? '' : ' off'}" data-a="unlock" data-id="${pick}">${U.unlock}</button>`;
-  return `<div id="st3d" class="sst"><span class="say">${esc(say)}</span></div>
-    <div class="pnl shop">${tabH}<div class="grid g4 scroll">${cells}</div>
+  return `<div id="st3d" class="sst">${fresh ? `<span class="say" role="status">${esc(say)}</span>` : ''}</div>
+    <div class="pnl shop">${tabH}<div class="grid g4 scroll${ids.length > 8 ? ' more' : ''}">${cells}</div>
       <div class="dh"><span class="ibox">${iconSpin(pick, d.fx)}</span><span class="nt"><b>${esc(nameOf(pick))}</b>${sub}</span></div>
       ${need}<div class="drow1">${btn}</div></div>`;
 }

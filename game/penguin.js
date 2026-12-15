@@ -137,7 +137,33 @@ export function buildPenguin(shadow = true) {
   // ダウンの 星（頭の 上を 回る）
   const stars = new T.Group(); stars.visible = false; g.add(stars);
   for (let i = 0; i < 3; i++) { const m = sprite(starTex('star'), .26, false); const a = i * Math.PI * 2 / 3; m.position.set(Math.cos(a) * .32, 0, Math.sin(a) * .32); stars.add(m); }
-  return { g, body, skin, fr, fl, wg, ft, tail, knot, eyes, hullG, hullIn, hullMat, sparks, stars, shadow, look: '' };
+  const S = rig(body, fr, fl, wg, ft);
+  return { g, body, skin, fr, fl, wg, ft, tail, knot, eyes, hullG, hullIn, hullMat, sparks, stars, shadow, look: '', head: S.head, S };
+}
+
+// 装着点（指南書 44）：親の 部位の ローカル座標に 置いた 空の 入れ物。装備は 装着原点を 0,0,0 に 作って ここへ 足す（attach）
+// torso＝体（胴と 頭は 一体の 形）・head＝論理の 頭（首の つけね・帽子や 顔の 物の 親）・wing_R_grip＝右の ひれの 握り（武器）・wing_L_grip・foot_R／foot_L
+// head_top 頭の てっぺん（帽子の 下の 面）・face 目の 高さの 顔の 前（めがね・まゆ・ひげ）・neck 首まわり（えり・マフラー）・torso_front 胸〜おなかの 前（前掛けの 上の はし）・back 背中・acc_1／acc_2 装飾品
+function rig(body, fr, fl, wg, ft) {
+  const K = P.sock, head = new T.Group(); head.position.set(0, K.neck, 0); body.add(head);
+  const at = (parent, x, y, z, ry = 0) => { const s = new T.Group(); s.position.set(x, y, z); s.rotation.y = ry; parent.add(s); return s; };
+  const on = (parent, phi, t, ry = phi, base = 0) => { const p = surf(phi, t, .005); return at(parent, p.x, p.y - base, p.z, ry); };
+  const wl = new T.Group(); wl.position.copy(wg.position); fl.add(wl);
+  return {
+    torso: body, head, wing_R_grip: wg, wing_L_grip: wl, foot_R: ft[0], foot_L: ft[1],
+    head_top: at(head, 0, P.y0 + K.head_top * P.h - K.neck, 0), face: on(head, 0, K.face, 0, K.neck), neck: at(body, 0, K.neck, 0),
+    torso_front: on(body, 0, K.torso_front, 0), back: on(body, Math.PI, K.back), acc_1: on(body, -K.acc[0], K.acc[1]), acc_2: on(body, K.acc[0], K.acc[1]),
+  };
+}
+// 装着点に 入れ物を 足して 形を 作る（fn(g)）。tag の ついた 物は dress の ときに 消える。ない 装着点には つけない（顔や 体の まん中に 勝手に つけない）
+export function attach(pg, socket, fn, tag = 'dress') {
+  const s = pg.S[socket]; if (!s) { console.warn('装着点が ない:', socket); return null; }
+  const g = new T.Group(); g.userData[tag] = 1; s.add(g); fn(g); return g;
+}
+// 確かめ用：装着点に 小さな 色の 点と 前（+z）の 向き
+export function showSockets(pg) {
+  const C2 = { head_top: 0xff4a4a, face: 0xffd84a, neck: 0x4aff7a, torso_front: 0x4ab8ff, back: 0xb84aff, acc_1: 0xff9a4a, acc_2: 0xff9a4a, wing_R_grip: 0xffffff, wing_L_grip: 0xffffff };
+  for (const k in C2) attach(pg, k, g => { bx(g, .05, .05, .05, 0, 0, 0, C2[k], null, false); bx(g, .015, .015, .12, 0, 0, .06, C2[k], null, false); }, 'dbg');
 }
 
 const clear = grp => { for (const c of [...grp.children]) { grp.remove(c); if (c.isInstancedMesh) c.dispose(); } };
@@ -153,7 +179,8 @@ export function dress(pg, gear, bodyId = SAVE.body) {
   clear(pg.hullIn); const hull = new T.InstancedMesh(BOX, pg.hullMat, im.count); hull.instanceMatrix = im.instanceMatrix; hull.frustumCulled = false; hull.renderOrder = -1; pg.hullIn.add(hull);
   const add = new T.Group(); add.userData.dress = 1; pg.skin.add(add);
   for (const b of lk.add || []) bx(add, ...b, null, sh);
-  (gear.acc || []).forEach((id, i) => { const a = id && ACC_LOOK[id]; if (!a) return; const s = surf(i ? .32 : -.32, .43, .01); bx(add, a[0], a[1], a[2], s.x, s.y, s.z, a[3], null, false).rotation.y = s.ry; });
+  for (const k of ['acc_1', 'acc_2']) for (const c of [...pg.S[k].children]) if (c.userData.dress) pg.S[k].remove(c);
+  (gear.acc || []).forEach((id, i) => { const a = id && ACC_LOOK[id]; if (a) attach(pg, i ? 'acc_2' : 'acc_1', g => bx(g, a[0], a[1], a[2], 0, 0, .005, a[3], null, false)); });   // 装飾品は acc_1／acc_2（指南書 44）
   // 旅人：ベルトの 留め具と 腰の ポーチ
   if (lk.belt) {
     const [by, bk] = P.belt, f = surf(0, tOf(by), .01), u = new T.Group(); u.position.set(f.x, f.y, f.z); u.rotation.set(0, 0, Math.atan(bk)); add.add(u);
