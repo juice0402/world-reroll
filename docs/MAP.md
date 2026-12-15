@@ -13,9 +13,10 @@
 - 足した 2つは あとで【voxel】に 伝える（エンジンを 共有の リポジトリに 出すとき いっしょに）
 
 ## game/
-- main.js：つなぐ・1こまの 動き tick（ロール → 床 → 主人公 → 敵 → 攻撃 → 落とし物 → かけら → 空 → カメラ → 表示）・画面合わせ layout・もう一度 newRun・調整パネルの ボタン・?dev=1 の window.__ctx・__step(こま)
+- main.js：光（日なた あたたかく・かげ 青み・TUNE.expo）と 見ている 所の 少し 奥からの もや（TUNE.haze）・つなぐ・1こまの 動き tick（ロール → 床 → 主人公 → 敵 → 攻撃 → 落とし物 → かけら → 空 → カメラ → 表示）・画面合わせ layout・もう一度 newRun・調整パネルの ボタン・?dev=1 の window.__ctx・__step(こま)
 - state.js：ctx（P 主人公・R ロール・bag 素材・onKill・onRare）
-- field.js：左右の 世界（side 0 左・1 右）。全体は 縦長の 楕円（外の マスは blocked 2＝地面なし・ふちは うすく まん中は あつい）。片側ごとに 地面と かざりの 箱を InstancedMesh 1つ（makeSide）。state：ok → warn（点めつ・ひび・ゆれ）→ fall（外から 落ちる）→ gone → build（積み木のように 組み上がる）→ ok。歩けるか walkCell/walkAt/free（演出の 箱と べつ）・あいた マス randomSpot。通れないのは 岩山だけ（3〜5マスの かたまりを 片側 TUNE.mounts こ・ほかの 岩山と ふちと まん中の 2列の となりには 置かない＝かこまれない・左右を 行き来できる。形と 色は dims.js の mount）
+- terrain.js：片側の 並び buildSide（1マスを TUNE.res × res の 小さな ボクセルに・地面の 色は ノイズの まだら・ほんの 少しの でこぼこ・楕円の ふちは 小さな ボクセルで 丸く・下は 浮かぶ 島〔ふちは うすく まん中は あつい〕・岩山は ふちからの きょりで 段々に 高く〔下 こい 岩・上 岩・てっぺん コケや雪〕・岩山の そばは なめらかに かげ）。歩けるかは 1マス ごと（blocked：0 歩ける・1 岩山・2 地面なし）
+- field.js：左右の 世界（side 0 左・1 右）。片側ごとに terrain.js の 箱を InstancedMesh 1つ（makeSide・1つずつ ほんの 少し 明るさを ずらす）。state：ok → warn（点めつ・ひび・ゆれ）→ fall（外から 落ちる）→ gone → build（積み木のように 組み上がる）→ ok。歩けるか walkCell/walkAt/free（演出の 箱と べつ）・あいた マス randomSpot。通れないのは 岩山だけ（3〜5マスの かたまりを 片側 TUNE.mounts こ・ほかの 岩山と ふちと まん中の 2列の となりには 置かない＝かこまれない・左右を 行き来できる。形と 色は dims.js の mount）
 - roll.js：撃破ゲージ → warn（3つの 世界・えらぶ choose）→ fall（その 側の 主人公・敵・落とし物も 落ちる）→ build → 新しい 波 wave。左右 かわりばんこ・警告は いつも 3秒 以上
 - player.js：ペンギン（箱）・あるく walk（hold の 向き → カメラで 世界の 向き・壁に そって すべる・正面で つまったら 向きを ずらして すり抜け）・よちよち・ひれの 振り・体力と 回復・たおれる setDown（'hp' か 'fall'）・必殺技が 使えると 淡く 光る・足もとの 輪
 - combat.js：自動の 攻撃（いちばん 近い 敵へ。剣＝扇の 中を ぜんぶ・杖＝弾）・必殺技 special（キャラを タップ・必殺技で たおしても もどりを ちぢめない）

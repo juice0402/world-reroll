@@ -20,9 +20,13 @@ import { DIMS } from './data/dims.js';
 import { ctx } from './state.js';
 
 const $ = id => document.getElementById(id);
-const stageEl = $('stage'), fixedScene = new URLSearchParams(location.search).has('scene');
-const stage = createStage(stageEl, { sea: 0x9cc6e0, sky: 0xeef4f8, ground: 0x8a8f78, hemi: 1.25, sun: 2.2, sunColor: 0xfff1dc });
+const qs = new URLSearchParams(location.search), stageEl = $('stage'), fixedScene = qs.has('scene');
+if (qs.has('res')) TUNE.res = +qs.get('res');   // 確かめ用（?res=2 など）
+const stage = createStage(stageEl, { sea: 0x9cc6e0, sky: 0xdde8f3, ground: 0x8c8068, hemi: 1.05, sun: 2.7, sunColor: 0xffe8c8 });
 stage.seaMesh.visible = false; stage.shadowBox(24);
+// 光：日なたは あたたかく・かげは 青みに（コントラスト）・遠くは 空の 色に うすく とける（もや）
+stage.scene.fog = new T.Fog(0x9cc6e0, 60, 120);
+const fwd = new T.Vector3();
 const cam = createCamera(stage.cam), vox = createVoxBatch(stage.scene);
 Object.assign(ctx, { stage, scene: stage.scene, cam, stageEl, rnd: makeRnd(fixedScene ? 7 : (Date.now() % 100000) + 1), shake: 0 });
 
@@ -75,6 +79,10 @@ function tick(dt) {
   if (ctx.shake > 0) { ctx.shake = Math.max(0, ctx.shake - dt); const k = ctx.shake * .6; cam.frust(cam.cx + (Math.random() - .5) * k, cam.cy + (Math.random() - .5) * k); }
   const f = ctx.P.pos;   // 影は 主人公の まわり
   stage.sun.position.set(f.x - 7, 16, f.z + 9); stage.sun.target.position.set(f.x, 0, f.z);
+  // もやは 見ている 所の 少し 奥から（カメラは 動かず 映す 範囲だけ ずれるので、見ている 所の 深さに 合わせる）
+  stage.hemi.intensity = 1.05 * TUNE.expo; stage.sun.intensity = 2.7 * TUNE.expo;
+  fwd.copy(stage.cam.position).negate().normalize(); const d0 = focus.clone().sub(stage.cam.position).dot(fwd), fg = stage.scene.fog;
+  fg.near = d0 + 4 / Math.max(.05, TUNE.haze); fg.far = d0 + 4 / Math.max(.05, TUNE.haze) + 46 / Math.max(.05, TUNE.haze);
   updHud(dt);
 }
 
@@ -93,5 +101,5 @@ newRun();
 if (fixedScene) applyScene(sceneName, n => { for (let i = 0; i < n; i++) tick(.05); });
 else { wave(0, 8); wave(1, 8); tip('画面を 長おしで あるく ・ ペンギンを タップで 必殺技', 7); }
 $('loading').hidden = true; window.__boot = performance.now();
-if (isDev) { window.__ctx = ctx; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; }
+if (isDev) { window.__ctx = ctx; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; window.__tune = TUNE; window.__newRun = newRun; }
 requestAnimationFrame(frame);
