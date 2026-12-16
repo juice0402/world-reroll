@@ -21,6 +21,9 @@ export function posePenguin(pg, s) {
   const { body, fr, fl, ft, tail, wg } = pg, t = s.t, W = pg.W || {}, L = life(pg), dt = Math.min(.05, s.dt || 0);
   const kind = W.bash ? 'bash' : W.twin ? 'flip' : W.sled ? 'sled' : W.kind === 'arc' ? 'arc' : W.model === 'bow' || W.pose === 'bow' ? 'bow' : 'staff', heavy = W.model === 'greatsword' || W.model === 'hammer' || W.model === 'axe' || W.model === 'ironball' ? 1.35 : 1;
   const sw = s.sw || 0, p = 1 - sw, atk = sw > 0, ch = s.ch || 0;
+  const beak=pg.eyes.beak;
+  if(W.model==='voice') wg.rotation.set(0,0,0);
+  if(beak){beak.scale.setScalar(1);beak.children[1].rotation.x=0;beak.children[1].position.y=-.035;}
   // まばたき（ときどき 2回つづけて）・首かしげ・持ち直し（待機が つづいた とき）
   L.idle = s.mv || atk || ch > .05 ? 0 : L.idle + dt;
   if (dt) {
@@ -32,9 +35,6 @@ export function posePenguin(pg, s) {
     L.gr = Math.max(0, L.gr - dt);
   }
   pg.hullG.visible = false; for (const m of pg.sparks) m.visible = false; pg.stars.visible = false;
-  const beak=pg.eyes.beak;
-  if(W.model==='voice') wg.rotation.set(0,0,0);
-  if(beak){beak.scale.setScalar(1);beak.children[1].rotation.x=0;beak.children[1].position.y=-.035;}
   body.scale.set(1, 1, 1); wg.rotation.y = 0; wg.position.set(0, -.4, .02); if (pg.tip) pg.tip.visible = false;
   if (s.down > 0) { pose_down(pg, s, ease(Math.min(1, s.down))); return; }
   wg.visible = !pg.noWeapon;

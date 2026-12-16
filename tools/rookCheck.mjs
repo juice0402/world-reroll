@@ -38,6 +38,24 @@ function run(sec,rate=60){
   const dt=1/rate;
   for(let i=0;i<Math.round(sec*rate);i++){c.t+=dt;updProc(dt);updCombat(dt);updSummons(dt);}
 }
+// 同じ個体で持ち替えた次のフレームに、口の開きやメガホンの姿勢を持ち越さない。
+for(const weapon of ['shortBow','oakStaff','bellRelic','fisherNet','woodFish']){
+  dress(pg,{weapon,armor:'cloth',acc:[null,null]});
+  const state={t:1,dt:0,sw:.65,spd:1};
+  posePenguin(pg,state);
+  pg.wg.updateMatrix();
+  const held=pg.wg.matrix.clone();
+  for(const id of ['snowVoice',weapon,'lavaGem',weapon]){
+    dress(pg,{weapon:id,armor:'cloth',acc:[null,null]});
+    posePenguin(pg,state);
+    pg.g.updateMatrixWorld(true);
+    assert(pg.wg.matrixWorld.elements.every(Number.isFinite),id);
+    if(id==='lavaGem')assert(pg.eyes.beak.children[1].rotation.x>0);
+    if(id===weapon)assert(pg.wg.matrix.equals(held),weapon);
+  }
+  assert.equal(pg.eyes.beak.children[1].rotation.x,0,weapon);
+  assert.deepEqual(pg.eyes.beak.scale.toArray(),[1,1,1],weapon);
+}
 for(const [id,d] of Object.entries(ROOK_ITEMS)){
   const [e]=setup(id);
   const art=volCells(d.kind,WLOOK[id]);
