@@ -8,6 +8,7 @@
 ## 持ち場（さわっている所）
 マージが 済んだ 持ち場の 行は 消す（12/16 夜に #58 までの 行を 片づけた。受けわたしの メモは 下に 残して ある）。
 - GPT（12/16 18:45 JST）初期6武器と初回の選択・出撃（game/build.js・base.js・main.js・starter.*・data/starter.js・index.html・tools/starter*.py） gpt/first-weapon・PR #61・受けわたし：新規の通常URLで試着→ロール0のソロ出撃。旧セーブには未所持分を追加。実機で6本の見やすさと操作を確認。
+- GPT（12/16 18:59 JST）裏ボスと伝説装備・藁人形・しぐさ（game/legend*・practice*・gesture*・adventure.js・build.js・base.js・basepages.js・base3d.js・pagegear.js・main.js・player.js・roll.js・guideRecord.js・foeRig*.js・forge.js・study.js・data/legend*・data/foes.js・data/bosses.js・data/guide.js・data/tune.js・index.html・tools/legend*・tools/guideCheck.mjs・tools/foeart.mjs） gpt/legend-training・PR #62・受けわたし：共鳴後／20ロールの星喰いの王の強さ、心核1個で伝説武器1本のペース、ペアでの選択と報酬同期を確認。試し斬りは装備から。WebKitはまとめて点検。
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|

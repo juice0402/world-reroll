@@ -6,6 +6,7 @@
 // atk：近づいて 攻める 形（game/foeact.js）。kind：bite かむ・pinch はさむ・sting 刺す・dive 突っこむ・pounce とびかかる・leap はねて ぶつかる・slam たたきつける
 //   wind 予備動作の 秒（TUNE.foeWind 倍）・reach とどく・arc 角度・hitT 攻撃の 秒・lunge 前へ 出る 速さ・hop 高さ・rec もどりの 秒・cd 次まで・area まわりの 半径・alt 1回おきの 2つめ
 // quirk：待機の しぐさ（sniff くんくん・click カチカチ・ear 耳ぴく）・die：たおれ方（roll ころん・pop ぽん・flip ひっくりかえる・crumble くずれる）
+import { LEGEND, PRACTICE } from './tune.js';
 import { FOES3 } from './foes3.js';
 import { FOES2 } from './foes2.js';   // 火山・森林・結晶洞窟と 特別な 世界の 敵
 import { owl } from './foes2.js';
@@ -173,7 +174,21 @@ Object.assign(FOES, {
   B.poses = Object.assign({}, P, { wind: [...P.wind, ...H(-.04, 0)], hit: [...P.hit, ...H(0, .06)], quirk: [...P.quirk, ...H(0, 0)] }); }
 for (const [key,d] of Object.entries(FOES)) if (d.boss) dressBoss(key,d,d.artScale);
 addRares(FOES);
+FOES.starKing = { ...FOES.bossGolem, ...LEGEND.king, name:'星喰いの王' };
 export const FOE_IDS = Object.keys(FOES);
+// 練習専用。図鑑、撃破、出現抽選には含めない。
+FOES.straw = {
+  name:'藁人形', act:'idle', hp:PRACTICE.hp, spd:0, dmg:0, r:PRACTICE.radius, size:1.6,
+  look:{fps:1,bob:0}, pal:{a:0xd8aa55,b:0x81502d,c:0xad4339,w:0xffda78,e:0x452930},
+  model:[
+    [.2,1.3,.2,0,.65,0,'b'],[.7,.12,.5,0,.06,0,'b'],[1.34,.18,.18,0,.96,0,'b'],
+    [.64,.75,.43,0,.73,0,'a'],[.68,.1,.46,0,.48,0,'b'],[.69,.12,.48,0,1.06,0,'c'],
+    [.52,.46,.48,0,1.33,0,'w'],[.6,.08,.53,0,1.52,0,'b'],[.33,.14,.3,0,1.62,0,'a'],
+    [.1,.1,.05,-.12,1.35,.24,'e'],[.1,.1,.05,.12,1.35,.24,'e'],
+    [.36,.36,.05,0,.77,.23,'c'],[.23,.23,.06,0,.77,.25,'w'],[.12,.12,.06,0,.77,.28,'c'],
+    ...pair([.27,.28,.28,.58,.96,0,'a']),...pair([.09,.29,.29,.49,.96,0,'c']),
+  ],
+};
 
 // こまの 並び：0 歩き A・1 歩き B・2 予備動作・3 攻撃・4 しぐさ・5 予備動作 2・6 攻撃 2（ない こまは 近い こまで うめる）
 export const FRAME = { walkA: 0, walkB: 1, wind: 2, hit: 3, quirk: 4, wind2: 5, hit2: 6 };
