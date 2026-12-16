@@ -391,9 +391,3 @@ canvas.ic{display:block}
  .nd{width:min(100%,62px)}.nd .dia{width:min(10.7vw,44px);height:min(10.7vw,44px)}.nd .dia>.ic{width:min(8.6vw,34px);height:min(8.6vw,34px)}
  .hb{font-size:clamp(13px,4vw,16px)!important;gap:5px;padding:0 4px;letter-spacing:.03em}.hb .gy{width:21px;height:21px}
 }
-#base .syOpen,.syCard,.syIntro{flex:none;color:var(--iv);font-size:13px;line-height:1.65}
-#base .syOpen,.syCard{border:1px solid var(--bd);border-radius:12px;padding:10px 12px;background:#241f2b99}
-.syCard summary{cursor:pointer;min-height:24px}
-.syCard b,.syOpen b,.syCard .met{color:var(--gd2)}
-.syCard p{margin:6px 0 0}
-.syCard small,.syIntro{display:block;color:var(--iv2);margin-bottom:6px}
