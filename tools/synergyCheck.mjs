@@ -45,3 +45,8 @@ assert.match(linkChange(()=>SAVE.custom[0]='sharp'),/雷の切っ先＋/);
 assert.equal(linkChange(()=>SAVE.custom[0]='keen'),'');
 assert.match(linkSummary(),/雷の切っ先＋/);
 assert.equal(linkChange(()=>SAVE.custom[0]=null),'');
+const first=new Set(['ironSword','cloth','shock','sharp','luckyCharm']);
+const early=linksHtml(id=>first.has(id));
+assert.equal(early.match(/<details/g).length,1);
+assert.match(early,/雷の切っ先/);
+assert.doesNotMatch(early,/雷鼓の環|双剣|会心波|急所ねらい/);
