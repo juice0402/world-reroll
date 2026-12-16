@@ -4,6 +4,7 @@ import { DIMS } from '../game/data/dims.js';
 import { SPECIAL_MATS } from '../game/data/dims.js';
 import { FOES } from '../game/data/foes.js';
 import { GEAR } from '../game/data/gear.js';
+import '../game/data/crown.js';   // 界主の装備も名前・素材・効果まで照合
 import { CUSTOMS, SKILLS, SPECIALS } from '../game/data/kit.js';
 import { BOSSES, RESO, BOSS_MATS, BOSS_IDS } from '../game/data/bosses.js';
 import { BUILDS } from '../game/data/builds.js';
