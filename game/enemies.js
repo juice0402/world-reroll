@@ -25,11 +25,11 @@ export function makeFoes() {
   for (const k of FOE_IDS) if (!FOES[k].boss) SW[k] = createSwarm(ctx.scene, foeParts(FOES[k]), FOES[k].cap || CAP, { mask: true, order: 'YXZ' });   // ボスは 数こ
   shotSw = createSwarm(ctx.scene, SHOT, 200, { shadow: false, mat: { emissive: 0x7a2a10 } });
 }
-export function clearFoes() { clearRigs(); L.length = 0; SH.length = 0; }
+export function clearFoes() { clearRigs(); acc = want = remaining = 0; L.length = 0; SH.length = 0; }
 
 const pickW = (o, r) => { let t = 0; for (const k in o) t += o[k]; let v = r() * t; for (const k in o) { v -= o[k]; if (v <= 0) return k; } return Object.keys(o)[0]; };
 
-// 1体 わかせる（上から ぽとっと 落ちてくる）。pk：群れ（気づくまで 群れの まわりを うろうろ）
+// 1体 わかせる（上から ぽとっと 落ちてくる）。pk：群れ（気づくまで 各自の持ち場の まわりを うろうろ）
 export function spawnFoe(k, dim, x, z, pk = null, delay = 0, force = false) {
   if (L.length >= CAP && !force) return null;
   // すすんだ ロールで 少しずつ 強く（体力だけを ふやさない：強さも 少し・仕様書 7）
@@ -40,40 +40,75 @@ export function spawnFoe(k, dim, x, z, pk = null, delay = 0, force = false) {
   L.push(e); return e;
 }
 
-// 群れ 1つ：主人公から far より はなれた 所に n体 かたまって わく（半分くらいは 同じ 種類）
-function pack(i, n, far) {
-  const P = ctx.P, dim = sideDim(i), D = DIMS[dim], r = ctx.rnd;
-  if (!D || D.peace) return 0;   // 帰還の地には わかない
-  const c = randomSpot(i, r, (x, z) => Math.hypot(x - P.pos.x, z - P.pos.z) > far); if (!c) return 0;
-  const pk = { x: c[0], z: c[1], aggro: false }, main = pickW(D.mix, r);
-  const extra = guest(dim, ctx.R?.roll || 0, i, L, r);
+// 抽選は従来の編成人数ごとに1回。出現位置と索敵は小隊ごとに分ける。
+const packN = () => TUNE.packMin + (ctx.rnd() * (Math.max(TUNE.packMin, TUNE.packMax) - TUNE.packMin + 1) | 0);
+function squadN() {
+  const sizes = TUNE.squads.find(row => ctx.R.roll >= row[0]);
+  return sizes[1] + Math.floor(ctx.rnd() * (sizes[2] - sizes[1] + 1));
+}
+
+function spaced(x, z, gap) {
+  for (const e of L) {
+    if (e.fall || e.hp <= 0) continue;
+    const dx = x - e.x, dz = z - e.z;
+    if (dx * dx + dz * dz < gap * gap) return false;
+  }
+  return true;
+}
+
+function squad(i, n, far, elite, delay) {
+  const P = ctx.P.pos, dim = sideDim(i), D = DIMS[dim], r = ctx.rnd;
+  const valid = (x,z) => sideOf(x,z) === i && Math.hypot(x-P.x,z-P.z) >= far && free(x,z,.3);
+  // 空きが減ったら小隊間の余白だけ緩める。境界、足場、主人公との距離は守る。
+  const spot = gap => randomSpot(i,r,(x,z) => valid(x,z) && spaced(x,z,gap));
+  const c = spot(TUNE.squadGap) || spot(TUNE.spawnGap);
+  if (!c) return 0;
+  const pk = { aggro: false }, main = pickW(D.mix,r);
+  const extra = elite && guest(dim,ctx.R.roll,i,L,r);
   let made = 0;
-  for (let j = 0, tries = 0; j < n && tries < n * 6; tries++) {
-    const a = r() * Math.PI * 2, rr = Math.sqrt(r()) * TUNE.packR, x = c[0] + Math.cos(a) * rr, z = c[1] + Math.sin(a) * rr;
-    if (!free(x, z, .3)) continue;
-    const key = !made && extra && sideOf(x,z) === i ? extra : (r() < .55 ? main : pickW(D.mix, r));
-    if (spawnFoe(key, dim, x, z, pk, j * .06)) made++;
-    j++;
+  for (let tries = 0; made < n && tries < n * 8; tries++) {
+    const a = r() * Math.PI * 2, rr = made ? Math.sqrt(r()) * TUNE.packR : 0;
+    const x = c[0] + Math.cos(a)*rr, z = c[1] + Math.sin(a)*rr;
+    if (!valid(x,z) || !spaced(x,z,TUNE.spawnGap)) continue;
+    const key = !made && extra ? extra : (r() < .55 ? main : pickW(D.mix,r));
+    if (!spawnFoe(key,dim,x,z,pk,delay + made * .06)) break;
+    made++;
   }
   return made;
 }
-const packN = () => TUNE.packMin + (ctx.rnd() * (Math.max(TUNE.packMin, TUNE.packMax) - TUNE.packMin + 1) | 0);
+const canSpawn = i => sideState(i) === 'ok' && !DIMS[sideDim(i)].peace;
 
-// 片側に まとめて わかせる（新しい 世界の 最初の 波・確かめの ボタン）。群れに わけて
+// 初期配置と世界の入れ替え。特殊な大量発生でも、一つの群れを巨大化させない。
 export function wave(i, n) {
-  for (let left = n, k = 0; left > 0 && k < 80; k++) { const m = Math.min(left, packN()); pack(i, m, 8); left -= m; }
+  if (!canSpawn(i)) return;
+  let left = 0, group = 0;
+  while (n > 0 && L.length < CAP) {
+    const first = !left;
+    if (first) left = packN();
+    const made = squad(i, Math.min(n,left,squadN()), TUNE.waveFar, first, group * TUNE.squadDelay);
+    if (!made) break;
+    n -= made; left -= made; group = (group + 1) % TUNE.delaySteps;
+  }
 }
 
-// ふだん わく（くずれる 側には わかない）。ためた 数が 群れ 1つぶんに なったら 群れで
-let want = 0;
+// 増援は小隊の人数が貯まるたびに出す。強敵の抽選回数を小隊数に比例させない。
+let want = 0, remaining = 0;
 function trickle(dt) {
-  if (L.length >= TUNE.enemyMax) return;
+  if (L.length >= TUNE.enemyMax || !TUNE.spawnPerSec || ctx.P.down) return;
+  const a = canSpawn(0), b = canSpawn(1);
+  if (!a && !b) return;
   acc += dt * TUNE.spawnPerSec;
-  if (!want) want = packN();
-  if (acc < want) return;
-  const ok = [0, 1].filter(i => sideState(i) === 'ok' && !(DIMS[sideDim(i)] || {}).peace); if (!ok.length) return;
-  const i = ok[ctx.rnd() * ok.length | 0], n = Math.min(want, TUNE.enemyMax - L.length);
-  pack(i, n, 10); acc -= want; want = 0;
+  if (!want) want = squadN();
+  const n = Math.min(want, remaining || want, TUNE.enemyMax - L.length);
+  if (acc < n) return;
+  const i = a && b ? (ctx.rnd() < .5 ? 0 : 1) : a ? 0 : 1;
+  const first = !remaining;
+  if (first) remaining = packN();
+  const count = Math.min(n,remaining);
+  let made = squad(i,count,TUNE.trickleFar,first,0);
+  if (!made && a && b) made = squad(1-i,count,TUNE.trickleFar,first,0);
+  // 満員時も後で一気に湧かないようにする
+  acc -= count; remaining -= count; want = 0;
 }
 
 // ならびの 表（1マス ごと）
@@ -136,9 +171,9 @@ function think(e, dt, P) {
   const pk = e.pk;
   if (e.frz > 0) { e.vx = e.vz = 0; if (e.mode !== 'walk') { e.mode = 'walk'; e.cd = d.cd || (d.atk && d.atk.cd) || 1; } return; }   // こおった：動かない・当たらない（予備動作も 止まる）
   if (pk && !pk.aggro && alive && dist < TUNE.aggro) pk.aggro = true;   // 1体が 気づけば 群れごと
-  if (pk && !pk.aggro) {   // 気づくまで 群れの まわりを うろうろ
+  if (pk && !pk.aggro) {   // 気づくまで 各自の持ち場の まわりを うろうろ
     e.mt -= dt;
-    if (e.mt <= 0) { const a = Math.random() * Math.PI * 2, r = Math.random() * TUNE.packR; e.mt = 1.2 + Math.random() * 2.2; e.dx = pk.x + Math.cos(a) * r; e.dz = pk.z + Math.sin(a) * r; }
+    if (e.mt <= 0) { const a = Math.random() * Math.PI * 2, r = Math.random() * TUNE.roamR; e.mt = 1.2 + Math.random() * 2.2; e.dx = e.wx + Math.cos(a) * r; e.dz = e.wz + Math.sin(a) * r; }
     const wx = e.dx - e.x, wz = e.dz - e.z, wl = Math.hypot(wx, wz);
     if (wl > .25) { tx = wx / wl * sp * .35; tz = wz / wl * sp * .35; }
     else if (d.quirk && e.q <= 0 && (e.qT -= dt) <= 0 && close(e, 12)) { e.q = 1; e.qT = 2.5 + Math.random() * 4; }   // 待機の しぐさ（近くの 敵だけ）
