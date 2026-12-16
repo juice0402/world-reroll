@@ -28,6 +28,7 @@ import { CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
 import { WORDS, fill } from './data/words.js';
 import { audio, sfx } from './sound.js';
 import { loadSave, save, calc, applyBuild, SAVE, pointsAll, expFor } from './build.js';
+import { clearImpact, updateImpact, holdPicture } from './impact.js';
 import { initProc, updProc, onKilled, dot } from './proc.js';
 import { makeSummons, updSummons, clearSummons } from './summon.js';
 import { mountBase, showBase, hideBase, render as renderBase, summarize, stageInfo, arm2 } from './base.js';
@@ -92,6 +93,7 @@ function startRun(start = 0) {
   runN++; runDone = false; clearAdventure(); clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d(); clearFx16(); clearSummons(); clearGrass();
   ctx.B = calc(); applyLook(); ctx.mode = 'battle'; hideBase(); $('app').classList.remove('inbase');
   const seed = fixedScene ? 1 : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
+  clearImpact();
   initField('grass', 'desert', seed);
   initRoll(0, seed, start || 0); resetPlayer(...safeStart(-1.5, 6)); initProc(); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
   layout(); cam.follow(target(), 1);
@@ -134,6 +136,7 @@ ctx.onBigNote = (name, boss) => note(fill(boss ? U.bossCome : U.resoCome, { n: n
 // 冒険の おわり（たおれた・一時停止から 終了）→ 冒険の あとの 画面
 function endRun() { finishRun(); goBase('res'); }
 function goBase(p) {
+  clearImpact();
   if (ctx.mode === 'battle') finishRun();
   setPause(false); ctx.mode = 'base'; $('app').classList.add('inbase'); $('app').classList.remove('ingal'); $('gal').hidden = true; ctx.hold.clear(); showBase(p);
 }
@@ -212,6 +215,7 @@ function tick(dt) {
   fwd.copy(stage.cam.position).negate().normalize(); const d0 = focus.clone().sub(stage.cam.position).dot(fwd), fg = stage.scene.fog;
   fg.near = d0 + 4 / Math.max(.05, TUNE.haze); fg.far = d0 + 4 / Math.max(.05, TUNE.haze) + 46 / Math.max(.05, TUNE.haze);
   updHud(dt);
+  if (ctx.mode === 'battle') updateImpact(dt);
 }
 
 const pace = createPace(stage.renderer, { adapt: !fixedScene });
@@ -226,8 +230,11 @@ function frame(now) {
     base3d.bg(w, h, v.blur); base3d.view(w, h, v.cy, v.hh, v.cw, v.mode); base3d.upd(dt, v.gear, v.pose); stage.renderer.render(base3d.scene, base3d.cam); updLiveIcons(dt); updAtelier(dt); return;
   }
   if (ctx.paused && !fixedScene) { if (pDrawn) return; pDrawn = true; }   // 止めて いる 間は 1回 描いたら 休む（電池と 熱）
+  const held = holdPicture();
   try { if (!ctx.paused) tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) location.reload(); }
   if (TUNE.stick && TUNE.stickOrb) drawOrb(dt, stick.state(), TUNE.stickR * TUNE.orbK, TUNE.orbA);
+  // 強打の瞬間を一度描いてから、ごく短時間だけ同じ絵を保つ。入力と戦闘計算は継続。
+  if (!ctx.paused && held && holdPicture()) return;
   vox.sync(); stage.renderer.render(stage.scene, stage.cam);
   if (isDev) { fpsN++; fpsT += dt; if (fpsT >= .5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; devInfo(fps, { foes: foeCount(), drops: dropCount(), bits: bitCount() }); } }
 }
