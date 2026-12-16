@@ -37,7 +37,7 @@ import { GEAR_IDS } from './data/gear.js';
 import { CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
 import { WORDS, fill } from './data/words.js';
 import { audio, sfx, flushKills } from './sound.js';
-import { loadSave, save, calc, applyBuild, SAVE, pointsAll, expFor } from './build.js';
+import { firstVisit, loadSave, save, calc, applyBuild, SAVE, pointsAll, expFor } from './build.js';
 import { initProc, updProc, onKilled, dot , burnDot } from './proc.js';
 import { makeSummons, updSummons, clearSummons } from './summon.js';
 import { motionLevel, pauseMotion, gateOpen } from './uiMotion.js';
@@ -309,6 +309,7 @@ const BASE_SCENES = { home: 'home', base: 'gear', tree: 'tree', sheet: 'gear', s
 if (fixedScene && GAL_PAGES.includes(sceneName)) openGal(sceneName);
 else if (fixedScene && BASE_SCENES[sceneName]) applyScene(sceneName, null, () => goBase(BASE_SCENES[sceneName]));
 else if (fixedScene) { startRun(); applyScene(sceneName, n => { for (let i = 0; i < n; i++) tick(.05); }); }
+else if (firstVisit && !qs.has('dev')) goBase('starter');   // 開発用の通常検査は従来どおりホームから
 else goBase(SAVE.pend ? 'res' : 'home');   // 救済を えらぶ とちゅうで 閉じた ときは その 画面から
 $('loading').hidden = true; window.__boot = performance.now();
 if (isDev) { window.__ctx = ctx; window.__base3d = base3d; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; window.__tune = TUNE; window.__newRun = startRun; window.__goBase = goBase; window.__SAVE = SAVE; window.__applyBuild = applyBuild; ctx.portalAt = portalAt; }
