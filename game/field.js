@@ -4,13 +4,14 @@
 import { T, BOX, bounce, makeRnd } from '../engine/core.js';
 import { TUNE } from './data/tune.js';
 import { buildSide } from './terrain.js';
+import { makeGround, stepGround, dropGround } from './ground.js';
 import { ctx } from './state.js';
 
 const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), P = new T.Vector3(), S = new T.Vector3();
 const C = new T.Color(), WARN = new T.Color(0xd8644a), CRACK = new T.Color(0x3b2e26);
 const MAT = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .92, metalness: 0 });
 const NB = 10;   // 箱 1つの 数字：x y z はば 高さ おく 回り 層 列（中心からの 近さ 0〜1） 乱数
-export const F = { W: 32, H: 48, hw: 16, sides: [null, null], split: new Int16Array(48).fill(16) };
+export const F = { W: 32, H: 48, hw: 16, res: 3, sides: [null, null], split: new Int16Array(48).fill(16) };
 
 // 左右の さかい：行ごとの 列（ここより 左が 左側）。まっすぐに しない・まん中から TUNE.seam マスまで ずれる・2行は 続く
 function makeSplit(seed) {
@@ -25,7 +26,7 @@ function makeSplit(seed) {
 
 // 片側を 作る（並びは terrain.js）
 function makeSide(i, dim, seed) {
-  const { blocked, B, feats } = buildSide(i, dim, seed, F.W, F.H, F.split);
+  const { blocked, B, feats } = buildSide(i, dim, seed, F.W, F.H, F.split, F.res);
   const n = B.length / 11, a = new Float32Array(n * NB), col = new Float32Array(n * 3);
   for (let j = 0; j < n; j++) {
     for (let q = 0; q < NB; q++) a[j * NB + q] = B[j * 11 + q];
@@ -36,7 +37,8 @@ function makeSide(i, dim, seed) {
   im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false;
   for (let j = 0; j < n; j++) { C.setRGB(col[j * 3], col[j * 3 + 1], col[j * 3 + 2]); im.setColorAt(j, C); }
   ctx.scene.add(im);
-  return { i, dim, seed, blocked, feats, a, col, n, im, state: 'ok', t: 0, warnSec: 1, shook: false };
+  const G = makeGround(a, col, n, NB, 1 / F.res, F.W, F.H);   // 止まっている ときの 形（ground.js・組み上がる あいだに 少しずつ 作る）
+  return { i, dim, seed, blocked, feats, a, col, n, im, G, st: null, state: 'ok', t: 0, warnSec: 1, shook: false };
 }
 
 function setM(s, j, dy, rx, rz, k, dx = 0, dz = 0) {
@@ -46,25 +48,36 @@ function setM(s, j, dy, rx, rz, k, dx = 0, dz = 0) {
 }
 function rest(s) { for (let j = 0; j < s.n; j++) setM(s, j, 0, 0, 0, 1); s.im.instanceMatrix.needsUpdate = true; }
 function paint(s) { for (let j = 0; j < s.n; j++) { C.setRGB(s.col[j * 3], s.col[j * 3 + 1], s.col[j * 3 + 2]); s.im.setColorAt(j, C); } s.im.instanceColor.needsUpdate = true; }
-function drop(s) { if (!s) return; ctx.scene.remove(s.im); s.im.dispose(); }
+function drop(s) { if (!s) return; ctx.scene.remove(s.im); s.im.dispose(); dropGround(s.st); }
+// 止まっている ときは まとめた 形（かくれる 面なし・帯ごと）・動く ときは 1つずつ 動く InstancedMesh
+function still(s, on) {
+  if (on && !s.st) { s.st = stepGround(s.G, 1e9); ctx.scene.add(s.st); }
+  if (s.st) s.st.visible = on; s.im.visible = !on;
+}
 
 // 両側を 作りなおす（はじめ・もう一度）
 export function initField(dimL, dimR, seed = 1) {
   drop(F.sides[0]); drop(F.sides[1]);
   F.W = TUNE.fieldW; F.H = TUNE.fieldH; F.hw = F.W / 2; F.split = makeSplit(seed);
+  F.res = Math.max(1, (ctx.lite ? Math.min(2, TUNE.res) : TUNE.res) | 0);   // エフェクト軽減の ときは こまかさ 2（冒険の はじめに 決めて、とちゅうの 作りかえも 同じ）
   F.sides = [makeSide(0, dimL, seed * 7 + 1), makeSide(1, dimR, seed * 7 + 2)];
-  for (const s of F.sides) rest(s);
+  for (const s of F.sides) { rest(s); still(s, true); }
 }
 
 // ロール（roll.js から）
-export function warnSide(i, sec) { const s = F.sides[i]; s.state = 'warn'; s.t = 0; s.warnSec = sec; }
+export function warnSide(i, sec) { const s = F.sides[i]; s.state = 'warn'; s.t = 0; s.warnSec = sec; still(s, false); }
 export function collapseSide(i) { const s = F.sides[i]; s.state = 'fall'; s.t = 0; }
 export function rebuildSide(i, dim, seed) {
   drop(F.sides[i]); const s = makeSide(i, dim, seed); s.state = 'build'; s.t = 0; F.sides[i] = s; animate(s, 0);
 }
 
 // 毎こま：警告の 点めつ・落ちる・組み上がる
-export function updField(dt) { for (const s of F.sides) if (s) { s.t += dt; animate(s, dt); } }
+export function updField(dt) {
+  for (const s of F.sides) if (s) {
+    s.t += dt; animate(s, dt);
+    if (!s.st && s.state === 'build') { const g = stepGround(s.G, 3); if (g) { s.st = g; g.visible = false; ctx.scene.add(g); } }   // 1こま 3ms まで
+  }
+}
 function animate(s, dt) {
   const a = s.a, n = s.n;
   if (s.state === 'warn') {
@@ -105,8 +118,9 @@ function animate(s, dt) {
       if (t <= 0) setM(s, j, 0, 0, 0, 0); else if (t < 1) setM(s, j, (1 - bounce(t)) * 5, 0, 0, 1); else setM(s, j, 0, 0, 0, 1);
     }
     s.im.instanceMatrix.needsUpdate = true;
-    if (s.t > TUNE.buildSec) { s.state = 'ok'; rest(s); }
-  } else if (s.shook) { s.shook = false; rest(s); paint(s); }
+    if (s.t > TUNE.buildSec) { s.state = 'ok'; rest(s); still(s, true); }
+  } else if (s.state === 'ok' && !(s.st && s.st.visible)) { s.shook = false; rest(s); paint(s); still(s, true); }   // 警告が とちゅうで おわった
+  else if (s.shook) { s.shook = false; rest(s); paint(s); }
 }
 
 // 当たり

@@ -13,7 +13,7 @@
 - お店の 見た目（指南書 45 の 朝の 舞台・46 の 画面）を 広げる ときは docs/SHOPS.md の 手順・表は game/data/shops.js・点検は tools/shopcheck.py
 - 1ファイル 400行まで。絵は コードだけ（箱を 積む）。base64 を 埋めこまない
 - 出口は index.html＋assets/（three.js も assets/ に 置く・CDN に しない）
-- たくさん 出る 物（敵・弾・落とし物・かけら）は engine/swarm.js の むれ描き。地面は 片側ごとに InstancedMesh 1つ
+- たくさん 出る 物（敵・弾・落とし物・かけら）は engine/swarm.js の むれ描き。地面は 片側ごとに InstancedMesh 1つ（動く とき）・止まっている ときは game/ground.js の まとめた 形（かくれる 面なし・帯ごと）
 - 仕様書の「確定方針」は 変えない（レベル・強化値・性能の 抽選は 入れない・ソロと ペアで 同じ 冒険）
 - 公開の リポジトリなので、ほかの ゲームの 名前や「〇〇風」を、コード・コメント・issue・PR に 書かない
 

@@ -1,0 +1,101 @@
+// 地面の 止まっている ときの 形（12/16 しょーくん「ビジュアルが 変わらない 程度に 普段から 軽量設計」）
+// 片側の 箱（terrain.js の 並び）を 1つの 形に まとめ、となりの 箱に かくれる 面を 描かない（見えている 面は 箱を ならべた ときと 同じ）。
+// 小さな マスに そろった 箱どうしだけ かくし合う（回した 箱・ずらした 箱は 6面 ぜんぶ 描く）。
+// 行の 帯（BAND 行）ごとに 形を 分けて、画面の 外・影の 外の 帯は 描かない。
+// くずれる 警告・落ちる・組み上がる あいだは field.js の InstancedMesh（1つずつ 動く）に もどす。作るのは こまを またいで 少しずつ（makeGround → step）
+import { T } from '../engine/core.js';
+
+const EPS = 1e-3, BAND = 12;
+export const GMAT = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .92, metalness: 0, vertexColors: true });
+
+// 帯ごとの 入れ物（のびる 配列）
+function sink() { return { p: new Float32Array(3072), c: new Float32Array(3072), nm: new Float32Array(3072), ix: new Uint32Array(1536), nv: 0, ni: 0 }; }
+function grow(q, nv, ni) {
+  if ((q.nv + nv) * 3 > q.p.length) for (const k of ['p', 'c', 'nm']) { const b = new Float32Array(Math.max(q[k].length * 2, (q.nv + nv) * 3)); b.set(q[k]); q[k] = b; }
+  if (q.ni + ni > q.ix.length) { const b = new Uint32Array(Math.max(q.ix.length * 2, q.ni + ni)); b.set(q.ix); q.ix = b; }
+}
+
+// 作りはじめ：a 箱の 数字（nb ずつ：x y z はば 高さ おく 回り …）・col 色（3ずつ）・n 箱の 数・s 小さな ボクセルの 大きさ・W H フィールドの はば たて
+export function makeGround(a, col, n, nb, s, W, H) {
+  const GW = Math.round(W / s) + 2, GH = Math.round(H / s) + 2;   // 小さな マス（まわりに 1つ 余分）
+  const head = new Int32Array(GW * GH).fill(-1), nx = [], bx = [], B = new Float32Array(n * 6), ok = new Uint8Array(n);
+  const grid = v => { const g = v / s, k = Math.round(g); return Math.abs(g - k) < EPS * 4 ? k + 1 : -1; };
+  for (let j = 0; j < n; j++) {   // 小さな マスに そろった 箱：どの マスに いて、上下 どこまでか
+    const o = j * nb; if (a[o + 6] !== 0) continue;
+    const x0 = grid(a[o] - a[o + 3] / 2 + W / 2), x1 = grid(a[o] + a[o + 3] / 2 + W / 2), z0 = grid(a[o + 2] - a[o + 5] / 2 + H / 2), z1 = grid(a[o + 2] + a[o + 5] / 2 + H / 2);
+    if (x0 < 1 || z0 < 1 || x1 <= x0 || z1 <= z0 || x1 >= GW || z1 >= GH) continue;
+    ok[j] = 1; B.set([x0, x1, z0, z1, a[o + 1] - a[o + 4] / 2, a[o + 1] + a[o + 4] / 2], j * 6);
+    for (let gx = x0; gx < x1; gx++) for (let gz = z0; gz < z1; gz++) { const c = gz * GW + gx; nx.push(head[c]); bx.push(j); head[c] = nx.length - 1; }
+  }
+  return { a, col, n, nb, s, W, H, GW, head, nx, bx, B, ok, j: 0, bands: new Map(), group: null };
+}
+
+// 少しずつ 作る（ms ミリ秒まで）。できあがったら 形の Group を 返す
+export function stepGround(G, ms = 4) {
+  const { a, col, n, nb, s, W, H, GW, head, nx, bx, B, ok } = G, t0 = performance.now();
+  const wx = g => (g - 1) * s - W / 2, wz = g => (g - 1) * s - H / 2;
+  let q = null;
+  // 四角 1つ（p0〜p3 は ぐるっと 1周・向きに 合うよう まわる 順を そろえる）
+  const quad = (P, ex, ey, ez, j) => {
+    const ux = P[3] - P[0], uy = P[4] - P[1], uz = P[5] - P[2], vx = P[6] - P[0], vy = P[7] - P[1], vz = P[8] - P[2];
+    const flip = (uy * vz - uz * vy) * ex + (uz * vx - ux * vz) * ey + (ux * vy - uy * vx) * ez < 0;
+    grow(q, 4, 6); const b = q.nv, r = col[j * 3], g = col[j * 3 + 1], bl = col[j * 3 + 2];
+    for (let k = 0; k < 4; k++) { const m = flip ? 3 - k : k, v = (b + k) * 3; q.p[v] = P[m * 3]; q.p[v + 1] = P[m * 3 + 1]; q.p[v + 2] = P[m * 3 + 2]; q.nm[v] = ex; q.nm[v + 1] = ey; q.nm[v + 2] = ez; q.c[v] = r; q.c[v + 1] = g; q.c[v + 2] = bl; }
+    q.ix.set([b, b + 1, b + 2, b, b + 2, b + 3], q.ni); q.nv += 4; q.ni += 6;
+  };
+  const P = new Float32Array(12), lo = new Float32Array(32), hi = new Float32Array(32);
+  // 上（下）の 面が 同じ マスの ほかの 箱に ふさがれて いるか
+  const capped = (c, j, y, up) => {
+    for (let e = head[c]; e >= 0; e = nx[e]) { const k = bx[e]; if (k === j) continue; const y0 = B[k * 6 + 4], y1 = B[k * 6 + 5]; if (up ? y0 <= y + EPS && y1 > y + EPS : y1 >= y - EPS && y0 < y - EPS) return true; }
+    return false;
+  };
+  // 横の 面：[y0,y1] の うち、となりの マス c の 箱に ふさがれて いない 所ごとに emit(p, r)
+  const side = (c, y0, y1, emit) => {
+    let m = 0;
+    for (let e = head[c]; e >= 0 && m < 32; e = nx[e]) { const k = bx[e], p = B[k * 6 + 4], r = B[k * 6 + 5]; if (r > y0 + EPS && p < y1 - EPS) { let i = m++; while (i > 0 && lo[i - 1] > p) { lo[i] = lo[i - 1]; hi[i] = hi[i - 1]; i--; } lo[i] = p; hi[i] = r; } }
+    let y = y0;
+    for (let i = 0; i < m; i++) { if (lo[i] > y + EPS) emit(y, lo[i]); y = Math.max(y, hi[i]); if (y >= y1 - EPS) return; }
+    if (y < y1 - EPS) emit(y, y1);
+  };
+  for (; G.j < n; G.j++) {
+    if ((G.j & 255) === 0 && performance.now() - t0 > ms) return null;
+    const j = G.j, o = j * nb, bi = Math.max(0, Math.floor((a[o + 2] + H / 2) / BAND));
+    q = G.bands.get(bi); if (!q) G.bands.set(bi, q = sink());
+    if (!ok[j]) { box(j, o); continue; }
+    const x0 = B[j * 6], x1 = B[j * 6 + 1], z0 = B[j * 6 + 2], z1 = B[j * 6 + 3], y0 = B[j * 6 + 4], y1 = B[j * 6 + 5];
+    for (let gx = x0; gx < x1; gx++) for (let gz = z0; gz < z1; gz++) {   // 上と 下
+      const c = gz * GW + gx;
+      if (!capped(c, j, y1, true)) { P.set([wx(gx), y1, wz(gz), wx(gx + 1), y1, wz(gz), wx(gx + 1), y1, wz(gz + 1), wx(gx), y1, wz(gz + 1)]); quad(P, 0, 1, 0, j); }
+      if (!capped(c, j, y0, false)) { P.set([wx(gx), y0, wz(gz), wx(gx + 1), y0, wz(gz), wx(gx + 1), y0, wz(gz + 1), wx(gx), y0, wz(gz + 1)]); quad(P, 0, -1, 0, j); }
+    }
+    for (let gz = z0; gz < z1; gz++) {   // 左右の 面
+      side(gz * GW + x0 - 1, y0, y1, (p, r) => { P.set([wx(x0), p, wz(gz), wx(x0), p, wz(gz + 1), wx(x0), r, wz(gz + 1), wx(x0), r, wz(gz)]); quad(P, -1, 0, 0, j); });
+      side(gz * GW + x1, y0, y1, (p, r) => { P.set([wx(x1), p, wz(gz), wx(x1), p, wz(gz + 1), wx(x1), r, wz(gz + 1), wx(x1), r, wz(gz)]); quad(P, 1, 0, 0, j); });
+    }
+    for (let gx = x0; gx < x1; gx++) {   // 前後の 面
+      side((z0 - 1) * GW + gx, y0, y1, (p, r) => { P.set([wx(gx), p, wz(z0), wx(gx + 1), p, wz(z0), wx(gx + 1), r, wz(z0), wx(gx), r, wz(z0)]); quad(P, 0, 0, -1, j); });
+      side(z1 * GW + gx, y0, y1, (p, r) => { P.set([wx(gx), p, wz(z1), wx(gx + 1), p, wz(z1), wx(gx + 1), r, wz(z1), wx(gx), r, wz(z1)]); quad(P, 0, 0, 1, j); });
+    }
+  }
+  function box(j, o) {   // 回した 箱・ずらした 箱：6面 ぜんぶ
+    const x = a[o], y = a[o + 1], z = a[o + 2], h = [a[o + 3] / 2, a[o + 4] / 2, a[o + 5] / 2], cs = Math.cos(a[o + 6]), sn = Math.sin(a[o + 6]), l = [0, 0, 0];
+    for (let ax = 0; ax < 3; ax++) for (const sg of [1, -1]) {
+      const u = (ax + 1) % 3, v = (ax + 2) % 3;
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([du, dv], k) => { l[ax] = sg * h[ax]; l[u] = du * h[u]; l[v] = dv * h[v]; P[k * 3] = x + l[0] * cs + l[2] * sn; P[k * 3 + 1] = y + l[1]; P[k * 3 + 2] = z - l[0] * sn + l[2] * cs; });
+      const ex = ax === 0 ? sg : 0, ez = ax === 2 ? sg : 0; quad(P, ex * cs + ez * sn, ax === 1 ? sg : 0, -ex * sn + ez * cs, j);
+    }
+  }
+  const g = new T.Group(); let tris = 0;
+  for (const q of G.bands.values()) {
+    if (!q.ni) continue;
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(q.p.subarray(0, q.nv * 3), 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(q.nm.subarray(0, q.nv * 3), 3)); geo.setAttribute('color', new T.Float32BufferAttribute(q.c.subarray(0, q.nv * 3), 3));
+    geo.setIndex(Array.from(q.ix.subarray(0, q.ni))); geo.computeBoundingSphere(); tris += q.ni / 3;   // three.js の 部品を ふやさない（tools/slim-three.mjs）
+    const m = new T.Mesh(geo, GMAT); m.castShadow = m.receiveShadow = true; g.add(m);
+  }
+  g.userData.tris = tris; G.group = g; G.bands = null;
+  return g;
+}
+// 一度に 作る（はじめの 島・見本）
+export function buildGround(a, col, n, nb, s, W, H) { const G = makeGround(a, col, n, nb, s, W, H); return stepGround(G, 1e9); }
+export function dropGround(g) { if (!g) return; g.parent && g.parent.remove(g); for (const m of g.children) m.geometry.dispose(); }
