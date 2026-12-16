@@ -1,0 +1,36 @@
+/* 全画面 共通の 見た目（指南書 46 の 鍛冶屋の 画面を、ホーム・装備・ツリー・出撃・設定・一時停止 などへ 広げる・12/16 しょーくん「汎用的に 広げて」「余白とか 高さは ピシッと 揃うように」）
+   base.css の あとに 読む。ここは「どの 画面でも 同じに する 物」だけ：すきま・角・わく・えらんだ 枠・金の ボタン・下の 板。画面ごとの 並びは base.css
+   --gx：横と たての すきま（タブ・一覧・素材・ボタンの あいだ）／--gv：段の あいだ
+   左右：見出し・板の 外の 物・板の 中身は どれも 画面の はしから 14（#base の 余白）＝たてに 1本の 線で そろう */
+:root{--gx:min(2.9vw,17px);--gv:clamp(7px,1.45dvh,18px);--bd:#d3c7b080;--r:9px}
+
+/* 角と わくと 面：どの 枠も 角 9・同じ わくの 色・マットな 面 */
+#base .glass,#base .card,#base .ibox,#base .mini,#base .rw,#base .fxr,#base .mc,#base .chip,#base .sw button,#base .big3 span,#base .wtabs button,#base .tpath,#base .prow button,#pause .glass,.pbox,.kp .face{border-radius:var(--r)}
+#base .glass,#base .card,#base .ibox,#base .mini,.kp .face,#pause .glass{border-color:var(--bd)}
+#base .card,#base .ibox{background:linear-gradient(145deg,#49464ee6,#292a35eb);box-shadow:inset 0 0 10px #0003}
+#base .glass,#pause .glass{background:linear-gradient(145deg,#4b4851f5,#2b2c37f5);box-shadow:inset 0 0 10px #0003,0 4px 12px #0000002e}
+.kp .face{background:linear-gradient(145deg,#5c5a64,#34353f)}
+
+/* えらんだ 枠：金の わく・琥珀の 面・外と 内の 光（大きさは 変えない） */
+#base .card.sel,#base .glass.sel,#base .ibox.sel,#base .sw button.sel{border-color:#ffedbd!important;background:radial-gradient(#986339,#403237)!important;box-shadow:0 0 0 1px #ffedbd,0 0 5px #ffab34,0 0 16px #ffae4866,inset 0 0 9px #ffb442aa!important}
+
+/* 金の ボタン：四すみを 切った 八角・内がわに 細い 線（鍛冶屋の「解放」と 同じ）。使えない ときは マットな 灰 */
+#base .gold,#pause .gold{min-height:52px;border-radius:0;color:#301f13!important;background:linear-gradient(110deg,#d1a564,#fff2cb 48%,#d7ae71);border:1px solid #ffefc4;box-shadow:inset 0 1px 3px #fff,0 0 15px #ffc26733;letter-spacing:.18em;
+  clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px)}
+#base .gold:before,#pause .gold:before{content:'';position:absolute;inset:4px;border:1px solid #fff8d9;border-radius:8px;pointer-events:none}
+#base .gold.off,#base .gold:disabled{background:#46464e;color:#e4dfd4!important;border-color:#857d71;box-shadow:none}
+#base .gold.off:before,#base .gold:disabled:before{opacity:.2}
+#base .gold.arm,#pause .gold.arm{background:linear-gradient(110deg,#e08a6c,#ffd9c8 48%,#d9795c);color:#2a140e!important;border-color:#ffd9c8}
+
+/* 下の 板：上の 角を 切る・金の 細い 線・中身の 左右は 見出しと 同じ 14（鍛冶屋と 同じ） */
+#base .pnl{gap:var(--gv);padding-left:14px;padding-right:14px;border-radius:0;border-top:1px solid #dbc49977;box-shadow:none;
+  background:radial-gradient(ellipse at 18% 48%,#49414877,transparent 60%),linear-gradient(120deg,#302d34,#232633 62%,#28242e);clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%,0 14px)}
+#bpage{gap:var(--gv)}
+/* すきま：横も たても 同じ（--gx） */
+#base .hbtns,#base .shops,#base .grid,#base .cus2,#base .seg2,#base .sw,#base .big3,#base .mtiles,#base .drow,#base .mgrid,#base .skrow,#base .wtabs,#base .rows,#base .chips{gap:var(--gx)}
+.atabs,.arow,.acost{gap:var(--gx)}
+.arow{grid-auto-columns:calc((100% - 3 * var(--gx)) / 4)}
+/* 高さ：ボタンの 段は 56（ホームの 2つと 出撃・下の 2つ ならび）・金の ボタンは 52 から */
+#base .hb,#base .drow>*,#base .drow1>*{min-height:56px}
+#base[data-p=home] .gold{min-height:56px}
+#base .mini{white-space:nowrap;padding:0 10px}

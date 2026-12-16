@@ -44,10 +44,10 @@ export function treePage() {
     const c = hex(PATH_C[p.id]);
     const nodes = p.nodes.slice().reverse().map(n => {
       const on = SAVE.tree[n.id], can = !on && (n.i === 0 || SAVE.tree[p.nodes[n.i - 1].id]);
-      return `<button type="button" class="nd ${on ? 'on' : can ? 'can' : 'lock'}${UI.node === n.id ? ' sel' : ''}" data-a="nsel" data-id="${n.id}"><span class="dia">${iconImg(n.id, null, 'ic')}</span>${n.pt > 1 ? `<em>${n.pt}</em>` : ''}</button>`;
+      return `<button type="button" class="nd ${on ? 'on' : can ? 'open' : 'lock'}${UI.node === n.id ? ' sel' : ''}" data-a="nsel" data-id="${n.id}"><span class="dia">${iconImg(n.id, null, 'ic')}</span>${n.pt > 1 ? `<em>${n.pt}</em>` : ''}</button>`;
     }).join('');
     const lit = p.nodes.filter(n => SAVE.tree[n.id]).length;
-    return `<div class="tcol" style="--c:${c};--lit:${Math.max(0, lit - 1) / 3}"><div class="tnodes">${nodes}</div><b class="tpath">${WORDS.path[p.id]}</b></div>`;
+    return `<div class="tcol${p.id === (NODES[UI.node] || NODES.a1).path ? ' cur' : ''}" style="--c:${c};--lit:${Math.max(0, lit - 1) / 3}"><div class="tnodes">${nodes}</div><b class="tpath">${WORDS.path[p.id]}</b></div>`;
   }).join('');
   const n = NODES[UI.node] || NODES.a1, taken = SAVE.tree[n.id], c = hex(PATH_C[n.path]);
   const nxt = all >= TUNE.spMax ? U.maxPt : fill(U.nextPt, { n: expNext() });
