@@ -1,3 +1,4 @@
+import { finishPose } from './skillStage.js';
 import { battleGesture } from './gesture.js';
 // 主人公の ペンギン：あるく（スティックか 長押しの 向き）・体力と バリア・たおれる・必殺技が 使えるときの 光
 // ステータスは ctx.B.S（game/build.js）。見た目は game/penguin.js
@@ -106,6 +107,7 @@ export function updPlayer(dt) {
   posePenguin(P, { t: ctx.t, dt, mv: v.m, spd, turn: P.turnV, sw: P.swing, ch: P.ch, ready: ready && !(P.spW > 0), spW, spR: P.spR / .6,
     hurt: Math.max(0, 1 - P.hurtT / .35), guard: P.guardT / .3, side: P.side, mom: P.mom });   // ポーズ（game/poses.js）
   battleGesture(P,ctx.t,ctx.lite);
+  finishPose(P,spW);
 }
 
 // 受ける：ガード → 防御 → バリア → 体力

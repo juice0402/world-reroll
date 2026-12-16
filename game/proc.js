@@ -1,7 +1,9 @@
 // きっかけで 動く 効果（データは game/build.js の いちばん上の 形）。当てる・状態異常・回復・バリア・成績も ここ
 // 連鎖は TUNE.chainMax 段まで（ふつうの 攻撃が 0 段・そこから 動いた 効果が 1 段…）。1こまに 動く 数も TUNE.procBudget まで
 // origin：'atk' ふつう／'sp' 必殺技から 始まった（必殺技の 待ちを ちぢめない）
-import { TUNE } from './data/tune.js';
+import { sign, flourish } from './skillStage.js';
+import { TUNE, SKILL_SHOW } from './data/tune.js';
+import { SAVE } from './build.js';
 import { impact } from './impact.js';
 import { foesNear, hitFoe } from './enemies.js';
 import { scorch, burnFx, healFx } from './fx16.js';
@@ -21,8 +23,11 @@ const ELEM_STAT = { none: 'dmgNone', ice: 'dmgIce', poison: 'dmgPoison', fire: '
 const TIMED = { tick: 1, move: 1, lowhp: 1 };
 let H = {}, budget = 0, lx = 0, lz = 0, galeK = 0, low = false;
 const later = [];
+let bonusTime=0, hasMark=false;
 
 export function initProc() {
+  bonusTime=0;
+  hasMark=SAVE.skills.includes('aimMark');
   H = {}; for (const e of EVS) H[e] = [];
   for (const h of ctx.B.hooks) H[h.fx.ev].push({ fx: h.fx, src: h.src, cdT: 0, acc: 0, k: SKILLS[h.src] ? 1 - ctx.B.S.haste / 100 : 1 });   // k：自動スキルの 待ち短縮（haste）
   later.length = 0; lx = ctx.P.pos.x; lz = ctx.P.pos.z; low = false; ctx.P.ctr = 0; ctx.P.ctrT = 0; ctx.P.bless = 0; ctx.P.tempoT = 0; ctx.P.stillT = 0;
@@ -33,18 +38,26 @@ const need = (n, d) => n === 'crit' ? !!d.crit : n === 'frz' ? !!(d.e && d.e.frz
 const hasAll = (want, tags) => !want || want.every(t => tags && tags.includes(t));
 function ready(h, d, depth) {
   const fx = h.fx;
-  if (h.cdT > ctx.t || (fx.need && !need(fx.need, d))) return false;
+  // 加護中の経過分だけスキルの時計を速める。装備とカスタムは実時間のまま。
+  const clock=ctx.t+(SKILLS[h.src]?bonusTime:0);
+  if (h.cdT > clock || (fx.need && !need(fx.need, d))) return false;
   if (!hasAll(fx.tags || DEF_TAGS[fx.ev], d.tags) || (fx.notTags && d.tags && fx.notTags.some(t => d.tags.includes(t)))) return false;   // タグ
   if (fx.gen && depth + 1 > fx.gen) return false;   // 世代の 上限
   if (fx.perAtk && d.aid != null) { if (h.aid !== d.aid) { h.aid = d.aid; h.n = 0; } if (h.n >= fx.perAtk) return false; }   // 1回の 攻撃で 何回まで
   if (fx.p && Math.random() >= fx.p) return false;
   if (fx.perAtk && d.aid != null) h.n++;
-  h.cdT = ctx.t + Math.max(.05, (fx.cd || .05) * h.k * (ctx.P.bless > ctx.t ? .5 : 1)); return true;   // 星の加護：待ちが 半分（下は .05）
+  h.cdT = clock + Math.max(.05, (fx.cd || .05) * h.k); return true;   // 星の加護：待ちが 半分（下は .05）
 }
 function fire(h, d, depth) {
   if (--budget < 0) { ctx.REP.capped++; return; }
   const R = ctx.REP; R.fires[h.src] = (R.fires[h.src] || 0) + 1; R.deep = Math.max(R.deep, depth);
-  doAct(h.fx.act, d, depth, h.src, d.origin || 'atk');
+  const a=h.fx.act;
+  if(h.src.startsWith('link_'))sign(h.src,d.e);
+  if(SKILLS[h.src] && !(a.do==='cdr' && (d.origin==='sp'||ctx.P.spT<=0||ctx.P.spCut<=0))){
+    const target=a.at==='target'||['killBreath','lifeStrike','chainBolt'].includes(h.src);
+    sign(h.src,target?d.e:null,0,(a.r||0)*(1+ctx.B.S.area/100));
+  }
+  doAct(a, d, depth, h.src, d.origin || 'atk');
 }
 
 // きっかけを 知らせる（depth：いまの 段）
@@ -112,6 +125,7 @@ export function doAct(a, d, depth, src, origin) {
     case 'chain': {   // 雷：当てた 敵（いなければ 近い 敵）から、近い 敵へ n 体まで つながる。1体ごとに 少し 弱く
       const seen = new Set(), r = (a.r || 4) * (1 + S.area / 100); let cur = tg || null, px = P.pos.x, pz = P.pos.z;
       if (!cur) { let bd = 1e9; foesNear(px, pz, 7, (e, dd) => { if (e.hp > 0 && dd < bd) { bd = dd; cur = e; } return false; }); }
+      if(a.big)flourish(src,0,cur);
       for (let k = 0; cur && k < (a.n || 3); k++) {
         seen.add(cur); boltFx(px, pz, cur.x, cur.z); px = cur.x; pz = cur.z;
         dmgFoe(cur, v * Math.max(.4, 1 - k * (a.fall ?? .12)), Object.assign({ elem: 'bolt' }, o));
@@ -136,19 +150,21 @@ export function doAct(a, d, depth, src, origin) {
     }
     case 'strike': {   // 近い 順に n 体へ 1発ずつ（少し ずつ おくれて 落ちる）
       const T = []; foesNear(P.pos.x, P.pos.z, a.r, (e, dd) => { T.push([dd, e]); return false; });
+      if(!T.length)flourish(src);
       T.sort((p, q) => p[0] - q[0]).slice(0, a.n).forEach(([, e], i) => later.push({ t: ctx.t + i * .07, a: { do: 'hit1', pow: a.pow, i }, d: { e }, depth, src, origin }));
       break;
     }
-    case 'hit1': if (d.e && d.e.hp > 0) { starFx(d.e.x, d.e.z, a.i); o.kx = o.kz = 0; dmgFoe(d.e, v, o); } break;
+    case 'hit1': if (d.e && d.e.hp > 0) { flourish(src,0,d.e); starFx(d.e.x, d.e.z, a.i); o.kx = o.kz = 0; dmgFoe(d.e, v, o); } break;
     case 'smite': {   // ねらいの 切りかえ どおりの 1体へ（ボス優先なら ボス → かたい 敵・ふつうは 近い 敵）
       let best = null, bv = -Infinity; foesNear(P.pos.x, P.pos.z, a.r, (e, dd) => { const q = ctx.tgt === 'boss' ? (e.d.boss ? 1e6 : 0) + e.max : -dd; if (q > bv) { bv = q; best = e; } return false; });
+      flourish(src,0,best||{x:P.pos.x+Math.sin(P.aim)*3,z:P.pos.z+Math.cos(P.aim)*3});
       if (best) { smiteFx(P.pos.x, P.pos.z, best.x, best.z); const L = Math.hypot(best.x - P.pos.x, best.z - P.pos.z) || 1; o.kx = (best.x - P.pos.x) / L * 5; o.kz = (best.z - P.pos.z) / L * 5; dmgFoe(best, v, o); }
       break;
     }
     case 'multi':   // 衝撃波を n 回（gap 秒おき・だんだん 広く）
       for (let i = 0; i < a.n; i++) later.push({ t: ctx.t + i * a.gap, a: { do: 'wave1', pow: a.pow, r: a.r * (1 + i * .18), i }, d: {}, depth, src, origin });
       break;
-    case 'wave1': { const r = a.r * (1 + S.area / 100), px = P.pos.x, pz = P.pos.z; foesNear(px, pz, r, (e, dd) => { const L = dd || 1; o.kx = (e.x - px) / L * 3; o.kz = (e.z - pz) / L * 3; dmgFoe(e, v, o); return false; }); blast(px, pz, r); torrentFx(px, pz, r, a.i); break; }
+    case 'wave1': { const r = a.r * (1 + S.area / 100), px = P.pos.x, pz = P.pos.z; foesNear(px, pz, r, (e, dd) => { const L = dd || 1; o.kx = (e.x - px) / L * 3; o.kz = (e.z - pz) / L * 3; dmgFoe(e, v, o); return false; }); blast(px, pz, r); flourish(src,r,null,a.i); torrentFx(px, pz, r, a.i); break; }
     case 'march': { const n = Math.max(a.min || 2, S.summon); for (let k = 0; k < n; k++) spawnSummon(a.sec * dur, origin, n); marchFx(P.pos.x, P.pos.z); break; }   // 召喚数 いっぱいまで
     case 'aurora': healP(S.hp * a.pow / 100, depth, origin); addBarrier(S.hp * a.bar / 100); auroraFx(P.pos.x, P.pos.z); break;
     case 'cdr': if (origin !== 'sp' && P.spT > 0 && P.spCut > 0) { const c = Math.min(a.sec, P.spCut, P.spT); P.spT -= c; P.spCut -= c; } break;   // たおした ときの 短縮と 同じ 上限（TUNE.spCutMax）・必殺技から 始まった 分は ちぢめない
@@ -163,7 +179,7 @@ export function dmgFoe(e, base, o) {
   let crit = S.crit; for (const q of B.vs) if (e[q.st] > 0) crit += q.v;
   const isCrit = !o.noCrit && Math.random() * 100 < crit;
   let foc = 1;   // 連続命中（focus）：同じ 敵に ふつうの 攻撃を 当てるたび 強く（5回ぶんまで・3秒 あくと もどる）
-  if (S.focus > 0 && o.depth === 0 && o.origin !== 'sp' && !o.summon) { const n = e.focT > ctx.t ? e.foc : 0; foc = 1 + n * S.focus / 100; e.foc = Math.min(5, n + 1); e.focT = ctx.t + 3; }
+  if (S.focus > 0 && o.depth === 0 && o.origin !== 'sp' && !o.summon) { const n = e.focT > ctx.t ? e.foc : 0; foc = 1 + n * S.focus / 100; e.foc = Math.min(5, n + 1); e.focT = ctx.t + 3; if (n<5 && hasMark) sign('aimMark',e,e.foc); }
   const dmg = base * foc * (1 + (S[ELEM_STAT[elem]] || 0) / 100) * (isCrit ? S.critDmg / 100 : 1) * TUNE.atkDmg;
   const R = ctx.REP; R.dmg[o.src] = (R.dmg[o.src] || 0) + Math.min(dmg, e.hp);
   const meta = { depth: o.depth, origin: o.origin, src: o.src };
@@ -217,9 +233,13 @@ export function addBarrier(amt) {
 export function updProc(dt) {
   budget = TUNE.procBudget;
   const P = ctx.P; if (P.down) return;
+  // 端のフレームを分割。移動距離の条件は短縮しない。
+  const extra=Math.max(0,Math.min(dt,P.bless-ctx.t+dt))*(SKILL_SHOW.blessRate-1);
+  bonusTime+=extra;
+  const elapsed=h=>SKILLS[h.src]?dt+extra:dt;
   const run = (h, add, k = 1) => { h.acc += add; const ev = h.fx.every * k; if (h.acc >= ev) { h.acc -= ev; if (ready(h, {}, 0)) fire(h, {}, 1); } };
-  for (const h of H.tick) run(h, dt, h.k);
-  const lo = P.hp < P.max * .3; for (const h of H.lowhp) if (lo) run(h, dt); else h.acc = 0;
+  for (const h of H.tick) run(h, elapsed(h), h.k);
+  const lo = P.hp < P.max * .3; for (const h of H.lowhp) if (lo) run(h, elapsed(h)); else h.acc = 0;
   if (lo && !low) { low = true; emit('hpCross', {}, 0); } else if (low && P.hp > P.max * .5) low = false;   // 下まわった しゅんかんに 1回（5割まで もどったら また）
   const mv = Math.hypot(P.pos.x - lx, P.pos.z - lz); lx = P.pos.x; lz = P.pos.z;
   if (mv < 2) for (const h of H.move) run(h, mv);

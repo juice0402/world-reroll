@@ -1,3 +1,4 @@
+import { rookMap } from './rook.js';
 // アイコンの 模型（ボクセル）。1行：[はば, 高さ, おく, x, y, z, 色, z回り（なくて よい）]。色 'c' は アイコンの 色（tint）
 // 武器は data/models.js の WEAPON_MODEL を 使う（ここには ない）・防具は ペンギンに 着せて 撮る
 const W = 0xf4f7f9, G = 0xe2bf6a, D = 0x2b2f36;
@@ -34,6 +35,7 @@ export const ICON_MODEL = {
 };
 // id → [模型, 色]（武器は 'weapon'・防具は 'armor'・こぺんは 'mini'）
 export const ICON_OF = {
+  ...rookMap(()=>['weapon']),
   ironSword: ['weapon'], amberBlade: ['weapon'], oakStaff: ['weapon'], shortBow: ['weapon'], roundShield: ['weapon'], leatherFlipper: ['weapon'], woodSled: ['weapon'], twinBlades: ['weapon'], bellRelic: ['weapon'], ironSpear: ['weapon'], woodAxe: ['weapon'], ironHammer: ['weapon'], woodCrossbow: ['weapon'],
   moltenSword: ['weapon'], echoSword: ['weapon'], frostTwin: ['weapon'], shadeTwin: ['weapon'], sandLongbow: ['weapon'], crystalBow: ['weapon'], sandFort: ['weapon'], moltenAegis: ['weapon'], mistStaff: ['weapon'], prismStaff: ['weapon'], leafSeal: ['weapon'], starTome: ['weapon'], crimsonBlade: ['weapon'], hornBlade: ['weapon'], scorpSpear: ['weapon'], icicleSpear: ['weapon'], emberAxe: ['weapon'], elderAxe: ['weapon'], quakeHammer: ['weapon'], iceBreaker: ['weapon'], sandCrossbow: ['weapon'], eyeCrossbow: ['weapon'], frostClaw: ['weapon'], ironGauntlet: ['weapon'], frostSled: ['weapon'], moltenSled: ['weapon'],
   ironCrest: ['shieldIc', 0xe8836a], wallPrism: ['gem', 0x9fd8ff], lifeChorus: ['heart', 0xc9b3ff], mendEdge: ['cross', 0xe8836a], ironSpring: ['drop', 0x7fa6d8],

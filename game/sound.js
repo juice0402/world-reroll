@@ -3,6 +3,10 @@ import { createAudio } from '../engine/audio.js';
 
 const A = createAudio({ files: {}, on: true });
 const S = {
+  spit:[{f:320,f2:940,d:.085,type:'sine'},.09,.09],
+  chimeCall:[{f:1046,f2:1568,d:.24,type:'sine'},.07,.2],
+  honk:[{f:480,f2:290,d:.17,type:'triangle'},.11,.14],
+  clack:[{f:380,f2:124,d:.075,type:'triangle'},.1,.1],
   impact: [{ f: 245, f2: 65, d: .14, type: 'triangle' }, .18, .12],
   finish: [{ f: 164, f2: 38, d: .44, type: 'triangle' }, .26, .32],
   streak1: [{ f: 659, f2: 784, d: .16, type: 'sine' }, .1, .15],

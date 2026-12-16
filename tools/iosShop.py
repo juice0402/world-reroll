@@ -6,6 +6,7 @@ SHOP="""async()=>{
  const B=await import('./game/base.js'), A=await import('./game/atelier.js');
  const {SHOP_LOOK}=await import('./game/data/shops.js'),s=__SAVE;
  const names=Object.keys(SHOP_LOOK),issues=[],records=[];
+ (await import('./game/guideRecord.js')).reachRoll(99);   // 品ぞろえを ぜんぶ 入荷させる（はじめは 買える 武器が ない）
  const select=shop=>B.nav('shop',{shop,tab:0,spick:null});
  for(const [j,shop] of names.entries()){
    for(const leave of [true,false]){
