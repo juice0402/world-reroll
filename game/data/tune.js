@@ -21,8 +21,12 @@ export const TUNE = {
   warnSec: 7, fallSec: 1.8, buildSec: 1.8,
   // 敵（1秒に わく 数〔ならした 数〕・いっしょに いる 数まで・新しい 世界の 最初の 波・強さと 速さの 倍）
   spawnPerSec: 1.6, enemyMax: 140, waveBurst: 26, enemyHp: 1, enemySpd: 1, enemyDmg: 1,
-  // 敵の 群れ（1つの 群れの 数・ちらばる 半径・この 近さまで 来たら 群れごと 気づく）
-  packMin: 5, packMax: 9, packR: 2, aggro: 7,
+  // 敵の編成（特殊な敵の抽選単位・小隊内の半径・小隊が気づく距離）
+  packMin: 5, packMax: 9, packR: 2.8, aggro: 7,
+  // [開始ロール, 小隊の最小, 最大]。強敵抽選用の編成人数とは独立
+  squads: [[7,3,5],[3,2,4],[0,2,3]],
+  spawnGap: 1.35, squadGap: 4, roamR: .85, waveFar: 8, trickleFar: 10,
+  squadDelay: .12, delaySteps: 4,
   // 自分の 攻撃（速さと 強さの 倍・ビルドの 計算の あとに かける）
   atkRate: 1, atkDmg: 1,
   // 効果の 連鎖（何段まで・1こまに 動く 数まで）・召喚の こぺん（攻撃力の 何倍・何秒に 1回 つつく）
@@ -74,9 +78,9 @@ export const TUNE_UI = [
   ['spawnPerSec', '敵が わく 速さ（体/秒）', 0, 12, .2],
   ['enemyMax', '敵の 数まで', 20, 400, 10],
   ['waveBurst', '新しい 世界の 最初の 波', 0, 80, 2],
-  ['packMin', '群れの 数（すくない）', 1, 20, 1],
-  ['packMax', '群れの 数（おおい）', 1, 30, 1],
-  ['packR', '群れの ちらばり', .5, 5, .25],
+  ['packMin', '編成の 人数（すくない）', 1, 20, 1],
+  ['packMax', '編成の 人数（おおい）', 1, 30, 1],
+  ['packR', '小隊の ちらばり', .5, 5, .25],
   ['aggro', '気づく 近さ（マス）', 2, 16, .5],
   ['enemyHp', '敵の かたさ（倍）', .3, 3, .1],
   ['enemySpd', '敵の 速さ（倍）', .4, 2, .05],
