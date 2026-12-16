@@ -17,6 +17,11 @@ export const ATELIER = new Proxy({}, { get: (_, k) => !!(SHOP_LOOK[k] && SHOP_LO
 const TAB_GY = { weapon: GY.sword, armor: GY.shield, acc: GY.plus, custom: GY.gear, skill: GY.tree, special: GY.redo };   // タブの しるし
 const FX = { pend: null, at: 0, from: 0, t: 0, shine: -9, turn: 0, held: null, pid: null, cur: '' };
 export const forging = () => !!FX.pend;
+// 次の描画まで待つと、すでに別の店に入り直していることがある。
+export function leaveAtelier() {
+  FX.pend = FX.held = FX.pid = null;
+  FX.shine = -9;
+}
 
 // 画面（pageshop.js の shopPage から）
 export function atelierPage(sayHtml) {

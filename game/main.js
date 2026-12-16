@@ -7,6 +7,7 @@ import { T, createStage, makeRnd } from '../engine/core.js';
 import { createVoxBatch } from '../engine/voxbatch.js';
 import { createCamera } from '../engine/camera.js';
 import { createPace } from '../engine/pace.js';
+import { mountSession } from './iosSession.js';
 import { createHold } from '../engine/hold.js';
 import { createStick } from '../engine/stick.js';
 import { mountTunePanel, isDev, sceneName } from '../engine/tunepanel.js';
@@ -40,7 +41,7 @@ import { loadSave, save, calc, applyBuild, SAVE, pointsAll, expFor } from './bui
 import { initProc, updProc, onKilled, dot , burnDot } from './proc.js';
 import { makeSummons, updSummons, clearSummons } from './summon.js';
 import { motionLevel, pauseMotion, gateOpen } from './uiMotion.js';
-import { mountBase, showBase, hideBase, render as renderBase, summarize, stageInfo, arm2 } from './base.js';
+import { mountBase, showBase, hideBase, render as renderBase, summarize, stageInfo, arm2, cancelRescuePrompt } from './base.js';
 import { setPage } from './basepages.js';
 import { makeBase3d } from './base3d.js';
 import { makeGallery, GAL_PAGES } from './gallery.js';
@@ -130,14 +131,21 @@ function safeStart(x, z) {
 }
 const target = () => focus.set(ctx.P.pos.x, 0, ctx.P.pos.z - TUNE.camLead);
 
+let landscape, stickRadius;
 function layout() {
-  pDrawn = false; const w = stageEl.clientWidth, h = stageEl.clientHeight; stage.renderer.setSize(w, h, false);
+  pDrawn = false; const w = stageEl.clientWidth, h = stageEl.clientHeight; if (!w || !h) return;
+  if (landscape !== undefined && landscape !== (w > h)) interrupt();
+  landscape = w > h;
+  stage.renderer.setSize(w, h, false);
   const top = $('hud').getBoundingClientRect().bottom;
   cam.setAngles(0, TUNE.camEl); cam.setView(w, h, Math.min(top, 80), 0);
   cam.setBounds(-F.W / 2 - 1.5, F.W / 2 + 1.5, -F.H / 2 - 1.5, F.H / 2 + 40);   // 下は 止めない（いちばん 下でも キャラを 追う・スティックで かくれない）
   cam.zoomTiles(TUNE.viewTiles, 8); if (ctx.P) cam.follow(target(), 1);
-  const sk = $('stick'); sk.hidden = !TUNE.stick; sk.classList.toggle('noorb', !TUNE.stickOrb); sk.classList.toggle('noaura', !TUNE.stickAura); sk.style.setProperty('--r', TUNE.stickR + 'px'); sk.style.setProperty('--y', TUNE.stickY + 'px');
-  $('app').style.setProperty('--sb', (TUNE.stick ? TUNE.stickY + TUNE.stickR * 2 - 10 : 22) + 'px');   // お知らせと ヒントは スティックの 上
+  const compact = h < 540;
+  stickRadius = compact ? Math.min(TUNE.stickR, Math.round(h*.15)) : TUNE.stickR;
+  const bottom = compact ? Math.min(TUNE.stickY, 18) : TUNE.stickY;
+  const sk = $('stick'); sk.hidden = !TUNE.stick; sk.classList.toggle('noorb', !TUNE.stickOrb); sk.classList.toggle('noaura', !TUNE.stickAura); sk.style.setProperty('--r', stickRadius + 'px'); sk.style.setProperty('--y', bottom + 'px');
+  $('app').style.setProperty('--sb', (TUNE.stick ? bottom + stickRadius * 2 - 10 : 22) + 'px');   // お知らせと ヒントは スティックの 上
 }
 
 // 戦いの おわり（仕様書 6.3）：帰還ポータル（ok）なら 素材を ぜんぶ 持ちかえる。たおれた・とちゅうで 終えた（lost）ときは
@@ -197,7 +205,7 @@ function pauseView(v) {
   const entering = $('pause').hidden || pv !== v || v === 'menu';
   pv = v; QA.q = 0; const box = $('pbox');
   box.innerHTML = v === 'set' ? `<b class="pt">${U.menuSet}</b>${setPage(true)}`
-    : `<b class="pt">${U.pause}</b><button type="button" class="gold" id="pGo">${U.resume2}</button><button type="button" class="glass" id="pSet">${U.menuSet}</button><button type="button" class="glass quit" id="pQuit">${U.quitT}</button><small id="pNote">${U.quitNote2}</small>`;
+    : `<b class="pt">${U.pause}</b><button type="button" class="gold" id="pGo">${U.resume2}</button><button type="button" class="glass" id="pSet">${U.menuSet}</button><button type="button" class="glass quit" id="pQuit">${U.quitT}</button><small id="pNote">${U.quitNote2.replace('（','<br>（')}</small>`;
   if (entering) pauseMotion(box);
 }
 function setPause(on) {
@@ -212,7 +220,16 @@ $('pause').addEventListener('click', e => {
   // 終える 確認：前の 押下から 少し あけた 2度目で 決める（連打では 決まらない・base.js の arm2）
   else if (id === 'pQuit') { const r = arm2(QA, 'q'); if (r === 'go') endRun(); else if (r === 'arm') { sfx('warn'); const b = $('pQuit'); b.textContent = U.quitAsk; b.classList.add('arm'); } }
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden && !fixedScene) setPause(true); });
+function interrupt() {
+  ctx.hold.clear();
+  if (fixedScene) return;
+  if (ctx.mode === 'base') cancelRescuePrompt();
+  if (ctx.mode !== 'battle' || ctx.P.down) return;
+  if (!ctx.paused) setPause(true);
+  else if (QA.q) pauseView('menu');
+}
+const suspended = mountSession({ interrupt, layout, canvas: stage.renderer.domElement,
+  clear: () => ctx.hold.clear(), gap: () => TUNE.mashGap * 1000 });
 const fb = f => () => ctx.mode === 'battle' && ctx.R ? f() : note('出撃中だけ');   // 戦いの 調整は 出撃中だけ
 mountTunePanel({
   btn: $('tuneBtn'), tune: TUNE, rows: TUNE_UI, label: 'WORLD REROLL の調整', toast: s => note(s), onChange: layout,
@@ -241,9 +258,10 @@ function tick(dt) {
   }
   updField(dt); updPlayer(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updSeam(); updDrops(dt); updFx3d(dt); updFx16(dt); updBits(dt); updSky(dt);
   updAdventure(dt);
+  if (ctx.mode !== 'battle') return;
   updFestival(dt);
   flushKills();
-  if (ctx.P.down && ctx.P.downT > 1.8 && !runDone) endRun();
+  if (ctx.P.down && ctx.P.downT > 1.8 && !runDone) return endRun();
   cam.follow(target(), Math.min(1, dt * TUNE.camK));
   if (ctx.lite) ctx.shake = 0;   // エフェクト軽減（設定）：画面の ゆれ なし
   if (ctx.shake > 0) { ctx.shake = Math.max(0, ctx.shake - dt); const k = ctx.shake * .6 * (budget.busy ? C.shake : 1); cam.frust(cam.cx + (Math.random() - .5) * k, cam.cy + (Math.random() - .5) * k); }
@@ -263,6 +281,7 @@ let errN = 0, fpsN = 0, fpsT = 0, fps = 60;
 // ctx.paused：確かめ用（止めて 撮る・描くのは つづける）
 function frame(now) {
   requestAnimationFrame(frame);
+  if (suspended()) return;
   const dt = pace.step(now); if (dt < 0 || guideFrame(dt)) return;
   if (ctx.mode === 'gal') { const w = stageEl.clientWidth, h = stageEl.clientHeight; gal.view(w, h, 56, 70); gal.upd(dt); stage.renderer.render(gal.scene, gal.cam); return; }
   if (ctx.mode === 'base') {   // 拠点：見本の ペンギンだけ 描く
@@ -272,7 +291,8 @@ function frame(now) {
   if (ctx.paused && !fixedScene) { if (pDrawn) return; pDrawn = true; }   // 止めて いる 間は 1回 描いたら 休む（電池と 熱）
   const held = holdPicture();
   try { if (!ctx.paused) tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) location.reload(); }
-  if (TUNE.stick && TUNE.stickOrb) drawOrb(dt, stick.state(), TUNE.stickR * TUNE.orbK, TUNE.orbA);
+  if (ctx.mode !== 'battle') return;
+  if (TUNE.stick && TUNE.stickOrb) drawOrb(dt, stick.state(), stickRadius * TUNE.orbK, TUNE.orbA);
   // 強打の瞬間を一度描いてから、ごく短時間だけ同じ絵を保つ。入力と戦闘計算は継続。
   if (!ctx.paused && held && holdPicture()) return;
   vox.sync(); stage.renderer.render(stage.scene, stage.cam);

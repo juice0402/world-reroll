@@ -1,0 +1,54 @@
+/* Safari の横向き・分割画面でも、背景は端まで、操作は安全な範囲に。 */
+:root{--inL:env(safe-area-inset-left,0px);--inR:env(safe-area-inset-right,0px);--inT:env(safe-area-inset-top,0px);--inB:env(safe-area-inset-bottom,0px)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
+button{touch-action:manipulation;-webkit-touch-callout:none}
+#app #pauseBtn,#app #tgtBtn{right:calc(14px + var(--inR));min-width:44px;min-height:44px}
+#app #hud{padding-inline:calc(12px + var(--inL)) calc(12px + var(--inR))}
+#app #signs{left:calc(14px + var(--inL));right:calc(14px + var(--inR))}
+#app #pause{padding:var(--inT) var(--inR) var(--inB) var(--inL)}
+#pbox>*{flex:none}
+#pNote,.gdList b,.gdList small,#base .cell b,#base [data-prizes]{text-wrap:balance;line-break:strict}
+#base{padding-inline:max(calc(14px + var(--inL)),calc((100% - 560px)/2)) max(calc(14px + var(--inR)),calc((100% - 560px)/2))}
+#base #openGuide{top:calc(var(--inT) + 6px);left:calc(var(--inL) + 8px)}
+#base .ico.tr{margin:0;grid-template-columns:1fr;gap:0;top:calc(var(--inT) + 6px);right:calc(var(--inR) + 8px)}
+#base .logo.big{margin-top:46px}
+#base .bh,#base .mini,#base .ptx,#base #bTitle,#base #bX{flex-shrink:0}
+#base .bh .back{flex:none}
+#base .hb span,#base .ptx b,#bX .mini span{flex:none}
+#base[data-p=res] .drow button{font-size:clamp(13px,4vw,16px)!important;letter-spacing:.04em;padding-inline:4px}
+#base .tcols{min-height:280px}
+@media(max-width:380px){
+ #base .bh,#base .ptx{gap:6px}
+ #base .bh .vl{display:none}
+ #base #bTitle{font-size:clamp(16px,4.8vw,18px);letter-spacing:.05em}
+ #base .ptx{letter-spacing:.02em;font-size:12px}
+ #base .ptx b{font-size:20px}
+ #base #bX .mini{padding-inline:5px;gap:3px;font-size:11px!important}
+ #base .hb{font-size:13px!important;gap:4px;letter-spacing:.02em;padding:0 4px}
+ #base .hb .gy{width:21px;height:21px}
+ #base .g3 .cell b{font-size:11px;letter-spacing:0}
+ #fieldGuide .gdList{grid-template-columns:1fr}
+}
+@media(max-width:355px){
+ #base[data-p=gear] .mini .gy{display:none}
+ #base .g3 .cell{padding-inline:2px}
+}
+@media(max-height:540px){
+ #app #pbox{max-height:calc(100% - 16px);gap:7px;padding:10px 15px}
+ #app #pbox .pt{font-size:18px;padding-bottom:5px}
+ #app #pbox>button{min-height:44px}
+ #base .hst{min-height:122px}
+ #base .logo.big{margin-top:0}
+ #base .logo.big span{font-size:18px}
+ #base .hbtns .hb,#base[data-p=home] .go{min-height:46px}
+ #base .gost,#base .dsp,#base .setst{min-height:100px}
+ #base .bh{min-height:44px}
+ #base .pnl{overflow:visible}
+ #fieldGuide[data-tab=titles] .gdList button{padding:6px;gap:5px}
+}
+#app:has(#pause:not([hidden])) :is(#tip,#note){visibility:hidden}
+#pNote{text-align:center}
+#fieldGuide .gdList [data-art]+span b{font-size:clamp(11px,3vw,13px)}
+#fieldGuide .gdList [data-art]{width:clamp(40px,11vw,48px)}
+#fieldGuide .gdList [data-art] canvas{max-width:100%;height:auto}
+#base [data-prizes]:not(.rsPrizes){font-size:clamp(12px,3.5vw,14px)!important;letter-spacing:0;padding-inline:5px}
