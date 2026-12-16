@@ -6,7 +6,7 @@ import { DIMS } from './data/dims.js';
 import { F, sideOf, sideState, splitX } from './field.js';
 import { warnLeft } from './roll.js';
 import { portalAt } from './adventure.js';
-import { mountSigns, updSigns } from './signs.js';
+import { mountSigns, updSigns, signsMoving } from './signs.js';
 import { ctx } from './state.js';
 import { WORDS, fill } from './data/words.js';
 const U = WORDS.ui;
@@ -73,19 +73,27 @@ export function updHud(dt) {
 const UP = ['hud', 'bossBar', 'signs', 'tip'];
 function topEdge() {
   let b = 0;
-  for (const id of UP) { const el = $(id); if (el.hidden || (id === 'signs' && !el.classList.contains('on')) || (id === 'tip' && el.classList.contains('off'))) continue; b = Math.max(b, el.getBoundingClientRect().bottom); }
+  for (const id of UP) {
+    const el = $(id); if (el.hidden || (id === 'signs' && !el.classList.contains('on')) || (id === 'tip' && el.classList.contains('off'))) continue;
+    b = Math.max(b, el.getBoundingClientRect().bottom);
+    if (id === 'signs') for (const c of el.querySelectorAll('.sign:not(.out)')) b = Math.max(b, c.getBoundingClientRect().bottom);   // えらんで 大きく なった 札も
+  }
   return b;
 }
-// 帰還の 門：できた ときに 1行・画面の 外なら はしに 金の 矢印と「帰還」
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// 帰還の 門：できた ときに 1行・画面の 外なら はしに 金の 矢印と「帰還」（札が 落ちて はずむ あいだは 出さない）
+// 置ける はんい（左右の はしから m・上の 表示の 下〜下から 70）の ふちで、キャラから 門へ 向かう 線が まじわる 所。
+// キャラが はんいの 外（横の 画面で 札の うら など）なら 中へ よせてから。すぐ はみ出す ときは 門に いちばん 近い ふちの 所
 function portalArrow(w, h, P) {
   const p = portalAt(), el = $('portalArrow');
   if (p && !hadPortal) note(U.portalIn); hadPortal = !!p;
-  if (!p || P.down) { el.hidden = true; return; }
-  const [x, y] = scr(p[0], .3, p[1]), top = topEdge() + 24, m = 30, bot = h - m - 40;
+  if (!p || P.down || signsMoving()) { el.hidden = true; return; }
+  const m = 30, bot = h - m - 40, top = Math.min(topEdge() + 24, bot), [x, y] = scr(p[0], .3, p[1]);
   if (x > m && x < w - m && y > top && y < bot) { el.hidden = true; return; }
-  const [cx, cy] = scr(P.pos.x, .5, P.pos.z), a = Math.atan2(y - cy, x - cx), dx = Math.cos(a), dy = Math.sin(a);
-  let t = 1e9; if (dx > 0) t = Math.min(t, (w - m - cx) / dx); if (dx < 0) t = Math.min(t, (m - cx) / dx); if (dy > 0) t = Math.min(t, (bot - cy) / dy); if (dy < 0) t = Math.min(t, (top - cy) / dy);
-  el.hidden = false; el.style.transform = `translate(${(cx + dx * t).toFixed(0)}px,${(cy + dy * t).toFixed(0)}px)`; el.firstChild.style.transform = `rotate(${(a * 180 / Math.PI).toFixed(1)}deg)`;
+  const [px, py] = scr(P.pos.x, .5, P.pos.z), cx = clamp(px, m, w - m), cy = clamp(py, top, bot), a = Math.atan2(y - cy, x - cx), dx = Math.cos(a), dy = Math.sin(a);
+  let t = 1e9; if (dx > 1e-4) t = Math.min(t, (w - m - cx) / dx); if (dx < -1e-4) t = Math.min(t, (m - cx) / dx); if (dy > 1e-4) t = Math.min(t, (bot - cy) / dy); if (dy < -1e-4) t = Math.min(t, (top - cy) / dy);
+  let ax = cx + dx * t, ay = cy + dy * t; if (!(t > 8)) { ax = clamp(x, m, w - m); ay = clamp(y, top, bot); }
+  el.hidden = false; el.style.transform = `translate(${ax.toFixed(0)}px,${ay.toFixed(0)}px)`; el.firstChild.style.transform = `rotate(${(Math.atan2(y - ay, x - ax) * 180 / Math.PI).toFixed(1)}deg)`;
 }
 
 // 方向の ガイド：キャラから 線を のばして、画面の はしと まじわる 所に 小さな 矢印

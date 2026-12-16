@@ -5,7 +5,7 @@ import { createSwarm } from '../engine/swarm.js';
 import { TUNE } from './data/tune.js';
 import { SPECIALS } from './data/kit.js';
 import { BOLT, ARROW, WAVE } from './data/models.js';
-import { foesNear, nearest } from './enemies.js';
+import { foesNear } from './enemies.js';
 import { flyAt } from './field.js';
 import { bit, burst } from './bits.js';
 import { pushFx, ring } from './fx3d.js';
@@ -80,12 +80,11 @@ export function updCombat(dt) {
   for (const k in SW) SW[k].end();
 }
 
-// ねらう 敵：ふつうは いちばん 近い 敵。ボス優先（ctx.tgt 'boss'）なら ボス → いなければ いちばん かたい 敵
-// ただし 攻撃が とどく 相手（hit：武器の とどく 長さ＋相手の 半径）を 先に。とどく 相手が いないときだけ、とどかない 相手へ 向きを あわせる
+// ねらう 敵：攻撃が とどく 相手（hit：武器の とどく 長さ＋相手の 半径）を 先に。その 中で、ふつうは いちばん 近い 敵・
+// ボス優先（ctx.tgt 'boss'）なら ボス → いちばん かたい 敵。とどく 相手が いないときだけ、とどかない 相手へ 向きを あわせる
 function pick(x, z, r, hit) {
-  if (ctx.tgt !== 'boss') return nearest(x, z, r);
-  let best = null, bv = -1;
-  foesNear(x, z, r, (e, dd) => { const v = (dd <= hit + e.d.r ? 1e9 : 0) + (e.d.boss ? 1e6 : 0) + e.max; if (v > bv) { bv = v; best = e; } return false; });
+  const boss = ctx.tgt === 'boss'; let best = null, bv = -Infinity;
+  foesNear(x, z, r, (e, dd) => { const v = (dd <= hit + e.d.r ? 1e9 : 0) + (boss ? (e.d.boss ? 1e6 : 0) + e.max : -dd); if (v > bv) { bv = v; best = e; } return false; });
   return best;
 }
 

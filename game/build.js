@@ -39,17 +39,15 @@ export let SAVE = fresh();
 const MEMO = typeof location !== 'undefined' && new URLSearchParams(location.search).has('scene');
 export function loadSave() {
   if (MEMO) return SAVE;
-  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) { const old = s.sp !== 2; SAVE = Object.assign(fresh(), s); if (old) { spMigrate(); save(); } } } catch (_) { }
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) { SAVE = Object.assign(fresh(), s, { sp: s.sp }); if (fixPts()) save(); } } catch (_) { }
   return SAVE;
 }
-// 12/16 ツリーの 点の 数え方が かわった（前は ずっと 60体で 1点）。印 sp:2 の ない セーブは 1回だけ 新しい 数え方に 直す
-// 前の 点の 数と 次の 点までの すすみ（わりあい）を そのまま 新しい 経験に うつす。取った 点が 総数を こえないよう 足りなければ おぎなう
-const OLD_EXP = 60;
-function spMigrate() {
-  const e = SAVE.exp || 0, p = Math.min(TUNE.spMax, Math.floor(e / OLD_EXP)), rest = e - p * OLD_EXP;
-  SAVE.exp = p < TUNE.spMax ? expFor(p) + Math.floor(rest / OLD_EXP * (expFor(p + 1) - expFor(p))) : expFor(p) + rest;
-  const used = Math.min(TUNE.spMax, pointsUsed()); if (pointsAll() < used) SAVE.exp = expFor(used);
-  SAVE.sp = 2;
+// 取った 点が 総数を こえて いたら（12/16 ツリーの 点の 数え方が かわる 前の セーブなど）、こえない 所まで 経験を おぎなう。ただで 点は ふやさない
+// 印 sp：点の 数え方の 版（2＝はじめの spEasy 点は spExp ずつ・そのあと spExp2 ずつ）。これから 数え方を かえる ときは 印で 分ける
+function fixPts() {
+  let ch = SAVE.sp !== 2; SAVE.sp = 2;
+  const used = Math.min(TUNE.spMax, pointsUsed()); if (pointsAll() < used) { SAVE.exp = expFor(used); ch = true; }
+  return ch;
 }
 export function save() { if (MEMO) return; try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (_) { } }
 

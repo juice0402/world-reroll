@@ -27,15 +27,22 @@ for (const m in BOSS_MATS) MAT_IDS.push(m);   // ボスと 中ボスの 固有�
 for (const m in SPECIAL_MATS) MAT_IDS.push(m);   // 星のかけら
 const RARE = new Set(Object.values(DIMS).map(D => D.rare.id));
 export const UI = { page: 'home', slot: 'weapon', pick: null, hole: 0, cpick: null, shop: 'smith', tab: 0, spick: null, node: 'a1', wk: 'all', said: '', saidT: 0, start: 0, rsel: [], rArm: 0 };
-let O = {}, hist = [], lastPage = '', lastKey = '', calmT = 0;
+let O = {}, hist = [], lastPage = '', lastKey = '', calmT = 0, calmLast = -1e9;
 export const basePage = () => UI.page;
 // 2度押しで 決める：1回目で 構え（'arm'）→ 前の 押下から TUNE.armGap 秒 あけた 押下で 決める（'go'）。連打の あいだは 'wait' で 待ちが のびる
 export function arm2(o, k) {
   const t = performance.now(); if (!o[k]) { o[k] = o[k + 'L'] = t; return 'arm'; }
   const ok = t - o[k + 'L'] >= TUNE.armGap * 1000; o[k + 'L'] = t; return ok ? 'go' : 'wait';
 }
-// 画面が かわった あとの 少しの あいだは タップを 受けない（同じ 所の 連打が 次の 画面の ボタンに とどかない）。受けなかった タップで のびる
-const calm = () => { calmT = performance.now() + TUNE.calmSec * 1000; };
+// 画面が かわった あと TUNE.calmSec 秒は タップを 受けない（同じ 所の 連打が 次の 画面の ボタンに とどかない）。
+// そのあとも 連打（前の タップから TUNE.mashGap 秒 より 短い）の あいだは 受けない。ふつうに 押しなおせば すぐ 受ける
+const calm = () => { calmT = performance.now() + TUNE.calmSec * 1000; calmLast = -1e9; };
+function calmed() {
+  if (!calmT) return false;
+  const t = performance.now(), mash = t - calmLast < TUNE.mashGap * 1000; calmLast = t;
+  if (t < calmT || mash) return true;
+  calmT = 0; return false;
+}
 
 export function mountBase(o) {
   O = o; $('base').addEventListener('click', onClick); $('pause').addEventListener('click', onClick);
@@ -184,7 +191,7 @@ function burst(el) {
 }
 
 function onClick(e) {
-  if (performance.now() < calmT) { calm(); return; }
+  if (calmed()) return;
   const b = e.target.closest('[data-a]'); if (!b) { if (e.target.id === 'sheet') closeSheet(); return; }
   const a = b.dataset.a, id = b.dataset.id, k = b.dataset.k;
   if (a === 'back') back();
