@@ -3,6 +3,12 @@ import { createAudio } from '../engine/audio.js';
 
 const A = createAudio({ files: {}, on: true });
 const S = {
+  impact: [{ f: 245, f2: 65, d: .14, type: 'triangle' }, .18, .12],
+  finish: [{ f: 164, f2: 38, d: .44, type: 'triangle' }, .26, .32],
+  streak1: [{ f: 659, f2: 784, d: .16, type: 'sine' }, .1, .15],
+  streak2: [{ f: 784, f2: 988, d: .19, type: 'sine' }, .1, .15],
+  streak3: [{ f: 988, f2: 1319, d: .22, type: 'sine' }, .1, .15],
+  streak4: [{ f: 1319, f2: 1568, d: .27, type: 'sine' }, .1, .15],
   hit: [{ f: 520, f2: 300, d: .04, type: 'square' }, .05, .03],
   kill: [{ f: 700, f2: 1100, d: .05, type: 'triangle' }, .06, .03],
   pick: [{ f: 1300, f2: 1800, d: .04, type: 'sine' }, .05, .04],

@@ -16,6 +16,7 @@
 | GPT | 開始ロールの難易度・報酬と選択画面 | game/（base・basepages・base.css・main・roll・enemies・drops・adventure・hud・foecast・difficulty*・data/（bosses・tune・words））・tools/difficulty* | gpt/roll-difficulty・PR #42・受けわたし：仮倍率を装備追加後に実機検証 | 12/16 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
+- GPT（12/16）戦闘の手応え・連続撃破・検証（game/impact.js・proc.js の dmgFoe・main.js・sound.js・data/tune.js の IMPACT・tools/impact.py）gpt/combat-impact・PR #46・受けわたし：実機で強打の間と密集時の視認性を確認。
 
 ## 受けわたし（次の人へ）
 - 12/16 GPT PR #40 通常敵の出現・索敵を小隊化。python3 tools/foeBalance.py で配置と30秒の装備別戦闘を確認。調整は game/data/tune.js の squads・spawnGap。初期装備と育成後の撃破ペース、ボス前後の難易度を実機確認。
@@ -27,6 +28,7 @@
 - 12/16 #27 ボス 6体・#28 武器 13系統・#29 この 作業場・#30 防具 6／装飾品 11／自動スキル 10・#31 ホームの ちらつき・#33 全画面の UI を 鍛冶屋の 部品に（game/ui46.css）を マージ
 - 12/16 GPT PR #44 通常敵21種を一括描画。python3 tools/foePerf.py で旧方式との全コマ比較・召喚時の拡張を確認。実機で初出撃・大量召喚・再出撃のカクつきを確認。
 - 12/16 #35 必殺技 13こ・#34 敵の 造形（GPT）を マージ。指南書の のこり：宝石屋と 必殺技屋の 45 の 舞台・47 の 立体の のこり（防具・自動スキル・装飾品）・48 の イノシシの 関節。BGM と ペア通信は あと
+- 12/16 GPT PR #46 命中・連続撃破・大型撃破。game/data/tune.js の IMPACT で調整。python3 tools/impact.py で演出上限・軽減・時計・再出撃まで確認。実機で強打の間と敵の予告の見やすさを確認。
 - 12/16 GPT PR #34 通常敵6種・ボスと中ボス全12体の造形。見本 ?scene=friends／lords／elites。#32 併用の戦闘点検済み。
 
 ## しょーくんに聞くこと

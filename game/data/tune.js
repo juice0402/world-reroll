@@ -52,6 +52,14 @@ export const TUNE = {
   spWind: .22, foeWind: 1,
 };
 
+// 命中・撃破（秒、半径は表示ピクセル）。通常・撃破・会心／必殺・大型撃破。
+export const IMPACT = {
+  limit: 12, size: 168, window: 2.4, steps: [3, 6, 10, 20],
+  badgeY: .31, pop: .18, popTime: .16,
+  victory: 1.45, stop: .038, stopBoss: .075, cooldown: .38, beat: .14,
+  life: [0,.15,.23,.28,.42], radius: [0,21,32,47,72], rays: [0,4,6,9,14],
+};
+
 // 調整パネルの 行：[名前, ラベル, 最小, 最大, きざみ]
 export const TUNE_UI = [
   ['fieldW', 'フィールドの はば（作りなおすと 変わる）', 20, 48, 2],
