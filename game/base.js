@@ -5,6 +5,8 @@ import { SAVE, save, calc, unlock, canPay, setCustom, pointsLeft, HOLE_OWNER } f
 import { STARTERS } from './data/starter.js';
 import { starterPage, previewWeapon } from './starter.js';
 import { pageMotion, leaveBase } from './uiMotion.js';
+import { slots, snapshot, restorePreset, preview } from './preset.js';
+import { pointsAll } from './build.js';
 import { relics } from './data/legend.js';
 import { availableGear } from './guideRecord.js';
 import { TUNE } from './data/tune.js';
@@ -295,7 +297,7 @@ function onClick(e) {
   else if (a === 'diff') { const n = +b.dataset.n; if (allowed(n, SAVE.unlock)) { UI.start = n; sfx('tap'); render(); } else { toast(U.bossLock2); sfx('hurt'); } }
   else if (a === 'rpick') { if (!SAVE.pend?.bag[k]) return; const s = UI.rsel || (UI.rsel = []), i = s.indexOf(k); if (i >= 0) s.splice(i, 1); else if (s.length < SAVE.pend.slots) s.push(k); else { toast(fill(U.rFull, { n: SAVE.pend.slots })); sfx('hurt'); return; } UI.rArm = 0; sfx('tap'); render(); }
   else if (a === 'rkeep') keepRescue(b);
-  else if (a === 'psave' || a === 'pload') preset(a, +b.dataset.i);
+  else if (['psave','pload','pconfirm'].includes(a)) preset(a, +b.dataset.i);
   else if (a === 'presets') openSheet('presets');
   else if (a === 'home') { sfx('back'); showBase('home'); }
   else if (a === 'pback') O.onPauseBack && O.onPauseBack();
@@ -313,15 +315,29 @@ function keepRescue(btn) {
 }
 // プリセット（3つ）：装備・カスタム・スキル・必殺技・ツリーを まとめて 保存／呼び出す（解放して いない 物は 呼び出さない）
 function preset(a, i) {
-  SAVE.presets = SAVE.presets || [null, null, null];
-  if (a === 'psave') { SAVE.presets[i] = JSON.parse(JSON.stringify({ gear: SAVE.gear, custom: SAVE.custom, skills: SAVE.skills, special: SAVE.special, tree: SAVE.tree })); save(); chime(); toast(fill(U.pSaved, { n: i + 1 })); }
-  else { const p = SAVE.presets[i]; if (!p) return; const ids = [p.gear.weapon, p.gear.armor, ...(p.gear.acc || []), ...p.custom, ...p.skills, p.special].filter(Boolean);
-    if (ids.some(id => !SAVE.own[id])) { toast(U.pLocked); sfx('hurt'); return; }
-    const was = JSON.stringify({ gear: SAVE.gear, custom: SAVE.custom, skills: SAVE.skills, special: SAVE.special, tree: SAVE.tree });
-    Object.assign(SAVE, JSON.parse(JSON.stringify(p)));
-    if (pointsLeft() < 0) { Object.assign(SAVE, JSON.parse(was)); toast(U.pPts); sfx('hurt'); }   // ツリーの ポイントが たりない ときは 前の まま
-    else { save(); sfx('equip'); toast(fill(U.pLoaded, { n: i + 1 })); } }
-  openSheet('presets'); render();
+  if(!slots.includes(i))return;
+  const sets=SAVE.presets ||= [null,null,null];
+  if(a==='psave' && sets[i]){
+    $('sList').innerHTML=`<div class="setAsk"><h4>プリセット ${i+1} を上書きしますか？</h4>
+      <p>${esc(nameOf(sets[i].gear.weapon))} → ${esc(nameOf(SAVE.gear.weapon))}</p>
+      <button class="glass" data-a="presets">やめる</button>
+      <button class="gold" data-a="pconfirm" data-i="${i}">上書きする</button></div>
+      <h4>新しく保存する構成</h4>${preview(SAVE,esc)}<h4>現在の保存内容</h4>${preview(sets[i],esc)}`;
+    calm();$('sList').scrollTop=0;
+    return;
+  }
+  const before=snapshot(SAVE), old=sets[i];
+  if(a==='pload'){
+    const error=restorePreset(SAVE,i,pointsAll());
+    if(error){toast(U[error]);sfx('hurt');return;}
+  }else sets[i]=before;
+  if(save()===false){
+    sets[i]=old;Object.assign(SAVE,before);
+    toast('保存できませんでした。空き容量を確認してね');sfx('hurt');return;
+  }
+  if(a==='pload'){sfx('equip');render();closeSheet();}
+  else {chime();openSheet('presets');}
+  toast(fill(a==='pload'?U.pLoaded:U.pSaved,{n:i+1}));
 }
 
 function toggleNode(id, btn) {
@@ -349,8 +365,14 @@ function openSheet(k, id) {
 function closeSheet() { $('sheet').hidden = true; }
 function presetHtml() {
   const L = SAVE.presets || [];
-  return [0, 1, 2].map(i => { const p = L[i]; return `<div class="card prow"><b>${fill(U.pName, { n: i + 1 })}</b><span>${p ? [p.gear.weapon, p.special].map(id => iconImg(id, null, 'ic')).join('') + `<small>${esc(nameOf(p.gear.weapon))}</small>` : `<small>${U.pEmpty}</small>`}</span>
-    <button type="button" class="glass" data-a="psave" data-i="${i}">${U.pSave}</button><button type="button" class="gold${p ? '' : ' off'}" data-a="pload" data-i="${i}">${U.pLoad}</button></div>`; }).join('');
+  return '<small class="setHint">装備・カスタム・スキル・必殺技・ツリーをまとめて保存</small>'+slots.map(i=>{
+    const p=L[i];
+    return `<section class="card setSlot"><header><b>${fill(U.pName,{n:i+1})}</b>
+      <button class="glass" data-a="psave" data-i="${i}">${U.pSave}</button>
+      <button class="gold" data-a="pload" data-i="${i}" ${p?'':'disabled'}>${U.pLoad}</button></header>
+      ${p?`<details><summary>${iconImg(p.gear.weapon,null,'ic')}${iconImg(p.special,null,'ic')}<span>${esc(nameOf(p.gear.weapon))}</span><em>詳細</em></summary>${preview(p,esc)}</details>`:`<small>${U.pEmpty}</small>`}
+    </section>`;
+  }).join('');
 }
 function statsHtml() {
   const B = calc(), row = k => `<div class="sr"><span>${WORDS.stat[k]}</span><b>${statText(k, B.S[k])}</b></div>`;

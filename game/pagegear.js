@@ -1,3 +1,4 @@
+import { starLines } from './legendLink.js';
 // 装備まわりの ページ（設定画 20・24・25）：装備 → 変更の 一覧 → くわしく（つけた 姿・数字・比べ・カスタム）→ カスタム
 // 解放は お店で。ここは つけるだけ（まだの 物は お店へ 案内）
 import { SAVE, HOLE_OWNER, calc } from './build.js';
@@ -56,6 +57,7 @@ export function detPage() {
   const rows = [];
   if (GEAR[id] && GEAR[id].slot === 'weapon') { rows.push(...wpnRows(GEAR[id].kind)); if (wnote(GEAR, id)) rows.push(['', wnote(GEAR, id)]); }
   if (SPECIALS[id]) rows.push([U.cdSec.replace(' {n}秒', ''), d.cd + '秒'], ['', actLine(d.act)]);
+  for(const l of starLines(id,SAVE))rows.push(['',l]);
   for (const l of lines(d.fx)) rows.push(['', l]);
   for (const l of needNotes(d.fx, calc(SAVE))) rows.push(['', '※ ' + l]);   // 条件が たりない 効果
   const diff = own && id !== now ? diffOf(k, id) : [];

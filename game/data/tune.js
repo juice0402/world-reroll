@@ -101,6 +101,7 @@ export const CLARITY={
   join:[.43,.86], spark:.75, tokenCap:20, labelRange:3.3,
 };
 // 突発イベント。追加枠は当選した場合のみ。上限ロール、当選、追加、祝福。
+export const FEST_UI={pitch:36,height:42,slide:.085,fade:.22,life:1.2,interval:.4,line:24,lift:72,limit:9};
 export const FEST={
   odds:[[5,.35,0,.015],[10,.45,.05,.03],[20,.60,.15,.055],[30,.75,.25,.08],[50,.85,.35,.11],[Infinity,1,.5,.16]],
   delay:4, seconds:20, cut:2.35, firstPower:6, powerGap:24, bonusTime:10,
@@ -251,6 +252,49 @@ export const LEGEND = {
     [{t:'on',ev:'attack',every:4,act:{do:'strike',n:3,pow:85,r:10}}],
     [{t:'add',s:'summon',v:1},{t:'on',ev:'kill',cd:5,act:{do:'summon',sec:12}}],
   ],
+};
+// 星装備：通常の効果と同じ待ち時間・世代上限を通す。3条件で別のきっかけが開く。
+const on=(ev,cd,act,extra={})=>({t:'on',ev,cd,act,...extra});
+const nth=(every,act)=>on('attack',.25,act,{every});
+const add=(s,v)=>({t:'add',s,v});
+const arc=(pow,n=3)=>({do:'chain',pow,n,r:4});
+const stars=(pow,n=2)=>({do:'strike',pow,n,r:10});
+const ice=(pow,r=3)=>({do:'frost',pow,r,sec:.8});
+const fire=(pow,r=3)=>({do:'blaze',pow,r,sec:1.4});
+const venom=pow=>({do:'boom',pow,r:2.2,sec:2});
+const ripple=(pow,n=2)=>({do:'multi',pow,n,r:2.5,gap:.19});
+const pierce=pow=>({do:'shot',pow,range:10,pierce:2});
+const beam=pow=>({do:'smite',pow,r:12});
+const heal=pow=>({do:'heal',of:'heal',pow});
+const wave=pow=>({do:'wave',pow});
+const step=(every,act)=>on('move',.45,act,{every});
+const nova=(pow,r)=>({do:'nova',pow,r,look:'quake'});
+export const STAR_STEP=1.18;
+export const STAR_POWER={
+  orbitBlade:[LEGEND.effects[0],on('crit',1.5,arc(64))],
+  cometBow:[LEGEND.effects[1],nth(6,pierce(85))],
+  dawnStaff:[LEGEND.effects[2],on('sumHit',1.7,stars(55))],
+  cycloneEdge:[[nth(3,{do:'pull',r:4,pow:96})],on('kill',1.4,wave(72))],
+  kilnEdge:[[nth(3,fire(146,4))],on('hit',1.6,nova(82,2.4),{need:'brn'})],
+  prismPair:[[on('hit',1.15,arc(57,4))],on('crit',1.4,stars(51))],
+  winterSpike:[[nth(3,pierce(104))],on('hit',1.2,arc(78),{need:'frz'})],
+  duskReaper:[[on('kill',1.1,venom(125)),add('crit',5)],on('hit',1.6,beam(105),{need:'psn'})],
+  faultMaul:[[nth(2,ripple(78,3))],nth(4,ice(108,4))],
+  dawnWall:[[add('guard',14),on('blocked',1.4,{do:'nova',of:'def',pow:215,r:3,at:'self'})],on('barrierBreak',2,fire(128))],
+  tideWing:[[nth(6,wave(112))],step(6,stars(61))],
+  polarRun:[[step(6,ice(65,2.4))],step(10,ripple(48))],
+  moonBell:[[add('heal',6),nth(5,heal(120))],on('overheal',1.5,beam(98))],
+  starRail:[[nth(3,beam(196))],on('hit',1.8,stars(66),{need:'still'})],
+  gravityOrb:[[nth(3,{do:'pull',r:5,pow:160})],on('kill',1.6,arc(80))],
+  thornLace:[[on('hit',1.7,venom(91))],on('status',1.8,stars(53))],
+  hailMortar:[[nth(3,stars(102,4))],on('status',1.5,arc(72,4))],
+  sunFish:[[on('hit',1.1,nova(71,2.3))],on('ultimate',3,ripple(87,3))],
+  emberBow:[[nth(4,arc(86,4))],on('status',1.6,beam(105))],
+  duskWand:[[nth(5,venom(110))],on('status',2,pierce(80))],
+  springBlade:[[on('heal',1.6,wave(78)),add('leech',3)],on('heal',2,{do:'barrier',pow:38})],
+  denBell:[[add('summon',1),on('tick',.5,{do:'summon',sec:11},{every:7})],on('sumHit',1.3,venom(62))],
+  sunMaul:[[nth(2,fire(175,3.6))],on('blocked',2,nova(115,3.2))],
+  royalShield:[[add('guard',12),on('blocked',2,{do:'barrier',pow:68})],on('barrierBreak',1.8,ice(135))],
 };
 export const PRACTICE = { seed:11, hp:1e8, radius:.42, distance:1.6, step:.2 };
 export const GESTURE = { home:12, smile:.7, victory:1, low:.25, nod:4.8 };
