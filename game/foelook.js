@@ -1,6 +1,7 @@
 // 敵の 見た目の 動き（戦いと 見本で 同じ・指南書 38）：歩き・待機の しぐさ・予備動作・攻撃・もどり・よろめき・たおれ方
 // data/foes.js の look：{ fps こまの 速さ, bob はずむ 高さ, fly 浮く 高さ, hop はねる 高さ, sway 左右に かたむく }・atk・quirk・die
 // 形は こま 7つ（data/foes.js の foeFrames）を 1つの むれに（同じ 部品は 1つ・ちがう 部品に こまの ビット）
+import { rigModel } from './foeRig.js';
 import { T, bx } from '../engine/core.js';
 import { FOES, foeFrames } from './data/foes.js';
 import { DIMS } from './data/dims.js';
@@ -29,7 +30,8 @@ export function foeMotion(d, s) {
   if (L.sway) rz = Math.sin(ph * Math.PI) * L.sway;
   if (mode === 'walk' && s.q > 0) {   // 待機の しぐさ
     const u = 1 - s.q;
-    if (d.quirk === 'sniff') { f = (t * 9 | 0) & 1 ? 4 : 0; rx = .05; }                  // 鼻を くんくん
+    if (d.quirk === 'blink') { if (u > .36 && u < .64) f = 4; }
+    else if (d.quirk === 'sniff') { f = (t * 9 | 0) & 1 ? 4 : 0; rx = .05; }                  // 鼻を くんくん
     else if (d.quirk === 'click') f = (t * 7 | 0) & 1 ? 4 : 0;                          // はさみを カチカチ
     else if (d.quirk === 'ear') f = u < .25 || (u > .45 && u < .6) ? 4 : 0;             // 耳を ぴくっ（2回）
     else if (d.quirk === 'tilt') rz += Math.sin(u * Math.PI) * .25;                    // 首を かしげる
@@ -44,7 +46,7 @@ export function foeMotion(d, s) {
     else if (kind === 'pounce') { f = 2; sy = 1 - .2 * e; sx = 1 + .08 * e; oz = -.08 * e; }            // 低く かまえる
     else if (kind === 'leap') { f = 2; sy = 1 - .3 * e; sx = 1 + .15 * e; y = 0; }                    // ちぢむ
     else if (kind === 'slam') { f = 2; rx = -.18 * e; sy = 1 + .05 * e; rz += Math.sin(t * 30) * .015 * e; }   // 腕を ふり上げる
-    else if (kind === 'aim') { sx = 1 + .14 * e; sy = 1 - .1 * e; }                                    // ぷくっ
+    else if (kind === 'aim') { if (d.poses?.wind) f = 2; sx = 1 + .14 * e; sy = 1 - .1 * e; }                                    // ぷくっ
   } else if (mode === 'hit') {
     const j = Math.sin(Math.min(1, k) * Math.PI);
     if (d.act === 'cast') { f = 3; rx = .2 * (1 - k); }
@@ -75,6 +77,7 @@ export function foeMotion(d, s) {
 // 見本用：箱で 組んだ 1体（こま 7つを 切りかえる）。cyc：歩く → しぐさ → 予備動作 → 攻撃 → もどる を くりかえす
 // fixed：'wind'／'hit'／'wind2'／'hit2'／'quirk'／'dead' で その 形に 止める（予備動作の 見本）
 export function foeModel(k, fixed = '') {
+  if (FOES[k].boss) return rigModel(k, FOES[k], fixed);
   const d = FOES[k], pal = foePal(k), g = new T.Group(), body = new T.Group(); body.rotation.order = 'YXZ'; g.add(body);
   const frames = foeFrames(d).map(m => { const f = new T.Group(); for (const b of m) bx(f, b[0], b[1], b[2], b[3], b[4], b[5], typeof b[6] === 'string' ? pal[b[6]] ?? 0xff00ff : b[6], null, true); body.add(f); return f; });
   const s = Math.min(1.4, 1.15 / (d.size || 1)); g.scale.setScalar(s); g.rotation.y = -.55;

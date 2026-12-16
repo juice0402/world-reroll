@@ -1,5 +1,6 @@
 // 敵：わく・考える（data/foes.js の act）・ぶつかる・たおれる。形ごとに むれ描き 1つ（敵が ふえても 描く回数は ふえない）
 // ならびの 表（マスごとの つながり）で となりの 敵だけを 見る＝300体でも 軽い
+import { beginRigs, endRigs, clearRigs, drawRig } from './foeRig.js';
 import { createSwarm } from '../engine/swarm.js';
 import { guest, cast } from './foecast.js';
 import { TUNE } from './data/tune.js';
@@ -21,10 +22,10 @@ export const foes = L;
 
 export function makeFoes() {
   // こま 7つ（歩き A／B・予備動作・攻撃・しぐさ・2つめ）を 1つの むれで（game/foelook.js の foeParts）・前後の かたむきは 体の 向きに そって
-  for (const k of FOE_IDS) SW[k] = createSwarm(ctx.scene, foeParts(FOES[k]), FOES[k].cap || CAP, { mask: true, order: 'YXZ' });   // ボスは 数こ
+  for (const k of FOE_IDS) if (!FOES[k].boss) SW[k] = createSwarm(ctx.scene, foeParts(FOES[k]), FOES[k].cap || CAP, { mask: true, order: 'YXZ' });   // ボスは 数こ
   shotSw = createSwarm(ctx.scene, SHOT, 200, { shadow: false, mat: { emissive: 0x7a2a10 } });
 }
-export function clearFoes() { L.length = 0; SH.length = 0; }
+export function clearFoes() { clearRigs(); L.length = 0; SH.length = 0; }
 
 const pickW = (o, r) => { let t = 0; for (const k in o) t += o[k]; let v = r() * t; for (const k in o) { v -= o[k]; if (v <= 0) return k; } return Object.keys(o)[0]; };
 
@@ -160,7 +161,7 @@ function think(e, dt, P) {
       else if (dist < d.range * .55) { tx = -ux * sp; tz = -uz * sp; }
       else { tx = -uz * sp * .4; tz = ux * sp * .4; }
       e.cd -= dt;
-      if (e.cd <= 0 && dist < d.range + 1.5) { e.cd = d.shotCd * (.8 + Math.random() * .4); volley(e, d, ux, uz); e.fl = .6; sfx('shot'); }
+      if (e.cd <= 0 && dist < d.range + 1.5) { e.cd = d.shotCd * (.8 + Math.random() * .4); volley(e, d, ux, uz); e.shotAt = e.t; e.fl = .6; sfx('shot'); }
     }
   } else if (d.act === 'charge') {
     e.mt -= dt; e.cd -= dt;
@@ -253,8 +254,10 @@ const frzPal = p => tinted(FRZ, p, .6, 190, 230, 245), psnPal = p => tinted(PSN,
 const FROZEN = { f: 0, y: 0, sx: 1.04, sy: 1.04, rx: 0, rz: 0, ry: 0, oz: 0 };
 const ST = { t: 0, mv: false, mode: 'walk', k: 0, alt: false, q: 0, st: 0, dead: null, seed: 0 };
 function draw() {
+  beginRigs();
   for (const k in SW) SW[k].begin();
   for (const e of L) {
+    if (e.d.boss) { drawRig(ctx.scene,e,ctx.P); continue; }
     const fz = e.frz > 0 && e.hp > 0, d = e.d;
     let m = FROZEN;
     if (!fz) {   // こま・はずむ・飛ぶ・しぐさ・予備動作・攻撃・よろめき・たおれ方（game/foelook.js）
@@ -267,6 +270,7 @@ function draw() {
     SW[e.k].put(e.x + ox, e.y + m.y, e.z + oz, ry, m.sx, m.sy, m.sx, fz ? frzPal(e.pal) : e.psn > 0 ? psnPal(e.pal) : e.pal, e.hp <= 0 ? Math.min(.85, e.dead * 1.2) : e.fl * .8, e.fall ? e.vy * -.05 : m.rx, m.rz, m.f);
   }
   for (const k in SW) SW[k].end();
+  endRigs();
   shotSw.begin();
   for (const s of SH) shotSw.put(s.x, .55, s.z, Math.atan2(s.vx, s.vz), 1, 1, 1, null, 0, 0, s.t * 8);
   shotSw.end();

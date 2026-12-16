@@ -4,9 +4,10 @@ import { T, bx } from '../engine/core.js';
 import { buildPenguin, dress, showSockets } from './penguin.js';
 import { buildKeeper, animKeeper } from './keepers.js';
 import { posePenguin } from './poses.js';
-import { FOES } from './data/foes.js';
+import { FOES, foeFrames } from './data/foes.js';
 import { foeModel } from './foelook.js';
 import { WEAPON_MODEL } from './data/models.js';
+import { weaponParts } from './volume.js';
 
 const TRAVELER = { weapon: 'ironSword', armor: 'cloth', acc: [] };
 const GT = (() => { const v = new URLSearchParams(location.search).get('gt'); return v == null ? null : +v; })();
@@ -18,6 +19,13 @@ const gear = w => ({ weapon: w, armor: 'cloth', acc: [] });
 // 攻撃の くりかえし（len 秒ごとに 1回：ため ch 0→1 → 攻撃 sw 1→0）
 const atk = (len) => (o, t, dt) => { const u = loop(t, len), p = Math.min(1, u * len / .2); posePenguin(o, { t, dt, sw: u * len < .2 ? 1 - p : 0, ch: u * len < .2 ? 0 : (u * len - .2) / (len - .2) }); };
 // ページ：[名前, 作る, 動かす(物, t, dt)]
+// 帽子や光輪と飛ぶ高さを含めて上の段の名前と重ならないようにする
+const lineup = keys => keys.map(k => [FOES[k].name, () => {
+  const d = FOES[k], o = foeModel(k);
+  const peak = Math.max(...foeFrames(d).flat().map(b => b[4]+b[1]/2)) + (d.look?.fly || 0);
+  o.g.scale.setScalar(Math.min(o.g.scale.x, 1.36 / peak));
+  return o;
+}, (o,t,dt) => o.anim(t,dt)]);
 const PAGES = {
   pose: [
     ['待機', peng(), (o, t, dt) => posePenguin(o, { t, dt })],
@@ -35,6 +43,9 @@ const PAGES = {
     ['帰還', peng(TRAVELER, -.2), (o, t, dt) => posePenguin(o, { t, dt, pose: 'cheer' })],
     ['冒険終了', peng(TRAVELER, -.2), (o, t, dt) => posePenguin(o, { t, dt, pose: 'sit' })],
   ],
+  friends: lineup(['shooter','slime','bee','owlMage','fireSpirit','crystalSprite']),
+  lords: lineup(['bossBoar','bossFennec','bossGolem','bossFlame','bossSprout','bossPrism']),
+  elites: lineup(['queenBee','giantScorp','snowHare','magmaBeetle','greatOwl','prismCrab']),
   foe: ['boar', 'bee', 'scorpion', 'fennec', 'bunny', 'golem'].filter(k => FOES[k]).map(k => [FOES[k].name || k, () => foeModel(k), (o, t, dt) => o.anim(t, dt)]),
   // ボスと 共鳴の 中ボス（?scene=bosses・ならびの ボタンは なし）
   bosses: ['bossBoar', 'bossFennec', 'bossGolem', 'magmaBeetle', 'greatOwl', 'prismCrab'].map(k => [FOES[k].name, () => foeModel(k), (o, t, dt) => o.anim(t, dt)]),
@@ -42,6 +53,9 @@ const PAGES = {
   foe3: ['lavaBeetle', 'fireSpirit', 'leafSprite', 'owlMage', 'crystalCrab', 'crystalSprite'].map(k => [FOES[k].name, () => foeModel(k), (o, t, dt) => o.anim(t, dt)]),
   foe2: [['boar', 'wind', '踏み鳴らす'], ['bee', 'wind', 'ひく'], ['scorpion', 'wind', 'はさみ'], ['scorpion', 'wind2', '尾'], ['fennec', 'wind', 'かまえ'], ['golem', 'wind', '腕上げ']]
     .map(([k, f, n]) => [`${FOES[k].name} ${n}`, () => foeModel(k, f), (o, t, dt) => o.anim(t, dt)]),
+  // 大型の動作見本 ?scene=titan／guardian。時刻指定は &gt=秒
+  titan: ['bossBoar','bossFennec','bossGolem','bossFlame','bossSprout','bossPrism'].map(k => [FOES[k].name, () => foeModel(k), (o,t) => o.anim(t)]),
+  guardian: ['queenBee','giantScorp','snowHare','magmaBeetle','greatOwl','prismCrab'].map(k => [FOES[k].name, () => foeModel(k), (o,t) => o.anim(t)]),
   // 装着点の 確かめ（指南書 44・?scene=rig）：色の 点＝装着点（赤 頭の てっぺん・黄 顔・緑 首・青 胸〜おなかの 前・紫 背中・橙 装飾品・白 握り）
   rig: [['鍛冶ペン 前', kp('smith', -.15), kpA], ['鍛冶ペン 横', kp('smith', -1.45), kpA], ['スキル屋', kp('scholar', -.3), kpA], ['宝石屋', kp('jeweler', -.3), kpA],
     ['師匠', kp('master', -.3), kpA], ['旅人と 装着点', () => { const pg = buildPenguin(true); dress(pg, TRAVELER); showSockets(pg); pg.g.rotation.y = -.6; return pg; }, (o, t, dt) => posePenguin(o, { t, dt })]],
@@ -62,7 +76,7 @@ const PAGES = {
 };
 export const GAL_PAGES = Object.keys(PAGES);
 function weapon(m) {
-  const g = new T.Group(), inner = new T.Group(); g.add(inner); for (const b of WEAPON_MODEL[m]) bx(inner, ...b, null, true);
+  const g = new T.Group(), inner = new T.Group(); g.add(inner); for (const b of weaponParts(m, inner, true) || []) bx(inner, ...b, null, true);
   let y0 = 9, y1 = -9; for (const b of WEAPON_MODEL[m]) { y0 = Math.min(y0, b[4] - b[1] / 2); y1 = Math.max(y1, b[4] + b[1] / 2); }
   const k = Math.min(1.6, 1.25 / (y1 - y0)); inner.scale.setScalar(k); inner.position.y = .25 - y0 * k; if (m !== 'shield') inner.rotation.z = -.35;
   return { g };
@@ -85,7 +99,7 @@ export function makeGallery(bg) {
   };
   function open(p) {
     page = PAGES[p] ? p : 'pose'; t = 0; lw = 0;
-    for (const c of cells) scene.remove(c.root); cells.length = 0;
+    for (const c of cells) { c.o.dispose?.(); scene.remove(c.root); } cells.length = 0;
     PAGES[page].forEach(([name, make, upd], i) => {
       const root = new T.Group(), col = i % 2, row = i / 2 | 0; root.position.set((col - .5) * SX, (1 - row) * SY - .3, 0);
       const is = new T.Group(); isle(is); root.add(is);
