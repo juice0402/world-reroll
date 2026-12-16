@@ -188,7 +188,7 @@ export function freeze(e, sec, depth, origin) {
   emit('status', { e, kind: 'frz', origin }, depth);
 }
 export function poison(e, sec, depth, origin) {
-  if (e.hp <= 0) return; e.psn = Math.max(e.psn || 0, sec * (1 + ctx.B.S.dur / 100)); e.psnD = ctx.B.S.atk * .6; e.psnDepth = depth; e.psnOrigin = origin; e.psnT = e.psnT || .5;
+  if (e.hp <= 0) return; e.psn = Math.max(e.psn || 0, sec * (1 + ctx.B.S.dur / 100)); e.psnD = ctx.B.S.atk * TUNE.psnAtk; e.psnDepth = depth; e.psnOrigin = origin; e.psnT = e.psnT || .5;
   emit('status', { e, kind: 'psn', origin }, depth);
 }
 // 燃焼：みじかく 強い（0.5秒ごとに 攻撃力の 50%・毒は 30%）。炎の ダメージの 数が のる
