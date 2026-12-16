@@ -1,4 +1,5 @@
 // 既存セーブとは独立。見本は本番の図鑑を読み書きしない。
+import { RARITIES } from './data/rare.js';
 import { GUIDE, TITLES } from './data/guide.js';
 import { BOSSES, RESO } from './data/bosses.js';
 
@@ -35,10 +36,11 @@ export const recorded = (group,id) => book[group][id] || 0;
 export const progress = group => GUIDE[group].filter(e=>recorded(group,e.id)).length;
 export function titles() {
   const f = book.foes, goods = progress('mats');
+  const rareKinds = Object.keys(RARITIES).filter(id=>f[id]).length;
   const stats = {...f, start:1, goods, starShard:book.mats.starShard, returns:book.returns, distance:book.distance,
     best:book.best, kills:Object.keys(f).reduce((n,k)=>n+(k==='chest' ? 0 : f[k]),0),
     echoes:Object.values(RESO).filter(b=>f[b.foe]).length, lords:Object.keys(BOSSES).filter(k=>f[k]).length,
-    all:goods+progress('foes')};
+    rareKinds, all:goods+progress('foes')-rareKinds};
   return TITLES.map(t=>({...t,value:stats[t.key]||0,open:stats[t.key]>=t.need}));
 }
 export function recordFoe(id) { run[id]=(run[id]||0)+1; }
