@@ -38,6 +38,7 @@ const PAGES = {
   foe: ['boar', 'bee', 'scorpion', 'fennec', 'bunny', 'golem'].filter(k => FOES[k]).map(k => [FOES[k].name || k, () => foeModel(k), (o, t, dt) => o.anim(t, dt)]),
   // ボスと 共鳴の 中ボス（?scene=bosses・ならびの ボタンは なし）
   bosses: ['bossBoar', 'bossFennec', 'bossGolem', 'magmaBeetle', 'greatOwl', 'prismCrab'].map(k => [FOES[k].name, () => foeModel(k), (o, t, dt) => o.anim(t, dt)]),
+  foe4: ['necro', 'bone', 'bud', 'kiln', 'prism', 'bat'].map(k => [FOES[k].name, () => foeModel(k), (o, t, dt) => o.anim(t, dt)]),
   foe3: ['lavaBeetle', 'fireSpirit', 'leafSprite', 'owlMage', 'crystalCrab', 'crystalSprite'].map(k => [FOES[k].name, () => foeModel(k), (o, t, dt) => o.anim(t, dt)]),
   foe2: [['boar', 'wind', '踏み鳴らす'], ['bee', 'wind', 'ひく'], ['scorpion', 'wind', 'はさみ'], ['scorpion', 'wind2', '尾'], ['fennec', 'wind', 'かまえ'], ['golem', 'wind', '腕上げ']]
     .map(([k, f, n]) => [`${FOES[k].name} ${n}`, () => foeModel(k, f), (o, t, dt) => o.anim(t, dt)]),
