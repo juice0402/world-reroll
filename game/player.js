@@ -1,3 +1,4 @@
+import { finishPose } from './skillStage.js';
 import { battleGesture } from './gesture.js';
 // 主人公の ペンギン：あるく（スティックか 長押しの 向き）・体力と バリア・たおれる・必殺技が 使えるときの 光
 // ステータスは ctx.B.S（game/build.js）。見た目は game/penguin.js
@@ -92,7 +93,8 @@ export function updPlayer(dt) {
   const want = P.aimT < .35 ? P.aim : v.m ? Math.atan2(mx, mz) : P.face, f0 = P.face;
   P.face = turn(P.face, want, Math.min(1, dt * 16)); P.g.rotation.y = P.face;
   P.turnV = dt > 0 ? turn(0, P.face - f0, 1) / dt : 0;   // 向きの 変わる 速さ（マフラーと 体の 慣性だけ・向きは おくらせない）
-  P.swing = Math.max(0, P.swing - dt * (ctx.B.W.quake ? 3 : 5));   // ハンマーは 余韻が 長い P.guardT = Math.max(0, P.guardT - dt); P.spR += dt;
+  P.swing = Math.max(0, P.swing - dt * (ctx.B.W.quake ? 3 : 5));   // ハンマーは 余韻が 長い
+  P.guardT = Math.max(0, P.guardT - dt); P.spR += dt;
   P.g.visible = P.iT <= 0 || P.galeT > 0 || Math.floor(P.iT * 20) % 2 === 0;
   // バリア（うすい 泡）
   P.bub.set(P.bar > .5 ? Math.min(1, P.bar / (P.max * .4)) : 0, ctx.t);
@@ -112,6 +114,7 @@ export function updPlayer(dt) {
     if(joy||hot){P.eyes.open.visible=false;P.eyes[joy?'shut':'squint'].visible=true;}
   }
   battleGesture(P,ctx.t,ctx.lite);
+  finishPose(P,spW);
 }
 
 // 受ける：ガード → 防御 → バリア → 体力

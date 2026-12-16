@@ -1,3 +1,4 @@
+import { ROOK_KINDS,rookMap } from './rook.js';
 // ことばの 表（日本語）。あとで 言語ごとの ファイルを 足せる形（コードに 字を 直書きしない）
 // 効果の 説明は game/describe.js が この 表から 組み立てる
 export const WORDS = {
@@ -8,9 +9,10 @@ export const WORDS = {
     summon: '召喚数', sumPow: '召喚獣の強さ', guard: 'ガード', leech: 'HP吸収', dmgNone: '無属性ダメージ', dmgIce: '氷ダメージ', dmgFire: '炎ダメージ', dmgBolt: '雷ダメージ', dmgPoison: '毒ダメージ',
   },
   elem: { none: '無属性', ice: '氷', poison: '毒', fire: '炎', bolt: '雷' },
-  kind: { sword: '剣', greatsword: '大剣', staff: '杖', bow: '弓', shield: '盾', flipper: 'フリッパー', sled: 'ソリ', twinblade: '双剣', relic: '聖具', spear: '槍', axe: '斧', hammer: 'ハンマー', crossbow: '石弓', ironball: '鉄球', net: '投網', snowcannon: '雪玉砲', boomerang: '魚型ブーメラン' },
+  kind: { ...ROOK_KINDS, sword: '剣', greatsword: '大剣', staff: '杖', bow: '弓', shield: '盾', flipper: 'フリッパー', sled: 'ソリ', twinblade: '双剣', relic: '聖具', spear: '槍', axe: '斧', hammer: 'ハンマー', crossbow: '石弓', ironball: '鉄球', net: '投網', snowcannon: '雪玉砲', boomerang: '魚型ブーメラン' },
   slot: { weapon: '武器', armor: '防具', acc: '装飾品', custom: 'カスタム', skill: '自動スキル', special: '必殺技' },
   name: {
+    ...rookMap(d=>d.name),
     steelBall: '鋼の鉄球', blazeBall: '灼熱の鉄球', starChain: '星鎖鉄球', fisherNet: '漁師の投網', thornNet: '棘草の投網', crystalNet: '水晶の投網',
     snowCannon: '手作り雪玉砲', frostCannon: '氷結雪玉砲', coreCannon: '熔核玉砲', woodFish: '木魚ブーメラン', boltFish: '雷魚ブーメラン', starFish: '星魚ブーメラン',
     fireGuard: '火守りの鎧', dawnMail: '夜明けの軽鎧', spiritWeave: '精霊織の衣', gliderCoat: '滑り師の防寒衣', gatherApron: '採集家の前掛け', plainIron: '無彩の鉄衣', starVest: '星晶の守衣',
@@ -53,7 +55,7 @@ export const WORDS = {
   },
   fromT: '入手：{w}',
   // 武器の 遊び方の ひとこと（お店と くわしく）・3択の 札の ひとこと（特別な 世界と 帰還の地）
-  wnote: { sword: '3回目は ぐるっと 大振り', greatsword: 'ためて なぎはらう・まとめて 当てるほど 強い', staff: '3発目は つらぬく 大きな 弾', bow: '止まって 撃つと 強い', shield: '遠くへ はじきとばす', flipper: '近くで 連打・6発目で ふっとばす', sled: '走ると 体あたり・止まっても なぐる', twinblade: '当てつづけると 速くなる', relic: '光の 弾が 敵を ぬける', spear: '先の ほうで 当てると 強い', axe: '広く なぎはらう・弱った 敵に とどめ', hammer: '振りかぶって ドーン・ふっとばして ひるませる', crossbow: 'かまえて 重い 1発・列ごと つらぬく', ironball: 'ぶんぶん 回しつづける', net: '投げた 所の 敵を まとめて・足を おそく', snowcannon: '玉が 落ちた 所で はじける', boomerang: '行きと 帰りで 2回 当たる' },
+  wnote: { sword: '3回目は ぐるっと 大振り', greatsword: 'ためて なぎはらう・まとめて 当てるほど 強い', staff: '3発目は つらぬく 大きな 弾', bow: '止まって 撃つと 強い', shield: 'ガード直後は 強く押し返す', flipper: '近くで 連打・6発目で ふっとばす', sled: '走ると 体あたり・止まっても なぐる', twinblade: '左右に斬る・連続命中で加速', relic: '光の弾が 小さな敵を 軌道に寄せる', spear: '先の ほうで 当てると 強い', axe: '広く なぎはらう・弱った 敵に とどめ', hammer: '振りかぶって ドーン・ふっとばして ひるませる', crossbow: 'かまえて 重い 1発・列ごと つらぬく', ironball: 'ぶんぶん 回しつづける', net: '投げた 所の 敵を まとめて・足を おそく', snowcannon: '玉が 落ちた 所で はじける', boomerang: '帰りに加速・往復で 2回当たる' },
   hint: { slime: '敵が いっぱい', awaken: '攻撃と 速さ↑', sanctuary: 'この側で 回復', gold: '宝箱 6こ', gem: 'レア素材↑', star: '星が 降る', home: '全部 持ち帰り' },
   reso: '共鳴', resoBoss: '共鳴＋中ボス',
   // お店（店主の ひとことは あいさつ・解放した とき）

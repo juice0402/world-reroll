@@ -2,6 +2,7 @@
 // ・足もとの まるい 影（主人公・敵・落とし物）＝地面に すわって 見える
 // ・剣の 三日月の すじ・必殺技の 衝撃の 輪・たおした ときの 小さな 輪・めずらしい 素材の 光の 柱
 // ・世界ごとの 空気の つぶ（草原 花粉・砂漠 砂・氷原 雪）・歩く 土けむり・くずれる／組み上がる ときの ほこり
+import { makeSkillStage,clearSkillStage,updateSkillStage } from './skillStage.js';
 import { T } from '../engine/core.js';
 import { makeAir,airFrame } from './atmos.js';
 import { DIMS } from './data/dims.js';
@@ -50,6 +51,7 @@ export function decals(map, cap, add, flat, opacity = 1) {
 let SH, RG, SL, BM, PR;
 const fx = [], prints = [];
 export function makeFx3d() {
+  makeSkillStage();
   SH = decals(TEX.shadow(), 640, false, true, .58);
   RG = decals(TEX.ring(), 80, true, true);
   SL = decals(TEX.slash(), 24, true, true);
@@ -57,7 +59,7 @@ export function makeFx3d() {
   PR = decals(TEX.shadow(), 100, false, true, .26);   // 足あと（砂・雪）
   makeAir(tex,decals);
 }
-export function clearFx3d() { fx.length = 0; prints.length = 0; }
+export function clearFx3d() { clearSkillStage(); fx.length = 0; prints.length = 0; }
 
 // 1回の エフェクト（kind：ring 輪・slash 三日月）
 export const ring = (x, z, r0, r1, life, col = 0xffffff, a = .9) => fx.push({ k: 'ring', x, z, r0, r1, life, col, a, t: 0 });
@@ -112,6 +114,7 @@ export function updFx3d(dt) {
     else SL.put(f.x, .5, f.z, f.aim - Math.PI / 2, r, r, f.col, a);
   }
   RG.end(); SL.end();
+  updateSkillStage(dt,warnings);
   // めずらしい 素材の 光の 柱
   BM.begin();
   for (const d of drops) if (d.rare && !d.fall && !d.mag) BM.put(d.x, 1.6, d.z, 0, .9, 3.4, d.it.c, .55 + .2 * Math.sin(ctx.t * 5));

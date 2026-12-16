@@ -12,7 +12,7 @@ import { SHOP_LOOK } from './data/shops.js';
 import { iconImg, iconModel, spinIcon } from './icons.js';
 import { GY } from './glyphs.js';
 import { CLOCK } from './forge.js';
-import { U, UI, esc, dataOf, SHOP_TABS, canBuy, render, finishUnlock } from './base.js';
+import { U, UI, esc, dataOf, shopStock, canBuy, render, finishUnlock } from './base.js';
 
 export const ATELIER = new Proxy({}, { get: (_, k) => !!(SHOP_LOOK[k] && SHOP_LOOK[k].ui46) });   // 46 の 形の お店（表を その場で かえても 効く＝点検の 道具が 試しに 広げられる）
 const TAB_GY = { weapon: GY.sword, armor: GY.shield, acc: GY.plus, custom: GY.gear, skill: GY.tree, special: GY.burst };   // タブの しるし
@@ -27,7 +27,7 @@ export function leaveAtelier() {
 // 画面（pageshop.js の shopPage から）
 export function atelierPage(sayHtml) {
   hook();
-  const tabs = SHOP_TABS[UI.shop], ti = Math.min(UI.tab, tabs.length - 1), [, ids] = tabs[ti], busy = !!FX.pend;
+  const tabs = shopStock(UI.shop), ti = Math.min(UI.tab, tabs.length - 1), [, ids] = tabs[ti], busy = !!FX.pend;
   const pick = UI.spick && ids.includes(UI.spick) ? UI.spick : ids.find(id => !SAVE.own[id]) || ids[0];
   const d = dataOf(pick), own = !!SAVE.own[pick], cost = d.cost || {};
   const tabH = `<div class="atabs">${tabs.map(([t], i) => `<button type="button" class="${i === ti ? 'on' : ''}" data-a="tab" data-i="${i}"${busy ? ' disabled' : ''}>${TAB_GY[t] || ''}<span>${WORDS.tab[t]}</span></button>`).join('')}</div>`;   // タブが 1つでも 段は 出す（5段の 高さの 比が ずれない）

@@ -1,3 +1,4 @@
+import { ROOK_ITEMS } from './rook.js';
 // 装備（武器・防具・装飾品）。名前は data/words.js・効果の 書き方は game/build.js の いちばん上
 // slot：weapon／armor／acc  kind：武器の 種類（data/weapons.js）  cost：解放に いる 素材（null は はじめから）
 // 同じ 装備は いつも 同じ 性能（強化値・ランダム性能なし）。新しい 物は 上位互換に しない
@@ -136,4 +137,5 @@ export const GEAR = {
   owlQuill: { slot: 'acc', cost: { owlPlume: 1, wood: 15 }, fx: [{ t: 'add', s: 'aspd', v: 8 }, { t: 'add', s: 'crit', v: 5 }] },   // 森の大ふくろう
   clawWard: { slot: 'acc', cost: { prismClaw: 1, gemShard: 15 }, fx: [{ t: 'add', s: 'guard', v: 8 }, { t: 'on', ev: 'blocked', cd: 2, act: { do: 'nova', pow: 60, r: 1.8 } }] },   // 水晶の大がに：ふせいだら はじく                            // 雪の大うさぎ
 };
+Object.assign(GEAR,ROOK_ITEMS);
 export const GEAR_IDS = Object.keys(GEAR);

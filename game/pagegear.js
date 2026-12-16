@@ -78,11 +78,11 @@ export function detPage() {
 export function cusPage() {
   const k = UI.slot, gid = cur(k), hs = holesOf(k), h = hs[UI.hole] ?? hs[0], here = SAVE.custom[h];
   const slots = hs.map((hh, i) => { const c = SAVE.custom[hh]; return `<button type="button" class="card cslot${i === UI.hole ? ' sel' : ''}" data-a="hole" data-h="${i}">${c ? iconImg(c) : `<span class="pl">${GY.plus}</span>`}<b>${c ? esc(nameOf(c)) : U.unset}</b>${c ? GY.redo : ''}</button>`; }).join('');
-  const cells = Object.keys(CUSTOMS).map(id => { const own = !!SAVE.own[id], at = SAVE.custom.indexOf(id);
+  const cells = listFor('custom').map(id => { const own = !!SAVE.own[id], at = SAVE.custom.indexOf(id);
     const mark = at === h ? `<span class="ck">${GY.check}</span>` : at >= 0 ? `<em class="o">${slotWord(HOLE_OWNER[at])}</em>` : '';
     return `<button type="button" class="card cell sm${UI.cpick === id ? ' sel' : ''}${own ? '' : ' lock'}" data-a="cpick" data-id="${id}">${iconImg(id)}<b>${esc(nameOf(id))}</b>${mark}${own ? '' : `<span class="lk">${GY.lock}</span>`}</button>`; }).join('');
   let foot;
-  if (UI.cpick) {
+  if (UI.cpick && listFor('custom').includes(UI.cpick)) {
     const id = UI.cpick, own = !!SAVE.own[id], on = id === here;
     const btn = !own ? `<button type="button" class="gold" data-a="toshop" data-id="${id}">${fill(U.toShop, { s: WORDS.shop.jeweler })}</button>`
       : on ? `<button type="button" class="glass" data-a="coff">${U.remove}</button>` : `<button type="button" class="gold" data-a="cset" data-id="${id}">${U.set}</button>`;
