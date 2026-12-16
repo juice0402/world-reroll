@@ -133,6 +133,16 @@ function drawBadge() {
   shard(c,0,-16,half,1,gold);
   c.textAlign = 'center'; c.fillStyle = '#fff6df'; c.shadowColor = '#231629'; c.shadowBlur = 4;
   if (boss) {
+    const span = quiet() ? 1 : Math.min(1,age/.35);
+    for (const side of [-1,1]) {
+      shard(c,0,side*22,86*span,1,gold);
+      shard(c,0,side*22,5,5,'#fff6df');
+      for (let i=0;i<4;i++) {
+        const dx = (69+i*15)*span;
+        shard(c,dx,side*(32-i*3),3,2,gold);
+        shard(c,-dx,side*(32-i*3),3,2,gold);
+      }
+    }
     c.font = '900 17px sans-serif'; c.fillText(finisher+'  撃破',0,7,192);
     for (const dx of [-1,1]) shard(c,dx*105,1,5,5,gold);
   } else {
