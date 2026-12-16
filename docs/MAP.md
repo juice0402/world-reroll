@@ -3,6 +3,7 @@
 出口は index.html＋assets/（code-rules.md の D）。ビルドはなし（ES モジュールを そのまま 読む）。向きは game → engine だけ。
 
 ## 出口と外の部品
+- AGENTS.md：GPT（Codex）が 自動で 読む 決まり・docs/WORK.md：Claude と GPT の 作業板（いまの リーダー・持ち場・受けわたし。作業の 前に 読む・書く）
 - index.html：遊ぶ人が 開く ページ（場所と 名前は 変えない）。game/style.css・game/boot.js・game/main.js を 読む
 - assets/three.<中身の印>.js：three.js r187 の 使っている 部品だけを 縮めた 1ファイル。tools/slim-three.mjs が 作る・手で 直さない・読まない。engine/core.js だけが import する・three.LICENSE
 
