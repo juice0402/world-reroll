@@ -31,6 +31,11 @@ def cases(group):
     if group=='smoke':
         yield job(initial)
         yield job(kit(1),start=9,boss=1,seconds=100,render=5)
+    if group=='idle-control':
+        # 比較用。回復ツリーの余剰回復→バリアだけ外し、浮いた2点は振り直さない。
+        for row in cases('idle-boss'):
+            b=row['build']
+            yield dict(row,build=dict(b,tree=[x for x in b['tree'] if x!='h4']))
     if group=='idle-boss':
         # 近接後は移動・必殺技を止める。到達していない試行は区別する。
         for boss in range(1,7):
@@ -158,7 +163,7 @@ def run(args):
             pg.goto(f'http://127.0.0.1:{server.server_port}/index.html?dev=1',timeout=90000)
             pg.wait_for_function('window.__ctx && window.__boot',timeout=90000)
             pg.evaluate(Path(__file__).with_suffix('.js').read_text())
-            if args.group in ('idle-boss','sustain','report','soak','cycles','rate','detour'):
+            if args.group in ('idle-control','idle-boss','sustain','report','soak','cycles','rate','detour'):
                 pg.evaluate('window.requestAnimationFrame=()=>0')
             client=None if args.web else pg.context.new_cdp_session(pg)
             begin=time.monotonic()
@@ -184,7 +189,7 @@ def run(args):
 
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
-    ap.add_argument('group',choices=('idle-boss','sustain','report','smoke','grow','pairs','matrix','route','boss','gate','full',
+    ap.add_argument('group',choices=('idle-control','idle-boss','sustain','report','smoke','grow','pairs','matrix','route','boss','gate','full',
                     'cycles','soak','high','heal','rate','detour','extended','legal-matrix','legal-route','legal-boss'))
     ap.add_argument('--web',action='store_true')
     ap.add_argument('--part',type=int,default=0)
