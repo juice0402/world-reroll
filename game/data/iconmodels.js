@@ -35,6 +35,7 @@ export const ICON_MODEL = {
 // id → [模型, 色]（武器は 'weapon'・防具は 'armor'・こぺんは 'mini'）
 export const ICON_OF = {
   ironSword: ['weapon'], amberBlade: ['weapon'], oakStaff: ['weapon'], shortBow: ['weapon'], roundShield: ['weapon'], leatherFlipper: ['weapon'], woodSled: ['weapon'], twinBlades: ['weapon'], bellRelic: ['weapon'], ironSpear: ['weapon'], woodAxe: ['weapon'], ironHammer: ['weapon'], woodCrossbow: ['weapon'],
+  moltenSword: ['weapon'], echoSword: ['weapon'], frostTwin: ['weapon'], shadeTwin: ['weapon'], sandLongbow: ['weapon'], crystalBow: ['weapon'], sandFort: ['weapon'], moltenAegis: ['weapon'], mistStaff: ['weapon'], prismStaff: ['weapon'], leafSeal: ['weapon'], starTome: ['weapon'], crimsonBlade: ['weapon'], hornBlade: ['weapon'], scorpSpear: ['weapon'], icicleSpear: ['weapon'], emberAxe: ['weapon'], elderAxe: ['weapon'], quakeHammer: ['weapon'], iceBreaker: ['weapon'], sandCrossbow: ['weapon'], eyeCrossbow: ['weapon'], frostClaw: ['weapon'], ironGauntlet: ['weapon'], frostSled: ['weapon'], moltenSled: ['weapon'],
   ironCrest: ['shieldIc', 0xe8836a], wallPrism: ['gem', 0x9fd8ff], lifeChorus: ['heart', 0xc9b3ff], mendEdge: ['cross', 0xe8836a], ironSpring: ['drop', 0x7fa6d8],
   echoHit: ['wave', 0xf4f0e6], frostMark: ['flake', 0x7fc8ff], autoWall: ['shieldIc', 0x9fd8ff], healFlash: ['cross', 0xffe28a], sprite: ['mini'],
   cloth: ['armor'], ironMail: ['armor'], mageRobe: ['armor'], furCoat: ['armor'],
@@ -54,6 +55,7 @@ export const ICON_OF = {
   killShock: ['boom', 0xff8a40], killBreath: ['cross', 0x9ff0a0],
   // 指南書 41（12/16）
   windCape: ['armor'], guardPlate: ['armor'], sproutCloak: ['armor'], crystalGarb: ['armor'], thornShell: ['armor'], galeGarb: ['armor'],
+  inferno: ['boom', 0xff8a40], emberRing: ['ring', 0xff8a40], cinderCharm: ['drop', 0xff8a40], flameEdge: ['swordIc', 0xff8a40], wildfire: ['boom', 0xff6a30], emberAura: ['wave', 0xff8a40], kindle: ['star', 0xff8a40],
   plainRing: ['ring', 0xf4f0e6], ironHeart: ['shieldIc', 0x7fa6d8], sproutBell: ['bell', 0x9fe07a], compass: ['boot', 0xa8e0b0], frostBloom: ['flake', 0xbfe8ff], herbPin: ['leafIc', 0x8fd06a],
   packFlute: ['mini'], spiritPact: ['heart', 0xc9b3ff], filmNeck: ['bubble', 0xb8d8ff], lifeRing: ['ring', 0xd8644a], killClock: ['hourglass', 0xfff3a0],
   critWave: ['wave', 0xffe28a], iceBreak: ['shard', 0x9fe4ff], venomNeedle: ['arrow', 0x8fd06a], interceptWave: ['shieldIc', 0xffd98a], healWave: ['wave', 0x7fc76a], lifeStrike: ['cross', 0xd8644a],

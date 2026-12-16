@@ -1,7 +1,7 @@
 // こまかい ボクセルの 立体（指南書 47）：形の レシピ（data/volumes.js）→ おもての 面だけの 形 1つ
 // となりと 接する 面は 描かない・奥まった 面は 暗く・色の 微差は 座標から（乱数を 引かない）。一覧・展示・手に 持つ 物で 同じ 形を 使う
 import { T } from '../engine/core.js';
-import { VOL, VPAL, HAND } from './data/volumes.js';
+import { VOL, VPAL, HAND, WLOOK } from './data/volumes.js';
 import { SHAPES, DECOS } from './data/volshapes.js';
 import { ARM } from './data/volarmor.js';
 import { WEAPON_MODEL } from './data/models.js';
@@ -47,7 +47,8 @@ const mix = (a, b, t) => [16, 8, 0].reduce((v, s) => v | (round((a >> s & 255) *
 // 形の こま（[x,y,z,色]）と はしの 範囲。name は レシピの 名前・o は 作り分け（色ちがい・片手 など）
 export function volCells(name, o) {
   const k = name + (o ? JSON.stringify(o) : ''); if (CELLS.has(k)) return CELLS.get(k);
-  const map = new Map(), pal = o && o.c != null ? { ...VPAL, C: o.c, L: mix(o.c, 0xffffff, .5), D: mix(o.c, 0x1a1830, .42) } : VPAL;   // c：品の 色（C・明るい L・影 D）
+  const map = new Map(), base = o && o.pal ? { ...VPAL, ...o.pal } : VPAL;   // pal：色の ぬりかえ（武器ごと）
+  const pal = o && o.c != null ? { ...base, C: o.c, L: mix(o.c, 0xffffff, .5), D: mix(o.c, 0x1a1830, .42) } : base;   // c：品の 色（C・明るい L・影 D）
   (VOL[name] || SHAPES[name] || ARM[name])(tools(map, pal), o || {});
   if (o && o.d && DECOS[o.d]) {   // ワンポイントの かざり：右下の 手前の はしに つける
     let best = null, bv = -1e9; for (const c of map.values()) { const v = c[0] * .8 - c[1] * .7 + c[2] * .5; if (v > bv) { bv = v; best = c; } }
@@ -89,8 +90,8 @@ export function volMesh(name, o, glow = false, sh = false) {
 }
 
 // 手に 持つ 武器：立体が ある 物は 箱の 模型と 同じ 大きさ・同じ 握りに 合わせる（ない 物は 箱の まま）
-export function weaponParts(model, add, sh) {
-  const H = HAND[model], list = WEAPON_MODEL[model];
+export function weaponParts(model, add, sh, id) {   // id：装備の id（色ちがい＝data/volumes.js の WLOOK）
+  const H0 = HAND[model], list = WEAPON_MODEL[model], H = H0 && WLOOK[id] ? { ...H0, o: { ...H0.o, ...WLOOK[id] } } : H0;
   if (!H) return list;   // 箱の まま（呼ぶ がわが bx で 置く）
   const ax = 'xyz'.indexOf(H.fit || 'y'), v = volCells(H.vol, H.o), m = volMesh(H.vol, H.o, false, sh), ctr = m.userData.ctr;
   let b0 = 9, b1 = -9; for (const b of list) { b0 = min(b0, b[3 + ax] - b[ax] / 2); b1 = max(b1, b[3 + ax] + b[ax] / 2); }

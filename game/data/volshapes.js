@@ -76,7 +76,8 @@ export const DECOS = {
   star(b) { b.orb(0, 0, 0, 3, 3, 3, 'y', true); for (const [x, y, z] of [[4, 0, 0], [-4, 0, 0], [0, 4, 0], [0, -4, 0], [0, 0, 4]]) b.put(x, y, z, 'w'); },
   crown(b) { b.hoop(0, -1, 0, 3, 3, 'g', true); b.hoop(0, 0, 0, 3, 3, 'y', true); for (const [x, z] of [[3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, -2], [2, -2], [-2, 2]]) b.box(x, 1, z, x, (x && z) ? 1 : 3, z, 'y'); b.put(0, 0, 4, 'r'); },
 };
-// 素材 → しるし（品の 必要素材の さいごの 1つで 決める・ボスの 素材が あれば 王冠。はじめから 持って いる 品は しるし なし）
+// 素材 → しるし（品の 必要素材で 決める・ボスの 素材が あれば 王冠。はじめから 持って いる 品は しるし なし）
 const M = { grass: 'leaf gleaf', desert: 'sand amber', fire: 'ember magma', ice: 'frost core', forest: 'wood spiritLeaf', crystal: 'gemShard prism', star: 'starShard' };
 const THEME = {}; for (const k in M) for (const m of M[k].split(' ')) THEME[m] = k;
-export const decoOf = cost => { if (!cost) return null; const ks = Object.keys(cost); return ks.some(k => !THEME[k]) ? 'crown' : THEME[ks.pop()]; };   // 表に ない 素材＝ボスの 素材 → 王冠
+const RANK = ['star', 'crystal', 'fire', 'ice', 'forest', 'desert', 'grass'];   // 2つ まざる ときは めずらしい 世界の ほう
+export const decoOf = cost => { if (!cost) return null; const ks = Object.keys(cost); if (ks.some(k => !THEME[k])) return 'crown'; return RANK.find(t => ks.some(k => THEME[k] === t)); };   // 表に ない 素材＝ボスの 素材 → 王冠
