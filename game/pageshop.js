@@ -11,17 +11,19 @@ import { lines, actLine, wnote } from './describe.js';
 import { GEAR } from './data/gear.js';
 import { iconImg, iconSpin } from './icons.js';
 import { GY } from './glyphs.js';
-import { U, UI, esc, dataOf, tagOf, matCard, SHOP_TABS, canBuy } from './base.js';
+import { U, UI, esc, dataOf, tagOf, matCard, nextDelivery, shopStock, canBuy } from './base.js';
 import { ATELIER, atelierPage } from './atelier.js';
 import { SHOP_LOOK } from './data/shops.js';
 
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 
 export function shopPage() {
-  const id0 = UI.shop, tabs = SHOP_TABS[id0], ti = Math.min(UI.tab, tabs.length - 1), [, ids] = tabs[ti];
+  const id0 = UI.shop, tabs = shopStock(id0), ti = Math.min(UI.tab, tabs.length - 1), [, ids] = tabs[ti];
   const pick = UI.spick && ids.includes(UI.spick) ? UI.spick : ids.find(id => !SAVE.own[id]) || ids[0];
   // 店主の ひとこと（指南書 44）：控えめな 1行の 字幕。お店に 入った とき・解放した ときだけ すっと 出て 数秒で 消える（えらぶ たびには 出さない）
-  const say = WORDS.hello[id0][UI.said && performance.now() - UI.saidT < 4000 ? 1 : 0], sk = id0 + '|' + say + '|' + (UI.said ? UI.saidT : 0), fresh = UI.sayKey !== sk; UI.sayKey = sk;
+  const next=nextDelivery(id0);
+  const say = UI.said && performance.now() - UI.saidT < 4000 ? WORDS.hello[id0][1]
+    : next ? `次の入荷は ROLL ${String(next).padStart(2,'0')} だよ` : WORDS.hello[id0][0], sk = id0 + '|' + say + '|' + (UI.said ? UI.saidT : 0), fresh = UI.sayKey !== sk; UI.sayKey = sk;
   const sayH = fresh ? `<span class="say" role="status">${esc(say)}</span>` : '';
   if (ATELIER[id0]) return atelierPage(sayH);   // 指南書 46 の 形（data/shops.js の ui46）
   const tabH = tabs.length > 1 ? `<div class="seg big">${tabs.map(([t], i) => `<button type="button" class="${i === ti ? 'on' : ''}" data-a="tab" data-i="${i}">${WORDS.tab[t]}</button>`).join('')}</div>` : '';

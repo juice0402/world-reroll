@@ -14,6 +14,7 @@ import { TREE, NODES } from './data/tree.js';
 import { WEAPONS } from './data/weapons.js';
 import { linkChange, linkSummary, linksHtml, sourceName } from './synergy.js';
 import { BASE8, STAT_IDS, STATS } from './data/stats.js';
+import { stocked, nextStock, displayStock } from './catalog.js';
 import { DIMS, SPECIAL_MATS } from './data/dims.js';
 import { allowed, interval, unlocked } from './difficulty.js';
 import { BOSS_MATS } from './data/bosses.js';
@@ -78,6 +79,9 @@ export function cur(k) {
   return SAVE.custom[+k.slice(4)];
 }
 export function listFor(k) {
+  return allFor(k).filter(id=>stocked(id,SAVE));
+}
+function allFor(k) {
   const f = famOf(k);
   if (f === 'weapon' || f === 'armor' || f === 'acc') return GEAR_IDS.filter(id => GEAR[id].slot === f && availableGear(id,SAVE));
   return f === 'skill' ? SKILL_IDS : f === 'special' ? SPECIAL_IDS : CUSTOM_IDS;
@@ -108,6 +112,13 @@ export const SHOP_TABS = {
   },
   scholar: [['skill', SKILL_IDS]], jeweler: [['acc', GEAR_IDS.filter(id => GEAR[id].slot === 'acc')], ['custom', CUSTOM_IDS]], master: [['special', SPECIAL_IDS]],
 };
+// 店のタブ構成は固定。入場ごとに到達記録から品ぞろえを作り直す。
+export function nextDelivery(shop) {
+  return nextStock(SHOP_TABS[shop].map(([tab])=>[tab,allFor(tab)]),SAVE);
+}
+export function shopStock(shop) {
+  return SHOP_TABS[shop].map(([tab,ids])=>[tab,displayStock(ids,SAVE)]);
+}
 // みじかい 説明（名前の 下の 1行）
 export function tagOf(id) {
   const d = dataOf(id); if (!d) return '';
@@ -357,5 +368,5 @@ export function repHtml(r) {
     (r.fires.length ? `<h5>${K.fires}</h5><div class="sg">${r.fires.map(([k, v]) => row(sourceName(k), v + '回')).join('')}</div>` : '') +
     `<div class="sg">${row(K.healed, r.healed)}${row(K.barrier, r.barrier)}${row(K.capped, r.capped + '回')}</div></div>`;
 }
-export const canBuy = id => canPay(dataOf(id).cost);
+export const canBuy = id => stocked(id,SAVE) && canPay(dataOf(id).cost);
 export { actLine };

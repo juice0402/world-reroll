@@ -78,6 +78,9 @@ export const TUNE = {
   // 必殺技の ため（タップから 解放までの 秒・0 で すぐ）・敵の 予備動作の 長さ（倍・data/foes.js の atk.wind に かける）
   spWind: .22, foeWind: 1,
 };
+// お店の通常入荷。戦闘の開始地点や界主討伐の解放とは独立。
+export const CATALOG_ROLLS = [0,1,3,5,7,10,13,16,20,25,30,35,40];
+
 // 環境だけに使用。島ごとの上限と主人公の視認範囲。
 export const AIR={butterflies:2,cap:88,low:8,pools:5,tint:.26,samples:490,width:10,depth:15,clear:1.85,life:4.6};
 // 拾い物の光。足元はぼかし、予兆の輪と区別する。
