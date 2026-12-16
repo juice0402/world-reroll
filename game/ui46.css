@@ -49,3 +49,5 @@
 #base[data-p=shop]::before{left:0;background:linear-gradient(90deg,#0b0e16b8,#0b0e1640)}
 #base[data-p=shop]::after{right:0;background:linear-gradient(270deg,#0b0e16b8,#0b0e1640)}
 }
+/* リロールの側と秒数は文字の中央を同じ行に置く */
+#signs .tm #sgSide,#signs .tm #sgSec{font-size:14px;line-height:20px}
