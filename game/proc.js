@@ -15,7 +15,7 @@ import { ctx } from './state.js';
 
 const EVS = ['tick', 'move', 'attack', 'lowhp', 'hpCross', 'hit', 'crit', 'sumHit', 'kill', 'hurt', 'blocked', 'status', 'heal', 'overheal', 'barrierBreak', 'ultimate'];
 const DEF_TAGS = { hit: ['direct'], crit: ['direct'] };   // 書かなければ 武器の 直接だけ（指南書 42 の DirectHit）
-const ELEM_STAT = { none: 'dmgNone', ice: 'dmgIce', poison: 'dmgPoison' };
+const ELEM_STAT = { none: 'dmgNone', ice: 'dmgIce', poison: 'dmgPoison', fire: 'dmgFire' };
 const TIMED = { tick: 1, move: 1, lowhp: 1 };
 let H = {}, budget = 0, lx = 0, lz = 0, galeK = 0, low = false;
 const later = [];
@@ -27,7 +27,7 @@ export function initProc() {
   ctx.REP = { dmg: {}, fires: {}, kills: 0, healed: 0, barrier: 0, capped: 0, deep: 0 };
 }
 
-const need = (n, d) => n === 'crit' ? !!d.crit : n === 'frz' ? !!(d.e && d.e.frz > 0) : n === 'psn' ? !!(d.e && d.e.psn > 0) : true;
+const need = (n, d) => n === 'crit' ? !!d.crit : n === 'frz' ? !!(d.e && d.e.frz > 0) : n === 'psn' ? !!(d.e && d.e.psn > 0) : n === 'brn' ? !!(d.e && d.e.brn > 0) : true;
 const hasAll = (want, tags) => !want || want.every(t => tags && tags.includes(t));
 function ready(h, d, depth) {
   const fx = h.fx;
@@ -76,9 +76,10 @@ export function doAct(a, d, depth, src, origin) {
       } else ring(x, z, .2, r, .28, a.of === 'def' ? 0xd8c08a : 0xfff1d0, .75);
       break;
     }
-    case 'freeze': case 'poison': {
-      const put = e => a.do === 'freeze' ? freeze(e, a.sec, depth, origin) : poison(e, a.sec, depth, origin);
-      if (a.r) { foesNear(P.pos.x, P.pos.z, a.r, e => { put(e); return false; }); ring(P.pos.x, P.pos.z, .3, a.r, .4, a.do === 'freeze' ? 0xbfe8ff : 0x9fd36a, .7); }
+    case 'freeze': case 'poison': case 'burn': {
+      const put = e => a.do === 'freeze' ? freeze(e, a.sec, depth, origin) : a.do === 'burn' ? burn(e, a.sec, depth, origin) : poison(e, a.sec, depth, origin);
+      const bx = a.do === 'burn' && tg ? tg.x : P.pos.x, bz = a.do === 'burn' && tg ? tg.z : P.pos.z;   // 燃焼の 輪は 当てた 敵の まわりにも 置ける
+      if (a.r) { foesNear(bx, bz, a.r, e => { put(e); return false; }); ring(bx, bz, .3, a.r, .4, a.do === 'freeze' ? 0xbfe8ff : a.do === 'burn' ? 0xff8a3a : 0x9fd36a, .7); }
       else if (d.e) put(d.e);
       break;
     }
@@ -102,6 +103,12 @@ export function doAct(a, d, depth, src, origin) {
       later.push({ t: ctx.t + .35, a: { do: 'nova', pow: a.pow, r: 3, big: 1 }, d: {}, depth, src, origin });
       break;
     // 必殺技の 足した 分（指南書 41・見た目は game/spfx.js）
+    case 'blaze': {   // まわりを 焼きはらう（炎の ダメージ＋燃焼）
+      const r = a.r * (1 + S.area / 100);
+      foesNear(P.pos.x, P.pos.z, r, e => { dmgFoe(e, v, Object.assign({ elem: 'fire' }, o)); burn(e, a.sec, depth, origin); return false; });
+      ring(P.pos.x, P.pos.z, .4, r, .45, 0xff8a3a, .9); ring(P.pos.x, P.pos.z, .2, r * .6, .6, 0xffd23a, .8); for (let i = 0; i < 14; i++) { const an = i * 2.4, q = r * (.3 + (i % 5) * .15); bit(P.pos.x + Math.cos(an) * q, .3, P.pos.z + Math.sin(an) * q, 0, 4 + i % 3, 0, i % 2 ? 0xff7119 : 0xffdb32, .2, .6, 3); }
+      break;
+    }
     case 'frost': {   // まわりを こおらせて 氷の ダメージ
       const r = a.r * (1 + S.area / 100);
       foesNear(P.pos.x, P.pos.z, r, e => { dmgFoe(e, v, Object.assign({ elem: 'ice' }, o)); freeze(e, a.sec, depth, origin); return false; }); frostFx(P.pos.x, P.pos.z, r);
@@ -161,6 +168,12 @@ export function poison(e, sec, depth, origin) {
   if (e.hp <= 0) return; e.psn = Math.max(e.psn || 0, sec * (1 + ctx.B.S.dur / 100)); e.psnD = ctx.B.S.atk * .4; e.psnDepth = depth; e.psnOrigin = origin; e.psnT = e.psnT || .5;
   emit('status', { e, kind: 'psn', origin }, depth);
 }
+// 燃焼：みじかく 強い（0.5秒ごとに 攻撃力の 35%・毒は 20%）。炎の ダメージの 数が のる
+export function burn(e, sec, depth, origin) {
+  if (e.hp <= 0) return; e.brn = Math.max(e.brn || 0, sec * (1 + ctx.B.S.dur / 100)); e.brnD = ctx.B.S.atk * .7; e.brnDepth = depth; e.brnOrigin = origin; e.brnT = e.brnT || .5;
+  emit('status', { e, kind: 'brn', origin }, depth);
+}
+export function burnDot(e) { dmgFoe(e, e.brnD * .5, { src: 'burnDot', depth: e.brnDepth || 1, origin: e.brnOrigin, elem: 'fire', noCrit: true, noHit: true }); bit(e.x, .8, e.z, 0, 2.2, 0, 0xff9a3a, .12, .3, 2); }
 export function dot(e) { dmgFoe(e, e.psnD * .5, { src: 'poisonDot', depth: e.psnDepth || 1, origin: e.psnOrigin, elem: 'poison', noCrit: true, noHit: true }); }
 
 // 回復と バリア（あふれた 分は overheal）

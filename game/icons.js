@@ -12,8 +12,9 @@ import { keeperPortrait } from './keepers.js';
 import { foeModel } from './foelook.js';
 import { BOSSES } from './data/bosses.js';
 import { volMesh } from './volume.js';
-import { WICON, VOL_OF } from './data/volumes.js';
-import { SHAPES, SPOSE, SDEF } from './data/volshapes.js';
+import { WICON, VOL_OF, WLOOK } from './data/volumes.js';
+import { SHAPES, SPOSE, SDEF, decoOf } from './data/volshapes.js';
+import { CUSTOMS, SKILLS } from './data/kit.js';
 
 const S = 160, BIG = 288;   // 1まいの 大きさ（点）・店主の 似顔絵は 大きく（iPad で ぼやけない ように）
 let R = null, scene = null, cam = null, hold = null;
@@ -55,7 +56,7 @@ function build(id, tint) {
   let span = 1;
   if (kind === 'weapon' || kind.startsWith('weaponOf:')) {
     const w = kind === 'weapon' ? WEAPONS[GEAR[id].kind].model : kind.slice(9), list = WEAPON_MODEL[w];
-    if (WICON[w]) return volIcon(...WICON[w], false);
+    if (WICON[w]) return volIcon(WICON[w][0], WICON[w][1], WLOOK[id] ? { ...WICON[w][2], ...WLOOK[id] } : WICON[w][2], false);
     const inner = new T.Group(); for (const b of list) bx(inner, ...b, null, false);
     let y0 = 9, y1 = -9; for (const b of list) { y0 = Math.min(y0, b[4] - b[1] / 2); y1 = Math.max(y1, b[4] + b[1] / 2); }
     inner.position.y = -(y0 + y1) / 2; if (!WIDE[w]) inner.scale.set(1.9, 1, 1.9);   // アイコンでは 少し 太く
@@ -63,11 +64,12 @@ function build(id, tint) {
     const tilt = new T.Group(); tilt.add(inner); tilt.rotation.z = w === 'shield' || w === 'sled' || w === 'flipper' ? 0 : -.75; g.add(tilt); span = (y1 - y0) * (w === 'shield' ? 1.1 : .78);
     if (w === 'sled') { tilt.rotation.set(.55, .7, 0); span = 1.05; } else if (w === 'flipper') { tilt.rotation.set(.3, .6, 0); inner.scale.setScalar(2.2); span = .6; } else if (w === 'crossbow') { tilt.rotation.set(.75, .7, 0); span = .78; } else if (w === 'twinblade') tilt.rotation.z = 2.4;   // 平たい ソリと 小さな 手甲
   } else if (kind === 'armor') {
-    const pg = buildPenguin(false); dress(pg, { weapon: 'ironSword', armor: id, acc: [] }); pg.noWeapon = true; posePenguin(pg, { t: 0 }); pg.g.position.y = -.62; g.add(pg.g); span = 1.2;
+    const pg = buildPenguin(false); dress(pg, { weapon: 'ironSword', armor: id, acc: [] }); pg.noWeapon = true; posePenguin(pg, { t: 0 }); pg.g.position.y = -.74; g.add(pg.g); span = 1.42;   // 帽子や 房まで 入る 大きさ
   } else if (kind === 'mini') {
     for (const b of MINI) bx(g, b[0], b[1], b[2], b[3], b[4] - .3, b[5], b[6], null, false); span = .7;
   } else if (SHAPES[kind]) {
-    return volIcon(kind, SPOSE[kind] || SDEF, { c: c ?? 0xe2bf6a }, false);
+    const it = GEAR[id] || CUSTOMS[id] || SKILLS[id], d = it && decoOf(it.cost);   // 素材や ツリーの 点には つけない
+    return volIcon(kind, SPOSE[kind] || SDEF, d ? { c: c ?? 0xe2bf6a, d } : { c: c ?? 0xe2bf6a }, false);
   } else {
     for (const b of ICON_MODEL[kind]) { const m = bx(g, b[0], b[1], b[2], b[3], b[4], b[5], b[6] === 'c' ? (c ?? 0xe2bf6a) : b[6], null, false); if (b[7]) m.rotation.z = b[7]; }
     span = 1.05;
@@ -113,11 +115,11 @@ function get(id, tint, frames) {
 }
 
 // カスタムの 色（効果の 中身で）
-const CUSTOM_C = { atk: 0xe8836a, aspd: 0xffd27a, crit: 0xffe28a, critDmg: 0xf2b05a, def: 0x7fa6d8, barrier: 0x9fd8ff, heal: 0x7fc76a, hp: 0xe39aa6, summon: 0xc9b3ff, sumPow: 0xc9b3ff, mspd: 0xa8e0b0, area: 0xf4c88a, pierce: 0xd8dde2, split: 0xd8dde2, dur: 0xc9b3ff, leech: 0xd8644a, cdr: 0x9fe4ff, dmgNone: 0xf4f0e6 };
+const CUSTOM_C = { atk: 0xe8836a, aspd: 0xffd27a, crit: 0xffe28a, critDmg: 0xf2b05a, def: 0x7fa6d8, barrier: 0x9fd8ff, heal: 0x7fc76a, hp: 0xe39aa6, summon: 0xc9b3ff, sumPow: 0xc9b3ff, mspd: 0xa8e0b0, area: 0xf4c88a, pierce: 0xd8dde2, split: 0xd8dde2, dur: 0xc9b3ff, leech: 0xd8644a, cdr: 0x9fe4ff, dmgNone: 0xf4f0e6, dmgFire: 0xff8a40 };
 function tintOf(id, fx) {
   if (ICON_OF[id]) return null;
   const f = fx && fx[0]; if (!f) return 0xe2bf6a;
-  const s = f.s || f.to || (f.act && ({ freeze: 'barrier', poison: 'heal', boom: 'heal', nova: 'atk', barrier: 'barrier', heal: 'heal' }[f.act.do]));
+  const s = f.s || f.to || (f.act && ({ burn: 'dmgFire', freeze: 'barrier', poison: 'heal', boom: 'heal', nova: 'atk', barrier: 'barrier', heal: 'heal' }[f.act.do]));
   return CUSTOM_C[s] || (f.t === 'vs' ? 0x9fe4ff : 0xe2bf6a);
 }
 export const iconURL = (id, tint) => get(id, tint, 1);

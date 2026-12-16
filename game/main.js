@@ -28,7 +28,7 @@ import { CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
 import { WORDS, fill } from './data/words.js';
 import { audio, sfx } from './sound.js';
 import { loadSave, save, calc, applyBuild, SAVE, pointsAll, expFor } from './build.js';
-import { initProc, updProc, onKilled, dot } from './proc.js';
+import { initProc, updProc, onKilled, dot , burnDot } from './proc.js';
 import { makeSummons, updSummons, clearSummons } from './summon.js';
 import { mountBase, showBase, hideBase, render as renderBase, summarize, stageInfo, arm2 } from './base.js';
 import { setPage } from './basepages.js';
@@ -79,7 +79,7 @@ ctx.onKill = (e, src, meta) => {
   const P = ctx.P; if (src !== 'sp' && P.spT > 0 && P.spCut > 0) { const c = Math.min(TUNE.spPerKill, P.spCut, P.spT); P.spT -= c; P.spCut -= c; }
   onKilled(e, meta);
 };
-ctx.onDot = dot;
+ctx.onDot = dot; ctx.onBurn = burnDot;
 const U = WORDS.ui;
 ctx.onRare = (it, amount) => note(fill(U.rare, { n: WORDS.name[it.id] || it.name }), iconURL(it.id || 'gem', it.c), amount);
 // ねらいの 切りかえ（近くの 敵 ⇔ ボス優先）

@@ -3,10 +3,10 @@
 // ふやす とき：ここに レシピを 1つ → 武器は WICON と HAND・スキルは VOL_OF に 1行
 const { cos, sin, round, abs, min, max, floor, sqrt, PI } = Math, TAU = PI * 2;
 
-export const VPAL = { w: 0xfff6d9, s: 0xbac4dc, d: 0x657095, k: 0x36334e, g: 0xf1a533, y: 0xffdf74, h: 0x95502e, b: 0x5a2d2c, t: 0xd9823e, r: 0xa63127, o: 0xff7119, f: 0xffdb32, c: 0x2ddde9, a: 0x2476c4, i: 0xb4ffff, v: 0x8547dd, p: 0xe7b5ff, l: 0x46d967, m: 0xc4ff85, e: 0x188668, j: 0x259cfa, u: 0x6954fd };
+export const VPAL = { w: 0xfff6d9, s: 0xbac4dc, d: 0x657095, k: 0x36334e, g: 0xf1a533, y: 0xffdf74, h: 0x95502e, b: 0x5a2d2c, t: 0xd9823e, r: 0xa63127, o: 0xff7119, f: 0xffdb32, c: 0x2ddde9, a: 0x2476c4, i: 0xb4ffff, v: 0x8547dd, p: 0xe7b5ff, l: 0x46d967, m: 0xc4ff85, e: 0x188668, j: 0x259cfa, u: 0x6954fd, n: 0x96a5cb, gs1: 0xffeeb0, gs2: 0xe09a30, gs3: 0x9c5a1c, gs4: 0xf6b848 };
 
 // 刃（はば a・左が 明るく 右が 影・まん中に しのぎ）
-export function blade(b, y0, y1, w, tip, c = ['w', 's', 'd', 0x96a5cb]) {
+export function blade(b, y0, y1, w, tip, c = ['w', 's', 'd', 'n']) {
   for (let y = y0; y <= y1; y++) {
     const a = y < y1 - tip ? w : round((y1 - y) * w / tip * .96);
     for (let x = -a; x <= a; x++) { const dp = abs(x) === a ? 0 : abs(x) < 1 ? 2 : 1; for (let z = -dp; z <= dp; z++) b.put(x, y, z, x === -a ? c[0] : x === a ? c[1] : x < 0 ? c[1] : x === 0 ? c[2] : c[3]); }
@@ -86,7 +86,7 @@ export const VOL = {
   },
   // ── 武器（同じ 作り方で 足した 7つ）
   greatsword(b) {   // こはくの 大剣：はばの 広い こはく色の 刃・金の 大きな つば
-    b.handle(-17, -9); blade(b, -6, 18, 5, 6, [0xffeeb0, 0xe09a30, 0x9c5a1c, 0xf6b848]);
+    b.handle(-17, -9); blade(b, -6, 18, 5, 6, ['gs1', 'gs2', 'gs3', 'gs4']);
     for (let x = -8; x <= 8; x++) { const y = -8 + floor(abs(x) * .3); b.box(x, y - 1, -2, x, y, 2, 'g'); b.box(x, y, -2, x, y, 2, 'y'); }
     for (const q of [-1, 1]) { b.orb(8 * q, -6, 0, 2, 2, 2, 'g'); b.crystal(0, -7, 3 * q, 2, 2, 0xffc24a, 'w', 0xb86a1c); }
   },
@@ -94,7 +94,7 @@ export const VOL = {
     const one = (X, Z, f) => {
       for (let j = -12; j <= -7; j++) b.box(X - 1, j * f, Z - 1, X + 1, j * f, Z + 1, j % 2 ? 'h' : 'b');
       b.box(X - 1, -14 * f, Z - 1, X + 1, -13 * f, Z + 1, 'g'); b.box(X - 4, -6 * f, Z - 1, X + 4, -6 * f, Z + 1, 'g'); b.box(X - 3, -5 * f, Z - 1, X + 3, -5 * f, Z + 1, 'y');
-      for (let y = -4; y <= 13; y++) { const a = y < 8 ? 2 : round((13 - y) * .4); for (let x = -a; x <= a; x++) for (let z = abs(x) === a && a ? 0 : -1; z <= (abs(x) === a && a ? 0 : 1); z++) b.put(X + x, y * f, Z + z, x === -a ? 'w' : x === a ? 'd' : x < 0 ? 's' : 0x96a5cb); }
+      for (let y = -4; y <= 13; y++) { const a = y < 8 ? 2 : round((13 - y) * .4); for (let x = -a; x <= a; x++) for (let z = abs(x) === a && a ? 0 : -1; z <= (abs(x) === a && a ? 0 : 1); z++) b.put(X + x, y * f, Z + z, x === -a ? 'w' : x === a ? 'd' : x < 0 ? 's' : 'n'); }
       b.crystal(X, -6 * f, Z + 2, 1, 1, 'l', 'm', 'e');
     };
     if (o.one) one(0, 0, 1); else { one(-5, 3, 1); one(5, -3, -1); }
@@ -173,6 +173,11 @@ export const VOL = {
     for (let j = 0; j < 5; j++) b.orb(13 * cos(j * 1.25), j * 4 - 7, 13 * sin(j * 1.25), 2, 1, 1, 'm', true);
     b.sparks();
   },
+  inferno(b) {   // 業火：立ちのぼる 炎と 火の 粉
+    for (let y = -11; y <= 13; y++) { const t = (y + 11) / 24, r = Math.max(0, round(8 * (1 - t) ** .7 * (.75 + .25 * sin(t * 9)))), ox = round(2 * sin(t * 5)); for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++) { const q = x * x + z * z; if (q <= r * r + 1) b.put(x + ox, y, z, q < r * r * .2 ? 'w' : q < r * r * .55 ? 'f' : 'o'); } }
+    for (const [x, y, z] of [[-9, 2, 3], [10, 5, -2], [-7, 9, -4], [8, -3, 6], [3, 14, 2]]) { b.orb(x, y, z, 1, 2, 1, 'o'); b.put(x, y + 1, z + 1, 'f'); }
+    b.hoop(0, -11, 0, 13, 13, 'r', true); b.hoop(0, -11, 0, 10, 10, 'o', true); b.sparks();
+  },
   // ── スキル（同じ 作り方で 足した 6つ）
   quake(b) {   // 大地の衝撃：割れた 地面から 岩が つき出る
     for (let x = -13; x <= 13; x++) for (let z = -13; z <= 13; z++) if (x * x + z * z <= 170) { const cr = abs(x - z * .35 + 2 * sin(z * .7)) < 1.2; b.box(x, -10, z, x, cr ? -9 : -8, z, cr ? 'k' : (x * 3 + z * 5) % 4 ? 0x8a6a4a : 0x9c7a56); if (!cr) b.put(x, -7, z, (x + z) % 3 ? 0xb8996a : 0xc8aa7a); }
@@ -223,5 +228,35 @@ export const HAND = {
 // スキルの id → [レシピ, むき]
 export const VOL_OF = {
   heal: ['heal', [-.46, .3, .06]], vortex: ['vortex', [-.36, 1.04, -.25]], silverBreath: ['frost', [-.4, .14, .18]], blast: ['blast', [-.37, .33, .18]], barrier: ['barrier', [-.45, .18, -.05]], gale: ['gale', [-.3, .33, -.33]],
-  quake: ['quake', [-.5, .5, 0]], starfall: ['starfall', [-.3, .2, 0]], bloom: ['bloom', [-.35, .2, .1]], lance: ['lance', [-.4, .2, -.6]], torrent: ['torrent', [-.6, .25, 0]], aurora: ['aurora', [-.4, .3, .08]],
+  inferno: ['inferno', [-.4, .3, 0]], quake: ['quake', [-.5, .5, 0]], starfall: ['starfall', [-.3, .2, 0]], bloom: ['bloom', [-.35, .2, .1]], lance: ['lance', [-.4, .2, -.6]], torrent: ['torrent', [-.6, .25, 0]], aurora: ['aurora', [-.4, .3, .08]],
+};
+
+// 武器ごとの 作り分け（指南書 40 の 2本目・3本目）：同じ 形の レシピを 色（pal）と 小さな ちがいで 分ける。書いて いない 武器は その 種類の きほんの 形
+export const WLOOK = {
+  moltenSword: { pal: { s: 0xff8a3a, d: 0xc23a1a, w: 0xffe08a, n: 0xf06a2a, c: 0xffd23a, i: 0xfff0a0, a: 0xe0661a } },
+  echoSword: { pal: { s: 0x9fd8ff, d: 0x5a8ad8, w: 0xf0fbff, n: 0xb8e2ff, c: 0xc9a0f0, i: 0xf0d8ff, a: 0x8a5ad8, g: 0xb8c4dc, y: 0xe8f0ff } },
+  frostTwin: { pal: { s: 0x9fe4ff, d: 0x4a9ad8, w: 0xffffff, n: 0xbfe8ff, l: 0x2ddde9, m: 0xb4ffff, e: 0x2476c4, g: 0xb8c4dc, y: 0xe8f0ff } },
+  shadeTwin: { pal: { s: 0x5a9a6a, d: 0x2f5a3c, w: 0xc8f0b0, n: 0x6fb07a, h: 0x3a2a20, b: 0x241a14 } },
+  sandLongbow: { pal: { h: 0xc9a468, b: 0x8a6a3c, t: 0xe8c888, l: 0xffb84a, m: 0xffe08a, e: 0xc97a22 } },
+  crystalBow: { pal: { h: 0x8a6ad8, b: 0x5a3a9a, t: 0xc9a0f0, l: 0x2ddde9, m: 0xb4ffff, e: 0x2476c4, g: 0xb8c4dc, y: 0xe8f0ff } },
+  sandFort: { iron: 1, pal: { s: 0xe8c98a, d: 0xa8824c, w: 0xfff0c8, k: 0x6e5034 } },
+  moltenAegis: { iron: 0 },   // 見本の 熔核の 大盾の まま（炎の 紋章）
+  mistStaff: { pal: { c: 0xbfe8ff, i: 0xffffff, a: 0x7fa8d8, g: 0xb8c4dc, y: 0xe8f0ff, h: 0x6a7a9a, b: 0x4a5878 } },
+  prismStaff: { pal: { c: 0xe7b5ff, i: 0xfff0ff, a: 0x8547dd, h: 0x4a3a6a, b: 0x2f2548 } },
+  leafSeal: { pal: { g: 0x6fbf7a, y: 0xc4ff85, t: 0x3f8a4c, r: 0xf1a533 } },
+  starTome: { pal: { g: 0x6a7ad8, y: 0xc8d4ff, t: 0x3a4a9a, r: 0xffdf74, h: 0x4a3a6a, b: 0x2f2548 } },
+  crimsonBlade: { pal: { gs1: 0xffc0a0, gs2: 0xd8482a, gs3: 0x7a1a12, gs4: 0xf06a3a } },
+  hornBlade: { pal: { gs1: 0xfff6e0, gs2: 0xd8c8a0, gs3: 0x8a7a58, gs4: 0xf0e4c4, g: 0x8a5a34, y: 0xb8804a } },
+  scorpSpear: { pal: { s: 0xc9a468, w: 0xfff0c8, d: 0x8a5a3c, r: 0x8fd06a } },
+  icicleSpear: { pal: { s: 0x9fe4ff, w: 0xffffff, d: 0x4a9ad8, r: 0xbfe8ff, h: 0x6a7a9a, b: 0x4a5878 } },
+  emberAxe: { pal: { s: 0xff8a3a, d: 0xb8381a, w: 0xffe08a } },
+  elderAxe: { pal: { s: 0x8fd06a, d: 0x4a8a3c, w: 0xe8ffc8, h: 0x5a3e28, b: 0x3a2818 } },
+  quakeHammer: { pal: { d: 0x9c7a56, s: 0xc8aa7a, w: 0xe8d8b0, k: 0x6e5034 } },
+  iceBreaker: { pal: { d: 0x5a9ad8, s: 0x9fe4ff, w: 0xffffff, k: 0x3a6aa8, o: 0xb4ffff, f: 0xffffff, r: 0x2476c4, g: 0xb8c4dc, y: 0xe8f0ff } },
+  sandCrossbow: { pal: { h: 0xc9a468, t: 0xe8c888, b: 0x8a6a3c } },
+  eyeCrossbow: { pal: { h: 0x6a52b8, t: 0xc9a0f0, b: 0x3a2a7a, y: 0x2ddde9, s: 0xb4ffff } },
+  frostClaw: { pal: { h: 0x7fa8d8, t: 0xbfe8ff, b: 0x4a6a9a, g: 0xb8c4dc, y: 0xffffff } },
+  ironGauntlet: { pal: { h: 0x7d8690, t: 0xb8c0cc, b: 0x4a5058 } },
+  frostSled: { pal: { h: 0x7fb8e8, t: 0xbfe8ff, b: 0x4a7ab8, r: 0xffffff, d: 0x8a9ac0, s: 0xe8f4ff } },
+  moltenSled: { pal: { h: 0x4a403c, t: 0x6a5a52, b: 0x2a2422, r: 0xff7119, d: 0xb8381a, s: 0xff8a3a, g: 0xffb84a } },
 };
