@@ -70,9 +70,10 @@ TEST = """async()=>{
  for(const w of relics){
    save.gear.weapon=w; __newRun(0);pause();__step(2);
    check(c.B.weapon===w&&c.P.look.startsWith(w+','),'wear '+w);
-   if(w==='orbitBlade') for(let i=0;i<12;i++){c.P.pos.x+=i%2?.6:-.6;__step(1)}
-   if(w==='cometBow') for(let i=0;i<4;i++)emit('attack');
-   if(w==='dawnStaff') emit('kill');
+   const fx=c.B.hooks.find(h=>h.src===w).fx;
+   if(fx.ev==='move') for(let i=0;i<20;i++){c.P.pos.x+=i%2?.6:-.6;__step(1)}
+   else if(fx.ev==='tick') __step(Math.ceil(60*fx.every)+4);
+   else for(let i=0;i<(fx.every||1);i++)emit(fx.ev,{tags:['direct']});
    check(c.REP.fires[w]>0,'effect '+w);
  }
  return 'OK';

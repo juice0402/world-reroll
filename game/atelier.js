@@ -1,3 +1,4 @@
+import { starLines } from './legendLink.js';
 // お店の 新しい 画面（指南書 46・どの お店かは data/shops.js の ui46・広げる 手順は docs/SHOPS.md）：上 36% に 工房・金の タブ・横 1段の 一覧（5こ目からは 横に 送る）・えらんだ 品の 展示（苔の 台座の 上で 回る・指で 回せる）・必要素材・八角の 金の「解放」
 // 解放は 店主の 動きの 打点に 合わせる（shops.js の beat・鍛冶屋は 金づち 1.2秒）：押してから 0.42秒 より 先の 打点を 予約 → 待つ 字（words.js の wait・品物の 変更と 再押下は とめる）→ 当たった こまで 1回だけ 解放 → 展示が 0.78秒で 1回転・あたたかい 光と 火花 24。beat 0 は 0.42秒 あと
 // 素材を 使うのは 当たった こまの 1回だけ（build.js の unlock）。とちゅうで 画面を はなれたら 何も 使わずに やめる
@@ -30,7 +31,7 @@ export function atelierPage(sayHtml) {
   const pick = UI.spick && ids.includes(UI.spick) ? UI.spick : ids.find(id => !SAVE.own[id]) || ids[0];
   const d = dataOf(pick), own = !!SAVE.own[pick], cost = d.cost || {};
   const tabH = `<div class="atabs">${tabs.map(([t], i) => `<button type="button" class="${i === ti ? 'on' : ''}" data-a="tab" data-i="${i}"${busy ? ' disabled' : ''}>${TAB_GY[t] || ''}<span>${WORDS.tab[t]}</span></button>`).join('')}</div>`;   // タブが 1つでも 段は 出す（5段の 高さの 比が ずれない）
-  const cells = ids.map(id => `<button type="button" class="acell${id === pick ? ' sel' : ''}" data-a="spick" data-id="${id}" aria-label="${esc(nameOf(id))}" aria-pressed="${id === pick}"${busy ? ' disabled' : ''}>${iconImg(id, dataOf(id).fx)}${SAVE.own[id] ? `<span class="ck">${GY.check}</span>` : canBuy(id) ? '<span class="can"></span>' : ''}</button>`).join('');
+  const cells = ids.map(id => `<button type="button" class="acell${GEAR[id]?.cost?.starHeart?' starGear':''}${id === pick ? ' sel' : ''}" data-a="spick" data-id="${id}" aria-label="${esc(nameOf(id))}" aria-pressed="${id === pick}"${busy ? ' disabled' : ''}>${iconImg(id, dataOf(id).fx)}${SAVE.own[id] ? `<span class="ck">${GY.check}</span>` : canBuy(id) ? '<span class="can"></span>' : ''}</button>`).join('');
   const sub = allLines(pick).slice(0, 3).map(l => `<span>${esc(l)}</span>`).join('');
   const [waitL, waitB] = WORDS.wait[UI.shop] || WORDS.wait.smith;
   const miss = Object.keys(cost).find(m => (SAVE.mats[m] || 0) < cost[m]);
@@ -47,7 +48,7 @@ export function atelierPage(sayHtml) {
 }
 
 // 品の 説明の 行（ぜんぶ）。展示の 右は はじめの 3行まで・あふれたら「全文」の 印（updAtelier）→ タップで シートに 全文
-const allLines = id => { const d = dataOf(id); return (SPECIALS[id] ? [actLine(d.act), fill(U.cdSec, { n: d.cd })] : [wnote(GEAR, id), ...lines(d.fx)]).filter(Boolean); };
+const allLines = id => { const d = dataOf(id); return (SPECIALS[id] ? [actLine(d.act), fill(U.cdSec, { n: d.cd })] : [wnote(GEAR, id), ...lines(d.fx), ...starLines(id,SAVE)]).filter(Boolean); };
 export const itemInfo = id => `<div class="amatI">${iconImg(id, dataOf(id).fx, 'ic big')}${allLines(id).map(l => `<p>${esc(l)}</p>`).join('')}</div>`;
 
 // 素材を タップ：名前・入手先（全文）・持っている 数（base.js の シート）
@@ -103,7 +104,7 @@ export function updAtelier(dt) {
     else if (CLOCK.t >= FX.at || (FX.at === Infinity && FX.t - FX.from >= .42) || FX.t - FX.from > 2) { const id = FX.pend; FX.pend = null; if (finishUnlock(id, null, true)) FX.shine = FX.t; }   // 当たった こま（工房が 止まって いても 2秒で）
   }
   const cv = document.getElementById('aShow'); if (!cv || !cv.offsetParent) return;
-  const tx = cv.parentNode.querySelector('.ainfo p'); if (tx && !tx.dataset.c) { tx.dataset.c = 1; tx.parentNode.classList.toggle('cut', tx.scrollHeight > tx.clientHeight + 2); }   // 説明が あふれた：全文の 印
+  const tx = cv.parentNode.querySelector('.ainfo p'); if (tx && !tx.dataset.c) { tx.dataset.c = 1; tx.parentNode.classList.toggle('cut', allLines(cv.dataset.id).length>3 || tx.scrollHeight > tx.clientHeight + 2); }   // 説明が あふれた：全文の 印
   if (!R2) init();
   const k = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * k), h = Math.round(cv.clientHeight * k); if (!w || !h) return;
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }

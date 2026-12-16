@@ -1,7 +1,8 @@
+import { announce } from './festivalHud.js';
 // 抽選・拾い物・効果は冒険ごと。時間は戦闘のtickのみで進める。
 import { makeRnd } from '../engine/core.js';
 import { ctx } from './state.js';
-import { FEST as F,TUNE } from './data/tune.js';
+import { FEST as F,FEST_UI,TUNE } from './data/tune.js';
 import { plan,POOLS,TOKENS } from './data/festival.js';
 import { DIMS,SPECIAL_MATS } from './data/dims.js';
 import { RESO,BOSS_MATS } from './data/bosses.js';
@@ -101,7 +102,9 @@ export function festivalKill(e) {
   }
 }
 function buff(s,id,duration) {
-  s.active[id]=Math.max(duration,s.active[id]||0);
+  if(duration>=(s.active[id]||0)){
+    s.active[id]=duration;
+  }
 }
 export function beginEvent(s,ids) {
   s.started=s.t; s.cut=ids.slice(); s.age=0;
@@ -125,7 +128,7 @@ export function beginEvent(s,ids) {
 }
 function pickup(s,o) {
   const id=o.id;
-  s.notice=TOKENS[id][0];s.noticeT=1.3;
+  s.picked=id;s.notice=TOKENS[id][0];s.noticeT=1.3;
   if (id==='magnet'||id==='core') {
     attract(s);
     if (id==='core') {
@@ -133,6 +136,7 @@ function pickup(s,o) {
       flight(s,{rank:3,sec:F.coreSeconds});
     }
   } else buff(s,id,F.bonusTime);
+  announce(s,id,s.notice);
   ring(o.x,o.z,.3,4,.55,0xffea96,1); sfx('rare');
 }
 function flight(s,o) {
@@ -211,6 +215,7 @@ export function updFestival(dt) {
   if (ctx.fest?.roll!==r.roll) reset(r);
   const s=ctx.fest;
   s.t+=dt;s.age+=dt;s.noticeT=Math.max(0,(s.noticeT||0)-dt);
+  while(s.notices?.length && s.t-s.notices[0].start>=FEST_UI.life)s.notices.shift();
   for (const k in s.active) if ((s.active[k]-=dt)<=0) delete s.active[k];
   if (s.ids.length && !s.started && s.t>=F.delay) beginEvent(s,s.ids);
   if (s.dropChest && s.t>=F.chestAt) {summon(s,'vault',1);s.dropChest=false;}

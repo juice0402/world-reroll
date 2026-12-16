@@ -4,23 +4,37 @@ import { ICON_OF } from './iconmodels.js';
 import { WORDS } from './words.js';
 import { WLOOK } from './volumes.js';
 import { VARIANT } from './volvariants.js';
-import { LEGEND as L } from './tune.js';
+import { stars } from './legendSets.js';
+import { STAR_POWER, LEGEND as L } from './tune.js';
 
 export const KING = 'starKing';
-export const relics = ['orbitBlade','cometBow','dawnStaff'];
-const names = ['星環の剣','彗星の弓','暁の杖'];
-const types = ['sword','bow','staff'];
+export const relics = Object.keys(stars);
 const palettes = [
   {w:0xfff3b8,s:0xffbe52,d:0x854bb4,k:0x352054,g:0x7adbe5,y:0xeaffff},
   {h:0x492e70,b:0x5b3a91,t:0xffda86,l:0x5ceeee,m:0xffffc1,e:0xafefff},
   {h:0x382440,b:0x80549f,g:0xffb74a,y:0xffefd8,o:0xff9485,f:0xffdf87,w:0xffedc2},
 ];
 for (const [i,id] of relics.entries()) {
-  GEAR[id] = { slot:'weapon', kind:types[i], cost:{ starHeart:L.cost }, fx:L.effects[i] };
+  const [kind,name,tint,,,,x,y,z]=stars[id];
+  GEAR[id] = {slot:'weapon',kind,cost:{starHeart:L.cost},fx:STAR_POWER[id][0]};
   GEAR_IDS.push(id);
-  WORDS.name[id] = '★ '+names[i];
-  ICON_OF[id] = ['weapon'];
-  WLOOK[id] = { pal:palettes[i] };
+  WORDS.name[id]='★ '+name;
+  ICON_OF[id]=['weapon'];
+  WLOOK[id]={pal:palettes[i]||{w:0xfff8d9,s:tint,d:0x514576,k:0x30243e,h:0x49365e,b:0x362645,
+    t:tint,c:tint,g:0xf4b650,y:0xffeb91,gs2:tint,o:tint,l:tint}};
+  if(i<palettes.length)continue;
+  VARIANT[id]=(b,o)=>{
+    // 斜めに光を拾う星の留め金。双手の展示では左右それぞれに。
+    const stud=(u,v,w)=>{
+      b.line([u,v,w-2],[u,v,w],'g');
+      b.orb(u,v,w,2,2,1,'g',true);
+      for(const q of [-1,1])b.put(u+q*2,v,w,'w');
+      b.crystal(u,v,w+1,1,2,tint,'w','d');
+    };
+    if(kind==='twinblade'&&!o.one)for(const q of [-1,1])stud(5*q,6*q,-3*q+2);
+    else if(kind==='flipper'&&!o.one)for(const q of [-1,1])stud(6*q,-3*q,3*q+5);
+    else stud(x,y,z);
+  };
 }
 WORDS.name.starHeart = '星喰いの心核';
 WORDS.from.starHeart = '星喰いの王';

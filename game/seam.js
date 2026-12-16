@@ -3,6 +3,7 @@ import { T, BOX } from '../engine/core.js';
 import { F, sideState } from './field.js';
 import { ctx } from './state.js';
 import { TUNE } from './data/tune.js';
+import { seamBloom } from './seamBloom.js';
 
 const M = new T.Matrix4(), P = new T.Vector3(), S = new T.Vector3(), Q = new T.Quaternion(), GOLD = new T.Color(0xffe2a0), RED = new T.Color(0xff8a6a), C = new T.Color();
 let core = null, glow = null, built = null;
@@ -35,6 +36,7 @@ function build() {
 
 export function updSeam() {
   if (!core) return;
+  seamBloom();
   if (built !== F.split && F.sides[0] && F.sides[1]) build();
   const a = sideState(0), b = sideState(1), ok = s => s === 'ok' || s === 'warn';
   const vis = TUNE.seamLine > 0 && ok(a) && ok(b); core.visible = glow.visible = vis; if (!vis) return;   // 12/15 しょーくん「光の 境界線 消して」→ ふだんは 出さない（調整パネル seamLine で もどせる）

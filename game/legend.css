@@ -3,5 +3,22 @@
 #training{position:absolute;z-index:4;top:calc(var(--inT) + 10px);left:50%;transform:translateX(-50%);text-align:center;color:var(--iv);width:min(98%,420px);pointer-events:none}
 #training output{display:block;background:#292631ed;border:1px solid var(--bd);border-radius:9px;color:var(--gd2);font:700 clamp(11px,3vw,14px)/40px sans-serif;font-variant-numeric:tabular-nums;width:calc(100% - 126px);margin:auto;white-space:nowrap}
 #training button{margin-top:9px;min-height:44px;font:700 13px sans-serif;padding:0 12px;pointer-events:auto}
-#base [data-id=orbitBlade],#base [data-id=cometBow],#base [data-id=dawnStaff]{border-color:#ffcf73;background:linear-gradient(155deg,#714765,#332641)}
+#base .acell.starGear:not(.sel){border-color:#ffcf73;background:linear-gradient(155deg,#714765,#332641)}
 #base .hst{padding:0;background:transparent;border:0;color:inherit;appearance:none}
+#sList .setSlot{display:block;flex:none;padding:10px 12px}
+.setSlot header,.setSlot summary{display:flex;align-items:center;gap:6px}
+.setSlot header b,.setSlot summary span{flex:1;font-size:13px;overflow-wrap:anywhere}
+.setSlot button,.setAsk button{min-height:44px;border-radius:12px;padding:0 11px;font:700 13px sans-serif}
+.setSlot button:disabled{opacity:.35}
+.setSlot summary{list-style:none;cursor:pointer;min-height:44px;margin-top:4px}
+.setSlot summary::-webkit-details-marker{display:none}
+.setSlot summary .ic{width:28px;height:28px;flex:none}
+.setSlot em{color:var(--gd2);font:700 12px sans-serif}
+.setSlot em:after{content:' ﹀'}
+.setSlot details[open] em:after{content:' ︿'}
+.setHint,.setSlot small{color:var(--iv2);display:block;font-size:12px;line-height:1.6}
+.setInfo{margin:0;font-size:13px;flex:none}
+.setInfo div{display:grid;grid-template-columns:64px 1fr;gap:6px;padding:7px 0;border-top:1px solid var(--bd)}
+.setInfo dt{color:var(--gd2)}.setInfo dd{margin:0;overflow-wrap:anywhere}
+.setInfo small{display:block;color:var(--iv2)}
+.setAsk{flex:none;text-align:center}.setAsk button{margin:0 4px}
