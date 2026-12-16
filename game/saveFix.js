@@ -1,0 +1,36 @@
+// セーブの 手当て：形が こわれて いても、いまは ない 物の id が のこって いても、かならず 開ける ように 直す
+// 知らない 物は 外す（はじめの 物に もどす）・数は 0 以上・足りない 項目は はじめの 形で おぎなう。知らない 素材の 数は 消さない（古い 版に もどしても なくならない）
+import { GEAR } from './data/gear.js';
+import { CUSTOMS, SKILLS, SPECIALS } from './data/kit.js';
+import { NODES } from './data/tree.js';
+
+const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const num = v => typeof v === 'number' && isFinite(v) && v > 0 ? Math.min(v, 1e9) : 0;
+const counts = o => { const r = {}; if (obj(o)) for (const k in o) r[k] = Math.floor(num(o[k])); return r; };
+// 表に ある id だけを n こ（同じ 物は 1か所だけ・足りない 所は null）
+const slots = (a, n, table) => { const r = [], seen = new Set(); for (let i = 0; i < n; i++) { const id = Array.isArray(a) ? a[i] : null, ok = typeof id === 'string' && table(id) && !seen.has(id); if (ok) seen.add(id); r.push(ok ? id : null); } return r; };
+const gearIn = slot => id => GEAR[id] && GEAR[id].slot === slot;
+const build = (s, f) => {   // つけて いる 物（プリセットも 同じ 形）
+  const g = obj(s.gear) ? s.gear : {};
+  return {
+    gear: { weapon: gearIn('weapon')(g.weapon) ? g.weapon : f.gear.weapon, armor: gearIn('armor')(g.armor) ? g.armor : f.gear.armor, acc: slots(g.acc, 2, gearIn('acc')) },
+    custom: slots(s.custom, 8, id => CUSTOMS[id]), skills: slots(s.skills, 3, id => SKILLS[id]),
+    special: SPECIALS[s.special] ? s.special : f.special,
+    tree: Object.fromEntries(Object.keys(obj(s.tree) ? s.tree : {}).filter(id => NODES[id] && s.tree[id]).map(id => [id, s.tree[id]])),
+  };
+};
+
+// s：読んだ セーブ（v が 合って いる 物）・f：はじめの セーブ。直した 物を 返す
+export function fixSave(s, f) {
+  const out = Object.assign({}, f, s, build(s, f));
+  out.mats = counts(s.mats); out.exp = num(s.exp);
+  out.own = Object.assign({}, f.own); if (obj(s.own)) for (const k in s.own) if (s.own[k]) out.own[k] = 1;
+  out.last = obj(s.last) ? Object.assign({}, s.last, { bag: counts(s.last.bag), lost: counts(s.last.lost), dmg: Array.isArray(s.last.dmg) ? s.last.dmg : [], fires: Array.isArray(s.last.fires) ? s.last.fires : [] }) : null;
+  const P = s.pend, bag = obj(P) ? counts(P.bag) : {}; for (const k in bag) if (!bag[k]) delete bag[k];
+  if (obj(P) && Object.keys(bag).length && num(P.slots) >= 1) out.pend = { bag, slots: Math.floor(num(P.slots)) }; else if ('pend' in s) out.pend = null;   // 救済を えらぶ とちゅう
+  if (typeof s.body !== 'string') out.body = f.body;
+  out.opt = Object.assign({}, f.opt, obj(s.opt) ? Object.fromEntries(Object.entries(s.opt).filter(([, v]) => typeof v === 'number' && isFinite(v))) : null);
+  if (Array.isArray(s.presets)) out.presets = s.presets.map(p => obj(p) ? build(p, f) : null); else if ('presets' in s) out.presets = [null, null, null];
+  out.sp = s.sp;   // 点の 数え方の 印は 読んだ まま（build.js の fixPts が 見る）
+  return out;
+}

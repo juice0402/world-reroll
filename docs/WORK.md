@@ -10,6 +10,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| Claude | 総デバッグ（セーブの 手当て・同じ 面の 重なり・古い 点検の 直し） | game/saveFix.js・game/build.js・game/garden.js・game/base3d.js・tools/atmosCheck.py・tools/atmosAudit.py | claude/sou-debug | 12/17 0:30 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
