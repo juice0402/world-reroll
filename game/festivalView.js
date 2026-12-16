@@ -1,3 +1,6 @@
+import { budget } from './festivalBudget.js';
+import { CLARITY as C } from './data/tune.js';
+import { drawModels,hideModels } from './festivalModels.js';
 // カットイン・拾い物・飛跡を一枚にまとめ、ゲームの時計だけで描く。
 import { T } from '../engine/core.js';
 import { ctx } from './state.js';
@@ -11,7 +14,7 @@ const colors=['#5cbaff','#60ffc1','#ce8bff','#ffbf49'];
 const names=['TREASURE','POWER UP','REROLL','MIRACLE'];
 let layer,c,w,h,bar,still;
 const pos=(x,y,z)=>ctx.cam.project(point.set(x,y,z));
-export function hideFestival() { if(layer) layer.hidden=true; }
+export function hideFestival() { hideModels();if(layer) layer.hidden=true; }
 function surface() {
   if (!layer) {
     layer=document.createElement('canvas');
@@ -87,36 +90,32 @@ function intro(s) {
   }
   c.restore();
 }
-function ground(o) {
-  const [x,y]=pos(o.x,.6,o.z);
-  if (!o.id) {
-    if (x<0||y<0||x>w||y>h) return;
-    const r=4+o.rank*1.25,col=colors[o.rank];
-    c.fillStyle='#19192d55';c.beginPath();c.ellipse(x,y+8,r,2,0,0,Math.PI*2);c.fill();
-    gem(x,y,r*1.8,col+'42');gem(x,y,r*1.17,ink);gem(x,y,r,col);
-    gem(x,y-1,r*.53,'#f4ffff');
-    if(!still && o.rank>0) star(x+r,y-r,2+Math.sin(o.t*5),ivory);
-    return;
+// 近い一つに小さな札。画面外は最寄りの方向だけ。
+function hint(list) {
+  let near,dist=Infinity;
+  const p=ctx.P.pos;
+  for (const o of list) if (o.id) {
+    const d=Math.hypot(o.x-p.x,o.z-p.z);
+    if(d<dist) { near=o;dist=d; }
   }
-  const [name,col]=TOKENS[o.id],u=Math.min(w-37,Math.max(37,x)),v=Math.min(h*.78,Math.max(104,y));
-  c.save();c.translate(u,v);
+  if (!near) return;
+  const [x,y]=pos(near.x,1.1,near.z),name=TOKENS[near.id][0];
+  const u=Math.min(w-36,Math.max(36,x)),v=Math.min(h*.77,Math.max(104,y));
   if(u!==x||v!==y) {
-    c.save();c.rotate(Math.atan2(y-v,x-u));poly(col,26,0,17,-6,17,6);c.restore();
-  }
-  const a=still?0:Math.sin(o.t*4)*2;
-  c.fillStyle=col+'55';c.fillRect(-2,-23,4,28);
-  gem(0,a,14,col);gem(0,a,12,ink);
-  if(o.id==='magnet') {
-    c.lineWidth=4;c.strokeStyle=col;c.beginPath();c.moveTo(-5,-6+a);c.lineTo(-5,a);
-    c.arc(0,a,5,Math.PI,0,true);c.lineTo(5,a-6);c.stroke();
-  } else star(0,a,7,col);
-  poly(ink,-33,-34,33,-34,28,-18,-28,-18);label(name,0,-22,11,col);
-  c.restore();
+    c.save();c.translate(u,v);c.rotate(Math.atan2(y-v,x-u));
+    poly(ink,13,0,-5,-9,-5,9);poly(gold,10,0,-3,-6,-3,6);c.restore();
+  } else if(dist>C.labelRange || budget.busy && near.id!=='magnet') return;
+  c.save();c.translate(u,v-27);
+  poly('#251c24d9',-30,-9,30,-9,26,9,-26,9);
+  label(name,0,4,11,ivory,50);c.restore();
 }
 function flying(s) {
   const p=ctx.P.pos,[x,y]=pos(p.x,.85,p.z);
   const end=bar.left+bar.width*ctx.R.gauge,top=bar.top+1;
-  if(!still) for(const o of s.flights) {
+  budget.trails=0;
+  const stride=Math.max(1,Math.ceil(s.flights.length/C.trails[+budget.busy]));
+  if(!still) for(let i=0;i<s.flights.length;i+=stride) {
+    const o=s.flights[i];budget.trails++;
     const u=o.t/F.fly,v=Math.max(0,u-.22);
     const X=t=>x+(end-x)*t+o.bend*4*t*(1-t),Y=t=>y+(top-y)*t*t;
     const col=colors[o.rank];
@@ -132,13 +131,19 @@ function flying(s) {
   }
 }
 export function drawFestival() {
+  budget.orbs=budget.trails=0;
   const s=ctx.fest;
   if (!s) return;
   const keys=Object.keys(s.active);
   if (!keys.length && !s.ground.length && !s.flights.length && !s.flash && !s.noticeT) {hideFestival();return;}
   still=ctx.lite||motion?.matches;
+  drawModels(s.ground,still);
+  if (!keys.length && !s.flights.length && !s.flash && !s.noticeT && !s.ground.some(o=>o.id)) {
+    if(layer) layer.hidden=true;
+    return;
+  }
   surface();
-  for(const o of s.ground) ground(o);
+  hint(s.ground);
   flying(s);
   if (s.cut.length) intro(s);
   if (s.noticeT>0) {
