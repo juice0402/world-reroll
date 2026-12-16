@@ -51,6 +51,12 @@ export const TUNE = {
   // 必殺技の ため（タップから 解放までの 秒・0 で すぐ）・敵の 予備動作の 長さ（倍・data/foes.js の atk.wind に かける）
   spWind: .22, foeWind: 1,
 };
+// 拾い物の光。足元はぼかし、予兆の輪と区別する。
+export const LOOT_LIGHT={
+  color:{magnet:0xff7057,rain:0x75ff93,rapid:0x6ed8ff,power:0xff983c,thunder:0xffe163,core:0xd391ff},
+  cycle:3.2, size:2.05, fade:.46, opacity:.31, pulse:.035, core:1.22, dim:.56,
+  orbSize:1.12, orbLight:[.08,.115,.15,.2], sparks:8, interval:2.9, rise:1.05,
+};
 // 見た目専用。判定・落下・吸引・加算の時計は変えない。
 export const CLARITY={
   near:10, crowded:42, calm:25, hold:.65, particles:240, burst:3,
