@@ -13,7 +13,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 全体進行・連打・iOS復帰回転と表示点検 | game/main.js・base.js・ios*・style.css・sound.js・index.html・tools/ios* | gpt/ios-audit | 12/16 |
+| GPT | 全体進行・連打・iOS復帰回転と表示点検 | game/main.js・base.js・atelier.js・ios*・style.css・sound.js・index.html・tools/ios* | gpt/ios-audit | 12/16 |
 | GPT | 敵・素材図鑑と称号 | game/guide*・game/data/guide*・basepages.js・main.js・hud.js・index.html・tools/guide* | gpt/field-guide・PR #47・受けわたし：実機で図鑑と頭上表示を確認 | 12/16 |
 | GPT | レア個体・希少世界・大型演出と効果音 | game/rare*・guideRecord.js・data/rare*・data/（tune・dims・foes・guide・battleCourse）・roll.js・adventure.js・main.js・signs.js・impact.js・tools/rare* | gpt/rare-encounters・PR #50・受けわたし：実機で出現頻度と界主SEの音量を確認 | 12/16 |
 | GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
