@@ -103,6 +103,8 @@ export const WORDS = {
     flee: 'にげて', tipStick: '下の 光を ドラッグして あるく', tipHold: '画面を 長おしで あるく', tipSp: 'ペンギンを タップで 必殺技', portalIn: '金の 輪に 入ると 素材を 全部 持ち帰り', portalGo: '帰還',
     matsT: '持っている素材', kind: '種類', rate: '攻撃の速さ', mult: '威力', reachT: 'とどく', rateV: '1秒に{n}回', multV: '攻撃力の{n}%', reachV: '{n}マス', pierceT: 'つらぬく',
     loading: 'よみこみ中…',
+    highest: '最高ロール', starting: '開始', rollLock: 'ロール{n}のボスで解放', rollOpen: 'ロール{n}開始を解放！ 帰還も選べるよ',
+    normalMat: '通常素材', foeLife: '敵HP', foePower: '敵攻撃', rareOdds: 'レア率', bossMat: '固有素材', skillExp: 'SP経験値',
     soloSub: '1人で冒険', pairSub: '2人で冒険', diffT: '開始難易度', fromStart: '最初から', rollEq: '{n}ロール相当', nextBoss: '次のボス：{n}ロール目', lockT: '未解放',
     sndT: 'サウンド', se: '効果音', bgmSoon: '曲は このあと', ctrlT: '操作・表示', stickA: 'スティックの濃さ', lite: 'エフェクト軽減', liteSub: '画面のゆれ・空気のつぶを へらす\n地面を 少し あらく（次の 冒険から）', charT: 'キャラクター',
     resT: '冒険終了', reachR: '到達ロール', killsT: '撃破', ptsGot: '獲得ポイント', matsGot: '持ち帰った素材', noMatsGot: '今回は 素材なし', detailT: '戦闘詳細', backHome: '拠点へ戻る',
