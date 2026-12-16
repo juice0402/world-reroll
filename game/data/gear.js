@@ -77,6 +77,7 @@ export const GEAR = {
   ironHeart: { slot: 'acc', cost: { sand: 18 }, fx: [{ t: 'add', s: 'def', v: 10 }] },                                                 // 鉄心の環
   sproutBell: { slot: 'acc', cost: { wood: 12, leaf: 6 }, fx: [{ t: 'add', s: 'heal', v: 10 }] },                                      // 若葉の鈴
   compass: { slot: 'acc', cost: { leaf: 14, sand: 6 }, fx: [{ t: 'add', s: 'mspd', v: 12 }] },                                         // 歩みの羅針盤
+  thunderRing: { slot: 'acc', cost: { gemShard: 20, prism: 1 }, fx: [{ t: 'elem', v: 'bolt' }, { t: 'add', s: 'dmgBolt', v: 15 }] },   // 雷鼓の環（ふつうの 攻撃が 雷に）
   emberRing: { slot: 'acc', cost: { ember: 20, magma: 1 }, fx: [{ t: 'elem', v: 'fire' }, { t: 'add', s: 'dmgFire', v: 15 }] },   // 熾火の指輪（ふつうの 攻撃が 炎に）
   cinderCharm: { slot: 'acc', cost: { ember: 18 }, fx: [{ t: 'add', s: 'dmgFire', v: 25 }] },   // 燃えさしの飾り（炎の 攻撃が ある ときに）
   frostBloom: { slot: 'acc', cost: { frost: 18 }, fx: [{ t: 'add', s: 'dmgIce', v: 25 }] },                                            // 霜花の飾り（氷の 攻撃が ある とき）

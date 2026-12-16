@@ -15,10 +15,12 @@ export function clearSummons() { L.length = 0; }
 export const summonCount = () => L.length;
 
 // cap：この 数までは 召喚数が 足りなくても 出す（必殺技の 精霊大行進）
-export function spawnSummon(sec, origin, cap = 0) {
-  const P = ctx.P; if (L.length >= Math.max(cap, ctx.B.S.summon)) { const o = L.reduce((a, b) => a.life < b.life ? a : b, L[0]); if (o) o.life = Math.max(o.life, sec); return false; }
+export function spawnSummon(sec, origin, cap = 0, big = false) {   // big：守護の大精霊（1体だけ・大きく 強い。数には 入れない）
+  const P = ctx.P;
+  if (big) { const o = L.find(s => s.big); if (o) { o.life = Math.max(o.life, sec); return false; } }
+  else if (L.filter(s => !s.big).length >= Math.max(cap, ctx.B.S.summon)) { const o = L.reduce((a, b) => a.life < b.life ? a : b, L[0]); if (o) o.life = Math.max(o.life, sec); return false; }
   const a = Math.random() * Math.PI * 2, x = P.pos.x + Math.cos(a) * .9, z = P.pos.z + Math.sin(a) * .9;
-  L.push({ x: free(x, z, .2) ? x : P.pos.x, z: free(x, z, .2) ? z : P.pos.z, y: 2, vy: 0, life: sec, cd: .3, ry: a, t: Math.random() * 9, hop: 0, origin });
+  L.push({ x: free(x, z, .2) ? x : P.pos.x, z: free(x, z, .2) ? z : P.pos.z, y: 2, vy: 0, life: sec, cd: .3, ry: a, t: Math.random() * 9, hop: 0, origin, big });
   burst(x, .5, z, 0xe8f4ff, 6, 2.5, .1, .3);
   return true;
 }
@@ -30,7 +32,7 @@ export function updSummons(dt) {
     const s = L[i]; s.life -= dt; s.t += dt; s.cd -= dt;
     if (s.life <= 0 || P.down) { burst(s.x, .4, s.z, 0xe8f4ff, 5, 2, .1, .3); L[i] = L[L.length - 1]; L.pop(); continue; }
     if (s.y > 0) { s.vy -= 20 * dt; s.y = Math.max(0, s.y + s.vy * dt); }
-    const e = nearest(s.x, s.z, 7), reach = big ? 1.1 : .8;
+    const e = nearest(s.x, s.z, s.big ? 9 : 7), reach = s.big ? 1.5 : big ? 1.1 : .8;
     let tx = P.pos.x - s.x, tz = P.pos.z - s.z, go = Math.hypot(tx, tz) > 2.2;
     if (e) { tx = e.x - s.x; tz = e.z - s.z; go = Math.hypot(tx, tz) > reach; }
     const L2 = Math.hypot(tx, tz) || 1;
@@ -38,10 +40,10 @@ export function updSummons(dt) {
     if (L2 > .05) s.ry = Math.atan2(tx, tz);
     if (e && !go && s.cd <= 0) {
       s.cd = TUNE.sumRate; s.peck = .15;
-      dmgFoe(e, S.atk * TUNE.sumAtk * (1 + S.sumPow / 100), { src: 'summonPen', depth: 1, origin: s.origin, summon: 1, kx: tx / L2 * 1.5, kz: tz / L2 * 1.5 });
+      dmgFoe(e, S.atk * TUNE.sumAtk * (s.big ? 3.2 : 1) * (1 + S.sumPow / 100), { src: 'summonPen', depth: 1, origin: s.origin, summon: 1, kx: tx / L2 * 1.5, kz: tz / L2 * 1.5 });
     }
     s.peck = Math.max(0, (s.peck || 0) - dt);
-    const k = big ? 1.55 : 1, hop = go ? Math.abs(Math.sin(s.hop * 14)) * .12 : 0, fade = s.life < 1 ? s.life : 1;
+    const k = s.big ? 2.3 : big ? 1.55 : 1, hop = go ? Math.abs(Math.sin(s.hop * 14)) * .12 : 0, fade = s.life < 1 ? s.life : 1;
     sw.put(s.x, s.y + hop, s.z, s.ry, k * fade, k * fade, k * fade, null, s.peck > 0 ? .5 : 0, s.peck * 2, 0);
   }
   sw.end();

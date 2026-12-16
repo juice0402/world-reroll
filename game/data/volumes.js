@@ -127,6 +127,40 @@ export const VOL = {
     for (const q of [-1, 1]) { b.line([0, 1, 10], [q * 8, 1, 8], 'h', 1); b.line([q * 8, 1, 8], [q * 13, 1, 3], 'b', 1); b.orb(q * 13, 1, 3, 1, 1, 1, 'y'); b.line([q * 13, 1, 3], [0, 3, -4], 'w'); }
     b.line([0, 3, -4], [0, 3, 12], 'y'); b.box(-1, 2, 12, 1, 4, 13, 's'); b.put(0, 3, 14, 'w'); b.box(-1, 0, 9, 1, 3, 10, 'g');
   },
+  seal(b) {   // 若葉の 聖印：柄の 先に 葉の 紋の 円盤
+    b.handle(-17, 1);
+    for (let x = -8; x <= 8; x++) for (let y = -8; y <= 8; y++) { const q = x * x + y * y; if (q <= 68) for (let z = -1; z <= 1; z++) b.put(x, y + 10, z, q > 46 ? (z === 1 && x < 0 ? 'y' : 'g') : z === 1 ? (abs(x) < 1 || abs(abs(x) - y * .5 - 1) < .8 && y > -4 ? 'm' : 'l') : 'e'); }
+    b.orb(0, 20, 0, 1, 2, 1, 'm'); b.orb(-2, 21, 0, 2, 1, 1, 'l'); b.box(-2, 1, -2, 2, 2, 2, 'g');
+  },
+  tome(b) {   // 星守りの 聖典：星の ついた 本
+    b.box(-7, -12, -3, 7, 10, 3, 'u'); b.box(-6, -11, -2, 8, 9, 2, 'w'); b.box(-7, -12, -3, -6, 10, 3, 0x4a3ad0); b.box(-7, -12, 3, 7, 10, 3, 'u'); b.box(-7, -12, -3, 7, 10, -3, 0x4a3ad0);
+    for (const [x, y] of [[-6, -11], [6, -11], [-6, 9], [6, 9]]) b.box(x - 1, y - 1, 3, x + 1, y + 1, 4, 'g');
+    b.orb(0, -1, 4, 3, 3, 1, 'y', true); for (const [x, y] of [[0, 4], [0, -6], [5, -1], [-5, -1]]) b.put(x, y, 4, 'y'); b.put(0, -1, 5, 'w');
+    b.line([3, 10, 0], [4, 14, 0], 'r'); b.line([3, -12, 0], [4, -16, 1], 'r', 1);
+  },
+  // ── スキル（足した 4つ：雷雲招来・反撃の響き・星の加護・守護の大精霊）
+  thunder(b) {
+    b.orb(-6, 9, 0, 6, 4, 5, 0x6a7ab0); b.orb(3, 10, 1, 7, 5, 5, 0x7a8ac0); b.orb(9, 8, -1, 5, 4, 4, 0x5a6aa0); b.orb(-2, 12, 2, 4, 2, 3, 0xaab8e0); b.orb(5, 13, 2, 3, 2, 3, 0xc0cce8);
+    const P = [[1, 5, 2], [-5, -1, 2], [1, -2, 2], [-4, -12, 2]]; for (let i = 0; i < 3; i++) { b.line(P[i], P[i + 1], 'f', 1); b.line([P[i][0], P[i][1], 4], [P[i + 1][0], P[i + 1][1], 4], 'w'); }
+    b.line([6, 4, 0], [9, -3, 0], 'f'); b.line([9, -3, 0], [7, -7, 0], 'y'); b.sparks();
+  },
+  counter(b) {
+    for (let x = -8; x <= 8; x++) for (let y = -8; y <= 8; y++) { const q = x * x + y * y; if (q <= 70) b.box(x, y, -1, x, y, q > 48 ? 1 : 0, q > 48 ? 'g' : x % 4 === 0 ? 'd' : 's'); }
+    b.orb(0, 0, 1, 2, 2, 2, 'y'); for (const [r, z, c] of [[11, 5, 'f'], [14, 9, 'o']]) for (let i = -30; i <= 30; i++) { const a = i / 30 * 1.1; b.put(r * sin(a), r * cos(a) - 4, z, c); b.put(r * sin(a), -r * cos(a) + 4, z, c); }
+    b.sparks();
+  },
+  bless(b) {
+    b.orb(0, 0, 0, 7, 7, 4, 'y', true); b.orb(-1, 1, 3, 3, 3, 2, 'w', true);
+    for (let j = 0; j < 8; j++) { const a = j * PI / 4; b.line([8 * cos(a), 8 * sin(a), 0], [(j % 2 ? 11 : 14) * cos(a), (j % 2 ? 11 : 14) * sin(a), 0], j % 2 ? 'f' : 'w'); }
+    b.hoop(0, 0, 0, 13, 5, 'f', true); for (const [x, y, z] of [[-11, 9, 3], [11, -8, -3], [9, 10, -2]]) b.orb(x, y, z, 2, 2, 2, 'y', true);
+    b.sparks();
+  },
+  guardian(b) {   // 守護の大精霊：まるい 精霊と 光の 盾
+    b.orb(0, -2, 0, 8, 9, 7, 0xdff2ff); b.orb(0, -4, 3, 5, 6, 5, 0xffffff); b.orb(-7, -3, 0, 2, 4, 2, 0xbfe8ff); b.orb(7, -3, 0, 2, 4, 2, 0xbfe8ff);
+    for (const q of [-1, 1]) { b.box(3 * q, 2, 6, 3 * q, 3, 7, 'k'); b.orb(4 * q, -11, 2, 2, 1, 3, 'g'); } b.box(-1, 0, 7, 1, 0, 8, 'g'); b.put(0, -1, 8, 't');
+    b.hoop(0, 10, 0, 5, 5, 'y', true); b.hoop(0, 10, 0, 4, 4, 'f', true);
+    b.crystal(9, -5, 6, 3, 5, 'c', 'i', 'a'); b.sparks();
+  },
   // ── スキル（見本 07〜12）
   heal(b) {
     for (let x = -10; x <= 10; x++) for (let y = -10; y <= 10; y++) if (min(abs(x), abs(y)) <= 3) {
@@ -228,7 +262,7 @@ export const HAND = {
 // スキルの id → [レシピ, むき]
 export const VOL_OF = {
   heal: ['heal', [-.46, .3, .06]], vortex: ['vortex', [-.36, 1.04, -.25]], silverBreath: ['frost', [-.4, .14, .18]], blast: ['blast', [-.37, .33, .18]], barrier: ['barrier', [-.45, .18, -.05]], gale: ['gale', [-.3, .33, -.33]],
-  inferno: ['inferno', [-.4, .3, 0]], quake: ['quake', [-.5, .5, 0]], starfall: ['starfall', [-.3, .2, 0]], bloom: ['bloom', [-.35, .2, .1]], lance: ['lance', [-.4, .2, -.6]], torrent: ['torrent', [-.6, .25, 0]], aurora: ['aurora', [-.4, .3, .08]],
+  thunderCall: ['thunder', [-.35, .2, 0]], counterEcho: ['counter', [-.5, .2, 0]], starBless: ['bless', [-.4, .25, .1]], guardianSpirit: ['guardian', [-.45, .2, 0]], inferno: ['inferno', [-.4, .3, 0]], quake: ['quake', [-.5, .5, 0]], starfall: ['starfall', [-.3, .2, 0]], bloom: ['bloom', [-.35, .2, .1]], lance: ['lance', [-.4, .2, -.6]], torrent: ['torrent', [-.6, .25, 0]], aurora: ['aurora', [-.4, .3, .08]],
 };
 
 // 武器ごとの 作り分け（指南書 40 の 2本目・3本目）：同じ 形の レシピを 色（pal）と 小さな ちがいで 分ける。書いて いない 武器は その 種類の きほんの 形
@@ -243,8 +277,8 @@ export const WLOOK = {
   moltenAegis: { iron: 0 },   // 見本の 熔核の 大盾の まま（炎の 紋章）
   mistStaff: { pal: { c: 0xbfe8ff, i: 0xffffff, a: 0x7fa8d8, g: 0xb8c4dc, y: 0xe8f0ff, h: 0x6a7a9a, b: 0x4a5878 } },
   prismStaff: { pal: { c: 0xe7b5ff, i: 0xfff0ff, a: 0x8547dd, h: 0x4a3a6a, b: 0x2f2548 } },
-  leafSeal: { pal: { g: 0x6fbf7a, y: 0xc4ff85, t: 0x3f8a4c, r: 0xf1a533 } },
-  starTome: { pal: { g: 0x6a7ad8, y: 0xc8d4ff, t: 0x3a4a9a, r: 0xffdf74, h: 0x4a3a6a, b: 0x2f2548 } },
+  leafSeal: { vol: 'seal' },   // 若葉の 聖印（葉の 紋の 円盤）
+  starTome: { vol: 'tome' },   // 星守りの 聖典（星の 本）
   crimsonBlade: { pal: { gs1: 0xffc0a0, gs2: 0xd8482a, gs3: 0x7a1a12, gs4: 0xf06a3a } },
   hornBlade: { pal: { gs1: 0xfff6e0, gs2: 0xd8c8a0, gs3: 0x8a7a58, gs4: 0xf0e4c4, g: 0x8a5a34, y: 0xb8804a } },
   scorpSpear: { pal: { s: 0xc9a468, w: 0xfff0c8, d: 0x8a5a3c, r: 0x8fd06a } },

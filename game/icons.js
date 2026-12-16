@@ -56,7 +56,7 @@ function build(id, tint) {
   let span = 1;
   if (kind === 'weapon' || kind.startsWith('weaponOf:')) {
     const w = kind === 'weapon' ? WEAPONS[GEAR[id].kind].model : kind.slice(9), list = WEAPON_MODEL[w];
-    if (WICON[w]) return volIcon(WICON[w][0], WICON[w][1], WLOOK[id] ? { ...WICON[w][2], ...WLOOK[id] } : WICON[w][2], false);
+    if (WICON[w]) return volIcon((WLOOK[id] && WLOOK[id].vol) || WICON[w][0], WICON[w][1], WLOOK[id] ? { ...WICON[w][2], ...WLOOK[id], v: id } : WICON[w][2], false);
     const inner = new T.Group(); for (const b of list) bx(inner, ...b, null, false);
     let y0 = 9, y1 = -9; for (const b of list) { y0 = Math.min(y0, b[4] - b[1] / 2); y1 = Math.max(y1, b[4] + b[1] / 2); }
     inner.position.y = -(y0 + y1) / 2; if (!WIDE[w]) inner.scale.set(1.9, 1, 1.9);   // アイコンでは 少し 太く
@@ -115,11 +115,11 @@ function get(id, tint, frames) {
 }
 
 // カスタムの 色（効果の 中身で）
-const CUSTOM_C = { atk: 0xe8836a, aspd: 0xffd27a, crit: 0xffe28a, critDmg: 0xf2b05a, def: 0x7fa6d8, barrier: 0x9fd8ff, heal: 0x7fc76a, hp: 0xe39aa6, summon: 0xc9b3ff, sumPow: 0xc9b3ff, mspd: 0xa8e0b0, area: 0xf4c88a, pierce: 0xd8dde2, split: 0xd8dde2, dur: 0xc9b3ff, leech: 0xd8644a, cdr: 0x9fe4ff, dmgNone: 0xf4f0e6, dmgFire: 0xff8a40 };
+const CUSTOM_C = { atk: 0xe8836a, aspd: 0xffd27a, crit: 0xffe28a, critDmg: 0xf2b05a, def: 0x7fa6d8, barrier: 0x9fd8ff, heal: 0x7fc76a, hp: 0xe39aa6, summon: 0xc9b3ff, sumPow: 0xc9b3ff, mspd: 0xa8e0b0, area: 0xf4c88a, pierce: 0xd8dde2, split: 0xd8dde2, dur: 0xc9b3ff, leech: 0xd8644a, cdr: 0x9fe4ff, dmgNone: 0xf4f0e6, dmgFire: 0xff8a40, dmgBolt: 0xffe14a };
 function tintOf(id, fx) {
   if (ICON_OF[id]) return null;
   const f = fx && fx[0]; if (!f) return 0xe2bf6a;
-  const s = f.s || f.to || (f.act && ({ burn: 'dmgFire', freeze: 'barrier', poison: 'heal', boom: 'heal', nova: 'atk', barrier: 'barrier', heal: 'heal' }[f.act.do]));
+  const s = f.s || f.to || (f.act && ({ chain: 'dmgBolt', burn: 'dmgFire', freeze: 'barrier', poison: 'heal', boom: 'heal', nova: 'atk', barrier: 'barrier', heal: 'heal' }[f.act.do]));
   return CUSTOM_C[s] || (f.t === 'vs' ? 0x9fe4ff : 0xe2bf6a);
 }
 export const iconURL = (id, tint) => get(id, tint, 1);
