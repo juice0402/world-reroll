@@ -42,6 +42,9 @@ const PAGES = {
   foe3: ['lavaBeetle', 'fireSpirit', 'leafSprite', 'owlMage', 'crystalCrab', 'crystalSprite'].map(k => [FOES[k].name, () => foeModel(k), (o, t, dt) => o.anim(t, dt)]),
   foe2: [['boar', 'wind', '踏み鳴らす'], ['bee', 'wind', 'ひく'], ['scorpion', 'wind', 'はさみ'], ['scorpion', 'wind2', '尾'], ['fennec', 'wind', 'かまえ'], ['golem', 'wind', '腕上げ']]
     .map(([k, f, n]) => [`${FOES[k].name} ${n}`, () => foeModel(k, f), (o, t, dt) => o.anim(t, dt)]),
+  // 大型の動作見本 ?scene=titan／guardian。時刻指定は &gt=秒
+  titan: ['bossBoar','bossFennec','bossGolem','bossFlame','bossSprout','bossPrism'].map(k => [FOES[k].name, () => foeModel(k), (o,t) => o.anim(t)]),
+  guardian: ['queenBee','giantScorp','snowHare','magmaBeetle','greatOwl','prismCrab'].map(k => [FOES[k].name, () => foeModel(k), (o,t) => o.anim(t)]),
   // 装着点の 確かめ（指南書 44・?scene=rig）：色の 点＝装着点（赤 頭の てっぺん・黄 顔・緑 首・青 胸〜おなかの 前・紫 背中・橙 装飾品・白 握り）
   rig: [['鍛冶ペン 前', kp('smith', -.15), kpA], ['鍛冶ペン 横', kp('smith', -1.45), kpA], ['スキル屋', kp('scholar', -.3), kpA], ['宝石屋', kp('jeweler', -.3), kpA],
     ['師匠', kp('master', -.3), kpA], ['旅人と 装着点', () => { const pg = buildPenguin(true); dress(pg, TRAVELER); showSockets(pg); pg.g.rotation.y = -.6; return pg; }, (o, t, dt) => posePenguin(o, { t, dt })]],
@@ -85,7 +88,7 @@ export function makeGallery(bg) {
   };
   function open(p) {
     page = PAGES[p] ? p : 'pose'; t = 0; lw = 0;
-    for (const c of cells) scene.remove(c.root); cells.length = 0;
+    for (const c of cells) { c.o.dispose?.(); scene.remove(c.root); } cells.length = 0;
     PAGES[page].forEach(([name, make, upd], i) => {
       const root = new T.Group(), col = i % 2, row = i / 2 | 0; root.position.set((col - .5) * SX, (1 - row) * SY - .3, 0);
       const is = new T.Group(); isle(is); root.add(is);
