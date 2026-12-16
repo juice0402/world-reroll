@@ -10,11 +10,11 @@
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 | GPT | 敵の初期配置・増援の密度と難易度の計測 | game/enemies.js・game/data/tune.js の出現設定・tools/foeBalance.py | gpt/encounter-spacing・PR #40・受けわたし：初動の間と後半の追撃を実機確認 | 12/16 |
-| GPT | 戦闘の手応え・連続撃破・検証 | game/impact.js・proc.js・main.js・sound.js・data/tune.js の IMPACT・tools/impact* | gpt/combat-impact・PR #46・受けわたし：実機で強打の間と密集時の視認性を確認 | 12/16 |
 | GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
 | Claude | （いま）装備と スキルの 見た目：ワンポイントの かざり・防具の もようと かざり・よこに 広い 画面の お店の 壁と 床（shop3d.js の shell）| game/volume.js・game/data/（volumes・volshapes・volarmor・models の ARMOR_LOOK）・game/icons.js・game/penguin.js・game/ui46.css の さいごの 段 | claude/deco | 12/16 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
+- GPT（12/16）戦闘の手応え・連続撃破・検証（game/impact.js・proc.js の dmgFoe・main.js・sound.js・data/tune.js の IMPACT・tools/impact.py）gpt/combat-impact・PR #46・受けわたし：実機で強打の間と密集時の視認性を確認。
 
 ## 受けわたし（次の人へ）
 - 12/16 GPT PR #40 通常敵の出現・索敵を小隊化。python3 tools/foeBalance.py で配置と30秒の装備別戦闘を確認。調整は game/data/tune.js の squads・spawnGap。初期装備と育成後の撃破ペース、ボス前後の難易度を実機確認。
