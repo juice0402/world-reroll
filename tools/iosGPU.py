@@ -12,6 +12,8 @@ with sync_playwright() as p:
  pg.wait_for_function('window.__ctx && window.__boot',timeout=90000)
  pg.add_style_tag(content=':root{--inL:59px;--inR:59px;--inB:21px}#devInfo,#tuneBtn{display:none!important}')
  pg.wait_for_timeout(1000)
+ # 低速環境でも入場アニメーション中の座標を測らない。
+ pg.evaluate("()=>Promise.allSettled(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished))")
  home=pg.evaluate("""()=>{
  const r=s=>document.querySelector(s).getBoundingClientRect();
  return [r('#openGuide').left,innerWidth-r('.ico.tr').right,r('#openGuide').top-r('.ico.tr').top];

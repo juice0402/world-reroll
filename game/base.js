@@ -113,7 +113,7 @@ export const SHOP_TABS = {
     if (availableGear(relics[0],SAVE)) weapons.sort((a,b)=>Number(relics.includes(b))-Number(relics.includes(a)));
     return [['weapon', weapons], ['armor', listFor('armor')]];
   },
-  scholar: [['skill', SKILL_IDS]], jeweler: [['acc', GEAR_IDS.filter(id => GEAR[id].slot === 'acc')], ['custom', CUSTOM_IDS]], master: [['special', SPECIAL_IDS]],
+  scholar: [['skill', SKILL_IDS]], get jeweler(){return [['acc',allFor('acc')], ['custom', CUSTOM_IDS]];}, master: [['special', SPECIAL_IDS]],
 };
 // 店のタブ構成は固定。入場ごとに到達記録から品ぞろえを作り直す。
 export function nextDelivery(shop) {

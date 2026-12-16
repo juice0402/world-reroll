@@ -52,7 +52,7 @@ for(let i=0;i<3;i++){
   assert.deepEqual(p,s.presets[i]);assert(!preview(p,x=>x).includes('undefined'));
 }
 Object.assign(s,first);
-assert.equal(relics.length,24);
+assert.equal(relics.length,28);
 for(const id of relics)assert(!availableGear(id,s));
 recordFoe(KING);
 Math.random=()=>.5;
@@ -102,7 +102,7 @@ F.sides[1].state='build';seamBloom();assert.equal(bitCount(),0);
 F.sides[1].state='ok';seamBloom();const n=bitCount();assert(n>0);
 seamBloom();assert.equal(bitCount(),n);
 F.sides[0]={...F.sides[0]};seamBloom();assert.equal(bitCount(),2*n);
-console.log('3枠の保存と復元、星装備24本×8通り、実打、境界の再生成 OK');
+console.log('3枠の保存と復元、星装備28本×8通り、実打、境界の再生成 OK');
 const {drawFestival}=await import('../game/festivalView.js');
 const {updFestival,clearFestival}=await import('../game/festival.js');
 // 実際の拾得、描画命令、軽量時の間引きと失効を同じ時計で点検。

@@ -19,7 +19,7 @@ const shops=['smith','scholar','jeweler','master'];
 const tabs=()=>shops.flatMap(shopStock);
 const ids=()=>tabs().flatMap(([,items])=>items).filter(id=>STOCK.has(id));
 loadGuide(SAVE);
-assert.deepEqual(Object.keys(all).filter(k=>!STOCK.has(k)&&!all[k].cost?.starHeart),[]);
+assert.deepEqual(Object.keys(all).filter(k=>!STOCK.has(k)&&!all[k].cost?.starHeart&&!all[k].crown),[]);
 assert.deepEqual([...new Set(STOCK.values())].sort((a,b)=>a-b),CATALOG_ROLLS);
 assert.equal(ids().length,22);
 assert.equal(listFor('weapon').length,8);   // はじめの 6本＋買える 槍と 斧

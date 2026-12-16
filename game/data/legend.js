@@ -4,7 +4,8 @@ import { ICON_OF } from './iconmodels.js';
 import { WORDS } from './words.js';
 import { WLOOK } from './volumes.js';
 import { VARIANT } from './volvariants.js';
-import { stars } from './legendSets.js';
+import { ROOK_ITEMS } from './rook.js';
+import { stars,royalRook } from './legendSets.js';
 import { STAR_POWER, LEGEND as L } from './tune.js';
 
 export const KING = 'starKing';
@@ -22,6 +23,11 @@ for (const [i,id] of relics.entries()) {
   ICON_OF[id]=['weapon'];
   WLOOK[id]={pal:palettes[i]||{w:0xfff8d9,s:tint,d:0x514576,k:0x30243e,h:0x49365e,b:0x362645,
     t:tint,c:tint,g:0xf4b650,y:0xffeb91,gs2:tint,o:tint,l:tint}};
+  if(royalRook[id]){
+    const shade=0x523378;
+    ROOK_ITEMS[id]=Object.assign(GEAR[id],{name,note:royalRook[id],color:tint,shade,form:3});
+    Object.assign(WLOOK[id].pal,{C:tint,D:shade});
+  }
   if(i<palettes.length)continue;
   VARIANT[id]=(b,o)=>{
     // 斜めに光を拾う星の留め金。双手の展示では左右それぞれに。

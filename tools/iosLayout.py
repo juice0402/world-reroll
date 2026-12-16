@@ -15,6 +15,7 @@ CHECK="""async()=>{
      if(Math.abs(a.top-b.top)>.2||a.right>b.left)issues.add('ホーム左右の高さ');
    }
    for(const el of root.querySelectorAll('button,b,span,small,h1,h2,em,i,#bTitle,.tpath')){
+     if(el.matches(".rsPanel .big3 b") && (!el.offsetWidth || !el.offsetHeight || !el.innerText.trim()))note(el,"成績が見えない");
      if(!el.offsetWidth||!el.textContent.trim()) continue;
      const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
      if(el.matches('button') && !el.closest('.wtabs,.arow,.scroll,.gdList,.tierRows') && (r.left<-.5||r.right>innerWidth+.5))note(el,'横');

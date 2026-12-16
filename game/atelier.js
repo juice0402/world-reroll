@@ -31,7 +31,7 @@ export function atelierPage(sayHtml) {
   const pick = UI.spick && ids.includes(UI.spick) ? UI.spick : ids.find(id => !SAVE.own[id]) || ids[0];
   const d = dataOf(pick), own = !!SAVE.own[pick], cost = d.cost || {};
   const tabH = `<div class="atabs">${tabs.map(([t], i) => `<button type="button" class="${i === ti ? 'on' : ''}" data-a="tab" data-i="${i}"${busy ? ' disabled' : ''}>${TAB_GY[t] || ''}<span>${WORDS.tab[t]}</span></button>`).join('')}</div>`;   // タブが 1つでも 段は 出す（5段の 高さの 比が ずれない）
-  const cells = ids.map(id => `<button type="button" class="acell${GEAR[id]?.cost?.starHeart?' starGear':''}${id === pick ? ' sel' : ''}" data-a="spick" data-id="${id}" aria-label="${esc(nameOf(id))}" aria-pressed="${id === pick}"${busy ? ' disabled' : ''}>${iconImg(id, dataOf(id).fx)}${SAVE.own[id] ? `<span class="ck">${GY.check}</span>` : canBuy(id) ? '<span class="can"></span>' : ''}</button>`).join('');
+  const cells = ids.map(id => `<button type="button" class="acell${(GEAR[id]?.cost?.starHeart||GEAR[id]?.crown)?' starGear':''}${id === pick ? ' sel' : ''}" data-a="spick" data-id="${id}" aria-label="${esc(nameOf(id))}" aria-pressed="${id === pick}"${busy ? ' disabled' : ''}>${iconImg(id, dataOf(id).fx)}${SAVE.own[id] ? `<span class="ck">${GY.check}</span>` : canBuy(id) ? '<span class="can"></span>' : ''}</button>`).join('');
   const sub = allLines(pick).slice(0, 3).map(l => `<span>${esc(l)}</span>`).join('');
   const [waitL, waitB] = WORDS.wait[UI.shop] || WORDS.wait.smith;
   const miss = Object.keys(cost).find(m => (SAVE.mats[m] || 0) < cost[m]);

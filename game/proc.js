@@ -182,7 +182,7 @@ export function dmgFoe(e, base, o) {
   if (S.focus > 0 && o.depth === 0 && o.origin !== 'sp' && !o.summon) { const n = e.focT > ctx.t ? e.foc : 0; foc = 1 + n * S.focus / 100; e.foc = Math.min(5, n + 1); e.focT = ctx.t + 3; if (n<5 && hasMark) sign('aimMark',e,e.foc); }
   const dmg = base * foc * (1 + (S[ELEM_STAT[elem]] || 0) / 100) * (isCrit ? S.critDmg / 100 : 1) * TUNE.atkDmg;
   const R = ctx.REP; R.dmg[o.src] = (R.dmg[o.src] || 0) + Math.min(dmg, e.hp);
-  const meta = { depth: o.depth, origin: o.origin, src: o.src };
+  const meta = { elem,accent:o.accent,depth: o.depth, origin: o.origin, src: o.src };
   const killed = hitFoe(e, dmg, o.kx || 0, o.kz || 0, o.origin === 'sp' ? 'sp' : 'atk', meta);
   impact(e, o, isCrit, killed);
   if (isCrit) bit(e.x, .9, e.z, 0, 3, 0, 0xffe08a, .16, .3, 6);

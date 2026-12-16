@@ -60,6 +60,8 @@ async def ui(b, port, shop, tryk):
             await pg.evaluate("()=>{const c=document.querySelectorAll('.arow .acell');c[c.length-1].click()}"); await pg.wait_for_timeout(250)
             r = await pg.evaluate(RECTS)   # ⑤
             if not r['sel'] or r['sel'][0] < r['clip'][0] - 1 or r['sel'][1] > r['clip'][1] + 1: ng(a, f"最後の 品を えらぶと 一覧の 外（品 {r['sel']}・見える 所 {r['clip']}）")
+        # 品を選ぶと canvas が交換される。描画ループが一巡した後に実際の画素数を判定。
+        await pg.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))")
         o = await pg.evaluate("""()=>{const d=document.documentElement,p=document.querySelector('.pnl.at'),b=document.querySelector('.abtn button');p.scrollTop=1e6;document.getElementById('base').scrollTop=1e6;
           const k=b.getBoundingClientRect(),c=document.getElementById('aShow'),x=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<x.length;i+=16)if(x[i])n++;
           return [d.scrollWidth-innerWidth,k.bottom-innerHeight,b.classList.contains('oct')?parseFloat(getComputedStyle(b).fontSize):99,n]}""")
@@ -72,7 +74,11 @@ async def ui(b, port, shop, tryk):
 FLOW = """async(leave)=>{const b=await import('./game/build.js'),B=await import('./game/base.js'),s=ms=>new Promise(r=>setTimeout(r,ms));
   const e=document.querySelector('[data-a=unlock]');if(!e)return 'skip';const id=e.dataset.id,c=B.dataOf(id).cost;delete b.SAVE.own[id];for(const m in c)b.SAVE.mats[m]=c[m]+1;B.render();
   const before=Object.keys(c).map(m=>b.SAVE.mats[m]);for(let i=0;i<5;i++){document.querySelector('[data-a=unlock]')?.click();await s(30);if(leave&&i===0){document.querySelector('[data-a=back]').click();break;}}
-  for(let i=0;i<60&&document.querySelector('.abtn .oct:disabled');i++)await s(50);await s(leave?2600:300);
+  // 描画1回で進める工房の時計は最大50ms。処理が重い場合も仕上げ前に残高を読まない。
+  const a=await import('./game/atelier.js'),until=performance.now()+15000;
+  while(!leave&&a.forging()&&performance.now()<until)await s(50);
+  await s(leave?2600:300);
+  if(a.forging())throw Error('解放処理が終了しない '+id);
   return JSON.stringify([Object.keys(c).map((m,i)=>before[i]-b.SAVE.mats[m]),Object.values(c),!!b.SAVE.own[id]])}"""
 
 async def flow(b, port, shop, tryk):

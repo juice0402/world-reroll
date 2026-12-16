@@ -1,3 +1,4 @@
+import { beginFinales,endFinales,finishStart,finale,launchPose } from './crownDeath.js';
 // 敵：わく・考える（data/foes.js の act）・ぶつかる・たおれる。通常敵を まとめて むれ描き 1つ（敵が ふえても 描く回数は ふえない）
 // ならびの 表（マスごとの つながり）で となりの 敵だけを 見る＝300体でも 軽い
 import { beginRigs, endRigs, clearRigs, drawRig } from './foeRig.js';
@@ -27,7 +28,7 @@ export function makeFoes() {
   batch = makeFoeBatch(ctx.scene, CAP);
   shotSw = createSwarm(ctx.scene, SHOT, 200, { shadow: false, mat: { emissive: 0x7a2a10 } });
 }
-export function clearFoes() { clearRigs(); acc = want = remaining = 0; L.length = 0; SH.length = 0; }
+export function clearFoes() { beginFinales(); clearRigs(); acc = want = remaining = 0; L.length = 0; SH.length = 0; }
 
 const pickW = (o, r) => { let t = 0; for (const k in o) t += o[k]; let v = r() * t; for (const k in o) { v -= o[k]; if (v <= 0) return k; } return Object.keys(o)[0]; };
 
@@ -150,7 +151,8 @@ export function hitFoe(e, dmg, kx, kz, src, meta) {
   const kb = e.d.boss ? .12 : 1;   // ボスは ほとんど はじかれない
   e.hp -= dmg; e.fl = 1; e.kx += kx * kb; e.kz += kz * kb; if (e.pk) e.pk.aggro = true;
   if (e.hp > 0) { e.st = 1; sfx('hit'); return false; }   // よろめく
-  burst(e.x, .4, e.z, e.pal.a, 5, 3.5, .13, .4);
+  finishStart(e,meta,kx,kz);
+  if(!e.d.loot)burst(e.x, .4, e.z, e.pal.a, 5, 3.5, .13, .4);
   e.dead = 0; e.vx = e.vz = 0; e.mode = 'walk';   // たおれる 動き（game/foelook.js）→ 最後に 淡い つぶで 消える
   if (e.d.spell === 'raise') for (const o of L) if (o.master === e) dismiss(o);
   sfx('kill'); ctx.kills++; ctx.onKill && ctx.onKill(e, src, meta);
@@ -293,22 +295,23 @@ const frzPal = p => tinted(FRZ, p, .6, 190, 230, 245), psnPal = p => tinted(PSN,
 const FROZEN = { f: 0, y: 0, sx: 1.04, sy: 1.04, rx: 0, rz: 0, ry: 0, oz: 0 };
 const ST = { t: 0, mv: false, mode: 'walk', k: 0, alt: false, q: 0, st: 0, dead: null, seed: 0 };
 function draw() {
-  beginRigs();
+  beginFinales();beginRigs();
   batch.begin(L.length);
   for (const e of L) {
     if (e.d.boss) { drawRig(ctx.scene,e,ctx.P); continue; }
+    if(e.hp<=0&&finale(e))continue;
     const fz = e.frz > 0 && e.hp > 0, d = e.d;
-    let m = FROZEN;
+    let m = FROZEN,flight=0;
     if (!fz) {   // こま・はずむ・飛ぶ・しぐさ・予備動作・攻撃・よろめき・たおれ方（game/foelook.js）
       const aim = d.act === 'shoot' && e.cd < .4 && e.pk && e.pk.aggro;
       ST.t = e.t; ST.mv = e.drop <= 0 && Math.hypot(e.vx, e.vz) > .3; ST.mode = aim ? 'wind' : e.mode; ST.k = aim ? 1 - e.cd / .4 : 1 - e.mt / (e.mw || 1);
       ST.alt = e.alt; ST.q = e.q; ST.st = e.st; ST.dead = e.hp <= 0 ? Math.min(1, e.dead) : null; ST.seed = e.seed;
-      m = foeMotion(d, ST);
+      m = foeMotion(d, ST);flight=launchPose(e,m);
     }
     const ry = e.ry + m.ry, ox = Math.sin(e.ry) * m.oz, oz = Math.cos(e.ry) * m.oz;
-    batch.put(d, e.x + ox, e.y + m.y, e.z + oz, ry, m.sx, m.sy, fz ? frzPal(e.pal) : e.brn > 0 ? brnPal(e.pal) : e.psn > 0 ? psnPal(e.pal) : e.pal, e.hp <= 0 ? Math.min(.85, e.dead * 1.2) : e.fl * .8, e.fall ? e.vy * -.05 : m.rx, m.rz, m.f);
+    batch.put(d, e.x + ox+(flight?Math.sin(e.launchDir)*flight:0), e.y + m.y, e.z + oz+(flight?Math.cos(e.launchDir)*flight:0), ry, m.sx, m.sy, fz ? frzPal(e.pal) : e.brn > 0 ? brnPal(e.pal) : e.psn > 0 ? psnPal(e.pal) : e.pal, e.hp <= 0 ? Math.min(.85, e.dead * 1.2) : e.fl * .8, e.fall ? e.vy * -.05 : m.rx, m.rz, m.f);
   }
-  batch.end();
+  endFinales();batch.end();
   endRigs();
   shotSw.begin();
   for (const s of SH) shotSw.put(s.x, .55, s.z, Math.atan2(s.vx, s.vz), 1, 1, 1, null, 0, 0, s.t * 8);

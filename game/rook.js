@@ -1,7 +1,7 @@
 // ペンギン専用の通常攻撃。武器を外した時と次の出撃で前の攻撃を持ち越さない。
 import { T } from '../engine/core.js';
 import { createSwarm } from '../engine/swarm.js';
-import { ROOK } from './data/tune.js';
+import { ROOK,CROWN as K } from './data/tune.js';
 import { ROOK_ITEMS } from './data/rook.js';
 import { BASE,HOUSE,JEWEL } from './data/rookArt.js';
 import { ctx } from './state.js';
@@ -73,8 +73,18 @@ function travel(g,dt){
   // 跳ね続けるほど音程が上がる。破裂する最後の一粒まで耳でも追える。
   const note=G.chord[Math.min(g.hit.size,G.chord.length)-1];
   audio.tone('gemBounce',{f:note,f2:note*1.5,d:.14,type:'sine'},.074,.045);
-  dmgFoe(g.e,g.dmg*G.decay**(g.hit.size-1),g.o);
-  burst(g.x,.58,g.z,g.item.color,3,1,.08,.25);
+  const index=(g.hit.size-1)%K.tones.length,royal=g.item.form===3;
+  const elem=royal?K.tones[index]:g.o.elem;
+  dmgFoe(g.e,g.dmg*G.decay**(g.hit.size-1),royal?{...g.o,elem}:g.o);
+  if(royal){
+    ring(g.x,g.z,.1,.86,.21,K.hues[index],.72);
+    g.pal.c=K.hues[(index+1)%K.hues.length];
+    if(g.e.hp>0){
+      if(elem==='ice')freeze(g.e,K.afflict,1,'atk');
+      if(elem==='fire')burn(g.e,K.afflict,1,'atk');
+    }
+  }
+  burst(g.x,.58,g.z,royal?K.hues[index]:g.item.color,3,1,.08,.25);
   g.e=g.hit.size<G.targets+ctx.B.S.pierce ? nextTarget(g) : null;
   if(!g.e){shatter(g);return false;}
   g.y=.55;g.span=Math.max(.1,Math.hypot(g.e.x-g.x,g.e.z-g.z));
@@ -96,9 +106,16 @@ function pulse(w,dt){
   const r=w.r*Math.min(1,w.t/V.duration);
   foesNear(w.x,w.z,r,(e,d)=>{
     if(w.hit.has(e))return;
+    if(w.relay&&w.sent)return;
     w.hit.add(e);
     const k=(w.pull&&!e.d.boss&&!e.big?-V.pull:ctx.B.W.knock*8)/(d||1);
     dmgFoe(e,w.dmg,{...w.o,kx:(e.x-w.x)*k,kz:(e.z-w.z)*k});
+    // 1声に1本の反響。既に反響した相手には戻さず、分岐もしない。
+    if(w.item.form===3 && !w.echo && !w.sent){
+      w.sent=true;
+      if(!w.relay||w.relay<K.relay)waves.push({x:e.x,z:e.z,r:K.jump,t:0,dmg:w.relay?w.dmg:w.dmg*K.falloff,
+        o:{...w.o,depth:1},item:w.item,hit:w.relay?w.hit:new Set([e]),relay:(w.relay||0)+1});
+    }
     if(w.echo&&w.item.form===2)freeze(e,V.sec,1,'atk');
   });
   if(w.t>=V.duration){cutCircle(w.x,w.z,w.r);return false;}
@@ -151,9 +168,20 @@ export function updateNests(dt,tg,far,dmg,speed,pick,shot){
   }
   place-=dt*speed;
   if(tg&&place<=0&&deploy(p,item)){place=N.place;p.swing=1;}
+  let focus=null;
+  if(item.form===3&&nests.length===2&&nests.every(n=>n.t>=N.build)){
+    const [a,b]=nests;
+    let best=Infinity;
+    foesNear(a.x,a.z,far,(e,d)=>{
+      const dist=Math.hypot(e.x-b.x,e.z-b.z);
+      if(dist>far||d>far)return;
+      const score=d+dist-(ctx.tgt==='boss'&&e.d.boss?100:0);
+      if(score<best){focus=e;best=score;}
+    });
+  }
   for(const n of nests){
     n.t+=dt;n.cd-=dt*speed;
-    const e=pick(n.x,n.z,far,far);
+    const e=focus||pick(n.x,n.z,far,far);
     if(e)n.aim=Math.atan2(e.x-n.x,e.z-n.z);
     if(e&&n.t>=N.build&&n.cd<=0){
       n.cd=1/b.W.rate;
@@ -161,8 +189,9 @@ export function updateNests(dt,tg,far,dmg,speed,pick,shot){
       const mark=++n.n%N.burst===0?item.form:0;
       for(let j=0;j<=s.split;j++){
         const a=n.aim+(j-s.split/2)*.21;
-        shot(n.x,n.z,a,b.W.speed,far,'bolt',1+s.pierce,dmg,{src:b.weapon,depth:0,origin:'atk',elem:b.elem,proj:1,aid,mark:j===Math.floor(s.split/2)?mark:0});
+        shot(n.x,n.z,a,b.W.speed,far,'bolt',1+s.pierce,focus?dmg*K.focus:dmg,{src:b.weapon,depth:0,origin:'atk',elem:b.elem,proj:1,aid,mark:j===Math.floor(s.split/2)?mark:0});
       }
+      if(focus)ring(n.x,n.z,.18,.65,.22,item.color,.65);
       if(n.n%N.burst===0){
         audio.tone('nestAccent',{f:N.bass,f2:N.bass*.35,d:.16,type:'triangle'},.14,.09);
         bit(n.x,.78,n.z,Math.sin(n.aim)*4,1,Math.cos(n.aim)*4,item.color,.24,.12,2);

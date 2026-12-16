@@ -1,6 +1,7 @@
 // 既存セーブとは独立。見本は本番の図鑑を読み書きしない。
 import { RARITIES } from './data/rare.js';
 import { GUIDE, TITLES } from './data/guide.js';
+import { trophies } from './data/crown.js';
 import { KING, relics } from './data/legend.js';
 import { BOSS_IDS, RESO } from './data/bosses.js';
 
@@ -53,6 +54,8 @@ export function titles() {
   return TITLES.map(t=>({...t,value:stats[t.key]||0,open:stats[t.key]>=t.need}));
 }
 export function availableGear(id,save) {
+  const set=trophies.get(id);
+  if(set)return !!(book.foes[set.boss]||save.mats[set.mat]||book.mats[set.mat]||save.own[set.armor]||save.own[set.acc]);
   return !relics.includes(id) || !!book.foes[KING] || !!save.mats.starHeart || relics.some(k=>save.own[k]);
 }
 export function recordFoe(id) {
