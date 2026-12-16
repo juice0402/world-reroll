@@ -58,7 +58,7 @@ export function updSigns(dt) {
     s.vy += ((s.out ? K * .7 : K) * (target - s.y) - C * s.vy) * dt; s.y += s.vy * dt;
     if (!s.out && !s.landed && s.y > -4 && s.vy > 0) { s.landed = true; if (S.every(o => o.landed)) ctx.shake = Math.max(ctx.shake || 0, .08); }   // どんっ
     const sq = 1 + Math.max(-.06, Math.min(.08, s.vy * .00025)), pick = show && R.pick === s.id;
-    s.el.style.transform = `translateY(${s.y.toFixed(1)}px) scale(${(pick ? 1.05 : 1) / Math.sqrt(sq)},${((pick ? 1.05 : 1) * sq).toFixed(3)})`;
+    s.el.style.transform = `translateY(${s.y.toFixed(1)}px) scale(${1 / Math.sqrt(sq)},${sq.toFixed(3)})`;
     s.el.setAttribute('aria-pressed', String(!!pick));
     s.el.classList.toggle('on', pick); s.el.classList.toggle('dim', show && !!R.pick && !pick); s.el.classList.toggle('out', s.out);
   });
