@@ -1,0 +1,17 @@
+/* 操作判定は元のボタンに残す。光と扉は入力を奪わない */
+.uiFx,.uiFx *{pointer-events:none!important;user-select:none}
+.uiFx{position:fixed;inset:0;z-index:10;overflow:hidden}
+.uiFx .echo{position:absolute;width:38px;height:38px;margin:-19px;border:1.5px solid #fff1bd;border-radius:50%;box-shadow:0 0 10px #ffd684aa,inset 0 0 6px #ffd68488}
+.uiFx .spark{position:absolute;width:6px;height:6px;margin:-3px;background:#fff5d1;box-shadow:0 0 6px #ffcb69}
+.uiFx .wing{position:absolute;top:0;bottom:0;width:54%;background:linear-gradient(125deg,#272838,#383542 55%,#211f2d);overflow:hidden}
+.uiFx .wing:first-child{right:50%;border-right:2px solid #edca87}
+.uiFx .wing:nth-child(2){left:50%;border-left:2px solid #fff1ca}
+.uiFx .wing:after{content:'';position:absolute;inset:0 7px;border-inline:1px solid #edca8766;background:repeating-linear-gradient(45deg,transparent 0 34px,#fff1ce09 34px 35px)}
+.uiFx .seal{position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px;background:#302d38;border:2px solid #ffe8b1;box-shadow:0 0 24px #ffd38866,inset 0 0 0 5px #302d38,inset 0 0 0 6px #d3ab6b}
+.uiFx .seal:after{content:'';position:absolute;inset:13px;background:#ffebba;box-shadow:0 0 14px #ffc46d}
+#base .go .sweep{position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 31%,#fff8dd33 41%,#fffdebbe 48%,transparent 50%,#ffffff80 53%,transparent 65%);transform:translateX(-100%)}
+#base .go{overflow:hidden}
+#base .go .gy{flex:none}
+#app.uiQuiet .mt2,#app.uiQuiet .sbox,#app.uiQuiet .pbox,#app.uiQuiet .nd.open .dia{animation:none}
+#app.uiQuiet #burst{display:none}
+#app.uiQuiet #base button:active,#app.uiQuiet #pause button:active{transform:none}
