@@ -63,7 +63,14 @@ async def ui(b, port, shop, tryk):
                 for x, y, k in [(t[0][0], c[0][0], '左はし'), (t[0][1], c[1][1], 'タブの さかい（左）'), (t[1][0], c[2][0], 'タブの さかい（右）'), (t[1][1], c[3][1], '右はし')]:
                     if abs(x - y) > .6: ng(a, f'{k}が 一覧と ずれる（タブ {x:.1f}・一覧 {y:.1f}）')
                 if len(r['mats']) == 2 and (abs(r['mats'][0][1] - t[0][1]) > .6 or abs(r['mats'][1][0] - t[1][0]) > .6): ng(a, '素材の すきまが タブと ずれる')
-            await pg.evaluate("()=>{const c=document.querySelectorAll('.arow .acell');c[c.length-1].click()}"); await pg.wait_for_timeout(250)
+            await pg.evaluate('''async()=>{
+              const cells=document.querySelectorAll('.arow .acell');
+              cells[cells.length-1].click();
+              const selected=document.querySelector('.arow .acell.sel');
+              if (selected) await Promise.allSettled(selected.getAnimations()
+                .filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished));
+              await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+            }''')
             r = await pg.evaluate(RECTS)   # ⑤
             if not r['sel'] or r['sel'][0] < r['clip'][0] - 1 or r['sel'][1] > r['clip'][1] + 1: ng(a, f"最後の 品を えらぶと 一覧の 外（品 {r['sel']}・見える 所 {r['clip']}）")
         # 品を選ぶと canvas が交換される。描画ループが一巡した後に実際の画素数を判定。

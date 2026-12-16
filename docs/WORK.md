@@ -33,7 +33,7 @@
 - GPT | 自動スキル41・必殺技18の演出と星の加護 | game/skill*.js・data/skill*.js・data/tune.js・proc.js・combat.js・fx3d.js・spfx.js・player.js・summon.js・tools/skill*.mjs | gpt/skill-spectacle・PR #70・受けわたし：実機で音量、予兆との重なり、召喚と範囲技の負荷を確認希望。#64〜66との合同検査済み | 12/16
 
 ## 受けわたし（次の人へ）
-- 12/17 GPT PR #76：図鑑から自分で調べる方針。追跡・3択の誘導なし。新入荷と解放可能の案内、戦闘詳細と倒れた理由、藁人形の頭上数値。セーブ形式・数値調整なし。Node16本、Chromium/WebKit各3サイズ、界主6体の合体中の予兆、通常・大群を確認。実機で小画面の数字と予兆・発熱を確認希望。
+- 12/17 GPT PR #76：図鑑から自分で調べる方針。追跡・3択の誘導なし。新入荷と解放可能の案内、戦闘詳細と倒れた理由、藁人形の頭上数値。セーブ形式・数値調整なし。Node16本、Chromium/WebKit各3サイズ、界主6体の合体中の予兆、通常・大群を確認。店舗検査はタブと末尾商品の選択演出を待つよう修正し、WebKitで該当サイズを再確認済み。実機で小画面の数字と予兆・発熱を確認希望。
 - #76 ソロ366戦（tools/soloField.py、seed 11、実機の勝率とは異なる）：report 16構成×6界主×3段階、撃破数はROLL 10/30/50で92/55/34（各96戦）。30は2戦が撃破後に死亡。50の初期6種は汎用7/36、回復36/36。sustainで星4種も回復と共鳴を両立すると23/24。extendedの回復剣とバリア杖は計12/12。idle-bossとidle-controlは接近後無操作でともに4/6撃破、残り2戦は150秒で生存。回復→バリアのh4を外すだけでは解決せず。回復と連携の重なりを別々に比較したい。
 - 12/17 Claude（claude/first-stock・#74）：はじめの 品ぞろえに 槍と 斧を 足した（game/data/catalog.js の 1行目＝22品。しょーくん「買える 武器が ゼロだと 目標が なくなる」）。12/17 朝に GPT の #64・#65・#66・#70・#71 を main と 合わせて 点検して マージ（tools/iosShop.py は 入荷させてから 見る・atmosAudit.py は pg.eyes.beak を 目に 数えない・はば 340 までの 札の 名前 10.5px）
 - 12/17 Claude 総デバッグ（claude/sou-debug・#72）：セーブの 手当て game/saveFix.js（build.js の loadSave が 呼ぶ。**セーブの 項目を ふやしたら saveFix.js にも 足す**・物の id を 消す／変える ときは node tools/saveCheck.mjs）／ホームの 島と 朝の 飾りの 同じ 面の 重なりを はなす（garden.js の settle）／atmosCheck・atmosAudit の 決め打ちを 直した。#64・#65 は build.js を さわるので、main を 取りこむ とき loadSave の 所を 合わせる
