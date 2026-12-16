@@ -6,6 +6,8 @@
 - **Claude（Fable）**（12/16〜）← しょーくんが決める。リーダーが根幹（設計・中心のコード）を持つ。もう片方は持ち場をもらった所だけ作るか、見る係
 
 ## 持ち場（さわっている所）
+
+- GPT | ペンギン星武器・界主装備・撃破と宝箱・帰還演出・総点検 | game/{data/*,rook,summon,legend*,guideRecord,build,base*,atelier,pagegear,combat,impact,enemies,drops,festival*,results*,penguin,main,crown*,proc}・tools/*点検 | gpt/crown-finale | 12/17
 マージが 済んだ 持ち場の 行は 消す（12/16 夜に #58 までの 行を 片づけた。受けわたしの メモは 下に 残して ある）。
 
 - GPT（12/16 19:54 JST）組合せの連鎖・装備での確認（game/build.js・base.js・index.html・synergy*・data/synergy*・data/tune.js・tools/synergy*） gpt/build-synergies・PR #64・受けわたし：装備→能力・連携で成立条件を確認。回復特化と3連携同時の火力・小画面表示は合同点検で。
