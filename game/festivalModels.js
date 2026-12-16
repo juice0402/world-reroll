@@ -51,7 +51,7 @@ export function drawModels(ground,still) {
   let n=0,token=0;
   for (const o of ground) {
     if (o.id) {
-      batch(Math.floor(token++/C.tokenCap)).put(o.x,.89+.09*Math.sin(t*3),o.z,.35*Math.sin(t*2),1.24,1.24,1.24,null,.07,.34,-.15,ids.indexOf(o.id));
+      batch(Math.floor(token++/C.tokenCap)).put(o.x,.89+.09*Math.sin(t*3),o.z,.35*Math.sin(t*2),1.24,1.24,1.24,null,.07,-.76,-.13,ids.indexOf(o.id));
       continue;
     }
     // 表示だけ近くの石にまとめる。判定・速度・取得時刻・秒数は一粒ずつ独立。
