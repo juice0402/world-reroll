@@ -25,7 +25,7 @@
 - penguin.js：ペンギンの 形（設定画 17：たまご型の ボクセルを InstancedMesh 1つ・表面の 箱だけ・φ と t で 色〔おなか・顔・頭の 黒の さかい・ほお〕・目は 体の ボクセルに 黒を ぬる〔出っぱらない・eyeCells〕と 平たい ハイライト・とじた 目〔白で おおって shut へ・blink ー・squint ＞＜〕・くちばし・ひれ・足・杖の 先の 光 pg.tip）・装着点 rig（指南書 44：pg.S の head_top・face・neck・torso_front・back・acc_1／acc_2・wing_R_grip／wing_L_grip・foot_R／foot_L・torso・head〔論理の 頭〕。数は data/models.js の PENGUIN.sock）・つける attach(pg, 装着点, fn)・確かめの 点 showSocketsと 装備の 見た目 dress（旅人 cloth＝赤い マフラーの 輪と なびく 尾・ななめがけの ベルト・留め具・腰の ポーチ／none＝素体）。必殺技の 準備の 金の ふち（体を 少し 大きく して 先に 描く hull）・きらめき・ダウンの 星。体の 表面の 点 surf(φ, t)
 - poses.js：ポーズ posePenguin（指南書 38。下半身〔歩き・前かがみの ばね・曲がる 慣性〕と 上半身〔ひれ・武器・ひねり〕を 重ねる。待機の まばたき・首かしげ・持ち直しは 1羽ごとに ばらばら pg.L・呼吸・速さで 歩はば・武器ごとの ため ch〔剣 ひく・盾 胸へ・杖 先に 光 pg.tip・弓 ひく〕と 攻撃 sw・被弾 hurt〔目 ＞＜〕・盾で 受ける guard・必殺技の ため spW → 解放 spR・ダウン・起きる getup・すわる sit〔冒険終了〕・帰還 cheer・拠点で 武器を 前に hold）。部品の 回転と 大きさだけ。主人公・拠点・店主・アイコン・見本で 同じ
 - tools/zfight.mjs：同じ 面に 重なる 箱（ちらつきの もと）を さがす（武器・アイコン・こぺん・防具の かざり）。形を 足したら 走らせる
-- gallery.js：見本の ページ（調整パネルの「見本」・?scene=pose 動き／pose2 しぐさ／foe 敵の くりかえし／bosses ボスと 共鳴の 中ボス／foe3 新しい 敵／foe4 通常世界の増援と骨兵／foe2 予告〔予備動作で 止める〕／gear 武器／rig 装着点〔店主と 旅人に 色の 点〕。&gt=秒 で 時間を 止めて 撮る）。浮き島に 2列 × 3段。名前は #gal
+- gallery.js：見本の ページ（調整パネルの「見本」・?scene=pose 動き／pose2 しぐさ／foe 敵の くりかえし／bosses ボスと 共鳴の 中ボス／foe3 新しい 敵／foe4 通常世界の増援と骨兵／foe2 予告〔予備動作で 止める〕／gear 武器／rig 装着点〔店主と 旅人に 色の 点〕。&gt=秒 で 時間を 止めて 撮る）。浮き島に 2列 × 3段。名前は #gal。下の ボタンは GAL_LABEL（名前の 表）から PAGES の ページ ぜんぶを 作る（横スクロール・もどるは 右に 固定）
 - foelook.js：敵の 見た目の 動き foeMotion（こま 7つ〔data/foes.js の foeFrames〕・はずむ・飛ぶ・はねる・しぐさ・予備動作・攻撃・もどり・よろめき・たおれ方 roll／pop／flip／crumble。返す：こま・高さ・つぶれ・rx rz ry・前への ずれ oz）・むれ描きの 部品 foeParts（こまの ビット）・色 foePal・見本用の 1体 foeModel（くりかえし か 形で 止める）
 - foecast.js・data/foes3.js：通常6世界の群れに1枠だけ追加の敵を混ぜる（data/tune.js の RAID）。詠唱で狙いを固定して三方向弾・地面攻撃・召喚。術者を倒したときに消える骨兵には撃破と報酬なし。点検は python3 tools/foetest.py。
 - foeact.js：敵の 攻め方（walk → wind 予備動作 → hit → rec。tryAttack・stepAttack〔はさむ・刺すは 前の 扇・たたきつけは 地面の 予告 warnFx と まわり〔予告を 出した 中心 e.ax／e.az で 当てる・構えで 止まる〕・突っこむ／とびかかる／はねるは 攻撃の あいだに ぶつかったら〕・イノシシの 踏み鳴らし stomp・同じ 音を かさねない snd・近くだけ close）。当たるのは 攻撃の ときだけ
@@ -47,8 +47,8 @@
 - dojo.js：必殺技屋の 朝の 稽古場（指南書 45：左上からの 朝日〔LIGHT.master〕・ふみ固めた 砂に 物の かげを 焼く SHADE・石垣と 瓦・舞台の 中の 空と 雲と 遠い 山〔光らない 色の 箱〕・垣の 向こうの 木・旗・武具の 棚・わらの 的〔細い 行で 丸〕・灯ろう・腰かけ。店主が 構えて 3.2秒 ごとに 踏みこんで 突く・砂けむり〔不透明な 粒〕・打ちこみ台が ゆれる・react＝すぐ 突く）
 - keepers.js：店主ペン 4人（衣装は 装着点に attach：鍛冶屋 帽子 head_top・前掛け torso_front・えり neck・金づち wing_R_grip／スキル屋 フード・丸めがね face・ローブと 本 torso／宝石屋 ターバン・ブローチ・ベスト・宝石／必殺技屋 白い まゆと ひげ face・髪 head_top・道着 torso）・動き animKeeper・似顔絵 keeperPortrait（icons.js の keeper:〇〇）
 - glyphs.js：ボタンの 線の しるし（もどる・歯車・一時停止・振り直し・かぎ・チェック など）。物の 絵は ボクセルの アイコン
-- icons.js：ボクセルの アイコン（店主の 似顔絵 keeper:〇〇 も）（模型を 小さな べつの レンダラーで 撮る・とまる 物は 1まいの 絵を おぼえる・回る 物は canvas.live に 毎こま 描く updLiveIcons）。模型は data/iconmodels.js（武器は models.js・防具は ペンギンに 着せる・世界は 小さな 浮き島 world:〇〇＝3択の カードの 絵）・iconImg／iconSpin／iconURL
-- volume.js：こまかい ボクセルの 立体（指南書 47）。レシピ（data/volumes.js）→ おもての 面だけの 形 1つ（かくれる 面なし・奥まった 面は 暗く・色の 微差は 座標から）。volMesh（アイコンと 展示）・weaponParts（手に 持つ 武器＝箱の 模型と 同じ 大きさ・握りに 合わせる。レシピが ない 物は 箱の まま）。アイコンの むきと 回し方は icons.js の volIcon／spinIcon
+- icons.js：ボクセルの アイコン（店主の 似顔絵 keeper:〇〇 も）（模型を 小さな べつの レンダラーで 撮る・とまる 物は 1まいの 絵を おぼえる・回る 物は canvas.live に 毎こま 描く updLiveIcons）。模型は data/iconmodels.js（武器は models.js・防具は ペンギンに 着せる・世界は 小さな 浮き島 world:〇〇＝3択の カードの 絵）・iconImg／iconSpin／iconURL。形の 品は id を iv として わたし、品ごとの 部品（data/voliconvars.js の IVAR）を 足す・こぺんは MINI に iconmodels の MINI_VAR の 小物を 足す
+- volume.js：こまかい ボクセルの 立体（指南書 47）。レシピ（data/volumes.js）→ おもての 面だけの 形 1つ（かくれる 面なし・奥まった 面は 暗く・色の 微差は 座標から）。volMesh（アイコンと 展示）・weaponParts（手に 持つ 武器＝箱の 模型と 同じ 大きさ・握りに 合わせる。レシピが ない 物は 箱の まま）。アイコンの むきと 回し方は icons.js の volIcon／spinIcon。volCells は o.iv で 品ごとの アイコンの 部品（IVAR）を VARIANT の あと・かざりの 前に 足す
 - seam.js：左右の さかいの 光る 金の 線（くずれる 警告で 赤み）
 - base.css：拠点・一時停止・冒険の あとの 見た目（36 の 共通トークン：金の ボタン .gold・チャコールの ボタン .glass・カード .card・下の 板 .pnl・つまみ .rng・スイッチ .sw2）
 - terrain.js：島の ふちは 石レンガ（段ごとに ずれる・dims.js の rim）と たれる つた（氷原は 雪）・石の アーチ（草原・柱 2マスは 通れない・あいだは くぐれる・dims.js の arch）・砂の ななめの さざ波（ripple）。片側の 並び buildSide（並びは はば W・さかいは split〔行ごと〕で 相手側は OTHER・1マスを TUNE.res × res の ボクセルに）。島は でこぼこの 楕円（ゆるい 波＋ノイズ＋ところどころ 欠ける・ふちの 外に 浮かぶ かけら）。コースの 表情：北に 小高い 山（K.HILL・dims.js の hill：草原 木の 丘・砂漠 台地・氷原 雪山）・南に 池（K.WATER）と 奈落へ 落ちる 滝（feats.falls）・岩山（K.MOUNT）。まん中から 行けない 地面は 山に する。地面の 色は ノイズの まだら・池の ほとりは しめった 色・岩山と 山の そばは かげ。blocked：0 歩ける・1 通れない・2 地面なし・3 水（弾は 通る）
@@ -68,7 +68,7 @@
 - bits.js：かけら（当たり・たおした・剣の すじ・必殺技）。むれ描き 1つ
 - signs.js：3つから えらぶ カード（上に 挿絵つきの カード 3まいと のこり 秒・上から どんっと 落ちて はずむ・えらぶと 金に 光って ほかは うすく・くずれ はじめると 上へ）。札の ひとこと：のこる 側と そろって 中ボスが 出る 札に「共鳴」・特別な 世界と 帰還の地に WORDS.hint
 - hud.js：左上の「ROLL 07」と 細い 金の ゲージ（右上は 一時停止・main.js）・カード（signs.js）・下の 帯 note(字, アイコン)・くずれる 側の 赤み・にげて・方向の ガイド（長押しの ときだけ・画面の はしに・360度なら おしている 向きに 1つ・8方向なら 8つ）・頭の 上の 小さな 体力（へったときだけ）・めずらしい 素材の 1行・たおれた・?dev=1 の こまの 速さ。帰還の 門が 画面の 外なら はしに 金の 矢印（portalArrow・札／ボスの 名前／ヒントの 下 topEdge・札が はずむ あいだは 出さない signsMoving・キャラが 札の うらでも 画面の 中）・はじめの ヒントは 上（3択の 間は かくす）
-- scenes.js：?scene= の 場面（w_左_右 その 世界で はじめる〔例 w_volcano_forest・w_crystal_gold・w_slime_star〕・拠点 home base go diff set chg det cus tree res smith scholar jeweler master・戦闘 pause hurt・fx エフェクト〔バリア・回復・燃える・毒の もや・こげ跡〕・pose foe gear は 見本の ページ・drop signs〔札〕・拠点 base sheet stats tree go・ビルドで 戦う b_plain b_shield b_mage b_summon b_amber・start walk choose danger fall build horde staff drops dead）
+- scenes.js：?scene= の 場面（w_左_右 その 世界で はじめる〔例 w_volcano_forest・w_crystal_gold・w_slime_star〕・拠点 home base go diff set chg det cus tree res smith scholar jeweler master・戦闘 pause hurt・fx エフェクト〔バリア・回復・燃える・毒の もや・こげ跡〕・pose foe gear は 見本の ページ・drop signs〔札〕・拠点 base sheet stats tree go・ビルドで 戦う b_plain b_shield b_mage b_summon b_amber・start walk choose danger fall build horde staff drops dead）。icons は 品の アイコンの 見本（&p=0〜4 ページ・&s=画素・&only=id,id）
 - sky.js：島の 下を 流れる 雲
 - sound.js：コードの 短い 音（曲は まだ）
 - style.css：画面の 見た目（#vig：まわりを 少し くらく・右上から ひだまり／#stick：見えない さわる 場所〔.ring で 丸〕と 指の 所の 光の オーラ）
@@ -78,10 +78,11 @@
 - tune.js：数字 ぜんぶ（仕様書の 仮の 値）と 調整パネルの 行 TUNE_UI
 - stats.js：基本の 8つと とくべつな 数（もとの 値・見せ方・上限）。12/16：range 射程・focus 連続命中（proc.js の dmgFoe・敵ごとに 5回ぶんまで）・haste 自動スキルの 待ち短縮（proc.js の h.k）
 - gear.js：装備（武器 7〔革の フリッパー FP01・木の ソリ SL01 を 足した〕・防具 4・装飾品 11〔変換の D22 防御→攻撃・D23 攻撃→バリア・D24 HP→召喚獣・D25 回復→攻撃・D28 防御→回復・上限 cap つき〕）・kit.js：カスタム・自動スキル・必殺技・tree.js：5本の 道・builds.js：試しの ビルド 7つ（無属性・盾アタッカー・魔法タンク・召喚・こはくの 大剣・回復フリッパー・滑走ソリ）・kit.js の スキルに 指南書 41 の S01 反響撃・S05 氷結の印・S09 自動防壁・S14 癒しの閃光・S25 小精霊召喚。12/16：武器 51・防具 17（指南書 41 の 16＋旅人）・装飾品に 遠見の水晶・双影の留め具・穿つ晶片。kit.js：カスタム 38・自動スキル 41（効果 shot・tempo／条件 sum 召喚獣が いる・still 立ち止まって いる）
-- iconmodels.js：アイコンの 模型（宝石・ハート・鈴・指輪・羽・牙・十字・星・雪の 結晶・波・足あと・しずく・泡・爆発・風・うず・山・剣・矢・わかれ矢・砂時計・くつ・盾・葉・石・かけら）と id → 模型・色（カスタム・素材・ツリーの 点も）・道の 色 PATH_C
+- iconmodels.js：アイコンの 模型（宝石・ハート・鈴・指輪・羽・牙・十字・星・雪の 結晶・波・足あと・しずく・泡・爆発・風・うず・山・剣・矢・わかれ矢・砂時計・くつ・盾・葉・石・かけら）と id → 模型・色（カスタム・素材・ツリーの 点も）・道の 色 PATH_C。MINI_VAR＝こぺんの 品ごとの 小物（笛・旗・盾・光の輪 など）
 - volumes.js：立体の レシピ（武器 13・必殺技 12。はじめの 12こは 指南書 47 の 見本の 形）・VPAL 色・WICON（武器の アイコンの むき）・HAND（手に 持つ ときの 合わせ方）・VOL_OF（スキルの id → レシピ）・WLOOK（武器ごとの 色ちがい＝2本目・3本目）
 - volvariants.js：武器の 2本目・3本目の 形の ちがい（きほんの 形に 足す 部品を 武器の id で 1つずつ）。色は volumes.js の WLOOK・べつの 形に する ときは WLOOK の vol（聖印・聖典）
-- volshapes.js：共有の アイコンの 形 26こ（宝石・ハート・鈴・指輪・羽・牙・十字・星・雪の 結晶・波・足あと・しずく・泡・爆発・風・うず・山・剣・矢・わかれ矢・砂時計・くつ・盾・葉・石・かけら）の 立体の レシピ。色は 品ごと（C・L・D）・むきは SPOSE。どの 品が どの 形かは iconmodels.js の ICON_OF の まま。DECOS＝ワンポイントの かざり（品の 素材の 世界の しるし：芽・サボテン・炎・氷・きのこ・結晶・星・王冠。decoOf が 必要素材から 決める・右下の 手前に つく）
+- volshapes.js：共有の アイコンの 形 26こ（宝石・ハート・鈴・指輪・羽・牙・十字・星・雪の 結晶・波・足あと・しずく・泡・爆発・風・うず・山・剣・矢・わかれ矢・砂時計・くつ・盾・葉・石・かけら）の 立体の レシピ。色は 品ごと（C・L・D）・むきは SPOSE。どの 品が どの 形かは iconmodels.js の ICON_OF の まま。DECOS＝ワンポイントの かざり（品の 素材の 世界の しるし：芽・サボテン・炎・氷・きのこ・結晶・星・王冠。decoOf が 必要素材から 決める・右下の 手前に つく）。12/16 品ごとの 形 23こ（いなずま・炎・ろうそく・びん・どくろ・目・王冠・ティアラ・磁石・羅針盤・種・つの・甲ら・はさみ・蜜のびん・時計・鼓動・的・袋・首かざり・留め具・砂山・丸太）を 後半に
+- voliconvars.js・voliconvars2.js：品ごとの アイコンの 部品 IVAR（共有の 形に 足す・けずる 部品を 品の id で 1つずつ・世界の しるしと ぶつからない 左・上に）。小さな 部品 P（しずく・炎・十字・ハート・光・精霊・どくろ・刃・いなずま・弧）は 2 に
 - volarmor.js：防具の かざりの 立体（房・とんがり帽子・肩当て・芽・とげ・ケープ）。どの 防具に つけるかは models.js の ARMOR_LOOK の vol・布や 板の もようは wear の 5つめ（penguin.js の weave）
 - words.js：ことばの 表（名前・ステータス・効果の 文の かた・拠点の 字）。言語ごとに ファイルを 足せる 形
 - dims.js：世界（草原・砂漠・氷原・火山・森林・結晶洞窟＋特別な 世界 cat adv〔スライム大発生 burst・覚醒領域 buff・癒やしの聖域 buff〕／treasure〔黄金郷 chests・宝石の楽園 rareMul・星降る世界 stars〕＋帰還の地 home〔special・peace〕）・3択の 重み CHOICE_W・星のかけら SPECIAL_MATS。色・かざり・世界で 色を かえる 敵（いまは きのこ）・わく 敵の 重み（草原 ハチ・イノシシ／砂漠 フェネック・砂サソリ／氷原 雪うさぎ・氷ゴーレム＋きのこ 少し）・島の ふち rim・アーチ arch・さざ波 ripple・素材
@@ -96,6 +97,7 @@
 
 ## tools/
 - check.mjs：マスターデータの 点検（node tools/check.mjs：参照切れ・名前と アイコンと 入手先の ぬけ・負の 重み・手に はいらない 素材・知らない きっかけ・変換の 上限・試しの ビルド）
+- buildLab.py：ビルドの 実測（17系統 × 16の 型を 本物の 戦闘で 早回し・囲まれ／1体／受けた量の 平均。数を 変えたら 回す・約 5分・--x で 強そうな 組み合わせ）
 - look.mjs：見た目の 点検（node tools/look.mjs：石門が めりこまない・お店の 舞台は 1つだけ 見える・金づちが 金床に 当たる）
 - shopcheck.py：お店の 点検（python3 tools/shopcheck.py・--try <お店> で 表を かえずに 46 の 画面で）。ズームが 鍛冶屋と 同じ・舞台の すきまから うしろが すけない（うしろを 赤紫に）・タブと 一覧と 素材の すきまと はしの そろい・半分 のぞく 品なし・最後の 品も 見える・はみ出し・解放の 字・展示・5段の 並び・連打で 1回・離れたら 使わない。決まりの 本は docs/SHOPS.md
 - shot.py：場面の スクショを ならべる（python3 tools/shot.py start choose …）→ tools/out/shots.png

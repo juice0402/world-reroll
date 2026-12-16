@@ -5,6 +5,7 @@ import { VOL, VPAL, HAND, WLOOK } from './data/volumes.js';
 import { SHAPES, DECOS } from './data/volshapes.js';
 import { ARM } from './data/volarmor.js';
 import { VARIANT } from './data/volvariants.js';
+import { IVAR } from './data/voliconvars.js';
 import { WEAPON_MODEL } from './data/models.js';
 
 const { cos, sin, round, abs, hypot, min, max, ceil } = Math, TAU = Math.PI * 2;
@@ -52,6 +53,7 @@ export function volCells(name, o) {
   const pal = o && o.c != null ? { ...base, C: o.c, L: mix(o.c, 0xffffff, .5), D: mix(o.c, 0x1a1830, .42) } : base;   // c：品の 色（C・明るい L・影 D）
   (VOL[name] || SHAPES[name] || ARM[name])(tools(map, pal), o || {});
   if (o && o.v && VARIANT[o.v]) VARIANT[o.v](tools(map, pal), o);   // 2本目・3本目の 形の ちがい
+  if (o && o.iv && IVAR[o.iv]) IVAR[o.iv](tools(map, pal), o);   // 品ごとの アイコンの 部品（data/voliconvars.js）
   if (o && o.d && DECOS[o.d]) {   // ワンポイントの かざり：右下の 手前の はしに つける
     let best = null, bv = -1e9; for (const c of map.values()) { const v = c[0] * .8 - c[1] * .7 + c[2] * .5; if (v > bv) { bv = v; best = c; } }
     DECOS[o.d](tools(map, VPAL, best[0] + 1, best[1], best[2] + 2));

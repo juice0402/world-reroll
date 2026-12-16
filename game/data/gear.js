@@ -9,7 +9,7 @@ export const GEAR = {
   shortBow: { slot: 'weapon', kind: 'bow', cost: { leaf: 15, sand: 15 }, fx: [{ t: 'add', s: 'pierce', v: 1 }] },
   roundShield: {
     slot: 'weapon', kind: 'shield', cost: { sand: 20, frost: 10 },
-    fx: [{ t: 'add', s: 'def', v: 10 }, { t: 'add', s: 'guard', v: 15 }, { t: 'on', ev: 'hurt', cd: .8, act: { do: 'nova', of: 'def', pow: 120, r: 2.2 } }],
+    fx: [{ t: 'add', s: 'def', v: 10 }, { t: 'add', s: 'guard', v: 15 }, { t: 'on', ev: 'hurt', cd: .8, act: { do: 'nova', of: 'def', pow: 250, r: 2.2 } }],
   },
   // 指南書 40 の 基本の 1本ずつ（12/16）：DW01・RL01・SP01・AX01・HM01・XB01
   twinBlades: { slot: 'weapon', kind: 'twinblade', cost: { sand: 12, leaf: 8 }, fx: [{ t: 'add', s: 'crit', v: 5 }] },
@@ -25,8 +25,8 @@ export const GEAR = {
   shadeTwin: { slot: 'weapon', kind: 'twinblade', cost: { wood: 20, spiritLeaf: 1 }, fx: [{ t: 'on', ev: 'attack', every: 5, act: { do: 'nova', pow: 70, r: 2.2 } }] },   // DW03 5回ごとに まわりを 切る
   sandLongbow: { slot: 'weapon', kind: 'bow', cost: { sand: 28, amber: 1 }, fx: [{ t: 'add', s: 'pierce', v: 3 }, { t: 'mul', s: 'aspd', v: -12 }] },   // BW02 まっすぐ つらぬく（少し おそい）
   crystalBow: { slot: 'weapon', kind: 'bow', cost: { gemShard: 20, wood: 8 }, fx: [{ t: 'on', ev: 'hit', cd: .5, perAtk: 1, act: { do: 'nova', pow: 50, r: 1.5, at: 'target' } }] },   // BW03 当たった 所で 結晶が はじける
-  sandFort: { slot: 'weapon', kind: 'shield', cost: { sand: 30, amber: 2 }, fx: [{ t: 'add', s: 'def', v: 22 }, { t: 'add', s: 'guard', v: 25 }, { t: 'mul', s: 'aspd', v: -15 }, { t: 'on', ev: 'hurt', cd: .8, act: { do: 'nova', of: 'def', pow: 160, r: 2.4 } }] },   // SH02 重い 盾（守りと 反撃・攻撃は おそい）
-  moltenAegis: { slot: 'weapon', kind: 'shield', cost: { magmaPlate: 1, ember: 25 }, fx: [{ t: 'add', s: 'def', v: 12 }, { t: 'add', s: 'guard', v: 18 }, { t: 'on', ev: 'blocked', cd: 1.2, act: { do: 'nova', of: 'def', pow: 200, r: 3 } }, { t: 'on', ev: 'blocked', cd: 1.2, act: { do: 'burn', sec: 3, r: 3 } }] },   // SH03 受けたら 炎の 反撃波
+  sandFort: { slot: 'weapon', kind: 'shield', cost: { sand: 30, amber: 2 }, fx: [{ t: 'add', s: 'def', v: 22 }, { t: 'add', s: 'guard', v: 25 }, { t: 'mul', s: 'aspd', v: -15 }, { t: 'on', ev: 'hurt', cd: .8, act: { do: 'nova', of: 'def', pow: 300, r: 2.4 } }] },   // SH02 重い 盾（守りと 反撃・攻撃は おそい）
+  moltenAegis: { slot: 'weapon', kind: 'shield', cost: { magmaPlate: 1, ember: 25 }, fx: [{ t: 'add', s: 'def', v: 12 }, { t: 'add', s: 'guard', v: 18 }, { t: 'on', ev: 'blocked', cd: 1.2, act: { do: 'nova', of: 'def', pow: 300, r: 3 } }, { t: 'on', ev: 'blocked', cd: 1.2, act: { do: 'burn', sec: 3, r: 3 } }] },   // SH03 受けたら 炎の 反撃波
   mistStaff: { slot: 'weapon', kind: 'staff', cost: { frost: 24, core: 1 }, fx: [{ t: 'elem', v: 'ice' }, { t: 'on', ev: 'hit', p: .2, cd: .3, act: { do: 'freeze', sec: 1.2, at: 'target' } }] },   // ST02 当たった 敵を こおらせる
   prismStaff: { slot: 'weapon', kind: 'staff', cost: { queenShard: 1, gemShard: 20 }, fx: [{ t: 'add', s: 'split', v: 2 }] },   // ST03 弾が 分かれる
   leafSeal: { slot: 'weapon', kind: 'relic', cost: { wood: 18, spiritLeaf: 1 }, fx: [{ t: 'add', s: 'heal', v: 6 }, { t: 'on', ev: 'hit', cd: 1, act: { do: 'heal', of: 'heal', pow: 60 } }] },   // RL02 当てると 少し 回復
@@ -67,7 +67,7 @@ export const GEAR = {
   furCoat: { slot: 'armor', cost: { frost: 25 }, fx: [{ t: 'add', s: 'hp', v: 60 }, { t: 'mul', s: 'hp', v: 10 }] },
   // 指南書 41 の 防具（12/16・1つずつ ちがう 向き）
   windCape: { slot: 'armor', cost: { leaf: 22 }, fx: [{ t: 'add', s: 'mspd', v: 15 }] },                                              // 風見のケープ：移動速度
-  guardPlate: { slot: 'armor', cost: { sand: 28 }, fx: [{ t: 'add', s: 'barrier', v: 45 }, { t: 'add', s: 'mspd', v: -5 }] },         // 衛士の甲冑：バリア強化（少し 重い）
+  guardPlate: { slot: 'armor', cost: { sand: 28 }, fx: [{ t: 'add', s: 'barrier', v: 45 }, { t: 'add', s: 'mspd', v: -5 }, { t: 'conv', from: 'barrier', to: 'atk', v: 10, cap: 12 }] },   // 衛士の甲冑：バリア強化を 攻撃にも（少し 重い）
   sproutCloak: { slot: 'armor', cost: { wood: 22, leaf: 8 }, fx: [{ t: 'add', s: 'heal', v: 10 }] },                                  // 若葉の外套：回復力
   crystalGarb: { slot: 'armor', cost: { gemShard: 22, prism: 1 }, fx: [{ t: 'mul', s: 'atk', v: 10 }, { t: 'add', s: 'area', v: 15 }, { t: 'add', s: 'hp', v: -20 }] },   // 晶術師の衣：攻めと 範囲（もろい）
   thornShell: { slot: 'armor', cost: { wood: 24 }, fx: [{ t: 'add', s: 'def', v: 8 }, { t: 'on', ev: 'hurt', cd: 2.5, act: { do: 'nova', of: 'def', pow: 150, r: 1.8 } }] },   // 棘殻の甲：HP に とどいたら 小さな 反撃
@@ -78,7 +78,7 @@ export const GEAR = {
   spiritWeave: { slot: 'armor', cost: { wood: 18, gemShard: 10 }, fx: [{ t: 'add', s: 'dur', v: 30 }, { t: 'add', s: 'sumPow', v: 10 }] },                             // 精霊織の衣：効果と 召喚が 長く つづく
   gliderCoat: { slot: 'armor', cost: { frost: 22 }, fx: [{ t: 'add', s: 'hp', v: 20 }, { t: 'on', ev: 'move', every: 7, act: { do: 'barrier', of: 'hp', pow: 5 } }] },   // 滑り師の防寒衣：歩くと 小さな バリア
   gatherApron: { slot: 'armor', cost: { leaf: 14, sand: 8 }, fx: [{ t: 'add', s: 'magnet', v: 2 }, { t: 'add', s: 'mspd', v: 6 }] },                                   // 採集家の前掛け：ひろいやすい
-  plainIron: { slot: 'armor', cost: { sand: 20, gemShard: 8 }, fx: [{ t: 'add', s: 'dmgNone', v: 18 }, { t: 'add', s: 'def', v: 8 }] },                               // 無彩の鉄衣：無属性の 安定
+  plainIron: { slot: 'armor', cost: { sand: 20, gemShard: 8 }, fx: [{ t: 'add', s: 'dmgNone', v: 12 }, { t: 'add', s: 'def', v: 8 }] },                               // 無彩の鉄衣：無属性の 安定
   starVest: { slot: 'armor', cost: { starShard: 2, frost: 12 }, fx: [{ t: 'add', s: 'hp', v: 20 }, { t: 'on', ev: 'hpCross', cd: 10, act: { do: 'barrier', of: 'hp', pow: 60 } }] },   // 星晶の守衣：あぶない とき 大きめの バリア
   // 装飾品
   luckyCharm: { slot: 'acc', cost: null, fx: [{ t: 'add', s: 'crit', v: 6 }] },
@@ -88,21 +88,23 @@ export const GEAR = {
   frostRing: { slot: 'acc', cost: { frost: 20, core: 1 }, fx: [{ t: 'elem', v: 'ice' }, { t: 'add', s: 'dmgIce', v: 15 }] },
   venomFang: { slot: 'acc', cost: { leaf: 20, gleaf: 1 }, fx: [{ t: 'on', ev: 'hit', p: .3, cd: .2, act: { do: 'poison', sec: 4 } }] },
   // 変換の 装飾（指南書 41 の D22〜D28・変換の 前の 値から 別枠に 足す・上限つき）
-  ironCrest: { slot: 'acc', cost: { sand: 20 }, fx: [{ t: 'conv', from: 'def', to: 'atk', v: 30, cap: 40 }] },              // D22 防御 → 攻撃
+  ironCrest: { slot: 'acc', cost: { sand: 20 }, fx: [{ t: 'conv', from: 'def', to: 'atk', v: 12, cap: 12 }] },              // D22 防御 → 攻撃
   wallPrism: { slot: 'acc', cost: { frost: 20 }, fx: [{ t: 'conv', from: 'atk', to: 'barrier', v: 150, cap: 60 }] },        // D23 攻撃 → バリア
   lifeChorus: { slot: 'acc', cost: { leaf: 15, frost: 10 }, fx: [{ t: 'conv', from: 'hp', to: 'sumPow', v: 20, cap: 60 }] }, // D24 最大HP → 召喚獣
-  mendEdge: { slot: 'acc', cost: { leaf: 20 }, fx: [{ t: 'conv', from: 'heal', to: 'atk', v: 60, cap: 40 }] },               // D25 回復 → 攻撃
+  mendEdge: { slot: 'acc', cost: { leaf: 20 }, fx: [{ t: 'conv', from: 'heal', to: 'atk', v: 20, cap: 10 }] },               // D25 回復 → 攻撃
   ironSpring: { slot: 'acc', cost: { sand: 15, leaf: 10 }, fx: [{ t: 'conv', from: 'def', to: 'heal', v: 30, cap: 25 }] },   // D28 防御 → 回復
   // 指南書 41 の 装飾品（12/16・1つの 強みだけ）
-  plainRing: { slot: 'acc', cost: { sand: 12, leaf: 8 }, fx: [{ t: 'add', s: 'dmgNone', v: 20 }] },                                   // 無彩の環
+  plainRing: { slot: 'acc', cost: { sand: 12, leaf: 8 }, fx: [{ t: 'add', s: 'dmgNone', v: 15 }] },                                   // 無彩の環
   ironHeart: { slot: 'acc', cost: { sand: 18 }, fx: [{ t: 'add', s: 'def', v: 10 }] },                                                 // 鉄心の環
   sproutBell: { slot: 'acc', cost: { wood: 12, leaf: 6 }, fx: [{ t: 'add', s: 'heal', v: 10 }] },                                      // 若葉の鈴
   compass: { slot: 'acc', cost: { leaf: 14, sand: 6 }, fx: [{ t: 'add', s: 'mspd', v: 12 }] },                                         // 歩みの羅針盤
   thunderRing: { slot: 'acc', cost: { gemShard: 20, prism: 1 }, fx: [{ t: 'elem', v: 'bolt' }, { t: 'add', s: 'dmgBolt', v: 15 }] },   // 雷鼓の環（ふつうの 攻撃が 雷に）
   emberRing: { slot: 'acc', cost: { ember: 20, magma: 1 }, fx: [{ t: 'elem', v: 'fire' }, { t: 'add', s: 'dmgFire', v: 15 }] },   // 熾火の指輪（ふつうの 攻撃が 炎に）
-  cinderCharm: { slot: 'acc', cost: { ember: 18 }, fx: [{ t: 'add', s: 'dmgFire', v: 25 }] },   // 燃えさしの飾り（炎の 攻撃が ある ときに）
-  frostBloom: { slot: 'acc', cost: { frost: 18 }, fx: [{ t: 'add', s: 'dmgIce', v: 25 }] },                                            // 霜花の飾り（氷の 攻撃が ある とき）
-  herbPin: { slot: 'acc', cost: { leaf: 14, wood: 6 }, fx: [{ t: 'add', s: 'dmgPoison', v: 25 }] },                                    // 薬草毒のピン（毒が ある とき）
+  cinderCharm: { slot: 'acc', cost: { ember: 18 }, fx: [{ t: 'add', s: 'dmgFire', v: 35 }] },   // 燃えさしの飾り（炎の 攻撃が ある ときに）
+  venomRing: { slot: 'acc', cost: { leaf: 20, wood: 8 }, fx: [{ t: 'elem', v: 'poison' }, { t: 'add', s: 'dmgPoison', v: 15 }] },   // 毒沼の指輪（ふつうの 攻撃が 毒に・12/16）
+  stormCharm: { slot: 'acc', cost: { gemShard: 18 }, fx: [{ t: 'add', s: 'dmgBolt', v: 35 }] },   // 雷雲の飾り（雷の 攻撃が ある とき・12/16）
+  frostBloom: { slot: 'acc', cost: { frost: 18 }, fx: [{ t: 'add', s: 'dmgIce', v: 35 }] },                                            // 霜花の飾り（氷の 攻撃が ある とき）
+  herbPin: { slot: 'acc', cost: { leaf: 14, wood: 6 }, fx: [{ t: 'add', s: 'dmgPoison', v: 35 }] },                                    // 薬草毒のピン（毒が ある とき）
   packFlute: { slot: 'acc', cost: { wood: 14, leaf: 8 }, fx: [{ t: 'add', s: 'summon', v: 2 }, { t: 'add', s: 'sumPow', v: -15 }] },  // 群れ呼びの笛：数は ふえる・1体は 弱く
   spiritPact: { slot: 'acc', cost: { spiritLeaf: 1, wood: 10 }, fx: [{ t: 'add', s: 'sumPow', v: 30 }] },                             // 精霊の契り
   filmNeck: { slot: 'acc', cost: { gemShard: 14, frost: 6 }, fx: [{ t: 'add', s: 'barrier', v: 25 }] },                               // 膜晶の首飾り
