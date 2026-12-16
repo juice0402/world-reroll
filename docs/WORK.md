@@ -5,9 +5,11 @@
 ## いまのリーダー
 - **Claude（Fable）**（12/16〜）← しょーくんが決める。リーダーが根幹（設計・中心のコード）を持つ。もう片方は持ち場をもらった所だけ作るか、見る係
 
+
 ## 持ち場（さわっている所）
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | ボス12体の関節と動作 | game/enemies.js・game/foeRig*.js・game/foelook.js・game/gallery.js・game/data/foeRig*.js・game/data/tune.js・tools/foerig* | gpt/boss-motion | 12/16 |
 | GPT | 敵と 戦闘（通常敵の 追加・造形・攻撃・召喚と 検証）（12/16 しょーくん「GPT には 主に 敵とか 戦闘を 作って もらってる」） | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・game/gallery.js・tools/foe* | gpt/… | 12/16 |
 | Claude | 装備と スキル（必殺技・防具・装飾品・自動スキル・カスタム・ツリー・お店と 拠点の UI）（12/16 しょーくん「ぽぽちは 装備とか スキルに 進んで」） | game/data/（gear・kit・tree・models・iconmodels・words）・game/combat.js の 必殺技・game/proc.js・game/base*.js・page*.js・*.css | claude/… | 12/16 |
 
