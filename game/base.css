@@ -315,6 +315,7 @@ canvas.ic{display:block}
 /* 開始ロールの一覧だけをスクロール。比較と出撃は固定 */
 .dsp{flex:1;min-height:min(22dvh,132px)}
 .tiers{max-height:100%;min-height:0;flex-shrink:1}
+.tiers .lb b,.tiers .lb span{font-size:15px;line-height:22px}
 .tiers .lb span{color:var(--gd2);letter-spacing:.07em}
 #bpage .tierRows{position:relative;display:flex;flex-direction:column;gap:var(--gv);flex:0 1 auto;max-height:calc(288px + 3 * var(--gv) + 12px);padding:6px;margin:-6px;overscroll-behavior:contain}
 .drw{display:flex;align-items:center;flex:none;gap:10px;text-align:left;height:72px;padding:7px 10px 7px 7px;font:inherit;cursor:pointer}
@@ -392,3 +393,7 @@ canvas.ic{display:block}
 #base[data-p=shop] .mini{white-space:nowrap}
 @media(max-width:355px){#base[data-p=shop] .mini .ic{display:none}#base[data-p=shop] .bh{gap:4px}}
 #base[data-p=home] .logo.big{margin-top:40px}
+@media(max-width:400px){
+ .nd{width:min(100%,62px)}.nd .dia{width:min(10.7vw,44px);height:min(10.7vw,44px)}.nd .dia>.ic{width:min(8.6vw,34px);height:min(8.6vw,34px)}
+ .hb{font-size:clamp(13px,4vw,16px)!important;gap:5px;padding:0 4px;letter-spacing:.03em}.hb .gy{width:21px;height:21px}
+}
