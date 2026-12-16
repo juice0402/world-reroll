@@ -6,7 +6,7 @@
 - **Claude（Fable）**（12/16〜）← しょーくんが決める。リーダーが根幹（設計・中心のコード）を持つ。もう片方は持ち場をもらった所だけ作るか、見る係
 
 ## 持ち場（さわっている所）
-- GPT（12/16 18:59 JST）裏ボスと伝説装備・藁人形・しぐさ（game/legend*・practice*・gesture*・adventure.js・build.js・base.js・basepages.js・base3d.js・pagegear.js・main.js・player.js・roll.js・guideRecord.js・foeRig*.js・forge.js・study.js・data/legend*・data/foes.js・data/bosses.js・data/guide.js・data/tune.js・index.html・tools/legend*・tools/guideCheck.mjs・tools/foeart.mjs） gpt/legend-training
+- GPT（12/16 18:59 JST）裏ボスと伝説装備・藁人形・しぐさ（game/legend*・practice*・gesture*・adventure.js・build.js・base.js・basepages.js・base3d.js・pagegear.js・main.js・player.js・roll.js・guideRecord.js・foeRig*.js・forge.js・study.js・data/legend*・data/foes.js・data/bosses.js・data/guide.js・data/tune.js・index.html・tools/legend*・tools/guideCheck.mjs・tools/foeart.mjs） gpt/legend-training・PR #62・受けわたし：共鳴後／20ロールの星喰いの王の強さ、心核1個で伝説武器1本のペース、ペアでの選択と報酬同期を確認。試し斬りは装備から。WebKitはまとめて点検。
 - GPT（12/16 17:39 JST）ソロ実戦・耐久・視認性の検査と記録・退避案内とHPの重なり対策（game/main.js（北端の表示範囲）・game/data/tune.js（北端の余白）・game/hud.js・game/ios.css・tools/soloField*・docs/soloField.md） gpt/solo-field-test・PR #58・受けわたし：docs/soloField.md のボス時間、回復型と横向きの表示を確認。
 - GPT（12/16）PR #53 横断デバッグ（tools/atmosAudit.py・game/base.css・guide.css・ui46.css・results.css） gpt/dimension-results・PR #53・受けわたし：17画面×4幅とリロールの検査は tools/atmosAudit.py。
 - GPT（12/16）PR #53 追加点検・閉じ目の側面と称号行（game/penguin.js・results.css・basepages.js・tools/atmosCheck.py） gpt/dimension-results・PR #53・受けわたし：18防具・4表情を点検済み。実機で喜びとまばたきを確認。
