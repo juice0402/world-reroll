@@ -5,7 +5,7 @@
 // 解放を 待つ あいだの 字は data/words.js の wait
 export const SHOP_LOOK = {
   smith: { stage: 'forge', ui46: true, beat: 1.2 },   // 朝の 工房（12/16 #18・#21）
-  scholar: { stage: 'study', ui46: false, beat: 0 },   // 朝の 書斎（12/16 #22）・画面は 前の まま
-  jeweler: { stage: '', ui46: false, beat: 0 },
-  master: { stage: '', ui46: false, beat: 0 },
+  scholar: { stage: 'study', ui46: true, beat: 0 },   // 朝の 書斎（12/16 #22）・46 の 画面（12/16 #25）
+  jeweler: { stage: '', ui46: true, beat: 0 },   // 46 の 画面（12/16 #25）・舞台は 前の まま
+  master: { stage: '', ui46: true, beat: 0 },   // 46 の 画面（12/16 #25）・舞台は 前の まま
 };

@@ -36,7 +36,7 @@ export function atelierPage(sayHtml) {
     : `<button type="button" class="gold oct${canBuy(pick) ? '' : ' off'}" data-a="unlock" data-id="${pick}"${busy ? ' disabled' : ''}>${busy ? waitB : U.unlock}</button>`;
   return `<div id="st3d" class="sst at" data-full="1">${sayHtml}</div>
     <div class="pnl shop at">${tabH}<div class="arow">${cells}</div>
-      <div class="ashow"><canvas id="aShow" data-id="${pick}" aria-label="${esc(U.spinHint)}"></canvas><div class="ainfo"><h3>${esc(nameOf(pick))}</h3><p>${sub}</p><span class="atip" role="status">${esc(tip)}</span></div></div>
+      <div class="ashow"><canvas id="aShow" data-id="${pick}" aria-label="${esc(U.spinHint)}"></canvas><div class="ainfo"><h3${nameOf(pick).length > 6 ? ' class="lng"' : ''}>${esc(nameOf(pick))}</h3><p>${sub}</p><span class="atip" role="status">${esc(tip)}</span></div></div>
       <div class="afoot"><div class="lb"><b>${U.needT}</b><i></i></div><div class="acost">${mats}</div></div>
       <div class="abtn">${btn}</div></div>`;
 }

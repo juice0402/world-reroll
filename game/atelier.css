@@ -27,6 +27,7 @@
 #aShow{flex:none;width:59%;height:100%;margin-left:-4%;touch-action:pan-y;cursor:grab;background:radial-gradient(ellipse,#ffa0471a,transparent 69%)}
 .ainfo{flex:1;min-width:0;max-height:100%;overflow:hidden;padding-left:4%;border-left:1px solid #eee6}
 .ainfo h3{margin:0 0 8px;padding:6px 0 10px;font-size:clamp(17px,4.8vw,25px);letter-spacing:.05em;line-height:1.25;border-bottom:1px solid #ddd5}
+.ainfo h3.lng{font-size:clamp(15px,4vw,21px);letter-spacing:.02em}
 .ainfo p{display:flex;flex-direction:column;gap:2px;margin:0;font-size:clamp(12px,1.75dvh,16px);line-height:1.5;color:var(--iv2)}
 .atip{display:block;margin-top:6px;font-size:14px;color:#f5ce88}
 
