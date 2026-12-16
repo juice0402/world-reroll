@@ -48,6 +48,16 @@ def run(pg,port,shots):
     assert pg.locator('.rtop.ok').count()==1
     assert '宵の灯守' in pg.locator('[data-prizes]').inner_text()
     assert pg.evaluate('!__SAVE.last.path && __SAVE.last.got===43')
+    for w,h in [(320,568),(1024,768),(390,844)]:
+        pg.set_viewport_size({'width':w,'height':h})
+        assert pg.evaluate('''()=>{
+          const y=tag=>{
+            const el=document.querySelector('.rsPrizes '+tag);
+            const dot=document.createElement('span');dot.style.display='inline-block';el.prepend(dot);
+            const top=dot.getBoundingClientRect().top;dot.remove();return top;
+          };
+          return Math.abs(y('small')-y('b'))<.1;
+        }'''),w
     capture('atmos-win')
     pg.evaluate("document.querySelector('[data-prizes]').click()")
     assert pg.evaluate("""()=>{
