@@ -46,7 +46,7 @@ CHECK = """async () => {
     check(!c.P.down && R.roll===n && S.unlock===30,'progress '+n);
   }
   const boss=c.bigs.find(e=>e.big.boss);
-  check(boss && boss.hp===boss.d.hp*16 && boss.pow===2.8,'boss');
+  check(boss && boss.hp===boss.d.hp*6 && boss.max===boss.hp && boss.level.hp===16 && boss.pow===2.8,'boss');
   const mat=boss.big.mat, expected=boss.big.n*3;
   hitFoe(boss,1e9,0,0,'atk');
   check(S.unlock===40 && R.bossDown,'unlock');

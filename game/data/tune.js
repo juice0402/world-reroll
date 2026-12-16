@@ -203,3 +203,18 @@ export const RARE = {
   echoHp: 95, guardianHp: 165, reward: [0,1,2,3],
   intro: 2.05, boundary: 1.4, pulse: 1.25, landing: .75,
 };
+
+// 界主の耐久だけを通常敵から分離。絶対ロールごとに補間し、深層では上限を設ける。
+export const BOSS_TRIAL = {
+  hp: [[0,1],[10,2.5],[30,5],[50,7],[100,10]],
+  first: 3.2, reach: 10, rage: .5, interval: .8, recovery: .55, escort: 3,
+  // gap は発動後の休み。wind は予告から着弾まで。power は本人の攻撃に対する倍率。
+  moves: {
+    bossBoar:   { gap: 5, wind: .95, radius: 3.3, power: 1.55, center: true },
+    bossFennec: { gap: 4, wind: .68, radius: 2.35, power: 1.3, lead: 1.25 },
+    bossGolem:  { gap: 5, wind: 1.1, radius: 3.8, power: 1.5, brittle: true },
+    bossFlame:  { gap: 4, wind: .95, radius: 3.55, power: 1.7, center: true },
+    bossSprout: { gap: 5, wind: .9, radius: 3, power: 1.5, kills: 2 },
+    bossPrism:  { gap: 4, wind: .85, radius: 2.9, power: 1.5, burst: 125 },
+  },
+};

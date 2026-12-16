@@ -2,13 +2,13 @@
 // BOSSES：10ロールごとに 3つから えらぶ（dim その ボスの 世界・mat かならず 落とす 固有の 素材・n こ・exp スキルポイントの 加点〔たおした 数に 足す〕）
 // RESO：左右が 同じ 世界に なった とき 1回だけ 出る 中ボス（同じ 組みで くりかえし 出さない）
 export const BOSSES = {
-  bossBoar: { dim: 'grass', mat: 'horn', n: 2, exp: 40 },
-  bossFennec: { dim: 'desert', mat: 'stormTail', n: 2, exp: 40 },
-  bossGolem: { dim: 'snow', mat: 'giantCore', n: 2, exp: 40 },
+  bossBoar: { hint: '足元から離れる', dim: 'grass', mat: 'horn', n: 2, exp: 40 },
+  bossFennec: { hint: '進路を変える', dim: 'desert', mat: 'stormTail', n: 2, exp: 40 },
+  bossGolem: { hint: '炎・毒で阻止', dim: 'snow', mat: 'giantCore', n: 2, exp: 40 },
   // 火山・森林・結晶洞窟（12/16・指南書 39 の ボス 6体）
-  bossFlame: { dim: 'volcano', mat: 'emberHeart', n: 2, exp: 40 },
-  bossSprout: { dim: 'forest', mat: 'elderSeed', n: 2, exp: 40 },
-  bossPrism: { dim: 'crystal', mat: 'queenShard', n: 2, exp: 40 },
+  bossFlame: { hint: '大技は離れて', dim: 'volcano', mat: 'emberHeart', n: 2, exp: 40 },
+  bossSprout: { hint: '２体倒して阻止', dim: 'forest', mat: 'elderSeed', n: 2, exp: 40 },
+  bossPrism: { hint: '集中攻撃で阻止', dim: 'crystal', mat: 'queenShard', n: 2, exp: 40 },
 };
 export const BOSS_IDS = Object.keys(BOSSES);
 export const RESO = {

@@ -26,7 +26,7 @@
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 - GPT（12/16）戦闘の手応え・連続撃破・検証（game/impact.js・proc.js の dmgFoe・main.js・sound.js・data/tune.js の IMPACT・tools/impact.py）gpt/combat-impact・PR #46・受けわたし：実機で強打の間と密集時の視認性を確認。
-- GPT（12/16 18:27 JST）界主の相性と難度、実戦検査（game/adventure.js・fx3d.js・signs.js・data/bosses.js・foeBoss*.js・data/tune.js の界主表・tools/bossTrial*・docs/bossTrial.md） gpt/boss-matchups
+- GPT（12/16 18:27 JST）界主の相性と難度、実戦検査（game/adventure.js・fx3d.js・signs.js・data/bosses.js・foeBoss*.js・data/tune.js の界主表・tools/bossTrial*・difficulty.py・docs/bossTrial.md） gpt/boss-matchups
 
 ## 受けわたし（次の人へ）
 - GPT（12/16）PR #53 追加：目の4箱を表情ごとに切替。称号・難易度・リロールの行と小画面のボタンを調整。Chromiumで検証。
