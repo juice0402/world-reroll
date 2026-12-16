@@ -61,7 +61,7 @@ CHECK = """async () => {
   check(S.mats[mat]===expected && S.exp-before===Math.round(1.6+(1+boss.big.exp)*1.8),'reward');
   check(S.last.went===interval,'progress reward');
   __newRun(40);
-  check(c.R.start===40 && difficulty(c.R.roll).hp===16,'restart');
+  check(c.R.start===40 && difficulty(c.R.roll).hp===8,'restart');
   for(let i=0;i<361;i++) spawnDrop(0,0,'grass','drop');
   check(drops.length===360 && c.bag.leaf===4,'stack overflow');
   c.onBossDown(10); check(S.unlock===40,'replay');

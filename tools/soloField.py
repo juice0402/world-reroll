@@ -82,6 +82,14 @@ def cases(group):
             for boss in range(1,7):
                 for b in [initial,kit(1),kit(1,'bow'),kit(9),*EXTREME]:
                     yield job(b,11,start,115,boss=boss)
+    if group=='grow':
+        # 育ちぐあいの比較（12/16 夜）：そろえた型／自動スキルなし／育成の途中（カスタム4〔吸収あり〕・スキルは回復1つ・ツリー6点）を、ロール30と50のボスで
+        name,b=kit(1)
+        mid=dict(b,custom=['sharp','quick','keen','leech'],skills=['mend'],tree=b['tree'][:6],acc=[b['acc'][0],None])
+        for start in (29,49):
+            for boss in range(1,7):
+                for item in [(name,b),('noSkill',dict(b,skills=[])),('mid',mid)]:
+                    yield job(item,11,start,150,boss=boss)
     if group=='full':
         for seed in (11,37):
             for b in [initial,kit(1),kit(9),EXTREME[2]]:
@@ -139,7 +147,7 @@ def run(args):
 
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
-    ap.add_argument('group',choices=('smoke','pairs','matrix','route','boss','gate','full',
+    ap.add_argument('group',choices=('smoke','grow','pairs','matrix','route','boss','gate','full',
                     'cycles','soak','high','heal','rate','detour','extended','legal-matrix','legal-route','legal-boss'))
     ap.add_argument('--web',action='store_true')
     ap.add_argument('--part',type=int,default=0)

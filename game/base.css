@@ -391,3 +391,13 @@ canvas.ic{display:block}
  .nd{width:min(100%,62px)}.nd .dia{width:min(10.7vw,44px);height:min(10.7vw,44px)}.nd .dia>.ic{width:min(8.6vw,34px);height:min(8.6vw,34px)}
  .hb{font-size:clamp(13px,4vw,16px)!important;gap:5px;padding:0 4px;letter-spacing:.03em}.hb .gy{width:21px;height:21px}
 }
+/* 小さい 画面（12/16 夜）：ふきだしは 1行で 店主の 顔の 下へ／装備の 四すみの 枠は 小さく して ペンギンを かくさない */
+@media (max-height:620px){#base .say,#base[data-forge=yes] .say{bottom:15px;padding:4px 10px;font-size:12px;letter-spacing:0}}
+@media (max-width:340px){
+  .gwrap{min-height:236px}
+  .tile{width:27vw;gap:2px;padding:6px 4px}
+  .tile small{font-size:10px}
+  .tile b{font-size:3.05vw}
+  .tile .ic.big{width:12.5vw;height:12.5vw}
+  .cmini .ic,.cmini i{width:18px;height:18px}
+}
