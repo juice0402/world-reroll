@@ -20,7 +20,7 @@ const tabs=()=>shops.flatMap(shopStock);
 const ids=()=>tabs().flatMap(([,items])=>items).filter(id=>STOCK.has(id));
 loadGuide(SAVE);
 assert.deepEqual(Object.keys(all).filter(k=>!STOCK.has(k)&&!all[k].cost?.starHeart),[]);
-assert.deepEqual([...new Set(STOCK.values())],CATALOG_ROLLS);
+assert.deepEqual([...new Set(STOCK.values())].sort((a,b)=>a-b),CATALOG_ROLLS);
 assert.equal(ids().length,20);
 assert.equal(listFor('weapon').length,6);
 assert.equal(listFor('skill0').length,4);

@@ -1,3 +1,4 @@
+import { GEAR } from './gear.js';
 // 品物の性能や素材はそのまま。行は同じ時期に出会う品をまとめたもの。
 // 個別の討伐条件がある装備は通常の入荷表に入れない。
 import { CATALOG_ROLLS } from './tune.js';
@@ -30,3 +31,5 @@ const batches = [
   'echoSword starTome frostClaw frostSled starChain starFish starVest ripplePin starGuard owlQuill starBless starfall',
 ];
 export const STOCK = new Map(batches.flatMap((row,i)=>row.split(' ').map(id=>[id,CATALOG_ROLLS[i]])));
+// 追加武器は自分の入荷ロールを持つ。討伐条件だけの品は通常入荷の対象外。
+for(const [id,d] of Object.entries(GEAR)) if(Number.isSafeInteger(d.roll)) STOCK.set(id,d.roll);
