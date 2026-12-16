@@ -14,7 +14,7 @@ import { NODES } from '../game/data/tree.js';
 
 const bad = [], ng = s => bad.push(s);
 const EVS = ['tick', 'move', 'attack', 'lowhp', 'hpCross', 'hit', 'crit', 'sumHit', 'kill', 'hurt', 'blocked', 'status', 'heal', 'overheal', 'barrierBreak', 'ultimate'];
-const ACTS = ['nova', 'freeze', 'poison', 'heal', 'barrier', 'boom', 'summon', 'wave', 'gale', 'pull', 'cdr'];
+const ACTS = ['nova', 'freeze', 'poison', 'heal', 'barrier', 'boom', 'summon', 'wave', 'gale', 'pull', 'cdr', 'frost', 'strike', 'smite', 'multi', 'march', 'aurora'];
 // 手に はいる 素材（世界の ふつう／めずらしい・ボスと 中ボス・星のかけら）
 const mats = new Set([...Object.values(DIMS).flatMap(D => [D.drop.id, D.rare.id]), ...Object.keys(BOSS_MATS), ...Object.keys(SPECIAL_MATS)]);
 for (const m of mats) { if (!WORDS.name[m]) ng(`素材 ${m}：名前が ない`); if (!ICON_OF[m]) ng(`素材 ${m}：アイコンが ない`); if (!WORDS.from[m]) ng(`素材 ${m}：入手先が ない`); }
@@ -32,6 +32,8 @@ const fxCheck = (id, list) => { for (const fx of list || []) {
   if (fx.t === 'on') { if (!EVS.includes(fx.ev)) ng(`${id}：知らない きっかけ ${fx.ev}`); if (!ACTS.includes(fx.act.do)) ng(`${id}：知らない 効果 ${fx.act.do}`); if (fx.p != null && !(fx.p > 0 && fx.p <= 1)) ng(`${id}：確率が 0〜1 でない`); if (fx.ev === 'kill' && !fx.cd) ng(`${id}：たおした きっかけに 内部CT が ない（連鎖の 止め）`); }
   if (fx.t === 'conv' && !(fx.cap > 0)) ng(`${id}：変換に 上限 cap が ない`);
 } };
+// id は 表を またいで 1つだけ（同じ id が あると、お店や 説明が べつの 表の 物を 見る）
+{ const seen = {}; for (const [n, o] of [['装備', GEAR], ['カスタム', CUSTOMS], ['スキル', SKILLS], ['必殺技', SPECIALS]]) for (const id in o) { if (seen[id]) ng(`${id}：${seen[id]} と ${n} で 同じ id`); seen[id] = n; } }
 const all = { ...GEAR, ...CUSTOMS, ...SKILLS, ...SPECIALS };
 for (const [id, d] of Object.entries(all)) {
   if (!WORDS.name[id]) ng(`${id}：名前が ない`); if (!ICON_OF[id]) ng(`${id}：アイコンが ない`);

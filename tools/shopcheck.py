@@ -28,6 +28,9 @@ async def page(b, port, shop, w, h, tryk):
     pg = await b.new_page(viewport={'width': w, 'height': h})
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.goto(f'http://127.0.0.1:{port}/index.html?scene={shop}&dev=1'); await pg.wait_for_timeout(2200)
+    for _ in range(40):   # 品が ふえると 起動が おそい：できあがるまで 待つ
+        if await pg.evaluate('!!window.__base3d'): break
+        await pg.wait_for_timeout(500)
     if tryk: await pg.evaluate(f"async()=>{{(await import('./game/data/shops.js')).SHOP_LOOK['{tryk}'].ui46=true;(await import('./game/base.js')).render()}}"); await pg.wait_for_timeout(400)
     for e in errs: ng(f'{shop} {w}×{h}', 'エラー ' + e[:80])
     return pg
