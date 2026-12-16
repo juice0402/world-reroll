@@ -9,6 +9,7 @@
 import { FOES3 } from './foes3.js';
 import { FOES2 } from './foes2.js';   // 火山・森林・結晶洞窟と 特別な 世界の 敵
 import { owl } from './foes2.js';
+import { addRares } from './rare.js';
 import { mushroom, bee, dressBoss } from './foeArt.js';
 const legs4 = (w, h, x, zf, zb, s, c = 'b') => [[w, h, w, -x, h / 2, zf + s, c], [w, h, w, x, h / 2, zf - s, c], [w, h, w, -x, h / 2, zb - s, c], [w, h, w, x, h / 2, zb + s, c]];
 const pair = (b) => [b, [b[0], b[1], b[2], -b[3], b[4], b[5], b[6]]];
@@ -171,6 +172,7 @@ Object.assign(FOES, {
   B.model = [...B.model, ...H(0, 0)]; B.model2 = [...B.model2, ...H(0, 0)];
   B.poses = Object.assign({}, P, { wind: [...P.wind, ...H(-.04, 0)], hit: [...P.hit, ...H(0, .06)], quirk: [...P.quirk, ...H(0, 0)] }); }
 for (const [key,d] of Object.entries(FOES)) if (d.boss) dressBoss(key,d,d.artScale);
+addRares(FOES);
 export const FOE_IDS = Object.keys(FOES);
 
 // こまの 並び：0 歩き A・1 歩き B・2 予備動作・3 攻撃・4 しぐさ・5 予備動作 2・6 攻撃 2（ない こまは 近い こまで うめる）
