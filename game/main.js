@@ -1,4 +1,6 @@
 // WORLD REROLL（仮）：つなぐ・1こまの 動き・画面合わせ・拠点 ⇔ 出撃（ctx.mode：'base' 拠点／'battle' 戦い）
+import { clearFestival, festivalKill, updFestival } from './festival.js';
+import { drawFestival } from './festivalView.js';
 import { T, createStage, makeRnd } from '../engine/core.js';
 import { createVoxBatch } from '../engine/voxbatch.js';
 import { createCamera } from '../engine/camera.js';
@@ -81,6 +83,7 @@ ctx.onKill = (e, src, meta) => {
   if (e.big) onBigKill(e);   // ボス・中ボス：固有の 素材と 加点（game/adventure.js）
   if (e.d.loot) for (let k = 0; k < e.d.loot; k++) spawnDrop(e.x, e.z, e.dim, k ? 'drop' : 'rare', e.level);   // 宝箱
   const P = ctx.P; if (src !== 'sp' && P.spT > 0 && P.spCut > 0) { const c = Math.min(TUNE.spPerKill, P.spCut, P.spT); P.spT -= c; P.spCut -= c; }
+  festivalKill(e);
   recordFoe(e.k);
   onKilled(e, meta);
 };
@@ -99,6 +102,7 @@ function startRun(start = 0) {
   if (SAVE.pend && !fixedScene) { goBase('res'); return; }   // 救済を えらぶ 前は 出撃しない（前の 素材を 消さない）
   const depart = ctx.mode === 'base' && !$('base').hidden;
   runN++; runDone = false; clearAdventure(); clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d(); clearFx16(); clearSummons(); clearGrass();
+  clearFestival();
   beginGuideRun();
   ctx.B = calc(); applyLook(); ctx.mode = 'battle'; hideBase(); $('app').classList.remove('inbase');
   const seed = fixedScene ? 1 : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
@@ -153,6 +157,7 @@ function endRun() { finishRun(); goBase('res'); }
 function goBase(p) {
   clearImpact();
   if (ctx.mode === 'battle') finishRun();
+  clearFestival();
   setPause(false); ctx.mode = 'base'; $('app').classList.add('inbase'); $('app').classList.remove('ingal'); $('gal').hidden = true; ctx.hold.clear(); showBase(p);
 }
 // 見本の ページ（ペンギンの ポーズ・敵・武器）
@@ -222,6 +227,7 @@ function tick(dt) {
   if (!ctx.P.down) updRoll(dt);
   updField(dt); updPlayer(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updSeam(); updDrops(dt); updFx3d(dt); updFx16(dt); updBits(dt); updSky(dt);
   updAdventure(dt);
+  updFestival(dt);
   if (ctx.P.down && ctx.P.downT > 1.8 && !runDone) endRun();
   cam.follow(target(), Math.min(1, dt * TUNE.camK));
   if (ctx.lite) ctx.shake = 0;   // エフェクト軽減（設定）：画面の ゆれ なし
@@ -233,6 +239,7 @@ function tick(dt) {
   fwd.copy(stage.cam.position).negate().normalize(); const d0 = focus.clone().sub(stage.cam.position).dot(fwd), fg = stage.scene.fog;
   fg.near = d0 + 4 / Math.max(.05, TUNE.haze); fg.far = d0 + 4 / Math.max(.05, TUNE.haze) + 46 / Math.max(.05, TUNE.haze);
   updHud(dt);
+  drawFestival();
   if (ctx.mode === 'battle') updateImpact(dt);
 }
 
