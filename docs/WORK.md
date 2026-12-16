@@ -6,14 +6,14 @@
 - **Claude（Fable）**（12/16〜）← しょーくんが決める。リーダーが根幹（設計・中心のコード）を持つ。もう片方は持ち場をもらった所だけ作るか、見る係
 
 ## 持ち場（さわっている所）
+- GPT | 3枠の確認・星装備と連携・境界・表情・強化表示 | game/{base*,build,pagegear,preset*,saveFix,legend*,proc,describe,atelier,festival*,seam*,poses,player,penguin,style,data/{legend*,tune,words}}・tools/legend*.mjs・legendCheck.py | gpt/legend-sets | 12/17
+
 マージが 済んだ 持ち場の 行は 消す（12/16 夜に #58 までの 行を 片づけた。受けわたしの メモは 下に 残して ある）。
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
-
-- GPT | 3枠の確認・星装備と連携・境界・表情・強化表示 | game/{base*,build,pagegear,preset*,saveFix,legend*,proc,describe,atelier,festival*,seam*,poses,player,penguin,style,data/{legend*,tune,words}}・tools/legend*.mjs | gpt/legend-sets | 12/17
 
 ## 受けわたし（次の人へ）
 - 12/17 Claude 総デバッグ（claude/sou-debug・#72）：セーブの 手当て game/saveFix.js（build.js の loadSave が 呼ぶ。**セーブの 項目を ふやしたら saveFix.js にも 足す**・物の id を 消す／変える ときは node tools/saveCheck.mjs）／ホームの 島と 朝の 飾りの 同じ 面の 重なりを はなす（garden.js の settle）／atmosCheck・atmosAudit の 決め打ちを 直した。#64・#65 は build.js を さわるので、main を 取りこむ とき loadSave の 所を 合わせる

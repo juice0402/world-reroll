@@ -1,3 +1,4 @@
+import { rise,hideAura } from './festivalAura.js';
 import { budget } from './festivalBudget.js';
 import { CLARITY as C } from './data/tune.js';
 import { drawModels,hideModels } from './festivalModels.js';
@@ -9,12 +10,12 @@ import { EVENTS,TOKENS } from './data/festival.js';
 
 const point=new T.Vector3(), motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const ink='#161327',ivory='#fff6d7',gold='#ffcf68';
-const palette=['#ffbd55','#ff8070','#64ffe4','#ed99ff'];
+const palette=['#ffbd55','#82ffad','#64ffe4','#ed99ff'];
 const colors=['#5cbaff','#60ffc1','#ce8bff','#ffbf49'];
 const names=['TREASURE','POWER UP','REROLL','MIRACLE'];
 let layer,c,w,h,bar,still;
 const pos=(x,y,z)=>ctx.cam.project(point.set(x,y,z));
-export function hideFestival() { hideModels();if(layer) layer.hidden=true; }
+export function hideFestival() { hideAura();hideModels();if(layer) layer.hidden=true; }
 function surface() {
   if (!layer) {
     layer=document.createElement('canvas');
@@ -130,10 +131,44 @@ function flying(s) {
     c.restore();
   }
 }
+// 再生は常に片側に残し、同時に複数拾っても記号は最大二つまで。
+const buffs=['power','rapid','thunder'];
+const shades={rain:'#82ffad',power:'#ffda70',rapid:'#84eef9',thunder:'#d7b1ff'};
+function sigil(k,x,y,u){
+  c.save();c.translate(x,y);
+  const col=shades[k];
+  c.shadowColor='#122b30';c.shadowBlur=3;
+  if(k==='rain'){
+    c.fillStyle=col;c.fillRect(-6,-2,12,4);c.fillRect(-2,-6,4,12);
+    c.fillStyle='#edfff6';c.fillRect(-1,-4,2,8);c.fillRect(-4,-1,8,2);
+  }else if(k==='power'){
+    poly(col,-7,1,0,-7,7,1,3,1,3,6,-3,6,-3,1);
+  }else if(k==='rapid'){
+    for(const x of [-5,2])poly(col,x-2,-6,x+4,0,x-2,6,x-2,2,x,0,x-2,-2);
+  }else poly(col,-1,-7,5,-7,1,-1,5,-1,-4,8,-1,2,-5,2);
+  if(!still&&!budget.busy)star(7,-5,3*Math.sin(u*Math.PI),ivory);
+  c.restore();
+}
+function aura(s){
+  const a=s.active,heal=a.rain||a.echo,list=buffs.filter(k=>a[k]);
+  if(!heal&&!list.length)return;
+  const p=ctx.P.pos,[x,y]=pos(p.x,.68*s.scale,p.z);
+  const r=Math.max(15,Math.abs(pos(p.x+.72*s.scale,.68*s.scale,p.z)[0]-x));
+  const fresh=s.noticeT>0&&list.includes(s.picked);
+  const other=fresh?s.picked:list.length?list[Math.floor(s.t/1.1)%list.length]:null;
+  if(!still&&!budget.busy)rise(s.t,s.scale,heal&&shades.rain,shades[other]);
+  for(const k of [heal&&'rain',other]){
+    if(!k)continue;
+    const dir=k==='rain'?-1:1,u=still?.5:(s.t*1.25+(dir<0?.5:0))%1;
+    const dx=x+dir*(r+5),dy=y+(still?0:(.5-u)*r*.75);
+    sigil(k,dx,dy,u);
+  }
+}
 export function drawFestival() {
   budget.orbs=budget.trails=0;
   const s=ctx.fest;
   if (!s) return;
+  hideAura();
   const keys=Object.keys(s.active);
   if (!keys.length && !s.ground.length && !s.flights.length && !s.flash && !s.noticeT) {hideFestival();return;}
   still=ctx.lite||motion?.matches;
@@ -145,6 +180,7 @@ export function drawFestival() {
   surface();
   hint(s.ground);
   flying(s);
+  aura(s);
   if (s.cut.length) intro(s);
   if (s.noticeT>0) {
     c.fillStyle='#1c162be6';c.fillRect(w/2-107,h*.64-17,214,24);
@@ -152,11 +188,13 @@ export function drawFestival() {
   }
   if (!s.cut.length && keys.length) {
     const top=bar.bottom+(document.getElementById('bossBar').hidden?12:46);
-    const k=keys[Math.floor(ctx.t/2)%keys.length],left=s.active[k];
+    const k=s.noticeT>0&&s.active[s.picked]?s.picked:keys[Math.floor(ctx.t/2)%keys.length],left=s.active[k];
     c.save();c.translate(w/2,top);
     poly('#191326e6',-94,0,94,0,85,22,-85,22);
-    const col=palette[EVENTS[k][2]];
-    poly(col,-84,21,-84+168*(Number.isFinite(left)?Math.min(1,left/F.seconds):1),21,-84,23);
+    const col=EVENTS[k][2]===1||k==='echo'?shades.rain:palette[EVENTS[k][2]];
+    const duration=s.span?.[k]||F.seconds;
+    const end=-84+168*(Number.isFinite(left)?Math.min(1,left/duration):1);
+    poly(col,-84,21,end,21,end,23,-84,23);
     gem(-78,11,3,col);gem(78,11,3,col);
     label(EVENTS[k][0]+(Number.isFinite(left)?'  '+Math.ceil(left)+'s':'')+(keys.length>1?'  ＋'+(keys.length-1):''),0,16,12,col,144);c.restore();
   }

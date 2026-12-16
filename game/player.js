@@ -3,7 +3,7 @@ import { battleGesture } from './gesture.js';
 // ステータスは ctx.B.S（game/build.js）。見た目は game/penguin.js
 import { T } from '../engine/core.js';
 import { TUNE, FEST } from './data/tune.js';
-import { free } from './field.js';
+import { free, sideDim, sideOf } from './field.js';
 import { bit, burst } from './bits.js';
 import { sfx } from './sound.js';
 import { buildPenguin, dress } from './penguin.js';
@@ -104,6 +104,13 @@ export function updPlayer(dt) {
   const spW = P.spW > 0 ? 1 - P.spW / Math.max(.01, TUNE.spWind) : 0;
   posePenguin(P, { t: ctx.t, dt, mv: v.m, spd, turn: P.turnV, sw: P.swing, ch: P.ch, ready: ready && !(P.spW > 0), spW, spR: P.spR / .6,
     hurt: Math.max(0, 1 - P.hurtT / .35), guard: P.guardT / .3, side: P.side, mom: P.mom });   // ポーズ（game/poses.js）
+  // 表情だけ。被弾、必殺技、ガード、瀕死、勝利の目を優先。
+  if(P.hurtT>=.35&&!P.spW&&!P.guardT&&P.hp>P.max*.25&&P.eyes.open.visible){
+    const dim=sideDim(sideOf(P.pos.x,P.pos.z));
+    const joy=ctx.fest?.noticeT>1 || (dim==='snow'&&ctx.t%4.6<.38);
+    const hot=(dim==='volcano'||dim==='desert')&&ctx.t%5.1<.28;
+    if(joy||hot){P.eyes.open.visible=false;P.eyes[joy?'shut':'squint'].visible=true;}
+  }
   battleGesture(P,ctx.t,ctx.lite);
 }
 

@@ -101,7 +101,10 @@ export function festivalKill(e) {
   }
 }
 function buff(s,id,duration) {
-  s.active[id]=Math.max(duration,s.active[id]||0);
+  if(duration>=(s.active[id]||0)){
+    (s.span ||= {})[id]=duration;
+    s.active[id]=duration;
+  }
 }
 export function beginEvent(s,ids) {
   s.started=s.t; s.cut=ids.slice(); s.age=0;
@@ -125,7 +128,7 @@ export function beginEvent(s,ids) {
 }
 function pickup(s,o) {
   const id=o.id;
-  s.notice=TOKENS[id][0];s.noticeT=1.3;
+  s.picked=id;s.notice=TOKENS[id][0];s.noticeT=1.3;
   if (id==='magnet'||id==='core') {
     attract(s);
     if (id==='core') {

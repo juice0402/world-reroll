@@ -27,6 +27,8 @@ import { BUILDS } from './data/builds.js';
 import { WEAPONS } from './data/weapons.js';
 import { TUNE } from './data/tune.js';
 import { STARTERS } from './data/starter.js';
+import { starEffects } from './legendLink.js';
+import { stars } from './data/legendSets.js';
 import { fixSave } from './saveFix.js';
 
 const starterOwn = Object.fromEntries(STARTERS.map(w => [w.id, 1]));
@@ -62,7 +64,7 @@ function fixPts() {
   const used = Math.min(TUNE.spMax, pointsUsed()); if (pointsAll() < used) { SAVE.exp = expFor(used); ch = true; }
   return ch;
 }
-export function save() { if (MEMO) return; try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (_) { } }
+export function save() { if (MEMO) return; try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (_) { return false; } }
 
 // どの 表の 物か
 export const kitOf = id => GEAR[id] ? 'gear' : CUSTOMS[id] ? 'custom' : SKILLS[id] ? 'skill' : SPECIALS[id] ? 'special' : null;
@@ -104,7 +106,10 @@ export function applyBuild(name) {
 
 // 今の 効果を ぜんぶ 集める（src：どこから）
 export function collect(S0 = SAVE) {
-  const out = [], g = S0.gear, push = (src, list) => { for (const fx of list || []) out.push({ fx, src }); };
+  const out = [], g = S0.gear, push = (src, list) => {
+    const effects=stars[src] ? starEffects(src,S0) : list;
+    for(const fx of effects || [])out.push({fx,src});
+  };
   for (const id of [g.weapon, g.armor, ...g.acc]) if (id && GEAR[id]) push(id, GEAR[id].fx);
   const has = { weapon: !!g.weapon, armor: !!g.armor, acc0: !!g.acc[0], acc1: !!g.acc[1] };   // 装備が ない 所の 穴は 効かない
   S0.custom.forEach((id, h) => { if (id && CUSTOMS[id] && has[HOLE_OWNER[h]]) push(id, CUSTOMS[id].fx); });
