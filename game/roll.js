@@ -15,13 +15,14 @@ import { setDown } from './player.js';
 import { spawnBoss, checkReso, placePortal, bossAlive, spawnChests } from './adventure.js';
 import { sfx } from './sound.js';
 import { dust } from './fx3d.js';
+import { FEST } from './data/tune.js';
 import { ctx } from './state.js';
 
 // base：この 冒険の シード（作りかわる 世界の シードは base から 順に・同じ base なら 同じ 島が 同じ 順に 出る）・start：開始難易度の ロール
 export function initRoll(first = 0, base = 1, start = 0) {
   ctx.R = { roll: start, start, gauge: 0, phase: 'hunt', next: first, side: first, t: 0, warn: TUNE.warnSec, cands: [], pick: null, base, seed: base * 1000 + 100, beep: 0, post: false, resoOn: false, bossKills: 0 };
 }
-export function addKill() { const R = ctx.R; if (R.phase === 'hunt') R.gauge = Math.min(1, R.gauge + TUNE.perKill / 100); }
+export function addKill() { const R = ctx.R; if (R.phase === 'hunt') R.gauge = Math.min(1, R.gauge + TUNE.perKill * FEST.instant / 100); }
 export function fillGauge() { const R = ctx.R; if (R.phase === 'hunt') R.gauge = 1; }
 export function choose(i) {
   const R = ctx.R; if (R.phase !== 'warn' || !R.cands[i]) return;
