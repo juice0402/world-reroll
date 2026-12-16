@@ -224,7 +224,7 @@ export function dress(pg, gear, bodyId = SAVE.body) {
   if (W.sled) pg.sled = attach(pg, 'sled_mount', g => { for (const b of weaponParts('sled', g, sh, gear.weapon) || []) bx(g, ...b, null, sh); });   // ソリは 足もと（ひれには 持たない）
   else if (W.twin) for (const k of ['wing_R_grip', 'wing_L_grip']) attach(pg, k, g => { for (const b of weaponParts(W.model, g, sh, gear.weapon) || []) bx(g, ...b, null, sh); });   // 手甲は 左右の ひれに
   else for (const b of weaponParts(W.model, pg.wg, sh, gear.weapon) || []) bx(pg.wg, ...b, null, sh);
-  pg.wg.rotation.set(W.kind === 'arc' && !W.bash && !W.twin && !W.sled ? Math.PI : 0, 0, 0);
+  pg.wg.rotation.set(W.pose === 'bow' ? Math.PI / 2 : W.kind === 'arc' && !W.bash && !W.twin && !W.sled ? Math.PI : 0, 0, 0);   // 石弓と 雪玉砲は 先を 前へ（立てて 持たない）   // 石弓と 雪玉砲も 先を ひれの 向きへ（立てて 持たない）
   pg.tip = null;   // 杖の 先の 光（ためで 大きく・game/poses.js）
   if (W.model === 'staff') { const m = sprite(glowTex(), .3, true); m.position.set(.01, .67, .02); m.visible = false; pg.wg.add(m); pg.tip = m; }
   pg.kind = kind; pg.W = W;

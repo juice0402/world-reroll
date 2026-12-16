@@ -75,8 +75,8 @@ export function posePenguin(pg, s) {
   } else if (kind === 'bash') {
     // 盾：ためで 盾を 胸へ ひく → 強く 前へ 押し出す。受けた ときは 前に かまえて ふんばる
     const a = !atk && ch > .72 ? (ch - .72) / .28 : 0;
-    fr.rotation.set(-1.2 - e * .25 + w * .08 - gd * .15, .35 - e * .3 - gd * .2, 0);
-    wg.position.z = .02 + e * .3 - a * .1 + gd * .18; tw = -e * .15;
+    fr.rotation.set(-.85 - e * .3 + w * .08 - gd * .3, .35 - e * .3 - gd * .2, 0);
+    wg.position.z = .1 + e * .22 - a * .1 + gd * .1; tw = -e * .15;
     body.rotation.x -= a * .06; body.scale.y -= a * .04;
     if (atk || gd) fl.rotation.set(.5 * Math.max(e, gd), 0, .6);
   } else if (kind === 'flip') {
@@ -89,7 +89,7 @@ export function posePenguin(pg, s) {
   } else if (kind === 'staff') {
     // 杖：ためで 先を ふり上げて 光を 集める → ねらう 方へ ふり下ろして 放つ
     const up = ease(ch) * 2.1, x0 = -.3 + w * .1 - up;
-    fr.rotation.set(atk ? lerp(-1.3, x0, ease(Math.min(1, p / .7))) : x0, 0, -.25 + up * .1);
+    fr.rotation.set(atk ? lerp(-1.3, x0, ease(Math.min(1, p / .7))) : x0, 0, -.6 + up * .1);
     if (pg.tip) { pg.tip.visible = !pg.noWeapon; const k = atk ? Math.max(0, 1 - p * 3) : ch; pg.tip.scale.setScalar(.3 + k * .6 + (atk && p < .3 ? .4 : 0)); pg.tip.material.opacity = .35 + k * .65; }
     tw = atk ? -.15 * sw : .08 * ch;
   } else {

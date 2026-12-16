@@ -24,12 +24,14 @@
 
 /* 展示：左に 回る 品（台座から はなして 描く）・右に 名前と 効果 */
 .ashow{display:flex;align-items:center;min-width:0}
-#aShow{flex:none;width:59%;height:100%;margin-left:-4%;touch-action:pan-y;cursor:grab;background:radial-gradient(ellipse,#ffa0471a,transparent 69%)}
-.ainfo{flex:1;min-width:0;max-height:100%;overflow:hidden;padding-left:4%;border-left:1px solid #eee6}
+#aShow{flex:none;width:54%;height:100%;margin-left:-4%;touch-action:pan-y;cursor:grab;background:radial-gradient(ellipse,#ffa0471a,transparent 69%)}
+.ainfo{flex:1;min-width:0;max-height:100%;display:flex;flex-direction:column;justify-content:center;overflow:hidden;padding-left:4%;border-left:1px solid #eee6}
+.ainfo h3,.atip{flex:none}
 .ainfo h3{margin:0 0 8px;padding:6px 0 10px;font-size:clamp(17px,4.8vw,25px);letter-spacing:.05em;line-height:1.25;border-bottom:1px solid #ddd5}
 .ainfo h3.lng{font-size:clamp(15px,4vw,21px);letter-spacing:.02em}
-.ainfo p{display:flex;flex-direction:column;gap:2px;margin:0;font-size:clamp(12px,1.75dvh,16px);line-height:1.5;color:var(--iv2)}
-.atip{display:block;margin-top:6px;font-size:14px;color:#f5ce88}
+.ainfo p{flex:0 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none;word-break:auto-phrase;display:flex;flex-direction:column;gap:2px;margin:0;font-size:clamp(12px,1.75dvh,16px);line-height:1.5;color:var(--iv2)}
+.ainfo p::-webkit-scrollbar{display:none}
+.atip{display:block;margin-top:6px;font-size:clamp(12px,3.4vw,14px);line-height:1.4;word-break:auto-phrase;text-wrap:balance;color:#f5ce88}
 
 /* 必要素材：アイコン・名前・所持／必要。タップで 入手先 */
 .afoot{display:flex;flex-direction:column;gap:6px}
