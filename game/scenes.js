@@ -15,6 +15,19 @@ import { ctx } from './state.js';
 import { UI } from './base.js';
 import { initField } from './field.js';
 import { spawnChests } from './adventure.js';
+import { ICON_OF } from './data/iconmodels.js';
+import { iconImg } from './icons.js';
+import { nameOf } from './data/words.js';
+
+// icons：品の アイコンを 名前つきで ならべる 見本（&p=0,1,2… ページ・1ページ 40こ・&only=id,id で しぼる）。武器・防具・ツリーの 点は のぞく
+function iconSheet() {
+  const q = new URLSearchParams(location.search), only = q.get('only'), p = +(q.get('p') || 0), px = +(q.get('s') || 56);   // &s=画素 で 大きく
+  const ids = only ? only.split(',') : Object.keys(ICON_OF).filter(id => !/^(weapon|armor)/.test(ICON_OF[id][0]) && !/^[adhso][1-4]$/.test(id) && !['atk', 'def', 'spd', 'odd'].includes(id));
+  const el = document.createElement('div'); el.id = 'iconSheet';
+  el.innerHTML = `<style>#iconSheet{position:fixed;inset:0;z-index:99;background:#26303c;color:#f4efe2;display:grid;grid-template-columns:repeat(${px > 80 ? `auto-fill,minmax(${px + 8}px,1fr)` : "5,1fr"});align-content:start;gap:4px 2px;padding:8px 4px;overflow:auto;font:10px/1.2 sans-serif}#iconSheet div{text-align:center}#iconSheet img{width:${px}px;height:${px}px;display:block;margin:0 auto}#iconSheet i{display:block;opacity:.6;font-style:normal}</style>`
+    + ids.slice(p * 40, p * 40 + 40).map(id => `<div>${iconImg(id)}<b>${nameOf(id)}</b><i>${id}</i></div>`).join('');
+  document.body.appendChild(el);
+}
 
 export function applyScene(name, step, toBase) {
   if (toBase) {
@@ -31,6 +44,7 @@ export function applyScene(name, step, toBase) {
     if (name === 'stats') click('[data-a="stats"]');
     return;
   }
+  if (name === 'icons') return iconSheet();
   const P = ctx.P, R = ctx.R;
   if (name.startsWith('b_')) { ctx.useBuild(name.slice(2)); const run2 = sec => step(Math.round(sec / .05)); ctx.P.pos.set(-3, 0, 4); wave(0, 36); wave(1, 24); for (const e of foes) if (e.pk) e.pk.aggro = true; run2(3.2); ctx.P.spT = 0; run2(.3); return; }
   const run = (sec) => step(Math.round(sec / .05));

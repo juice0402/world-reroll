@@ -64,7 +64,7 @@ export function emit(ev, d = {}, depth = 0) {
 export function doAct(a, d, depth, src, origin) {
   const P = ctx.P, S = ctx.B.S, tg = (a.at === 'target' || (!a.at && d.e)) && d.e;
   const x = tg ? d.e.x : P.pos.x, z = tg ? d.e.z : P.pos.z;
-  const base = a.of === 'amt' ? (d.amt || 0) : S[a.of || 'atk'] || 0, v = base * (a.pow || 0) / 100;
+  const base = a.of === 'amt' ? (d.amt || 0) : a.of === 'bar' ? P.bar : S[a.of || 'atk'] || 0, v = base * (a.pow || 0) / 100;
   const o = { src, depth, origin, aid: d.aid }, dur = 1 + S.dur / 100;
   switch (a.do) {
     case 'nova': {
@@ -188,12 +188,12 @@ export function freeze(e, sec, depth, origin) {
   emit('status', { e, kind: 'frz', origin }, depth);
 }
 export function poison(e, sec, depth, origin) {
-  if (e.hp <= 0) return; e.psn = Math.max(e.psn || 0, sec * (1 + ctx.B.S.dur / 100)); e.psnD = ctx.B.S.atk * .4; e.psnDepth = depth; e.psnOrigin = origin; e.psnT = e.psnT || .5;
+  if (e.hp <= 0) return; e.psn = Math.max(e.psn || 0, sec * (1 + ctx.B.S.dur / 100)); e.psnD = ctx.B.S.atk * .6; e.psnDepth = depth; e.psnOrigin = origin; e.psnT = e.psnT || .5;
   emit('status', { e, kind: 'psn', origin }, depth);
 }
-// 燃焼：みじかく 強い（0.5秒ごとに 攻撃力の 35%・毒は 20%）。炎の ダメージの 数が のる
+// 燃焼：みじかく 強い（0.5秒ごとに 攻撃力の 50%・毒は 30%）。炎の ダメージの 数が のる
 export function burn(e, sec, depth, origin) {
-  if (e.hp <= 0) return; e.brn = Math.max(e.brn || 0, sec * (1 + ctx.B.S.dur / 100)); e.brnD = ctx.B.S.atk * .7; e.brnDepth = depth; e.brnOrigin = origin; e.brnT = e.brnT || .5;
+  if (e.hp <= 0) return; e.brn = Math.max(e.brn || 0, sec * (1 + ctx.B.S.dur / 100)); e.brnD = ctx.B.S.atk; e.brnDepth = depth; e.brnOrigin = origin; e.brnT = e.brnT || .5;
   emit('status', { e, kind: 'brn', origin }, depth);
 }
 export function burnDot(e) { dmgFoe(e, e.brnD * .5, { src: 'burnDot', depth: e.brnDepth || 1, origin: e.brnOrigin, elem: 'fire', noCrit: true, noHit: true }); bit(e.x, .8, e.z, 0, 2.2, 0, 0xff9a3a, .12, .3, 2); }
@@ -204,7 +204,7 @@ export function healP(amt, depth = 0, origin) {
   const P = ctx.P; if (P.down || amt <= 0) return;
   const got = Math.min(P.max - P.hp, amt), over = amt - got;
   P.hp += got; ctx.REP.healed += got;
-  if (got > .5) { emit('heal', { amt: got, origin }, depth); if (got > 4) healFx(P.pos.x, P.pos.z, got > P.max * .2); }   // 緑の 二重の 輪・十字と 葉（game/fx16.js）
+  if (amt > .5) { emit('heal', { amt, origin }, depth); if (got > 4) healFx(P.pos.x, P.pos.z, got > P.max * .2); }   // 緑の 二重の 輪・十字と 葉（game/fx16.js）
   if (over > .5) emit('overheal', { amt: over, origin }, depth);
 }
 export function addBarrier(amt) {

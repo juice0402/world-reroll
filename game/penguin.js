@@ -37,7 +37,7 @@ function bodyCol(x, y, z, B) {
   return t > .8 ? B.cap : B.body;
 }
 
-// 目：体の ボクセルに 黒を ぬる（出っぱらない）。列 c（+x がわ・-x は 左右反転）と 段 r の いちばん 前の ボクセル
+// 目：表情ごとに 顔と 同じ大きさの 箱を 入れ替える。列 c（+x がわ・-x は 左右反転）と 段 r の いちばん 前の ボクセル
 let EYES = null;
 function eyeCells() {
   if (EYES) return EYES;
@@ -73,10 +73,11 @@ function voxels(look, B) {
     const x = (i + .5) * v, y = P.y0 + (j + .5) * v, z = (k + .5) * v, h = hash(i, j, k);
     if (inside(x, y, z)) {
       if (inside(x + v, y, z) && inside(x - v, y, z) && inside(x, y + v, z) && inside(x, y - v, z) && inside(x, y, z + v) && inside(x, y, z - v)) continue;   // 中の 箱は いらない
-      let c = EY.has(i + ',' + j + ',' + k) ? C.eye : bodyCol(x, y, z, B), s = 1;
+      if (EY.has(i + ',' + j + ',' + k)) continue;   // 目の4箱は face が担当
+      let c = bodyCol(x, y, z, B), s = 1;
       if (look.scarf && y > sy0 && y < sy1) c = y < sy0 + v ? dark(look.scarf, .8) : look.scarf;
       else if (look.belt && Math.abs(y - (by + bk * x)) < bw) { c = Math.abs(y - (by + bk * x)) > bw * .55 ? C.belt2 : C.belt; s = 1.12; }
-      else { const w = wearAt(y); if (w && c !== C.eye) c = wearC(w, x, y, z); }
+      else { const w = wearAt(y); if (w) c = wearC(w, x, y, z); }
       L.push([x, y, z, shade(c, h), s]);
     } else if (look.scarf && y > sy0 && y < sy1 && inside(x, y, z, sg)) L.push([x, y, z, shade(y < sy0 + v ? dark(look.scarf, .8) : look.scarf, h), 1]);   // マフラーの 輪
     else { const w = wearAt(y); if (w && inside(x, y, z, w[3])) L.push([x, y, z, shade(wearC(w, x, y, z), h), 1]); }
@@ -124,7 +125,11 @@ function face(skin, sh) {
   for (const sg of [-1, 1]) {
     const mine = E.filter(e => e.sg === sg), top = mine.reduce((a, e) => e.y > a.y ? e : a), cx = mine.reduce((a, e) => a + e.x, 0) / mine.length;
     bx(open, hl, hl, .006, cx, top.y + v / 2 - hl / 2 - .006, top.z + .003, 0xffffff, null, false);   // 白い ハイライト（上の まん中・平たく）
-    for (const g of [shut, blink, squint]) for (const e of mine) bx(g, v * 1.02, v * 1.02, .006, e.x, e.y, e.z + .003, C.white, null, false);   // 白で おおう
+    // 正面だけ白く覆うと上面・側面に黒が残る。開いた時だけ黒い箱を出す。
+    for (const e of mine) for (const g of [open, shut, blink, squint]) {
+      const col = shade(g === open ? C.eye : C.white, hash(e.i, e.j, e.k));
+      bx(g, v, v, v, e.x, e.y, e.z - v / 2, col, null, sh);
+    }
     const cy = mine.reduce((a, e) => a + e.y, 0) / mine.length, z = Math.max(...mine.map(e => e.z)) + .008, w = .055;
     bx(shut, w, .02, .008, cx - w * .38, cy - .005, z, C.eye, null, false).rotation.z = .55; bx(shut, w, .02, .008, cx + w * .38, cy - .005, z, C.eye, null, false).rotation.z = -.55;
     bx(blink, w * 1.25, .02, .008, cx, cy - .012, z, C.eye, null, false);

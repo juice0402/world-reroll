@@ -35,9 +35,11 @@ export function extraShot(dmg, e, a, o) {
 }
 // 投げる 武器（投網・雪玉砲）：山なりに 飛んで、落ちた 所の まわりを ぜんぶ（lob：r 半径・t 飛ぶ 秒・h 高さ・slow 足を おそくする 秒・c 色）
 const ELC = { fire: 0xff8a3a, ice: 0xbfe8ff, poison: 0x9fd36a, bolt: 0xffe14a };
+// 分裂：同じ 攻撃の 2発目からは、同じ 敵には 弱く 当たる（TUNE.splitSame。ブーメランの 帰りと 追加の 弾は べつに 数える）
+const same = (e, b) => { if (b.o.aid == null) return 1; const k = b.o.aid * 4 + (b.o.depth ? 2 : 0) + (b.ret ? 1 : 0); if (e.sAid === k) return TUNE.splitSame; e.sAid = k; return 1; };
 function land(b) {
   const L = b.lob, r = L.r * (1 + ctx.B.S.area / 100), col = ELC[b.o.elem] || L.c;
-  foesNear(b.x1, b.z1, r, (e, dd) => { const k = dd || 1; dmgFoe(e, b.dmg, Object.assign({ kx: (e.x - b.x1) / k * L.knock, kz: (e.z - b.z1) / k * L.knock }, b.o)); if (L.slow && !e.d.boss && !e.big) e.slw = ctx.t + L.slow; return false; });
+  foesNear(b.x1, b.z1, r, (e, dd) => { const k = dd || 1; dmgFoe(e, b.dmg * same(e, b), Object.assign({ kx: (e.x - b.x1) / k * L.knock, kz: (e.z - b.z1) / k * L.knock }, b.o)); if (L.slow && !e.d.boss && !e.big) e.slw = ctx.t + L.slow; return false; });
   ring(b.x1, b.z1, .2, r, .3, col, .8); burst(b.x1, .4, b.z1, col, 8, 3, .14, .4); blast(b.x1, b.z1, r); sfx(L.slow ? 'swing' : 'guard');
 }
 // 魚型ブーメラン：はしまで 行ったら（かべでも）もどる。行きと 帰りで 1回ずつ 当たる（同じ 攻撃ID）
@@ -98,9 +100,10 @@ export function updCombat(dt) {
     if (!gone) foesNear(b.x, b.z, b.m === 'wave' ? .8 : .35, e => {
       if (b.hit.has(e)) return false;
       b.hit.add(e); const k = b.m === 'wave' ? 3 : W.knock * 8;
-      dmgFoe(e, b.dmg, Object.assign({ kx: Math.sin(b.a) * k, kz: Math.cos(b.a) * k }, b.o));
+      dmgFoe(e, b.dmg * (b.m === 'wave' ? 1 : same(e, b)), Object.assign({ kx: Math.sin(b.a) * k, kz: Math.cos(b.a) * k }, b.o));
       burst(b.x, .6, b.z, b.m === 'arrow' ? 0xf1efe8 : b.m === 'wave' ? 0xffe2a0 : 0x9fe4ff, 4, 2.5, .1, .3);
       if (--b.left <= 0) { gone = true; return true; }
+      if (!b.back && b.m !== 'wave') b.dmg *= TUNE.pierceUp;   // 貫通する たびに 少し 強く
       return false;
     });
     if (gone) { BL[i] = BL[BL.length - 1]; BL.pop(); continue; }

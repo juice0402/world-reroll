@@ -14,7 +14,8 @@ import { mountTunePanel, isDev, sceneName } from '../engine/tunepanel.js';
 import { TUNE, TUNE_UI } from './data/tune.js';
 import { rareLoot, clearRare } from './rare.js';
 import { clearImpact, updateImpact, holdPicture } from './impact.js';
-import { initField, updField, F, free } from './field.js';
+import { startDiary,visit,trophy,bindDiary } from './results.js';
+import { initField, updField, F, free, sideDim } from './field.js';
 import { beginGuideRun, finishGuideRun, loadGuide, recordFoe, resetGuide } from './guideRecord.js';
 import { mountGuide, guideFrame } from './guide.js';
 import { makeSky, updSky } from './sky.js';
@@ -89,6 +90,7 @@ ctx.onKill = (e, src, meta) => {
   if (e.d.loot) for (let k = 0; k < e.d.loot; k++) spawnDrop(e.x, e.z, e.dim, k ? 'drop' : 'rare', e.level);   // 宝箱
   const P = ctx.P; if (src !== 'sp' && P.spT > 0 && P.spCut > 0) { const c = Math.min(TUNE.spPerKill, P.spCut, P.spT); P.spT -= c; P.spCut -= c; }
   festivalKill(e);
+  trophy(e);
   recordFoe(e.k);
   onKilled(e, meta);
 };
@@ -114,7 +116,7 @@ function startRun(start = 0) {
   const seed = fixedScene ? 1 : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
   clearImpact();
   initField('grass', 'desert', seed);
-  initRoll(0, seed, start || 0); resetPlayer(...safeStart(-1.5, 6)); initProc(); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
+  initRoll(0, seed, start || 0); startDiary(ctx.R.roll,sideDim(0),sideDim(1)); resetPlayer(...safeStart(-1.5, 6)); initProc(); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
   layout(); cam.follow(target(), 1);
   if (depart) gateOpen();
   if (!fixedScene) { wave(0, 8); wave(1, 8); if (runN === 1) tip(TUNE.stick ? U.tipStick : U.tipHold, 7); }
@@ -156,7 +158,8 @@ function finishRun(kind = 'lost') {
   finishGuideRun(bag, ok, went);
   SAVE.pend = !ok && slots > 0 && Object.keys(bag).length ? { bag, slots } : null;
   const p0 = pointsAll(); SAVE.exp += Math.round(ctx.kills + (ctx.bonus || 0));
-  SAVE.last = summarize(ctx.REP, { roll: R.roll, got, bag: ok ? bag : {}, lost: ok ? {} : bag, pts: pointsAll() - p0, ok, slots, went }); save();
+  SAVE.last = summarize(ctx.REP, { roll: R.roll, got, bag: ok ? bag : {}, lost: ok ? {} : bag, pts: pointsAll() - p0, ok, slots, went });
+  bindDiary(SAVE.last); save();
 }
 ctx.onReturn = () => { finishRun('ok'); goBase('res'); };   // 帰還ポータルに 入った
 ctx.onBossDown = roll => {
@@ -248,7 +251,11 @@ mountTunePanel({
 function tick(dt) {
   assess(dt,foes,drops,bitCount(),pace.level());
   ctx.t += dt;
-  if (!ctx.P.down) updRoll(dt);
+  if (!ctx.P.down) {
+    const previous=ctx.R.roll;
+    updRoll(dt);
+    if (previous!==ctx.R.roll) visit(ctx.R.roll,sideDim(ctx.R.side));
+  }
   updField(dt); updPlayer(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updSeam(); updDrops(dt); updFx3d(dt); updFx16(dt); updBits(dt); updSky(dt);
   updAdventure(dt);
   if (ctx.mode !== 'battle') return;

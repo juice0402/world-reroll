@@ -12,11 +12,13 @@
 #fieldGuide::backdrop{background:#11142550}
 #fieldGuide section{height:100%;max-width:860px;margin:auto;display:flex;flex-direction:column;gap:10px}
 #fieldGuide header{display:flex;align-items:center;gap:10px}
-#fieldGuide h1{margin:0;font-size:20px;letter-spacing:.16em;flex:1}
+#fieldGuide h1{line-height:28px;margin:0;font-size:20px;letter-spacing:.16em;flex:1}
 #fieldGuide button{color:inherit;font:inherit;cursor:pointer;position:relative;background:linear-gradient(135deg,#474452,#2d2e3e);border:1px solid #ffdfac3d;border-radius:9px}
 #fieldGuide button:active{filter:brightness(1.22)}
 #fieldGuide button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
-#fieldGuide header button{font:28px/1 system-ui;width:44px;height:42px}
+#fieldGuide header button{font-size:0;padding:0;width:44px;height:42px}
+#fieldGuide header button:before,#fieldGuide header button:after{content:'';position:absolute;inset:0;margin:auto;width:17px;height:2px;border-radius:1px;background:currentColor;transform:rotate(45deg)}
+#fieldGuide header button:after{transform:rotate(-45deg)}
 .gdTabs{display:flex;gap:6px}
 #fieldGuide .gdTabs button{flex:1;padding:6px 2px;font-size:15px;font-weight:800}
 #fieldGuide .gdTabs [aria-pressed=true],#fieldGuide .gdMedal button:not(:disabled){background:linear-gradient(115deg,#dda967,#fff0c4 48%,#dbad68);color:#382719;border-color:#fff2cd;box-shadow:inset 0 0 0 3px #ffedc045}
@@ -46,8 +48,9 @@
 #fieldGuide footer{font-size:12px;text-align:center;color:#d2cbd2}
 #fieldGuide[data-tab=titles] .gdList{grid-template-columns:1fr}
 #fieldGuide[data-tab=titles] .gdList button{padding:8px 13px;gap:10px}
-.gdGem{font-size:22px;color:#aaa6ae}
-.found .gdGem{color:#ffda84;text-shadow:0 0 9px #ffc65c99}
+.gdGem{display:grid;place-items:center;flex:none;width:22px;height:24px;font-size:0;color:#aaa6ae}
+.gdGem:before{content:'';width:12px;height:12px;transform:rotate(45deg);border:1px solid currentColor}
+.found .gdGem:before{color:#ffda84;background:currentColor;box-shadow:0 0 9px #ffc65c99}
 .gdGem+span{flex:1;display:flex;flex-direction:column-reverse;gap:4px}
 .gdGem+span b{font-size:15px}
 .gdMedal{grid-column:1/-1;text-align:center;padding:6px 0}

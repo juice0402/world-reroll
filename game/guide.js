@@ -52,12 +52,21 @@ function detail() {
   inspect(e,dialog.querySelector('.gdArt canvas'),small());
   for (const b of list.children) b.setAttribute('aria-pressed',String(+b.dataset.index===selected));
 }
+// 未獲得の特別な称号だけ、答えや達成数を伏せる。条件判定は元のまま。
+const clues={
+  bone:['夜の呼び声','呼び主を倒す前に、小さな骨たちに何度も会おう。'],
+  echo:['そろいの景色','左右が同じ景色になったら、まだ見ぬ主を探そう。'],
+  star:['空からの贈り物','流れ星が地面に届いたら、消える前に近づいてみよう。'],
+  rareHunter:['三つの足跡','いつもと違う姿を追おう。同じ相手ばかりでは足りない。'],
+  keeper:['最後の灯り','灯籠が並ぶ庭で、ひときわ大きな羽音を追って。'],
+};
+const clue=t=>!t.open && clues[t.id];
 function titlePanel(rows) {
-  const t=rows[selected], active=equipped()===t.id;
+  const t=rows[selected], active=equipped()===t.id, hint=clue(t);
   dialog.querySelector('.gdDetail').innerHTML=`
     <div class="gdMedal"><small>${active?'装着中':t.open?'獲得済み':'未獲得'}</small>
-    <h2>${t.name}</h2><span>${t.goal}</span>
-    <button type="button" class="gold" data-wear="${t.id}" ${t.open?'':'disabled'}>${active?'称号を外す':t.open?'頭上に表示する':Math.min(t.value,t.need)+' / '+t.need}</button></div>`;
+    <h2>${hint?'？？？':t.name}</h2><span>${hint?hint[1]:t.goal}</span>
+    <button type="button" class="${t.open?'gold':''}" data-wear="${t.id}" ${t.open?'':'disabled'}>${active?'称号を外す':t.open?'頭上に表示する':hint?'秘密の称号':Math.min(t.value,t.need)+' / '+t.need}</button></div>`;
   for (const b of list.children) {
     const i=+b.dataset.index;
     b.setAttribute('aria-pressed',String(i===selected));
@@ -74,11 +83,12 @@ function show(key) {
   list.scrollTop=0; dialog.querySelector('.gdDetail').scrollTop=0;
   stopIcons(); stopArt();
   list.innerHTML=rows.map((e,i)=>{
+    const hint=isTitle && clue(e);
     const found= isTitle ? e.open : recorded(key,e.id)>0;
     return `<button type="button" data-index="${i}" class="${found?'found':''}">
       ${isTitle ? '<span class="gdGem">'+(found?'◆':'◇')+'</span>' : '<span data-art="'+i+'"></span>'}
-      <span><small>${isTitle?e.goal:'No. '+num(i)}</small><b>${e.name}</b></span>
-      ${isTitle ? found?'<em></em>':'<small>'+e.value+'/'+e.need+'</small>' : found?'<em>◆</em>':''}</button>`;
+      <span><small>${hint?hint[0]:isTitle?e.goal:'No. '+num(i)}</small><b>${hint?'？？？':e.name}</b></span>
+      ${isTitle ? found?'<em></em>':hint?'<small>手がかり</small>':'<small>'+e.value+'/'+e.need+'</small>' : found?'<em>◆</em>':''}</button>`;
   }).join('');
   if (isTitle) {
     titlePanel(rows);

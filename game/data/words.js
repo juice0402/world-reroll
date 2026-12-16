@@ -39,7 +39,7 @@ export const WORDS = {
     lifeDrop: '生命の雫', crystalEye: '晶眼の耳飾り', amberFang: '琥珀の牙章', ripplePin: '波紋のブローチ', thankBell: '返礼の鈴', magnetStone: '拾い上げの磁石', starGuard: '星晶の守り',
     killShock: '撃破衝撃', killBreath: '撃破の息吹', chest: '宝箱',
     windCape: '風見のケープ', guardPlate: '衛士の甲冑', sproutCloak: '若葉の外套', crystalGarb: '晶術師の衣', thornShell: '棘殻の甲', galeGarb: '疾風の旅衣',   // 指南書 41（12/16）
-    thunderRing: '雷鼓の環', emberRing: '熾火の指輪', cinderCharm: '燃えさしの飾り', plainRing: '無彩の環', ironHeart: '鉄心の環', sproutBell: '若葉の鈴', compass: '歩みの羅針盤', frostBloom: '霜花の飾り', herbPin: '薬草毒のピン', packFlute: '群れ呼びの笛', spiritPact: '精霊の契り', filmNeck: '膜晶の首飾り', lifeRing: '吸命の小環', killClock: '撃破時計',
+    thunderRing: '雷鼓の環', venomRing: '毒沼の指輪', stormCharm: '雷雲の飾り', emberRing: '熾火の指輪', cinderCharm: '燃えさしの飾り', plainRing: '無彩の環', ironHeart: '鉄心の環', sproutBell: '若葉の鈴', compass: '歩みの羅針盤', frostBloom: '霜花の飾り', herbPin: '薬草毒のピン', packFlute: '群れ呼びの笛', spiritPact: '精霊の契り', filmNeck: '膜晶の首飾り', lifeRing: '吸命の小環', killClock: '撃破時計',
     critWave: '会心波', iceBreak: '氷砕き', venomNeedle: '毒針', interceptWave: '迎撃波', healWave: '癒やしの波', lifeStrike: '命の一撃', fleetWind: '逃げ足の風', killSummon: '撃破召喚', huntBeat: '狩りの鼓動', lifeFlame: '生命のともし火',
     horn: '大角のかけら', stormTail: '砂嵐の尾毛', giantCore: '巨人の氷核', royalJelly: '女王のみつ', scorpShell: '大蠍の甲殻', snowFur: '大うさぎの雪毛', magmaPlate: '大甲虫の溶岩殻', owlPlume: '大ふくろうの風切羽', prismClaw: '大がにの水晶爪', emberHeart: '大精霊の火種', elderSeed: '森の主の種', queenShard: '女王の結晶',   // ボスと 中ボスの 素材
     hornCrest: '大角の紋章', stormBand: '砂嵐の腕輪', giantHeart: '巨人の心臓石', queenNectar: '女王のしずく', shellGuard: '大蠍の盾章', snowCharm: '雪毛のお守り', magmaShell: '溶岩殻の胸当て', owlQuill: '風切羽の髪飾り', clawWard: '水晶爪の守り', emberCrown: '火種の冠', elderRing: '芽吹きの指輪', queenTiara: '女王のティアラ',   // 固有の 素材で 解放
@@ -89,7 +89,7 @@ export const WORDS = {
   chance: '{p}%で', cd: '{cd}秒に1回まで', perAtk: '1回の攻撃で{n}回まで', gen: '{n}段めまで', maxT: '・{n}体まで', capT: '（{n}まで）',
   anyHit: '（効果の攻撃でも）', notNow: 'いまの装備では効かない：{w}', needShot: '弾を出す武器かスキルで効く', needSum: '召喚獣がいると効く',
   add: '{s} {sign}{v}', mul: '{s} {sign}{v}%', conv: '{from}の{v}%を{to}にたす', vs: 'こおった敵へ {s} +{v}', elemFx: 'ふつうの攻撃が{e}になる',
-  flag: { solo: '召喚は1体だけ・へった数ぶん強く（1体ごとに +70%）' },
+  flag: { solo: '召喚は1体だけ・へった数ぶん強く（1体ごとに +110%）' },
   // 拠点
   body: { kuro: 'くろ', kon: 'こん', ao: 'あお', midori: 'みどり', cha: 'ちゃ', hai: 'はい', murasaki: 'むらさき', pink: 'ピンク' },   // 体の 色
   ui: {

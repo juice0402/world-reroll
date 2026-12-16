@@ -36,7 +36,7 @@ export const TUNE = {
   // 自分の 攻撃（速さと 強さの 倍・ビルドの 計算の あとに かける）
   atkRate: 1, atkDmg: 1,
   // 効果の 連鎖（何段まで・1こまに 動く 数まで）・召喚の こぺん（攻撃力の 何倍・何秒に 1回 つつく）
-  chainMax: 3, procBudget: 120, sumAtk: .55, sumRate: .7,
+  chainMax: 3, procBudget: 120, sumAtk: .4, sumRate: .7, splitSame: .25, pierceUp: 1.15,   // splitSame：分裂の 2発目からが 同じ 敵に 当たった ときの 強さ・pierceUp：貫通する たびに 強く
   // ツリーの ポイント（はじめの spEasy 点は spExp 体で 1点・そのあとは spExp2 体で 1点・何点まで。12/16 あとの 点は ゆっくり）
   spExp: 60, spExp2: 90, spEasy: 4, spMax: 12,
   // 2度押しで 決める 所（冒険を終了・持ちかえる）：前の 押下から armGap 秒 あけた 押下だけ 決める（連打の あいだは 待ちが のびる）
@@ -51,6 +51,8 @@ export const TUNE = {
   // 必殺技の ため（タップから 解放までの 秒・0 で すぐ）・敵の 予備動作の 長さ（倍・data/foes.js の atk.wind に かける）
   spWind: .22, foeWind: 1,
 };
+// 環境だけに使用。島ごとの上限と主人公の視認範囲。
+export const AIR={butterflies:2,cap:88,low:8,pools:5,tint:.26,samples:490,width:10,depth:15,clear:1.85,life:4.6};
 // 拾い物の光。足元はぼかし、予兆の輪と区別する。
 export const LOOT_LIGHT={
   color:{magnet:0xff7057,rain:0x75ff93,rapid:0x6ed8ff,power:0xff983c,thunder:0xffe163,core:0xd391ff},
@@ -138,6 +140,7 @@ export const TUNE_UI = [
   ['spCutMax', '必殺技 ちぢむのは 待ちの 何わりまで', 0, 1, .05],
   ['chainMax', '効果の 連鎖 何段まで', 1, 6, 1],
   ['sumAtk', 'こぺんの 強さ（攻撃力の 倍）', .1, 2, .05],
+  ['splitSame', '分裂：同じ 敵への 2発目から（倍）', .1, 1, .05],
   ['spExp', 'ツリー 1点に たおす 数', 10, 200, 5],
   ['spExp2', 'ツリー あとの 1点に たおす 数', 10, 300, 5],
   ['spEasy', 'ツリー はじめの 点の 数', 0, 12, 1],

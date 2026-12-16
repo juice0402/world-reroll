@@ -7,9 +7,9 @@ export const WEAPONS = {
   greatsword: { kind: 'arc', rate: 1.2, mult: 1.8, reach: 2.8, arc: 200, knock: .95, model: 'greatsword' },
   staff: { kind: 'bolt', rate: 2.6, mult: .9, range: 8, speed: 14, knock: .25, model: 'staff', shot: 'bolt' },
   bow: { kind: 'bolt', rate: 2.2, mult: .8, range: 10.5, speed: 22, knock: .15, pierce: 1, model: 'bow', shot: 'arrow' },
-  shield: { kind: 'arc', rate: 1.5, mult: .7, reach: 1.7, arc: 130, knock: 1.5, model: 'shield', bash: 1 },
+  shield: { kind: 'arc', rate: 1.5, mult: .9, reach: 1.7, arc: 130, knock: 1.5, model: 'shield', bash: 1 },
   // フリッパー（指南書 40 の FP）：翼に つける 手甲・短い とどき・左右 かわりばんこの 速い 連打（1発ごとに べつの 攻撃）
-  flipper: { kind: 'arc', rate: 4.2, mult: .42, reach: 1.35, arc: 110, knock: .25, model: 'flipper', twin: 1 },
+  flipper: { kind: 'arc', rate: 4.2, mult: .46, reach: 1.35, arc: 110, knock: .25, model: 'flipper', twin: 1 },
   // ソリ（指南書 40 の SL）：腹ばいで すべる。止まって いても 前に 短い 打撃・歩いた 距離で 勢い → 動いて いる あいだ 体あたり（game/sled.js）
   //   glide：full 何マスで 勢い いっぱい・decay 止まって 何秒で 0・ram 体あたりの 間・ramMult 体あたりの 強さ・r 体あたりの 半径・bonus 勢いで ふつうの 攻撃が 何倍まで 強く
   // 指南書 40 の のこりの 系統（12/16・基本の 1本ずつ）。上位互換に しない：とどき・はば・速さ・1発の 重さで 手ざわりを 分ける

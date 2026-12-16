@@ -1,5 +1,6 @@
 // 拠点の ページ：ホーム・出撃・開始難易度・設定・冒険の あと（ほかは pagegear.js・pageshop.js）。動きは base.js
 // 設定は 一時停止の 中でも 同じ 中身を 使う（inPause）
+import { ceremony,itinerary,specialMat } from './results.js';
 import { SAVE } from './build.js';
 import { guideButton } from './guide.js';
 import { equipped, titleName, unlockedNow } from './guideRecord.js';
@@ -73,18 +74,19 @@ export function setPage(inPause) {
 export function resPage() {
   const r = SAVE.last || { roll: 0, kills: 0, got: 0, pts: 0, bag: {} }, bag = r.bag || {}, P = SAVE.pend;
   const mats = MAT_IDS.filter(m => bag[m] > 0);
-  const tile = (m, n, i, cls = '') => `<div class="card mt2${MAT_IDS.indexOf(m) % 2 ? ' rare' : ''}${cls}" style="animation-delay:${i * 70}ms">${iconImg(m, null, 'ic')}<b>×${n}</b><small>${esc(nameOf(m))}</small></div>`;
+  const tile = (m, n, i, cls = '') => `<div class="card mt2${specialMat(m) ? ' rare' : ''}${cls}" style="animation-delay:${Math.min(i,8) * 52}ms">${iconImg(m, null, 'ic')}<b>×${n}</b><small>${esc(nameOf(m))}</small></div>`;
   const sel = UI.rsel || [];
   const body = P ? `<div class="lb c"><i></i><b>${fill(U.rescueT, { a: sel.length, n: P.slots })}</b><i></i></div><p class="st c">${U.rescueNote}</p>
-      <div class="mtiles">${MAT_IDS.filter(m => P.bag[m] > 0).map((m, i) => `<button type="button" class="rp" data-a="rpick" data-k="${m}">${tile(m, P.bag[m], i, sel.includes(m) ? ' sel' : ' dim')}</button>`).join('')}</div>
+      <div class="mtiles">${MAT_IDS.filter(m => P.bag[m] > 0).map((m, i) => `<button type="button" class="rp" aria-pressed="${sel.includes(m)}" data-a="rpick" data-k="${m}">${tile(m, P.bag[m], i, sel.includes(m) ? ' sel' : ' dim')}</button>`).join('')}</div>
       <button type="button" class="gold${UI.rArm ? ' arm' : ''}" data-a="rkeep">${UI.rArm ? U.rescueAsk : U.rescueKeep}</button>`
-    : `<div class="lb c"><i></i><b>${U.matsGot}</b><i></i></div>
+    : `<div class="lb c"><i></i><b>${U.matsGot}${mats.length?'　'+mats.length+'種 ・ '+mats.reduce((a,m)=>a+bag[m],0)+'個':''}</b><i></i></div>
       ${mats.length ? `<div class="mtiles">${mats.map((m, i) => tile(m, bag[m], i)).join('')}</div>` : `<p class="st c">${U.noMatsGot}</p>`}
       <p class="st c note">${r.ok ? U.resNoteOk : r.slots ? fill(U.resNoteLost, { n: r.went || 0 }) : U.resNoteNone}</p>
       <button type="button" class="glass rowb" data-a="last">${GY.sword}<span>${U.detailT}</span>${GY.next}</button>
       <div class="drow"><button type="button" class="glass" data-a="solo">${U.again}</button><button type="button" class="gold" data-a="home">${U.backHome}</button></div>`;
-  return `<div class="rtop${r.ok ? ' ok' : ''}"><b>${r.ok ? U.resOk : U.resT}</b><i class="dl"></i><span>${U.reachR}<b>${r.roll}</b></span></div><div id="st3d" data-m="pen" class="rst"></div>
-    <div class="pnl"><div class="big3 card"><span><small>${U.reachR}</small><b>${r.roll}</b></span><span><small>${U.killsT}</small><b>${r.kills}</b></span><span><small>${U.ptsGot}</small><b>${r.pts || 0}</b></span></div>
-      ${unlockedNow().length ? `<button type="button" class="glass" data-prizes>✦ 称号獲得　${unlockedNow().join('・')}</button>` : ''}
+  return `${ceremony(r,r.ok?U.resOk:U.resT,LOGO)}
+    <div class="pnl rsPanel${P?' choosing':''}"><div class="big3 card"><span><small>${U.reachR}</small><b>${r.roll}</b></span><span><small>${U.killsT}</small><b>${r.kills}</b></span><span><small>${U.ptsGot}</small><b>${r.pts || 0}</b></span></div>
+      ${P?'':itinerary(r)}
+      ${unlockedNow().length ? `<button type="button" class="glass rsPrizes" data-prizes><small>✦ 称号獲得</small><b>${unlockedNow().join('・')}</b>${GY.next}</button>` : ''}
       ${body}</div>`;
 }
