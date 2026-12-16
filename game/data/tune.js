@@ -83,6 +83,18 @@ export const FEST={
 
 
 // 命中・撃破（秒、半径は表示ピクセル）。通常・撃破・会心／必殺・大型撃破。
+// 武器の構え・命中の強調。攻撃倍率と間隔は weapons.js のまま。
+export const RHYTHM = {
+  draw:.67, snap:.25, sweepStep:.34, netPull:3.6, relicPull:2.5,
+  returnSpeed:1.26, guardPush:1.46, crowd:3, heavyStop:.045,
+  trail:.054, rateLimit:.09, pitchCap:1.58, quiet:4, full:9,
+  notes:{
+    sword:[610,290], greatsword:[278,63], axe:[340,76], spear:[880,500],
+    hammer:[150,38], ironball:[295,122], shield:[390,131], sled:[420,125],
+    flipper:[316,205], twinblade:[784,390], staff:[590,988], relic:[880,1320],
+    bow:[698,370], crossbow:[440,98], boomerang:[660,290], net:[320,440], cannon:[214,62],
+  },
+};
 export const IMPACT = {
   limit: 12, size: 168, window: 2.4, steps: [3, 6, 10, 20],
   badgeY: .31, pop: .18, popTime: .16,

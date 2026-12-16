@@ -1,3 +1,4 @@
+import { weaponMotion } from './weaponMotion.js';
 import { HOLD } from './data/tune.js';
 // ペンギンの ポーズ（設定画 17・指南書 38）。部品の 回転と 大きさだけ（形は game/penguin.js）。主人公・拠点・店主・アイコン・見本で 同じ
 // 下半身（足と 体の かたむき）と 上半身（ひれと 武器と ひねり）を べつに 重ねる＝歩きながら 攻撃できる。ダウン・すわる・帰還は 全身
@@ -115,6 +116,7 @@ export function posePenguin(pg, s) {
     tw = .22 * d - (atk ? .12 * sw : 0);
     if (W.model === 'bow') { upright(fr, wg, HOLD.bowLean); wg.position.y -= HOLD.bowOut; }   // 弓は 立てて 前に かまえる（弦が 体の がわ）
   }
+  if (!sW && !(sR>0 && sR<1)) tw=weaponMotion(pg,s,tw);
   // 持ち直し（待機の とき・ときどき）：ひれを 少し 上げて 武器を くるっ
   if (L.gr > 0) { const u = 1 - L.gr / .7, b = Math.sin(Math.PI * u); fr.rotation.x -= b * .45; wg.position.y += b * .07; wg.rotation.y = Math.sin(Math.PI * 2 * u) * .5; body.position.y += b * .015; }
   body.rotation.y = tw + L.ty * .3;

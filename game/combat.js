@@ -2,6 +2,8 @@
 // 強さは 攻撃力 × 武器の mult・速さは 攻撃速度・とどく 長さは 攻撃範囲・弾は 貫通と 分裂。当てるのは proc.js の dmgFoe
 // 必殺技で たおした 敵は 必殺技の 待ちを ちぢめない（main の onKill）
 import { createSwarm } from '../engine/swarm.js';
+import { closeAccent,contact,attackNote,landingAccent,flight } from './weaponAccent.js';
+import { RHYTHM as H } from './data/tune.js';
 import { TUNE } from './data/tune.js';
 import { SPECIALS } from './data/kit.js';
 import { BOLT, ARROW, WAVE, NETM, BALL, FISH } from './data/models.js';
@@ -28,7 +30,10 @@ export function makeCombat() {
 export function clearCombat() { BL.length = 0; }
 
 // 弾を 1つ（m：形・left：あと 何体 当たるか・dmg：当たった 強さ）
-function shot(x, z, a, speed, range, m, left, dmg, o, back, big) { BL.push({ x, z, a, vx: Math.sin(a) * speed, vz: Math.cos(a) * speed, t: 0, life: range / speed, m, left, dmg, o, back, big: big || 1, hit: new Set() }); }
+function shot(x, z, a, speed, range, m, left, dmg, o, back, big, w, fin) {
+  const relic=w?.model==='relic', heavy=w?.model==='crossbow';
+  const trailColor=relic?0xffd670:heavy?0xffb982:fin?0xb188ff:back?0x6fc5ff:w?.still&&!ctx.P.moving?0xf4ffdf:0;
+  BL.push({ x, z, a, trailColor, relic, heavy, vx: Math.sin(a) * speed, vz: Math.cos(a) * speed, t: 0, life: range / speed, m, left, dmg, o, back, big: big || 1, hit: new Set() }); }
 // 効果の 追加の 弾（proc.js の shot・分裂と 貫通と 射程が のる）
 export function extraShot(dmg, e, a, o) {
   const P = ctx.P, S = ctx.B.S, ang = e ? Math.atan2(e.x - P.pos.x, e.z - P.pos.z) : P.aim, n = 1 + S.split;
@@ -40,14 +45,30 @@ const ELC = { fire: 0xff8a3a, ice: 0xbfe8ff, poison: 0x9fd36a, bolt: 0xffe14a };
 const same = (e, b) => { if (b.o.aid == null) return 1; const k = b.o.aid * 4 + (b.o.depth ? 2 : 0) + (b.ret ? 1 : 0); if (e.sAid === k) return TUNE.splitSame; e.sAid = k; return 1; };
 function land(b) {
   const L = b.lob, r = L.r * (1 + ctx.B.S.area / 100), col = ELC[b.o.elem] || L.c;
-  foesNear(b.x1, b.z1, r, (e, dd) => { const k = dd || 1; dmgFoe(e, b.dmg * same(e, b), Object.assign({ kx: (e.x - b.x1) / k * L.knock, kz: (e.z - b.z1) / k * L.knock }, b.o)); if (L.slow && !e.d.boss && !e.big) e.slw = ctx.t + L.slow; return false; });
-  ring(b.x1, b.z1, .2, r, .3, col, .8); burst(b.x1, .4, b.z1, col, 8, 3, .14, .4); blast(b.x1, b.z1, r); sfx(L.slow ? 'swing' : 'guard'); if (L.shake) ctx.shake = Math.max(ctx.shake || 0, L.shake);
+  foesNear(b.x1, b.z1, r, (e, dd) => { const k = dd || 1, pull=L.slow && !e.d.boss && !e.big && !e.d.loot ? -H.netPull : L.knock; dmgFoe(e, b.dmg * same(e, b), Object.assign({ kx: (e.x - b.x1) / k * pull, kz: (e.z - b.z1) / k * pull }, b.o)); if (L.slow && !e.d.boss && !e.big) e.slw = ctx.t + L.slow; return false; });
+  landingAccent(b,r);
+  ring(b.x1, b.z1, .2, r, .3, col, .8); burst(b.x1, .4, b.z1, col, 8, 3, .14, .4); blast(b.x1, b.z1, r); if (L.shake) ctx.shake = Math.max(ctx.shake || 0, L.shake);
 }
 // 魚型ブーメラン：はしまで 行ったら（かべでも）もどる。行きと 帰りで 1回ずつ 当たる（同じ 攻撃ID）
 function comeBack(b, end, P) {
-  if (!b.ret) { if (!end) return false; b.ret = 1; b.hit.clear(); }
+  if (!b.ret) { if (!end) return false; b.ret = 1; b.hit.clear(); b.vx*=H.returnSpeed; b.vz*=H.returnSpeed; }
   const dx = P.pos.x - b.x, dz = P.pos.z - b.z, L = Math.hypot(dx, dz) || 1, sp = Math.hypot(b.vx, b.vz);
-  b.vx = dx / L * sp; b.vz = dz / L * sp; return L < .6 || b.t > b.life * 4;
+  b.a=Math.atan2(dx,dz); b.vx = dx / L * sp; b.vz = dz / L * sp; return L < .6 || b.t > b.life * 4;
+}
+
+// 低fpsでも高速の矢が小さな敵を飛び越えないよう移動を分ける。
+function advanceShot(b,dt,P,onHit){
+  const span=b.back?dt:Math.min(dt,Math.max(0,b.life-b.t+dt));
+  const parts=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vz)*span/H.sweepStep));
+  let gone=false;
+  for(let part=1;part<=parts&&!gone;part++){
+    b.x+=b.vx*span/parts; b.z+=b.vz*span/parts;
+    gone=b.m!=='wave'&&!flyAt(b.x,b.z);
+    if(b.back)gone=comeBack(b,gone||b.t-dt+dt*part/parts>=b.life,P);
+    if(!gone)foesNear(b.x,b.z,b.m==='wave'?.8:.35*b.big,onHit);
+    if(b.left<=0)return true;
+  }
+  return gone||(!b.back&&b.t>=b.life);
 }
 
 // 大剣の 斬撃（効果の wave から）
@@ -81,11 +102,11 @@ export function updCombat(dt) {
       else if (W.lob) {   // 投網・雪玉砲：ねらった 敵の 所へ 落とす（分裂は 落ちる 所が ふえる）
         const n = 1 + S.split, d0 = Math.min(far, Math.hypot(tg.x - x, tg.z - z));
         for (let k = 0; k < n; k++) { const a = P.aim + (k - (n - 1) / 2) * .4; BL.push({ lob: W.lob, x, z, x0: x, z0: z, x1: x + Math.sin(a) * d0, z1: z + Math.cos(a) * d0, a, t: 0, life: W.lob.t, m: W.shot, dmg, o }); }
-        sfx('shot');
+        attackNote(W,P);
       } else {
         const n = 1 + S.split, left = 1 + (W.pierce || 0) + S.pierce + F.pierce;
-        for (let k = 0; k < n; k++) shot(x, z, P.aim + (k - (n - 1) / 2) * (W.back ? .5 : .21), W.speed, far, W.shot, W.back ? 99 : left, dmg, o, W.back, F.big);
-        sfx(W.shake ? 'guard' : 'shot'); if (W.shake) ctx.shake = Math.max(ctx.shake || 0, W.shake);   // 石弓：重い 1発の 反動
+        for (let k = 0; k < n; k++) shot(x, z, P.aim + (k - (n - 1) / 2) * (W.back ? .5 : .21), W.speed, far, W.shot, W.back ? 99 : left, dmg, o, W.back, F.big, W, F.fin);
+        attackNote(W,P,F.fin,F.mult>1 || !!W.shake); if (W.shake) ctx.shake = Math.max(ctx.shake || 0, W.shake);   // 石弓：重い 1発の 反動
       }
       emit('attack', { aid }, 0);
     }
@@ -98,22 +119,21 @@ export function updCombat(dt) {
       if (u >= 1) { land(b); BL[i] = BL[BL.length - 1]; BL.pop(); } else SW[b.m].put(b.x, .7 + Math.sin(u * Math.PI) * b.lob.h, b.z, b.a + b.t * (b.lob.spin || 0), 1 + (b.lob.grow || 0) * u);
       continue;
     }
-    b.x += b.vx * dt; b.z += b.vz * dt;
-    let gone = b.t > b.life || (b.m !== 'wave' && !flyAt(b.x, b.z));
-    if (b.back) gone = comeBack(b, gone, P);
-    if (!gone) foesNear(b.x, b.z, b.m === 'wave' ? .8 : .35 * b.big, e => {
+    const gone=advanceShot(b,dt,P,e => {
       if (b.hit.has(e)) return false;
+      contact(b,e);
       b.hit.add(e); const k = b.m === 'wave' ? 3 : W.knock * 8;
       dmgFoe(e, b.dmg * (b.m === 'wave' ? 1 : same(e, b)), Object.assign({ kx: Math.sin(b.a) * k, kz: Math.cos(b.a) * k }, b.o));
       burst(b.x, .6, b.z, b.m === 'arrow' ? 0xf1efe8 : b.m === 'wave' ? 0xffe2a0 : 0x9fe4ff, 4, 2.5, .1, .3);
-      if (--b.left <= 0) { gone = true; return true; }
+      if (--b.left <= 0) return true;
       if (!b.back && b.m !== 'wave') b.dmg *= TUNE.pierceUp;   // 貫通する たびに 少し 強く
       return false;
     });
     if (gone) { BL[i] = BL[BL.length - 1]; BL.pop(); continue; }
+    flight(b,dt);
     if (b.m === 'wave') cutCircle(b.x, b.z, .9);
     const s = b.m === 'wave' ? 1 + b.t * 1.2 : b.big;
-    SW[b.m].put(b.x, .6, b.z, b.back ? b.t * 13 : b.a, s, 1, 1, null, 0, 0, b.m === 'bolt' ? b.t * 10 : 0);
+    SW[b.m].put(b.x, .6, b.z, b.back ? b.t * 13 : b.a, s, b.big, b.big, null, 0, 0, b.m === 'bolt' ? b.t * 10 : 0);
   }
   for (const k in SW) SW[k].end();
 }
@@ -136,7 +156,19 @@ function slash(P, W, dmg, area, o, F) {
     return false;
   });
   const all = dmg * cleaveMul(W, hit.length);   // 大剣：まとめて 当てるほど 強く
-  for (const e of hit) { const dx = e.x - x, dz = e.z - z, L = Math.hypot(dx, dz) || 1; dmgFoe(e, all * feelFoe(W, e, L, reach), Object.assign({ kx: dx / L * kn, kz: dz / L * kn }, o)); if (fire) burnFx(e, 1.2); }
+  const brace=W.bash && P.guardT>0;
+  let accented=false;
+  const strong=brace || W.quake || (W.cleave && hit.length>=H.crowd) || (W.sled && P.mom>=1);
+  for(const e of hit){
+    const dx=e.x-x,dz=e.z-z,L=Math.hypot(dx,dz)||1;
+    const mult=feelFoe(W,e,L,reach);
+    if(mult>1) accented=true;
+    const push=brace&&!e.d.boss&&!e.big?kn*H.guardPush:kn;
+    const accent=!!(strong||F.fin||mult>1);
+    dmgFoe(e,all*mult,{...o,kx:dx/L*push,kz:dz/L*push,accent});
+    if(fire)burnFx(e,1.2);
+  }
+  closeAccent(P,W,hit,F.fin,reach,strong||accented);
   feelAfter(P, W, hit.length, F, x, z, reach);
   cutArc(x, z, reach, P.aim, half);   // 草も 切れる
   if (W.bash) {   // 盾：前へ 押し出す 面の 衝撃波（金）と 吹き飛ぶ かけら
@@ -145,9 +177,8 @@ function slash(P, W, dmg, area, o, F) {
   } else if (W.twin && !W.blade) {   // フリッパー：こぶしの 先に 白い ぽふっ（弧は 出さない）
     const s = P.side ? 1 : -1, px = x + Math.sin(P.aim) * reach * .7 + Math.cos(P.aim) * s * .12, pz = z + Math.cos(P.aim) * reach * .7 - Math.sin(P.aim) * s * .12;
     for (let k = 0; k < 4; k++) bit(px, .55, pz, Math.sin(P.aim + (Math.random() - .5) * 1.6) * 2.5, .8 + Math.random(), Math.cos(P.aim + (Math.random() - .5) * 1.6) * 2.5, 0xfff8ea, .09, .18, 4);
-  } else if (!W.quake) arcFx(x, z, P.aim, reach, half, fire ? 'fire' : 'none');   // 白い 細い 弧（炎は 橙）と 細かい かけら（game/fx16.js）
+  } else if (!W.quake && !W.tip && !W.ball && !W.sled) arcFx(x, z, P.aim, reach, half, fire ? 'fire' : 'none');   // 白い 細い 弧（炎は 橙）と 細かい かけら（game/fx16.js）
   if (W.ball) { ring(x, z, reach * .55, reach, .26, 0xd8dde2, .7); ctx.shake = Math.max(ctx.shake || 0, .04); }   // 鉄球：鎖の 輪
-  if (!W.quake) sfx('swing');   // ハンマーの 輪と 音は game/wfeel.js
 }
 
 // 必殺技（使えるときだけ）。タップ → 短い ため（TUNE.spWind 秒・光が 集まる・動ける）→ 解放 → 余韻。待ちは ビルドの spCd

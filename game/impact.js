@@ -1,16 +1,18 @@
 // 命中の手応えは戦闘の時計・乱数・報酬から独立。操作は止めず、強打の絵だけ短く残す。
 import { T } from '../engine/core.js';
 import { ctx } from './state.js';
-import { IMPACT as I } from './data/tune.js';
+import { IMPACT as I, RHYTHM as H } from './data/tune.js';
 import { sfx } from './sound.js';
 
 const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const quiet = () => ctx.lite || reduce?.matches;
 const pool = [], point = new T.Vector3();
+let heavy=false;
 let badge, chain, last, finisher, wonAt, pitch, beat, wait, freeze, strike, kills;
 export function clearImpact() {
   for (const fx of pool) fx.canvas.hidden = true;
   if (badge) badge.canvas.hidden = true;
+  heavy=false;
   chain = pitch = beat = wait = freeze = strike = kills = 0;
   last = wonAt = -Infinity;
   finisher = '';
@@ -56,7 +58,8 @@ export function impact(e, o, crit, killed) {
   const y = e.y + (e.d.boss ? 1 : .52);
   const [x,z] = project(e.x,y,e.z);
   if (x<0 || x>ctx.cam.v.w || z<0 || z>ctx.cam.v.h) return;
-  const rank = boss ? 4 : crit || o.origin === 'sp' ? 3 : killed ? 2 : 1;
+  if(o.accent)heavy=true;
+  const rank = boss ? 4 : o.accent || crit || o.origin === 'sp' ? 3 : killed ? 2 : 1;
   strike = Math.max(strike,rank);
   if (quiet()) return;
   const p = slot(rank);
@@ -167,9 +170,10 @@ export function updateImpact(dt) {
   else if (strike===3 && beat<=0) { sfx('impact'); beat = I.beat; }
   if (quiet()) freeze = 0;
   else if (strike===4 || (wait<=0 && (strike===3 || (kills>=I.steps[0] && strike>0)))) {
-    freeze = strike===4 ? I.stopBoss : I.stop;
+    freeze = strike===4 ? I.stopBoss : heavy ? H.heavyStop : I.stop;
     wait = I.cooldown;
   }
+  heavy=false;
   kills = strike = 0;
   for (const p of pool) if (!p.canvas.hidden) drawSpark(p);
   drawBadge();
