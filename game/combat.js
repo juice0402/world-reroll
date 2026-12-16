@@ -100,10 +100,11 @@ function slash(P, W, dmg, area, o) {
   if (W.bash) {   // 盾：前へ 押し出す 面の 衝撃波（金）と 吹き飛ぶ かけら
     pushFx(x, z, P.aim, reach, 0xffd87a); sfx('guard');
     for (let k = 0; k < 4; k++) { const a = P.aim - half * .7 + half * 1.4 * Math.random(), r = reach * (.7 + Math.random() * .3); bit(x + Math.sin(a) * r, .55, z + Math.cos(a) * r, Math.sin(a) * 3, 1.2, Math.cos(a) * 3, 0xe8d6b0, .12, .35, 8); }
-  } else if (W.twin) {   // フリッパー：こぶしの 先に 白い ぽふっ（弧は 出さない）
+  } else if (W.twin && !W.blade) {   // フリッパー：こぶしの 先に 白い ぽふっ（弧は 出さない）
     const s = P.side ? 1 : -1, px = x + Math.sin(P.aim) * reach * .7 + Math.cos(P.aim) * s * .12, pz = z + Math.cos(P.aim) * reach * .7 - Math.sin(P.aim) * s * .12;
     for (let k = 0; k < 4; k++) bit(px, .55, pz, Math.sin(P.aim + (Math.random() - .5) * 1.6) * 2.5, .8 + Math.random(), Math.cos(P.aim + (Math.random() - .5) * 1.6) * 2.5, 0xfff8ea, .09, .18, 4);
   } else arcFx(x, z, P.aim, reach, half, fire ? 'fire' : 'none');   // 白い 細い 弧（炎は 橙）と 細かい かけら（game/fx16.js）
+  if (W.quake) { ring(x, z, .3, reach, .32, 0xfff0d0, .8); ctx.shake = Math.max(ctx.shake || 0, .07); }   // ハンマー：地面を 打つ 輪
   sfx('swing');
 }
 

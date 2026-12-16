@@ -34,7 +34,7 @@ export const ICON_MODEL = {
 };
 // id → [模型, 色]（武器は 'weapon'・防具は 'armor'・こぺんは 'mini'）
 export const ICON_OF = {
-  ironSword: ['weapon'], amberBlade: ['weapon'], oakStaff: ['weapon'], shortBow: ['weapon'], roundShield: ['weapon'], leatherFlipper: ['weapon'], woodSled: ['weapon'],
+  ironSword: ['weapon'], amberBlade: ['weapon'], oakStaff: ['weapon'], shortBow: ['weapon'], roundShield: ['weapon'], leatherFlipper: ['weapon'], woodSled: ['weapon'], twinBlades: ['weapon'], bellRelic: ['weapon'], ironSpear: ['weapon'], woodAxe: ['weapon'], ironHammer: ['weapon'], woodCrossbow: ['weapon'],
   ironCrest: ['shieldIc', 0xe8836a], wallPrism: ['gem', 0x9fd8ff], lifeChorus: ['heart', 0xc9b3ff], mendEdge: ['cross', 0xe8836a], ironSpring: ['drop', 0x7fa6d8],
   echoHit: ['wave', 0xf4f0e6], frostMark: ['flake', 0x7fc8ff], autoWall: ['shieldIc', 0x9fd8ff], healFlash: ['cross', 0xffe28a], sprite: ['mini'],
   cloth: ['armor'], ironMail: ['armor'], mageRobe: ['armor'], furCoat: ['armor'],

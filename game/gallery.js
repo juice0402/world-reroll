@@ -49,6 +49,15 @@ const PAGES = {
     ['フリッパー', peng(gear('leatherFlipper')), (o, t, dt) => { const u = loop(t, .5) * .5; posePenguin(o, { t, dt, sw: u < .2 ? 1 - u / .2 : 0, side: Math.floor(t / .5) & 1 }); }],
     ['ソリ', peng(gear('woodSled'), -.9), (o, t, dt) => posePenguin(o, { t, dt, mv: 1, mom: .8 })],
   ],
+  // 指南書 40 の 系統（12/16）：かまえと 振り
+  gear2: [
+    ['双剣', peng(gear('twinBlades'), -0.5), (o, t, dt) => { const u = loop(t, .9); posePenguin(o, { t, dt, sw: u < .3 ? 1 - u / .3 : 0, ch: u > .5 ? (u - .5) * 2 : 0, side: Math.floor(t / .9) & 1 }); }],
+    ['聖鈴', peng(gear('bellRelic'), -0.5), (o, t, dt) => { const u = loop(t, .9); posePenguin(o, { t, dt, sw: u < .3 ? 1 - u / .3 : 0, ch: u > .5 ? (u - .5) * 2 : 0, side: Math.floor(t / .9) & 1 }); }],
+    ['槍', peng(gear('ironSpear'), -0.5), (o, t, dt) => { const u = loop(t, .9); posePenguin(o, { t, dt, sw: u < .3 ? 1 - u / .3 : 0, ch: u > .5 ? (u - .5) * 2 : 0, side: Math.floor(t / .9) & 1 }); }],
+    ['斧', peng(gear('woodAxe'), -0.5), (o, t, dt) => { const u = loop(t, .9); posePenguin(o, { t, dt, sw: u < .3 ? 1 - u / .3 : 0, ch: u > .5 ? (u - .5) * 2 : 0, side: Math.floor(t / .9) & 1 }); }],
+    ['ハンマー', peng(gear('ironHammer'), -0.5), (o, t, dt) => { const u = loop(t, .9); posePenguin(o, { t, dt, sw: u < .3 ? 1 - u / .3 : 0, ch: u > .5 ? (u - .5) * 2 : 0, side: Math.floor(t / .9) & 1 }); }],
+    ['石弓', peng(gear('woodCrossbow'), -0.9), (o, t, dt) => { const u = loop(t, .9); posePenguin(o, { t, dt, sw: u < .3 ? 1 - u / .3 : 0, ch: u > .5 ? (u - .5) * 2 : 0, side: Math.floor(t / .9) & 1 }); }],
+  ],
 };
 export const GAL_PAGES = Object.keys(PAGES);
 function weapon(m) {

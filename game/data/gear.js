@@ -11,6 +11,13 @@ export const GEAR = {
     slot: 'weapon', kind: 'shield', cost: { sand: 20, frost: 10 },
     fx: [{ t: 'add', s: 'def', v: 10 }, { t: 'add', s: 'guard', v: 15 }, { t: 'on', ev: 'hurt', cd: .8, act: { do: 'nova', of: 'def', pow: 120, r: 2.2 } }],
   },
+  // 指南書 40 の 基本の 1本ずつ（12/16）：DW01・RL01・SP01・AX01・HM01・XB01
+  twinBlades: { slot: 'weapon', kind: 'twinblade', cost: { sand: 12, leaf: 8 }, fx: [{ t: 'add', s: 'crit', v: 5 }] },
+  bellRelic: { slot: 'weapon', kind: 'relic', cost: { leaf: 18, frost: 6 }, fx: [{ t: 'add', s: 'heal', v: 6 }] },
+  ironSpear: { slot: 'weapon', kind: 'spear', cost: { sand: 18 }, fx: [{ t: 'add', s: 'atk', v: 3 }] },
+  woodAxe: { slot: 'weapon', kind: 'axe', cost: { wood: 14, leaf: 10 }, fx: [{ t: 'add', s: 'area', v: 8 }] },
+  ironHammer: { slot: 'weapon', kind: 'hammer', cost: { sand: 22, ember: 8 }, fx: [{ t: 'add', s: 'def', v: 5 }] },
+  woodCrossbow: { slot: 'weapon', kind: 'crossbow', cost: { wood: 12, sand: 10 }, fx: [{ t: 'add', s: 'crit', v: 8 }] },
   leatherFlipper: { slot: 'weapon', kind: 'flipper', cost: { leaf: 8 }, fx: [{ t: 'add', s: 'aspd', v: 5 }] },   // FP01 革の フリッパー（無属性の 速い パンチ）
   woodSled: { slot: 'weapon', kind: 'sled', cost: { leaf: 12 }, fx: [{ t: 'add', s: 'mspd', v: 5 }] },               // SL01 木の ソリ（歩いた 距離で 体あたり）
   // 防具
