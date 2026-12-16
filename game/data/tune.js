@@ -51,6 +51,21 @@ export const TUNE = {
   // 必殺技の ため（タップから 解放までの 秒・0 で すぐ）・敵の 予備動作の 長さ（倍・data/foes.js の atk.wind に かける）
   spWind: .22, foeWind: 1,
 };
+// 突発イベント。追加枠は当選した場合のみ。上限ロール、当選、追加、祝福。
+export const FEST={
+  odds:[[5,.35,0,.015],[10,.45,.05,.03],[20,.60,.15,.055],[30,.75,.25,.08],[50,.85,.35,.11],[Infinity,1,.5,.16]],
+  delay:4, seconds:20, cut:2.35, firstPower:6, powerGap:24, bonusTime:10,
+  instant:.25, secondsByRank:[.15,.5,1.5,5], threshold:[.66,.94,.995,1],
+  orbMax:160, flights:32, magnet:1.8, collect:1.05, fly:.43, attract:20,
+  waves:4, perWave:6, waveGap:2.1, magnetAt:7, spawnRadius:6, near:3.4,
+  chestAt:16, chestRate:.42, chestCount:5, cap:32,
+  harvest:3, lucky:5, fever:3, torrent:2, power:2, rapid:3, giant:1.6, sp:7,
+  echoAtk:1.35, echoHeal:.025, regen:.06, revive:.6, ward:2, rainGap:1.25,
+  thunderGap:.75, thunderDmg:2.8, twinGap:.9, twinDmg:.8, range:9,
+  packs:{parade:9,thief:3,beast:3,kings:2}, weak:.35, weakDmg:.2, kingHp:.35,
+  gems:4, coreSeconds:3, speed:3.6, bonusDrops:5,
+};
+
 
 // 命中・撃破（秒、半径は表示ピクセル）。通常・撃破・会心／必殺・大型撃破。
 export const IMPACT = {
