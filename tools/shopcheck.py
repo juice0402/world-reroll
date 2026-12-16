@@ -60,6 +60,8 @@ async def ui(b, port, shop, tryk):
             await pg.evaluate("()=>{const c=document.querySelectorAll('.arow .acell');c[c.length-1].click()}"); await pg.wait_for_timeout(250)
             r = await pg.evaluate(RECTS)   # ⑤
             if not r['sel'] or r['sel'][0] < r['clip'][0] - 1 or r['sel'][1] > r['clip'][1] + 1: ng(a, f"最後の 品を えらぶと 一覧の 外（品 {r['sel']}・見える 所 {r['clip']}）")
+        # 品を選ぶと canvas が交換される。描画ループが一巡した後に実際の画素数を判定。
+        await pg.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))")
         o = await pg.evaluate("""()=>{const d=document.documentElement,p=document.querySelector('.pnl.at'),b=document.querySelector('.abtn button');p.scrollTop=1e6;document.getElementById('base').scrollTop=1e6;
           const k=b.getBoundingClientRect(),c=document.getElementById('aShow'),x=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<x.length;i+=16)if(x[i])n++;
           return [d.scrollWidth-innerWidth,k.bottom-innerHeight,b.classList.contains('oct')?parseFloat(getComputedStyle(b).fontSize):99,n]}""")
