@@ -5,8 +5,8 @@ export const CUSTOMS = {
   quick: { cost: null, fx: [{ t: 'add', s: 'aspd', v: 15 }] },
   keen: { cost: { leaf: 10 }, fx: [{ t: 'add', s: 'crit', v: 8 }] },
   heavy: { cost: { sand: 12 }, fx: [{ t: 'add', s: 'critDmg', v: 40 }] },
-  plain: { cost: { leaf: 10, sand: 10 }, fx: [{ t: 'add', s: 'dmgNone', v: 30 }] },
-  echo: { cost: { sand: 15, amber: 1 }, fx: [{ t: 'on', ev: 'hit', need: 'crit', cd: .25, act: { do: 'nova', pow: 60, r: 1.8, at: 'target' } }] },
+  plain: { cost: { leaf: 10, sand: 10 }, fx: [{ t: 'add', s: 'dmgNone', v: 20 }] },
+  echo: { cost: { sand: 15, amber: 1 }, fx: [{ t: 'on', ev: 'hit', need: 'crit', cd: .25, act: { do: 'nova', of: 'amt', pow: 35, r: 1.8, at: 'target' } }] },
   wide: { cost: { leaf: 10 }, fx: [{ t: 'add', s: 'area', v: 20 }] },
   swift: { cost: { leaf: 8 }, fx: [{ t: 'add', s: 'mspd', v: 12 }] },
   wall: { cost: { sand: 10 }, fx: [{ t: 'add', s: 'def', v: 12 }] },
@@ -56,7 +56,7 @@ export const SKILLS = {
   callPen: { cost: { leaf: 15, sand: 15 }, fx: [{ t: 'add', s: 'summon', v: 2 }, { t: 'on', ev: 'tick', every: 2.5, act: { do: 'summon', sec: 14 } }] },
   lastStand: { cost: { frost: 12, leaf: 8 }, fx: [{ t: 'on', ev: 'lowhp', every: 1, act: { do: 'heal', of: 'hp', pow: 4 } }] },
   // 指南書 41 の 代表（武器に しばらない・共通の きっかけで）
-  echoHit: { cost: { sand: 12 }, fx: [{ t: 'on', ev: 'hit', cd: .35, perAtk: 1, act: { do: 'nova', pow: 45, r: 1.4, at: 'target', max: 4 } }] },   // S01 反響撃（直接 当てたら その 敵の まわりに 小さな 衝撃）
+  echoHit: { cost: { sand: 12 }, fx: [{ t: 'on', ev: 'hit', cd: .35, perAtk: 1, act: { do: 'nova', of: 'amt', pow: 40, r: 1.4, at: 'target', max: 4 } }] },   // S01 反響撃（直接 当てたら その 敵の まわりに 小さな 衝撃）
   frostMark: { cost: { frost: 12 }, fx: [{ t: 'on', ev: 'hit', p: .25, cd: .3, act: { do: 'freeze', sec: 1, at: 'target' } }] },                // S05 氷結の印
   autoWall: { cost: { sand: 10, frost: 10 }, fx: [{ t: 'on', ev: 'hurt', cd: 2, act: { do: 'barrier', of: 'def', pow: 120 } }] },                 // S09 自動防壁（HP に ダメージ → バリア）
   healFlash: { cost: { leaf: 15 }, fx: [{ t: 'on', ev: 'heal', cd: 1, act: { do: 'nova', of: 'heal', pow: 80, r: 2.4 } }] },                    // S14 癒しの閃光（回復できたら 光で 攻撃）
@@ -79,7 +79,7 @@ export const SKILLS = {
   spillGuard: { cost: { leaf: 12, frost: 8 }, fx: [{ t: 'on', ev: 'overheal', cd: 1, act: { do: 'barrier', of: 'amt', pow: 60 } }] },                                    // 溢れる守り
   windStep: { cost: { leaf: 14 }, fx: [{ t: 'on', ev: 'move', every: 6, act: { do: 'tempo', sec: 2.5, v: 20 } }] },                                                    // 疾風の歩み
   steadfast: { cost: { sand: 16 }, fx: [{ t: 'on', ev: 'hit', need: 'still', cd: 2.5, act: { do: 'barrier', of: 'atk', pow: 60 } }] },                                 // 不動の構え
-  aimMark: { cost: { gemShard: 12, sand: 8 }, fx: [{ t: 'add', s: 'focus', v: 7 }] },                                                                                 // 狙いの印
+  aimMark: { cost: { gemShard: 12, sand: 8 }, fx: [{ t: 'add', s: 'focus', v: 10 }] },                                                                                 // 狙いの印
   twinShot: { cost: { sand: 14, leaf: 8 }, fx: [{ t: 'on', ev: 'hit', cd: .9, perAtk: 1, act: { do: 'shot', pow: 55, at: 'target' } }] },                              // 双影の弾（どの 武器でも 弾が 出る）
   streamShot: { cost: { sand: 16 }, fx: [{ t: 'on', ev: 'tick', every: 2.2, act: { do: 'shot', pow: 80, pierce: 3, range: 10, at: 'self' } }] },                       // 貫流弾（向いた 方へ つらぬく 弾）
   wallBreak: { cost: { frost: 14, sand: 8 }, fx: [{ t: 'on', ev: 'barrierBreak', cd: 1.5, act: { do: 'nova', pow: 220, r: 2.8 } }, { t: 'on', ev: 'blocked', cd: 1.5, act: { do: 'nova', of: 'bar', pow: 40, r: 2.8, at: 'self' } }] },                                  // 破壁の衝撃

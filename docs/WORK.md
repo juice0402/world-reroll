@@ -24,6 +24,7 @@
 - GPT（12/16）戦闘の手応え・連続撃破・検証（game/impact.js・proc.js の dmgFoe・main.js・sound.js・data/tune.js の IMPACT・tools/impact.py）gpt/combat-impact・PR #46・受けわたし：実機で強打の間と密集時の視認性を確認。
 
 ## 受けわたし（次の人へ）
+- 12/16 Claude 数の 調整（claude/build-balance）：変換を 弱く・バリアと 回復の 型が 動く・召喚 sumAtk .4・分裂の 2発目 splitSame .25・貫通 pierceUp・燃焼と 毒を 強く・反響撃と 会心の こだまは 一撃の ダメージから・盾を 強く・毒沼の指輪と 雷雲の飾り。heal の きっかけは あふれた 回復でも 動く・効果の of に bar（いまの バリア）。数を 変えたら python3 tools/buildLab.py。
 - 12/16 Claude 品ごとの 専用アイコン（data/voliconvars.js の IVAR・新しい 形・こぺんの 小物）と 見本の ボタン。見本 ?scene=icons。
 - 12/16 GPT PR #50 希少種10体・宵灯の庭・界主演出。game/data/tune.js の RARE は通常14%・組み合わせ32%・庭5%の仮値。札の確定時に R.rares を作るのでペア連携時は札と一緒に同期。node tools/rareCheck.mjs と python3 tools/rareCheck.py で確認。
 - 12/16 Claude 装備と スキルの のこり（claude/finish）：武器 17系統・防具 16・射程 range・連続命中 focus・待ち短縮 haste。enemies.js は slw（網の 減速）の 1行だけ さわった。数は 仮＝実機で。

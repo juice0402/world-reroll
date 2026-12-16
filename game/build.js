@@ -116,7 +116,7 @@ export function calc(S0 = SAVE) {
   const pre = {}, S = {};
   for (const k of STAT_IDS) pre[k] = S[k] = (STATS[k].base + (add[k] || 0)) * (1 + (mul[k] || 0) / 100);
   for (const c of convs) S[c.to] += Math.min(c.cap ?? 1e9, pre[c.from] * c.v / 100);   // 変換の 前の 値から 1回だけ・上限つき
-  if (flags.solo && S.summon > 1) { S.sumPow += (S.summon - 1) * 70; S.summon = 1; }
+  if (flags.solo && S.summon > 1) { S.sumPow += (S.summon - 1) * 110; S.summon = 1; }
   for (const k of STAT_IDS) {
     const m = STATS[k].max; if (m != null) S[k] = Math.min(m, S[k]);
     if (STATS[k].u === '.') S[k] = Math.round(S[k] * 10) / 10; else S[k] = Math.round(S[k]);

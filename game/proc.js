@@ -188,12 +188,12 @@ export function freeze(e, sec, depth, origin) {
   emit('status', { e, kind: 'frz', origin }, depth);
 }
 export function poison(e, sec, depth, origin) {
-  if (e.hp <= 0) return; e.psn = Math.max(e.psn || 0, sec * (1 + ctx.B.S.dur / 100)); e.psnD = ctx.B.S.atk * .4; e.psnDepth = depth; e.psnOrigin = origin; e.psnT = e.psnT || .5;
+  if (e.hp <= 0) return; e.psn = Math.max(e.psn || 0, sec * (1 + ctx.B.S.dur / 100)); e.psnD = ctx.B.S.atk * .6; e.psnDepth = depth; e.psnOrigin = origin; e.psnT = e.psnT || .5;
   emit('status', { e, kind: 'psn', origin }, depth);
 }
-// 燃焼：みじかく 強い（0.5秒ごとに 攻撃力の 35%・毒は 20%）。炎の ダメージの 数が のる
+// 燃焼：みじかく 強い（0.5秒ごとに 攻撃力の 50%・毒は 30%）。炎の ダメージの 数が のる
 export function burn(e, sec, depth, origin) {
-  if (e.hp <= 0) return; e.brn = Math.max(e.brn || 0, sec * (1 + ctx.B.S.dur / 100)); e.brnD = ctx.B.S.atk * .7; e.brnDepth = depth; e.brnOrigin = origin; e.brnT = e.brnT || .5;
+  if (e.hp <= 0) return; e.brn = Math.max(e.brn || 0, sec * (1 + ctx.B.S.dur / 100)); e.brnD = ctx.B.S.atk; e.brnDepth = depth; e.brnOrigin = origin; e.brnT = e.brnT || .5;
   emit('status', { e, kind: 'brn', origin }, depth);
 }
 export function burnDot(e) { dmgFoe(e, e.brnD * .5, { src: 'burnDot', depth: e.brnDepth || 1, origin: e.brnOrigin, elem: 'fire', noCrit: true, noHit: true }); bit(e.x, .8, e.z, 0, 2.2, 0, 0xff9a3a, .12, .3, 2); }
