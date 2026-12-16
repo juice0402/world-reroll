@@ -105,7 +105,7 @@ function hint(list) {
     c.save();c.translate(u,v);c.rotate(Math.atan2(y-v,x-u));
     poly(ink,13,0,-5,-9,-5,9);poly(gold,10,0,-3,-6,-3,6);c.restore();
   } else if(dist>C.labelRange || budget.busy && near.id!=='magnet') return;
-  c.save();c.translate(u,v-27);
+  c.save();c.translate(u,v>h*.48 ? v+24 : v-27);
   poly('#251c24d9',-30,-9,30,-9,26,9,-26,9);
   label(name,0,4,11,ivory,50);c.restore();
 }
