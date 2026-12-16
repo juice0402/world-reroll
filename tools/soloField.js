@@ -4,6 +4,7 @@ async () => {
   const {BUILDS}=await import('./game/data/builds.js');
   const {pointsUsed,kitOf}=await import('./game/build.js');
   const {NODES}=await import('./game/data/tree.js');
+  const {resonance}=await import('./game/legendLink.js');
   const {makeRnd}=await import('./engine/core.js');
   const {clearFoes,wave}=await import('./game/enemies.js');
   const {sideOf,free,sideDim,initField}=await import('./game/field.js');
@@ -71,6 +72,7 @@ async () => {
     for(const k of Object.keys(S))delete S[k];
     Object.assign(S,structuredClone(fresh),{unlock:start});
     if(build){BUILDS.fieldTest=build;__applyBuild('fieldTest')}
+    if (/-[03]$/.test(a.label)) check(resonance(build.weapon,S).count===Number(a.label.at(-1)),a.label+' resonance');
     if(build){
       check([build.weapon,build.armor,...build.acc,...build.custom,...build.skills,build.special]
         .every(id=>!id||kitOf(id)),a.label+' ID');

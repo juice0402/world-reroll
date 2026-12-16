@@ -3,14 +3,38 @@ import { DIMS } from './data/dims.js';
 import { BOSS_MATS } from './data/bosses.js';
 import { iconImg } from './icons.js';
 
-import { SAVE } from './build.js';
-import { catalogRoll,reachRoll } from './guideRecord.js';
-import { newStock } from './catalog.js';
+import { SAVE, dataOf, canPay } from './build.js';
+import { availableGear,reachRoll,catalogRoll } from './guideRecord.js';
+import { GEAR_IDS } from './data/gear.js';
+import { SKILL_IDS, CUSTOM_IDS, SPECIAL_IDS } from './data/kit.js';
+import { ctx } from './state.js';
+
+// 出発時の品ぞろえと支払い可否だけを覚える。界主の初討伐による入荷も含む。
+const goods=[...GEAR_IDS,...SKILL_IDS,...CUSTOM_IDS,...SPECIAL_IDS];
+function shelves() {
+  const items=new Map();
+  for (const id of goods) {
+    const item=dataOf(id);
+    if (item && !SAVE.own[id] && availableGear(id,SAVE)) items.set(id,canPay(item.cost));
+  }
+  return items;
+}
+export const recordOf=r=>runs.get(r);
+export function deliveries(r) {
+  const before=runs.get(r)?.before;
+  if (!before || SAVE.pend) return [];
+  const items=[];
+  for (const [id,ready] of shelves()) {
+    const fresh=!before.has(id);
+    if (fresh || (ready && !before.get(id))) items.push({id,ready,fresh});
+  }
+  return items.sort((a,b)=>Number(b.ready)-Number(a.ready));
+}
 
 const runs=new WeakMap();
 let diary;
 export function startDiary(roll,left,right) {
-  diary={roll,previous:catalogRoll(),path:[left,right],boss:0,mid:0,rare:0};
+  diary={roll,before:shelves(),previousRoll:catalogRoll(),path:[left,right],boss:0,mid:0,rare:0};
 }
 export function visit(roll,id) {
   if (diary) reachRoll(roll);
@@ -20,14 +44,23 @@ export function visit(roll,id) {
 }
 export function trophy(e) {
   if(!diary)return;
-  if(e.big?.boss) diary.boss++;
+  if(e.big?.boss) {
+    diary.boss++;
+    diary.victory={name:e.d.name,time:ctx.t-e.arrived};
+  }
   else if(e.big?.reso || e.prize) diary.mid++;
   else if(e.d.rareRank) diary.rare++;
 }
-export function bindDiary(report) {
+export function bindDiary(report,R) {
   if (diary) {
     reachRoll(report.roll);
-    diary.stock=newStock(diary.previous,catalogRoll(),SAVE);
+    diary.hits=Object.entries(R?.dmg||{}).sort((a,b)=>b[1]-a[1]);
+    diary.total=diary.hits.reduce((n,[,v])=>n+v,0);
+    diary.best=R?.best||0;
+    diary.loss=R?.loss;
+    diary.end=R?.end;
+    diary.high=report.roll>diary.previousRoll;
+
     runs.set(report,diary);
   }
   diary=null;
@@ -40,7 +73,7 @@ export function ceremony(r,title,logo) {
   const sparks=Array.from({length:r.ok?14:6},(_,i)=>'<i style="--x:'+((i*37+8)%94+3)+'%;--y:'+((i*21+12)%80)+'%;--n:'+i+'"></i>').join('');
   const highlights=record?[[record.boss,'ボス'],[record.mid,'中ボス'],[record.rare,'希少種']]
     .filter(([n])=>n).map(([n,k])=>k+' × '+n):[];
-  const subtitle=record?.stock ? `お店に新しく ${record.stock} 品が入荷！` : highlights.length ? highlights.join('　') : r.went ? '今回の冒険　＋'+r.went+' ロール' : '';
+  const subtitle=record?.high ? `最高到達記録 更新　ROLL ${r.roll}` : highlights.length ? highlights.join('　') : r.went ? '今回の冒険　＋'+r.went+' ロール' : '';
   return `<div class="rtop${r.ok?' ok':''}">
     <div class="rsKicker">${logo} WORLD REROLL</div>
     <div class="rsHeadline"><div aria-hidden="true">${wing}</div><b>${title}</b><div aria-hidden="true">${wing}</div></div>

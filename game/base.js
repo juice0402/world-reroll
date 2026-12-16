@@ -2,6 +2,8 @@
 // ページ：home ホーム／gear 装備／chg 変更の 一覧／det くわしく／cus カスタム／tree スキルツリー／shop お店／go 出撃／set 設定
 // 素材で 解放するのは お店だけ（12/15 しょーくん）。装備の 画面は つけるだけ。カスタムは 枠に おぼえる
 import { SAVE, save, calc, unlock, canPay, setCustom, pointsLeft, HOLE_OWNER } from './build.js';
+import { watchGoods,newsList,repHtml } from './report.js';
+export { repHtml };
 import { STARTERS } from './data/starter.js';
 import { starterPage, previewWeapon } from './starter.js';
 import { pageMotion, leaveBase } from './uiMotion.js';
@@ -14,7 +16,7 @@ import { GEAR, GEAR_IDS } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS, CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
 import { TREE, NODES } from './data/tree.js';
 import { WEAPONS } from './data/weapons.js';
-import { linkChange, linkSummary, linksHtml, sourceName } from './synergy.js';
+import { linkChange, linkSummary, linksHtml } from './synergy.js';
 import { BASE8, STAT_IDS, STATS } from './data/stats.js';
 import { stocked, nextStock, displayStock } from './catalog.js';
 import { DIMS, SPECIAL_MATS } from './data/dims.js';
@@ -273,7 +275,7 @@ function onClick(e) {
   else if (a === 'cpick') { UI.cpick = UI.cpick === id ? null : id; sfx('tap'); render(); }
   else if (a === 'cset') { const msg=linkChange(()=>setCustom(holesOf(UI.slot)[UI.hole],id)); if(msg) toast(msg); UI.cpick = null; sfx('equip'); render(); }
   else if (a === 'coff') { setCustom(holesOf(UI.slot)[UI.hole], null); UI.cpick = null; sfx('back'); render(); }
-  else if (a === 'toshop') nav('shop', { shop: shopOf(id), tab: Math.max(0, SHOP_TABS[shopOf(id)].findIndex(t => t[1].includes(id))), spick: id, said: '', sayKey: '' });
+  else if (a === 'toshop') { if (UI.page==='res') calm(); nav('shop', { shop: shopOf(id), tab: Math.max(0, SHOP_TABS[shopOf(id)].findIndex(t => t[1].includes(id))), spick: id, said: '', sayKey: '' }); }
   else if (forging() && (a === 'tab' || a === 'spick' || a === 'unlock')) return;   // 仕上げの 一打の あいだは 変えない
   else if (a === 'tab') { UI.tab = +b.dataset.i; UI.spick = null; sfx('tap'); render(); }
   else if (a === 'spick') { UI.spick = id; sfx('tap'); render(); }
@@ -287,6 +289,7 @@ function onClick(e) {
   else if (a === 'mats') openSheet('mats');
   else if (a === 'matinfo') openSheet('mat', id);
   else if (a === 'iteminfo') openSheet('item', id);
+  else if (a === 'news' && !SAVE.pend) openSheet('news');
   else if (a === 'last') openSheet('last');
   else if (a === 'close') closeSheet();
   else if (a === 'body') { SAVE.body = id; save(); sfx('tap'); O.onOpt && O.onOpt(); render(); }
@@ -352,17 +355,18 @@ function toggleNode(id, btn) {
 // 下から 出る 板（ステータス・素材・前回の 成績）
 function openSheet(k, id) {
   $('sList').scrollTop = 0;
-  if (k === 'links') {
+  if (k === 'links' || k === 'news') {
     $('sheet').hidden = false; sfx('tap');
-    $('sTitle').textContent = '装備の連携';
-    $('sList').innerHTML = linksHtml();
+    $('sTitle').textContent = k==='news'?'お店からのお知らせ':'装備の連携';
+    $('sList').innerHTML = k==='news'?newsList(SAVE.last):linksHtml();
+    if (k==='news') watchGoods($('sList'));
     return;
   }
   $('sheet').hidden = false; sfx('tap');
-  const T = { stats: U.stats, mats: U.matsT, last: U.lastT, presets: U.presetT, mat: id && nameOf(id), item: id && nameOf(id) }[k]; $('sTitle').textContent = T;
+  const T = { stats: U.stats, mats: U.matsT, last: UI.page==='res'?U.detailT:U.lastT, presets: U.presetT, mat: id && nameOf(id), item: id && nameOf(id) }[k]; $('sTitle').textContent = T;
   $('sList').innerHTML = k === 'mat' ? matInfo(id) : k === 'item' ? itemInfo(id) : k === 'stats' ? statsHtml() : k === 'mats' ? `<div class="mgrid">${MAT_IDS.map(m => matCard(m)).join('')}</div>` : k === 'presets' ? presetHtml() : SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`;
 }
-function closeSheet() { $('sheet').hidden = true; }
+function closeSheet() { watchGoods(null); $('sheet').hidden = true; }
 function presetHtml() {
   const L = SAVE.presets || [];
   return '<small class="setHint">装備・カスタム・スキル・必殺技・ツリーをまとめて保存</small>'+slots.map(i=>{
@@ -385,15 +389,6 @@ export function summarize(R, run) {
   const dmg = Object.entries(R.dmg).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => [k, Math.round(v)]);
   const fires = Object.entries(R.fires).sort((a, b) => b[1] - a[1]).slice(0, 6);
   return Object.assign({ dmg, fires, kills: R.kills, healed: Math.round(R.healed), barrier: Math.round(R.barrier), capped: R.capped, deep: R.deep }, run);
-}
-export function repHtml(r) {
-  const K = U.rk, row = (a, b) => `<div class="sr"><span>${esc(a)}</span><b>${esc(b)}</b></div>`;
-  const bag = r.bag ? Object.keys(r.bag).filter(m => r.bag[m] > 0) : [];
-  return `<div class="rep"><div class="big3"><span><small>${U.roll.replace(' {n}', '')}</small><b>${r.roll}</b></span><span><small>${K.kills}</small><b>${r.kills}</b></span><span><small>${U.mats}</small><b>${r.got}</b></span></div>` +
-    (bag.length ? `<div class="mgrid">${bag.map(m => `<div class="mc${RARE.has(m) ? ' rare' : ''}">${iconImg(m)}<span><small>${esc(nameOf(m))}</small><b>+${r.bag[m]}</b></span></div>`).join('')}</div>` : '') +
-    (r.dmg.length ? `<h5>${K.dmg}</h5><div class="sg">${r.dmg.map(([k, v]) => row(sourceName(k), v)).join('')}</div>` : '') +
-    (r.fires.length ? `<h5>${K.fires}</h5><div class="sg">${r.fires.map(([k, v]) => row(sourceName(k), v + '回')).join('')}</div>` : '') +
-    `<div class="sg">${row(K.healed, r.healed)}${row(K.barrier, r.barrier)}${row(K.capped, r.capped + '回')}</div></div>`;
 }
 export const canBuy = id => stocked(id,SAVE) && canPay(dataOf(id).cost);
 export { actLine };

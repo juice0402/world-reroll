@@ -14,6 +14,7 @@ export function bossHp(roll) {
 
 export function prepareBoss(e) {
   e.hp = e.max = e.d.hp * TUNE.enemyHp * bossHp(ctx.R.roll);
+  e.arrived = ctx.t;
   e.rest = B.first;
 }
 
@@ -31,7 +32,7 @@ export function stepBoss(e, dt) {
     }
     if ((h.time -= dt) > 0) return;
     e.tell = null;
-    slamAt(e, e.d, h.x, h.z, h.radius, e.d.dmg * m.power);
+    slamAt(e, e.d, h.x, h.z, h.radius, e.d.dmg * m.power, '大技');
     return;
   }
   if (e.frz > 0 || (e.rest -= dt) > 0 || e.mode !== 'walk') return;

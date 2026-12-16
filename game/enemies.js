@@ -216,15 +216,15 @@ function think(e, dt, P) {
   const k = e.mode === 'dash' || e.mode === 'hit' || e.mode === 'rear' ? 1 : Math.min(1, dt * 6);   // 踏み下ろしの 構えは すべらない
   e.vx += (tx - e.vx) * k; e.vz += (tz - e.vz) * k;
   // ぶつかって 当たるのは 突進の ときだけ（予備動作の ない 敵は ふれると 当たる）
-  if (alive && dist < d.r + .35 && (e.mode === 'dash' || (!d.atk && d.act === 'chase'))) hurt(d.dmg * e.pow * TUNE.enemyDmg);
+  if (alive && dist < d.r + .35 && (e.mode === 'dash' || (!d.atk && d.act === 'chase'))) hurt(d.dmg * e.pow * TUNE.enemyDmg, d.name, e.mode==='dash'?'突進':'接触');
 }
 
 // 撃つ：ふつうは 1発。fan：扇に 何発（ボス）・nova：every 回に 1回 まわり ぜんぶへ ゆっくりの 輪（n 発・spd 速さ）＝すきまを ぬける
 function volley(e, d, ux, uz) {
   const n = d.fan || 1, a0 = Math.atan2(ux, uz), dmg = d.dmg * e.pow;
-  for (let k = 0; k < n; k++) { const a = a0 + (k - (n - 1) / 2) * (d.fanA || .3); SH.push({ x: e.x, z: e.z, vx: Math.sin(a) * d.shotSpd, vz: Math.cos(a) * d.shotSpd, t: 0, dmg }); }
+  for (let k = 0; k < n; k++) { const a = a0 + (k - (n - 1) / 2) * (d.fanA || .3); SH.push({ shooter:e.d.name, x: e.x, z: e.z, vx: Math.sin(a) * d.shotSpd, vz: Math.cos(a) * d.shotSpd, t: 0, dmg }); }
   const N = d.nova; if (!N || (e.sn = (e.sn || 0) + 1) % N.every) return;
-  const o = Math.random() * 6.28; for (let k = 0; k < N.n; k++) { const a = o + k / N.n * 6.28; SH.push({ x: e.x, z: e.z, vx: Math.sin(a) * N.spd, vz: Math.cos(a) * N.spd, t: 0, dmg }); }
+  const o = Math.random() * 6.28; for (let k = 0; k < N.n; k++) { const a = o + k / N.n * 6.28; SH.push({ shooter:e.d.name, x: e.x, z: e.z, vx: Math.sin(a) * N.spd, vz: Math.cos(a) * N.spd, t: 0, dmg }); }
   ring(e.x, e.z, .3, 2.2, .45, N.col || 0xffd0a0, .7); if (close(e)) snd('slam', .2);
 }
 // なかまを 呼ぶ（call：id を n 体・cd 秒ごと・いっしょに いるのは max 体まで）。呼ぶ 前に 光って 知らせる
@@ -276,7 +276,7 @@ export function updFoes(dt) {
   for (let i = SH.length - 1; i >= 0; i--) {
     const s = SH[i]; s.t += dt; s.x += s.vx * dt; s.z += s.vz * dt;
     let gone = s.t > 4 || !flyAt(s.x, s.z);
-    if (!gone && !P.down && Math.hypot(s.x - P.pos.x, s.z - P.pos.z) < .45) { hurt(s.dmg * TUNE.enemyDmg); gone = true; }
+    if (!gone && !P.down && Math.hypot(s.x - P.pos.x, s.z - P.pos.z) < .45) { hurt(s.dmg * TUNE.enemyDmg, s.shooter, '飛び道具'); gone = true; }
     if (gone) { SH[i] = SH[SH.length - 1]; SH.pop(); }
   }
   grid();   // 消えた 敵の 所に うつした 敵も、動いた 後の 場所で さがせるように（同じ こまの 攻撃が 見うしなわない）
