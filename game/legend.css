@@ -1,0 +1,7 @@
+#base .practiceLink{display:block;position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font:700 clamp(12px,3vw,15px) sans-serif;min-height:44px;padding:0 9px;color:var(--gd2);z-index:2}
+#app.practicing :is(#hud,#tgtBtn,#tip,#signs){display:none!important}
+#training{position:absolute;z-index:4;top:calc(var(--inT) + 10px);left:50%;transform:translateX(-50%);text-align:center;color:var(--iv);width:min(98%,420px);pointer-events:none}
+#training output{display:block;background:#292631ed;border:1px solid var(--bd);border-radius:9px;color:var(--gd2);font:700 clamp(11px,3vw,14px)/40px sans-serif;font-variant-numeric:tabular-nums;width:calc(100% - 126px);margin:auto;white-space:nowrap}
+#training button{margin-top:9px;min-height:44px;font:700 13px sans-serif;padding:0 12px;pointer-events:auto}
+#base [data-id=orbitBlade],#base [data-id=cometBow],#base [data-id=dawnStaff]{border-color:#ffcf73;background:linear-gradient(155deg,#714765,#332641)}
+#base .hst{padding:0;background:transparent;border:0;color:inherit;appearance:none}

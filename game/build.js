@@ -19,6 +19,7 @@
 //           of：何の 値の pow％か（atk・def・hp・heal・amt＝きっかけの 量）・at：target（その 敵）／self（自分の まわり）
 // ■ 計算の じゅん：もと → add → mul → conv（mul の あとの 値から）→ 上限
 import { STATS, STAT_IDS } from './data/stats.js';
+import { availableGear } from './guideRecord.js';
 import { GEAR } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS } from './data/kit.js';
 import { NODES } from './data/tree.js';
@@ -58,7 +59,7 @@ export const dataOf = id => GEAR[id] || CUSTOMS[id] || SKILLS[id] || SPECIALS[id
 // 素材
 export const canPay = cost => !cost || Object.keys(cost).every(k => (SAVE.mats[k] || 0) >= cost[k]);
 export function unlock(id) {
-  const d = dataOf(id); if (!d || SAVE.own[id] || !canPay(d.cost)) return false;
+  const d = dataOf(id); if (!d || !availableGear(id,SAVE) || SAVE.own[id] || !canPay(d.cost)) return false;
   for (const k in d.cost || {}) SAVE.mats[k] -= d.cost[k];
   SAVE.own[id] = 1; save(); return true;
 }

@@ -1,3 +1,4 @@
+import './data/legendRig.js';
 // 48：部位の回転は親の座標系内。+Zが正面、正のpitchで鼻先が上がる。
 import { RIG } from './data/tune.js';
 const {sin,cos,PI,hypot,acos,atan2,min,max}=Math, T=PI*2;
@@ -71,17 +72,21 @@ function winged(bee,S,add) {
   }
 }
 
-function giant(S,add) {
+function giant(S,add,king) {
   const {wind,hit,slam,step,gait,k,mode}=S;
   const down=mode==='wind'?smooth((k-.72)/.28):slam;
   const body=joint(I,0,16-2*down+.4*sin(step*T*2)*gait,0,+.08*wind-.23*down);
-  add('giant',body);
+  add(king?'starKing':'giant',body);
+  if(king) for(let j=0;j<5;j++){
+    const a=T*j/5+S.t;
+    add('spark',joint(body,16*cos(a),11+5*sin(a),12*sin(a)));
+  }
   for(const q of sides){
     const a=T*step+q*PI/2;
     // 力を溜め、予告の最後の約1/4で拳を振り下ろす
     const lift=wind*(1-smooth((k-.72)/.28)), strike=down;
     const arm=joint(body,q*12,4,0,.1+.25*sin(a)*gait+2.67*lift+.55*strike,0,q*.18);
-    add('limb',arm); add('fist',joint(arm,0,-8,0,.25+.32*lift-.49*strike));
+    add('limb',arm); add(king?'starFist':'fist',joint(arm,0,-8,0,.25+.32*lift-.49*strike));
     const y=2*max(0,sin(a))*gait,z=cos(a)*3*gait;
     add('limb',joint(body,q*6,-5,0,-z/8)); add('boot',joint(I,q*6,.5+y,z));
   }
@@ -149,7 +154,7 @@ export function pose(key,s,add) {
   const S={...s,k,wind,hit,air,rear,slam,sniff,hurt:s.st||0,gait:s.mv&&(m==='walk'||m==='dash')?1:0};
   if(key==='bossBoar'||key==='bossFennec'||key==='snowHare') beast(key,S,add);
   else if(key==='greatOwl'||key==='queenBee') winged(key==='queenBee',S,add);
-  else if(key==='bossGolem') giant(S,add);
+  else if(key==='bossGolem'||key==='starKing') giant(S,add,key==='starKing');
   else if(key==='bossSprout') tree(S,add);
   else if(key==='bossFlame'||key==='bossPrism') spirit(key==='bossFlame',S,add);
   else shell(key==='prismCrab'?'crab':key==='giantScorp'?'scorp':'beetle',S,add);

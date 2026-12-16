@@ -165,12 +165,25 @@ export const RAID = {
 };
 
 // 大型の敵専用。1ボクセルの幅と見本の縮尺、予備動作を見せる秒数
+export const LEGEND = {
+  period:20, cost:1, drops:1, xp:60,
+  king:{ hp:1620, dmg:16, spd:1.85, r:1.05,
+    atk:{ kind:'slam', wind:1.05, reach:3, area:3.5, hitT:.28, rec:.8, cd:1.65,
+      alt:{ kind:'leap', wind:.85, reach:6, hitT:.55, lunge:9, hop:1.3, area:2.5, rec:1.05 } } },
+  effects:[
+    [{t:'on',ev:'move',every:5,act:{do:'nova',pow:110,r:2.8,look:'quake'}}],
+    [{t:'on',ev:'attack',every:4,act:{do:'strike',n:3,pow:85,r:10}}],
+    [{t:'add',s:'summon',v:1},{t:'on',ev:'kill',cd:5,act:{do:'summon',sec:12}}],
+  ],
+};
+export const PRACTICE = { seed:11, hp:1e8, radius:.42, distance:1.6, step:.2 };
+export const GESTURE = { home:12, smile:.7, victory:1, low:.25, nod:4.8 };
 export const RIG = {
   aim: .4, recoil: .32, stride: 18, jointLength: 6.62, elbowLag: .05, tipLag: .1,
   // 本編、見本の順。攻撃と当たり判定には使わない
   scale: {
     bossBoar:[.063,.039], bossFennec:[.062,.038], snowHare:[.05,.031],
-    bossGolem:[.079,.035], bossSprout:[.074,.033], bossFlame:[.062,.031], bossPrism:[.060,.031],
+    starKing:[.079,.035], bossGolem:[.079,.035], bossSprout:[.074,.033], bossFlame:[.062,.031], bossPrism:[.060,.031],
     greatOwl:[.056,.032], queenBee:[.049,.033], giantScorp:[.054,.038], magmaBeetle:[.058,.042], prismCrab:[.056,.041],
   },
 };

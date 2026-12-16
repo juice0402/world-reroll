@@ -16,7 +16,7 @@ import { rareLoot, clearRare } from './rare.js';
 import { clearImpact, updateImpact, holdPicture } from './impact.js';
 import { startDiary,visit,trophy,bindDiary } from './results.js';
 import { initField, updField, F, free, sideDim } from './field.js';
-import { beginGuideRun, finishGuideRun, loadGuide, recordFoe, resetGuide } from './guideRecord.js';
+import { recorded, beginGuideRun, finishGuideRun, loadGuide, recordFoe, resetGuide } from './guideRecord.js';
 import { mountGuide, guideFrame } from './guide.js';
 import { makeSky, updSky } from './sky.js';
 import { makeBits, updBits, clearBits, bitCount } from './bits.js';
@@ -50,6 +50,9 @@ import { mountOrb, drawOrb } from './orb.js';
 import { iconURL, updLiveIcons } from './icons.js';
 import { updAtelier } from './atelier.js';
 import { makeSeam, updSeam } from './seam.js';
+import { mountPractice, openPractice, closePractice, updatePractice } from './practice.js';
+import { PRACTICE, GESTURE } from './data/tune.js';
+import { KING } from './data/legend.js';
 import { ctx } from './state.js';
 
 const $ = id => document.getElementById(id);
@@ -81,6 +84,12 @@ ctx.hold = { vec: () => (TUNE.stick ? stick : hold).vec(), clear: () => { stick.
 mountOrb($('stick'));
 // たおした：ゲージ・落とし物・必殺技の 待ちを ちぢめる（必殺技から 始まった 分は ちぢめない・1回の 待ちで 待ちの TUNE.spCutMax まで）
 ctx.onKill = (e, src, meta) => {
+  if (ctx.practice) return;
+  if (e.big?.boss) ctx.P.cheerUntil=ctx.t+GESTURE.victory;
+  if (e.big?.reso && !ctx.R.kingReady) {
+    ctx.R.kingReady = true;
+    note('次のボス選択に星喰いの王が出現！');
+  }
   ring(e.x, e.z, .25, 1.15, .3, 0xffffff, .55); addKill();
   // 倒した数は成績用の整数のまま。経験値は個体が湧いた時点の難易度で加点
   ctx.bonus += e.level.xp - 1;
@@ -91,12 +100,16 @@ ctx.onKill = (e, src, meta) => {
   const P = ctx.P; if (src !== 'sp' && P.spT > 0 && P.spCut > 0) { const c = Math.min(TUNE.spPerKill, P.spCut, P.spT); P.spT -= c; P.spCut -= c; }
   festivalKill(e);
   trophy(e);
+  if (e.k===KING && !recorded('foes',KING)) note('鍛冶屋に伝説の武器が並んだ！');
   recordFoe(e.k);
   onKilled(e, meta);
 };
 ctx.onDot = dot; ctx.onBurn = burnDot;
 const U = WORDS.ui;
-ctx.onRare = (it, amount) => note(fill(U.rare, { n: WORDS.name[it.id] || it.name }), iconURL(it.id || 'gem', it.c), amount);
+ctx.onRare = (it, amount) => {
+  ctx.P.lootUntil=ctx.t+GESTURE.smile;
+  note(fill(U.rare, { n: WORDS.name[it.id] || it.name }), iconURL(it.id || 'gem', it.c), amount);
+};
 // ねらいの 切りかえ（近くの 敵 ⇔ ボス優先）
 ctx.tgt = 'near';
 const tgtShow = () => { const b = $('tgtBtn'); b.classList.toggle('boss', ctx.tgt === 'boss'); b.querySelector('b').textContent = ctx.tgt === 'boss' ? U.boss : U.nearT; };
@@ -105,19 +118,24 @@ tgtShow();
 
 // 出撃（もう一度）：ビルドを 計算して 体に うつす
 let runN = 0, runDone = false;
-function startRun(start = 0) {
+function startRun(start = 0, training = 0) {
   if (SAVE.pend && !fixedScene) { goBase('res'); return; }   // 救済を えらぶ 前は 出撃しない（前の 素材を 消さない）
   const depart = ctx.mode === 'base' && !$('base').hidden;
-  runN++; runDone = false; clearAdventure(); clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d(); clearFx16(); clearSummons(); clearGrass();
+  if (ctx.practice) closePractice();
+  if (!training) runN++;
+  runDone = !!training; clearAdventure(); clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d(); clearFx16(); clearSummons(); clearGrass();
   clearFestival();
   resetBudget();
-  beginGuideRun();
+  if (!training) beginGuideRun();
   ctx.B = calc(); applyLook(); ctx.mode = 'battle'; hideBase(); $('app').classList.remove('inbase');
-  const seed = fixedScene ? 1 : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
+  const seed = training ? PRACTICE.seed : fixedScene ? 1 : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
   clearImpact();
-  initField('grass', 'desert', seed);
-  initRoll(0, seed, start || 0); startDiary(ctx.R.roll,sideDim(0),sideDim(1)); resetPlayer(...safeStart(-1.5, 6)); initProc(); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
+  if (training) initField('home','home',seed); else initField('grass', 'desert', seed);
+  initRoll(0, seed, start || 0);
+  if (!training) startDiary(ctx.R.roll,sideDim(0),sideDim(1));
+  resetPlayer(...safeStart(-1.5, 6)); initProc(); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
   layout(); cam.follow(target(), 1);
+  if (training) { openPractice(training); return; }
   if (depart) gateOpen();
   if (!fixedScene) { wave(0, 8); wave(1, 8); if (runN === 1) tip(TUNE.stick ? U.tipStick : U.tipHold, 7); }
 }
@@ -173,11 +191,12 @@ ctx.onBossDown = roll => {
 };   // 開始難易度の 解放
 
 // 冒険の おわり（たおれた・一時停止から 終了）→ 冒険の あとの 画面
-function endRun() { finishRun(); goBase('res'); }
+function exitPractice() { goBase('gear'); }
+function endRun() { if (ctx.practice) return exitPractice(); finishRun(); goBase('res'); }
 function goBase(p) {
   clearRare();
   clearImpact();
-  if (ctx.mode === 'battle') finishRun();
+  if (ctx.practice) closePractice(); else if (ctx.mode === 'battle') finishRun();
   clearFestival();
   setPause(false); ctx.mode = 'base'; $('app').classList.add('inbase'); $('app').classList.remove('ingal'); $('gal').hidden = true; ctx.hold.clear(); showBase(p);
 }
@@ -194,8 +213,9 @@ function rebuild() {
 }
 
 mountGuide();
+mountPractice(n=>startRun(0,n),exitPractice);
 mountHud(startRun);
-mountBase({ onGo: startRun, react: () => base3d.react(), onOpt: applyOpt, onPauseBack: () => pauseView('menu') });
+mountBase({ greet:()=>base3d.greet(), practice:()=>startRun(0,1), onGo: startRun, react: () => base3d.react(), onOpt: applyOpt, onPauseBack: () => pauseView('menu') });
 // 設定（音・スティックの 玉）を うつす
 function applyOpt(soft) {
   const o = SAVE.opt || {}; audio.setOn(o.snd !== 0 && (o.se ?? .8) > 0); audio.setVol(.5, (o.se ?? .8)); TUNE.orbA = o.oa ?? .55; ctx.lite = !!o.lite; motionLevel(ctx.lite);
@@ -210,6 +230,7 @@ function pauseView(v) {
   pv = v; QA.q = 0; const box = $('pbox');
   box.innerHTML = v === 'set' ? `<b class="pt">${U.menuSet}</b>${setPage(true)}`
     : `<b class="pt">${U.pause}</b><button type="button" class="gold" id="pGo">${U.resume2}</button><button type="button" class="glass" id="pSet">${U.menuSet}</button><button type="button" class="glass quit" id="pQuit">${U.quitT}</button><small id="pNote">${U.quitNote2.replace('（','<br>（')}</small>`;
+  if (ctx.practice && v === 'menu') { $('pQuit').textContent='装備に戻る'; $('pNote').textContent='試し斬りでは素材・経験値は増えません'; }
   if (entering) pauseMotion(box);
 }
 function setPause(on) {
@@ -222,7 +243,7 @@ $('pause').addEventListener('click', e => {
   if (id === 'pGo') { sfx('tap'); setPause(false); }
   else if (id === 'pSet') { sfx('tap'); pauseView('set'); }
   // 終える 確認：前の 押下から 少し あけた 2度目で 決める（連打では 決まらない・base.js の arm2）
-  else if (id === 'pQuit') { const r = arm2(QA, 'q'); if (r === 'go') endRun(); else if (r === 'arm') { sfx('warn'); const b = $('pQuit'); b.textContent = U.quitAsk; b.classList.add('arm'); } }
+  else if (id === 'pQuit') { if (ctx.practice) return exitPractice(); const r = arm2(QA, 'q'); if (r === 'go') endRun(); else if (r === 'arm') { sfx('warn'); const b = $('pQuit'); b.textContent = U.quitAsk; b.classList.add('arm'); } }
 });
 function interrupt() {
   ctx.hold.clear();
@@ -255,15 +276,15 @@ mountTunePanel({
 function tick(dt) {
   assess(dt,foes,drops,bitCount(),pace.level());
   ctx.t += dt;
-  if (!ctx.P.down) {
+  if (!ctx.P.down && !ctx.practice) {
     const previous=ctx.R.roll;
     updRoll(dt);
     if (previous!==ctx.R.roll) visit(ctx.R.roll,sideDim(ctx.R.side));
   }
   updField(dt); updPlayer(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updSeam(); updDrops(dt); updFx3d(dt); updFx16(dt); updBits(dt); updSky(dt);
-  updAdventure(dt);
+  if (ctx.practice) updatePractice(dt); else updAdventure(dt);
   if (ctx.mode !== 'battle') return;
-  updFestival(dt);
+  if (!ctx.practice) updFestival(dt);
   flushKills();
   if (ctx.P.down && ctx.P.downT > 1.8 && !runDone) return endRun();
   cam.follow(target(), Math.min(1, dt * TUNE.camK));

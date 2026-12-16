@@ -3,6 +3,8 @@
 // 素材で 解放するのは お店だけ（12/15 しょーくん）。装備の 画面は つけるだけ。カスタムは 枠に おぼえる
 import { SAVE, save, calc, unlock, canPay, setCustom, pointsLeft, HOLE_OWNER } from './build.js';
 import { pageMotion, leaveBase } from './uiMotion.js';
+import { relics } from './data/legend.js';
+import { availableGear } from './guideRecord.js';
 import { TUNE } from './data/tune.js';
 import { GEAR, GEAR_IDS } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS, CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
@@ -74,7 +76,7 @@ export function cur(k) {
 }
 export function listFor(k) {
   const f = famOf(k);
-  if (f === 'weapon' || f === 'armor' || f === 'acc') return GEAR_IDS.filter(id => GEAR[id].slot === f);
+  if (f === 'weapon' || f === 'armor' || f === 'acc') return GEAR_IDS.filter(id => GEAR[id].slot === f && availableGear(id,SAVE));
   return f === 'skill' ? SKILL_IDS : f === 'special' ? SPECIAL_IDS : CUSTOM_IDS;
 }
 // ほかの 枠で 使っているか（同じ 物は 1か所だけ）
@@ -96,7 +98,11 @@ export const dataOf = id => GEAR[id] || CUSTOMS[id] || SKILLS[id] || SPECIALS[id
 // どの お店で 解放するか
 export const shopOf = id => GEAR[id] ? (GEAR[id].slot === 'acc' ? 'jeweler' : 'smith') : CUSTOMS[id] ? 'jeweler' : SKILLS[id] ? 'scholar' : 'master';
 export const SHOP_TABS = {
-  smith: [['weapon', GEAR_IDS.filter(id => GEAR[id].slot === 'weapon')], ['armor', GEAR_IDS.filter(id => GEAR[id].slot === 'armor')]],
+  get smith() {
+    const weapons = listFor('weapon');
+    if (availableGear(relics[0],SAVE)) weapons.sort((a,b)=>Number(relics.includes(b))-Number(relics.includes(a)));
+    return [['weapon', weapons], ['armor', listFor('armor')]];
+  },
   scholar: [['skill', SKILL_IDS]], jeweler: [['acc', GEAR_IDS.filter(id => GEAR[id].slot === 'acc')], ['custom', CUSTOM_IDS]], master: [['special', SPECIAL_IDS]],
 };
 // みじかい 説明（名前の 下の 1行）
@@ -248,6 +254,8 @@ function onClick(e) {
   else if (a === 'close') closeSheet();
   else if (a === 'body') { SAVE.body = id; save(); sfx('tap'); O.onOpt && O.onOpt(); render(); }
   else if (a === 'opt') { SAVE.opt = Object.assign({}, SAVE.opt, { [k]: +b.dataset.v }); save(); O.onOpt && O.onOpt(); sfx('tap'); render(); }
+  else if (a === 'greet' && UI.page === 'home' && O.greet()) sfx('tap');
+  else if (a === 'practice' && UI.page === 'gear') { sfx('equip'); O.practice(); }
   else if (a === 'solo') { sfx('equip'); O.onGo && O.onGo(allowed(UI.start, SAVE.unlock) ? UI.start : 0); }
   else if (a === 'diff') { const n = +b.dataset.n; if (allowed(n, SAVE.unlock)) { UI.start = n; sfx('tap'); render(); } else { toast(U.bossLock2); sfx('hurt'); } }
   else if (a === 'rpick') { if (!SAVE.pend?.bag[k]) return; const s = UI.rsel || (UI.rsel = []), i = s.indexOf(k); if (i >= 0) s.splice(i, 1); else if (s.length < SAVE.pend.slots) s.push(k); else { toast(fill(U.rFull, { n: SAVE.pend.slots })); sfx('hurt'); return; } UI.rArm = 0; sfx('tap'); render(); }
