@@ -32,6 +32,9 @@ export function posePenguin(pg, s) {
     L.gr = Math.max(0, L.gr - dt);
   }
   pg.hullG.visible = false; for (const m of pg.sparks) m.visible = false; pg.stars.visible = false;
+  const beak=pg.eyes.beak;
+  if(W.model==='voice') wg.rotation.set(0,0,0);
+  if(beak){beak.scale.setScalar(1);beak.children[1].rotation.x=0;beak.children[1].position.y=-.035;}
   body.scale.set(1, 1, 1); wg.rotation.y = 0; wg.position.set(0, -.4, .02); if (pg.tip) pg.tip.visible = false;
   if (s.down > 0) { pose_down(pg, s, ease(Math.min(1, s.down))); return; }
   wg.visible = !pg.noWeapon;
@@ -65,7 +68,26 @@ export function posePenguin(pg, s) {
   fl.rotation.set(s.mv ? -w * .35 : e * .7, 0, .3 + bob * .04 + aw * .25 + e * .35);
   wg.position.z = .02;
   let tw = 0;   // 体の ひねり
-  if (kind === 'arc') {
+  if(W.model==='gemspit'||W.model==='voice'){
+    // 膨らませる → 下くちばしを開く → 小さくのけぞる
+    const spit=W.model==='gemspit', puff=atk?0:ch*ch, open=atk?Math.sin(Math.PI*Math.min(1,p*1.4)):0;
+    if(beak){
+      beak.scale.set(1+.32*puff,1+.2*puff,1+.24*open);
+      beak.children[1].rotation.x=open*.68;
+      beak.children[1].position.y-=open*.047;
+    }
+    body.scale.x+=.08*puff;body.scale.z+=.055*puff;
+    body.rotation.x+=.12*puff-.17*open;
+    fr.rotation.set(spit?-.6-puff*.5:-1.53,spit?0:.62,spit?-.66:-.05);
+    fl.rotation.z+=.65*open;
+
+  } else if(W.model==='choir'){
+    fr.rotation.set(-.65-ch*.9-sw*.85,0,-.67-.38*sw);
+    fl.rotation.z+=sw*.54;body.position.y+=.085*sw;
+  } else if(W.model==='nestbox'){
+    fr.rotation.set(-1.15+.94*sw,0,-.4);body.rotation.x+=.24*sw;
+    wg.visible=!pg.noWeapon&&sw<.66;
+  } else if (kind === 'arc') {
     // 剣：次の 一撃の 少し 前に 剣を うしろへ ひいて ため（ch）→ ひねりながら 横に ふりぬく → 余韻
     const a = !atk && ch > .78 ? (ch - .78) / .22 : 0;
     const f = atk ? (p < .7 ? 1 : (1 - p) / .3) : 0, q = ease(Math.min(1, p / .32)), sweep = -1.45 + 2.25 * q;
@@ -110,6 +132,13 @@ export function posePenguin(pg, s) {
     const k = sR < .18 ? ease(sR / .18) : 1 - ease((sR - .18) / .82), j = Math.sin(Math.min(1, sR / .45) * Math.PI);
     fr.rotation.set(lerp(fr.rotation.x, -1.6, k), 0, lerp(fr.rotation.z, -1.9, k)); fl.rotation.set(lerp(fl.rotation.x, -1.6, k), 0, lerp(fl.rotation.z, 1.9, k));
     body.position.y += j * .14; body.scale.y += k * .08 - (sR > .4 && sR < .55 ? .06 : 0);
+  }
+  if(W.model==='voice' && beak && (atk||ch>.01) && !sW && !(sR>0 && sR<1)){
+    // 右ひれを動かしても吹き口はくちばしの先。両方とも胴のローカル座標で合わせる。
+    wg.quaternion.copy(fr.quaternion).invert();
+    wg.position.copy(beak.position);
+    wg.position.y-=.11;wg.position.z+=.25;
+    wg.position.sub(fr.position).applyQuaternion(wg.quaternion);
   }
   // マフラーの 尾：たれて 軽く 流れる → 歩くと うしろへ → 攻撃・解放で 強く なびく。曲がると 外へ おくれて ついてくる
   const wind = Math.max(s.mv ? .55 : 0, atk && kind !== 'staff' && kind !== 'bow' ? 1 : 0, sR > 0 && sR < .6 ? 1 : 0, s.mom || 0);

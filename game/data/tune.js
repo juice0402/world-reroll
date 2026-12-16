@@ -90,6 +90,26 @@ export const IMPACT = {
   life: [0,.15,.23,.28,.42], radius: [0,21,32,47,72], rays: [0,4,6,9,14],
 };
 
+// ペンギンの道具。入荷は通常の操作を覚えてから1系統ずつ。
+export const ROOK = {
+  weapons:{
+    gemspit:{kind:'bolt',model:'gemspit',links:['glacier','flare','thunder'],rate:1.35,mult:1.05,range:7,speed:16,knock:.25},
+    choir:{kind:'call',model:'choir',links:['nest','flock','tide'],rate:1.2,mult:.4,range:8,knock:.1},
+    voice:{kind:'arc',model:'voice',links:['twin','harvest','bastion'],rate:1.28,mult:1.18,reach:3.4,arc:360,knock:.35},
+    nestbox:{kind:'bolt',model:'nestbox',links:['meteor','orbit','spore'],rate:1.65,mult:.91,range:7.5,speed:18,knock:.18},
+  },
+  stone:{targets:3,extra:1,wind:.055,jump:4.2,decay:.72,r:1.65,power:.46,sec:1.2,split:.18,life:1.55,max:16},
+  voice:{area:10,duration:.29,beat:3,echo:.64,delay:.35,outer:1.18,sec:1.1,pull:3.8},
+  nest:{max:2,life:13,spacing:2.3,build:.32,place:1.4,extra:1,bonus:35,chain:3,jump:4,sec:1.4,burst:4},
+  choir:{cap:3,life:10,extra:12,boost:.26,stuck:.85,heal:35,bar:55,cd:3.5,reach:9,leash:11},
+  stock:{
+    riverGem:[5,{sand:14,leaf:10}],glacierGem:[13,{frost:22,core:1}],lavaGem:[25,{ember:22,magma:1}],
+    starChime:[7,{leaf:16,wood:10}],dewChime:[16,{leaf:18,gleaf:1}],guardChime:[30,{starShard:1,frost:16}],
+    brassVoice:[3,{sand:16}],windVoice:[13,{wood:20,amber:1}],snowVoice:[20,{frost:22,core:1}],
+    pineNest:[10,{wood:22,sand:10}],thornNest:[16,{wood:18,gleaf:1}],boltNest:[35,{gemShard:20,prism:1}],
+  },
+};
+
 // 調整パネルの 行：[名前, ラベル, 最小, 最大, きざみ]
 export const TUNE_UI = [
   ['fieldW', 'フィールドの はば（作りなおすと 変わる）', 20, 48, 2],

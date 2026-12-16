@@ -15,16 +15,19 @@ import { dmgFoe, doAct, emit } from './proc.js';
 import { cutArc, cutCircle, blast } from './grass.js';
 import { updSled, sledBonus } from './sled.js';
 import { zoneBuff } from './adventure.js';
+import { ROOK_ITEMS } from './data/rook.js';
+import { beginRook,endRook,perform,updateNests,nestHit,clearRook,makeRook } from './rook.js';
 import { ctx } from './state.js';
 
 const BL = [], SW = {};
 export function makeCombat() {
+  makeRook();
   SW.bolt = createSwarm(ctx.scene, BOLT, 160, { shadow: false, mat: { emissive: 0x2a6a88 } });
   SW.arrow = createSwarm(ctx.scene, ARROW, 160, { shadow: false });
   SW.wave = createSwarm(ctx.scene, WAVE, 24, { shadow: false, mat: { emissive: 0x6a5020 } });
   SW.net = createSwarm(ctx.scene, NETM, 24, { shadow: false }); SW.ball = createSwarm(ctx.scene, BALL, 24, { shadow: false }); SW.fish = createSwarm(ctx.scene, FISH, 24, { shadow: false });
 }
-export function clearCombat() { BL.length = 0; }
+export function clearCombat() { BL.length = 0; clearRook(); }
 
 // 弾を 1つ（m：形・left：あと 何体 当たるか・dmg：当たった 強さ）
 function shot(x, z, a, speed, range, m, left, dmg, o, back) { BL.push({ x, z, a, vx: Math.sin(a) * speed, vz: Math.cos(a) * speed, t: 0, life: range / speed, m, left, dmg, o, back, hit: new Set() }); }
@@ -57,10 +60,14 @@ export function spawnWave(dmg, depth, origin) {
 
 export function updCombat(dt) {
   const P = ctx.P, B = ctx.B, S = B.S, W = B.W;
+  const item=ROOK_ITEMS[B.weapon];
+  if(item && P.down) clearRook();
+  if(item && !P.down) beginRook(dt);
   if (!P.down) {
     const zb = zoneBuff();   // 覚醒領域：攻撃と 攻撃速度が 上がる
     const size = ctx.fest?.scale || 1;   // 突発イベント（game/festival.js）：大きさ・速さ・強さ
-    P.atkT -= dt * (ctx.fest?.speed || 1) * TUNE.atkRate * S.aspd / 100 * (zb && zb.aspd ? 1 + zb.aspd / 100 : 1) * (P.tempoT > ctx.t ? 1 + P.tempoV / 100 : 1);   // tempo：疾風の歩み など
+    const speed = (ctx.fest?.speed || 1) * TUNE.atkRate * S.aspd / 100 * (zb && zb.aspd ? 1 + zb.aspd / 100 : 1) * (P.tempoT > ctx.t ? 1 + P.tempoV / 100 : 1);   // tempo：疾風の歩み など
+    P.atkT -= dt*speed;
     const area = (1 + S.area / 100) * size, far = W.kind === 'arc' ? W.reach * area * (1 + S.range / 200) : W.range * size * (1 + S.range / 100), x = P.pos.x, z = P.pos.z;   // 射程：弾は その まま・近接は 半分
     const tg = pick(x, z, W.kind === 'arc' ? far + .4 : far, far);
     if (tg) { P.aim = Math.atan2(tg.x - x, tg.z - z); P.aimT = 0; }
@@ -69,11 +76,15 @@ export function updCombat(dt) {
     if (P.spW > 0) { if ((P.spW -= dt) <= 0) release(P, B); }   // 必殺技の ため → 解放
     if (W.sled) updSled(dt);   // ソリの 勢いと 体あたり（game/sled.js）
     // 剣などは とどく 所に 入ってから 振る（ねらうのは 少し 先から・遠い 宝箱に 空振りしない）
-    if (tg && P.atkT <= 0 && (W.kind !== 'arc' || Math.hypot(tg.x - x, tg.z - z) <= far + tg.d.r)) {
+    if(item?.kind==='nestbox'){
+      const damage=S.atk*(ctx.fest?.power||1)*W.mult*(zb?.atk?1+zb.atk/100:1);
+      updateNests(dt,tg,far,damage,speed,pick,shot);
+    } else if (tg && P.atkT <= 0 && (W.kind !== 'arc' || Math.hypot(tg.x - x, tg.z - z) <= far + tg.d.r)) {
       P.atkT = 1 / W.rate; P.swing = 1; P.ch = 0; if (W.twin) P.side = 1 - (P.side || 0);   // フリッパーは 左右 かわりばんこ
       const aid = ctx.aid = (ctx.aid || 0) + 1;   // 攻撃ID（1回の 攻撃で 何回まで・指南書 42）
       const dmg = S.atk * (ctx.fest?.power || 1) * W.mult * sledBonus() * (zb && zb.atk ? 1 + zb.atk / 100 : 1), o = { src: B.weapon, depth: 0, origin: 'atk', elem: B.elem, aid, proj: W.kind === 'bolt' ? 1 : 0 };
-      if (W.kind === 'arc') slash(P, W, dmg, far / W.reach, o);
+      if (item) perform(item,tg,dmg,far,o);
+      else if (W.kind === 'arc') slash(P, W, dmg, far / W.reach, o);
       else if (W.lob) {   // 投網・雪玉砲：ねらった 敵の 所へ 落とす（分裂は 落ちる 所が ふえる）
         const n = 1 + S.split, d0 = Math.min(far, Math.hypot(tg.x - x, tg.z - z));
         for (let k = 0; k < n; k++) { const a = P.aim + (k - (n - 1) / 2) * .4; BL.push({ lob: W.lob, x, z, x0: x, z0: z, x1: x + Math.sin(a) * d0, z1: z + Math.cos(a) * d0, a, t: 0, life: W.lob.t, m: W.shot, dmg, o }); }
@@ -86,6 +97,7 @@ export function updCombat(dt) {
       emit('attack', { aid }, 0);
     }
   }
+  if(item && !P.down) endRook();
   for (const k in SW) SW[k].begin();
   for (let i = BL.length - 1; i >= 0; i--) {
     const b = BL[i]; b.t += dt;
@@ -101,6 +113,7 @@ export function updCombat(dt) {
       if (b.hit.has(e)) return false;
       b.hit.add(e); const k = b.m === 'wave' ? 3 : W.knock * 8;
       dmgFoe(e, b.dmg * (b.m === 'wave' ? 1 : same(e, b)), Object.assign({ kx: Math.sin(b.a) * k, kz: Math.cos(b.a) * k }, b.o));
+      if(b.o.mark) nestHit(b.o,e);
       burst(b.x, .6, b.z, b.m === 'arrow' ? 0xf1efe8 : b.m === 'wave' ? 0xffe2a0 : 0x9fe4ff, 4, 2.5, .1, .3);
       if (--b.left <= 0) { gone = true; return true; }
       if (!b.back && b.m !== 'wave') b.dmg *= TUNE.pierceUp;   // 貫通する たびに 少し 強く

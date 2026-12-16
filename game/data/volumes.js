@@ -1,3 +1,5 @@
+import { ROOK_ART } from './rookArt.js';
+import { rookMap } from './rook.js';
 // こまかい ボクセルの 立体の レシピ（指南書 47）。Y が 上・Z+ が 正面・1こま＝1。道具（b）は game/volume.js の 上
 // はじめの 12こ（剣・盾・杖・弓・フリッパー・ソリ／ヒール・吸引・氷結の印・大爆発・バリア・疾風）は 指南書の 見本の 形。ほかは 同じ 作り方で 足した 物
 // ふやす とき：ここに レシピを 1つ → 武器は WICON と HAND・スキルは VOL_OF に 1行
@@ -14,6 +16,7 @@ export function blade(b, y0, y1, w, tip, c = ['w', 's', 'd', 'n']) {
 }
 
 export const VOL = {
+  ...ROOK_ART,
   // ── 武器（見本 01〜06）
   sword(b) {
     b.handle(-15, -7); blade(b, -6, 18, 3, 4);
@@ -263,6 +266,8 @@ export const VOL = {
 
 // 武器の 模型の 名前 → アイコン（[レシピ, むき〔左右・上下・かたむき〕, 作り分け]）
 export const WICON = {
+  gemspit:['gemspit',[-.42,.19,-.32]],choir:['choir',[-.38,.21,-.2]],
+  voice:['voice',[-.81,.35,.12]],nestbox:['nestbox',[-.55,.35,-.08]],
   sword: ['sword', [-.52, .24, -.64]], shield: ['shield', [-.46, .21, -.14], { iron: 1 }], staff: ['staff', [-.6, .17, -.57]], bow: ['bow', [-.43, .23, .69]],
   flipper: ['flipper', [-.36, .34, -.33]], sled: ['sled', [-.67, .78, 0]],
   greatsword: ['greatsword', [-.52, .24, -.64]], twinblade: ['dagger', [-.5, .26, -.5]], relic: ['relic', [-.5, .2, -.4]], spear: ['spear', [-.5, .2, -.7]],
@@ -271,6 +276,7 @@ export const WICON = {
 };
 // 手に 持つ とき（箱の 模型と 同じ 大きさ・握りに 合わせる。fit＝そろえる 軸・rot＝回す・sq＝つぶす・off＝ずらす・k＝大きさ）
 export const HAND = {
+  gemspit:{vol:'gemspit'},choir:{vol:'choir'},voice:{vol:'voice',fit:'z'},nestbox:{vol:'nestbox'},
   sword: { vol: 'sword' }, staff: { vol: 'staff' }, greatsword: { vol: 'greatsword' }, spear: { vol: 'spear' }, axe: { vol: 'axe' }, hammer: { vol: 'hammer' }, relic: { vol: 'relic' },
   shield: { vol: 'shield', o: { iron: 1 }, off: [0, 0, .12] },
   bow: { vol: 'bow', o: { hand: 1 }, rot: [0, -PI / 2, 0], sq: [.6, 1, 1], off: [0, 0, -.08] },
@@ -288,6 +294,7 @@ export const VOL_OF = {
 
 // 武器ごとの 作り分け（指南書 40 の 2本目・3本目）：同じ 形の レシピを 色（pal）と 小さな ちがいで 分ける。書いて いない 武器は その 種類の きほんの 形
 export const WLOOK = {
+  ...rookMap(d=>({pal:{C:d.color,D:d.shade},form:d.form})),
   moltenSword: { pal: { s: 0xff8a3a, d: 0xc23a1a, w: 0xffe08a, n: 0xf06a2a, c: 0xffd23a, i: 0xfff0a0, a: 0xe0661a } },
   echoSword: { pal: { s: 0x9fd8ff, d: 0x5a8ad8, w: 0xf0fbff, n: 0xb8e2ff, c: 0xc9a0f0, i: 0xf0d8ff, a: 0x8a5ad8, g: 0xb8c4dc, y: 0xe8f0ff } },
   frostTwin: { pal: { s: 0x9fe4ff, d: 0x4a9ad8, w: 0xffffff, n: 0xbfe8ff, l: 0x2ddde9, m: 0xb4ffff, e: 0x2476c4, g: 0xb8c4dc, y: 0xe8f0ff } },
