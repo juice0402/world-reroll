@@ -13,7 +13,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 全体進行・連打・iOS復帰回転と表示点検 | game/main.js・base.js・atelier.js・ios*・style.css・sound.js・index.html・tools/ios* | gpt/ios-audit | 12/16 |
+| GPT | 全体進行・連打・iOS復帰回転と表示点検 | game/main.js・base.js・atelier.js・ios*・style.css・sound.js・index.html・tools/ios* | gpt/ios-audit・PR #55・受けわたし：実機でホーム復帰、横向き、音声と発熱を確認 | 12/16 |
 | GPT | 敵・素材図鑑と称号 | game/guide*・game/data/guide*・basepages.js・main.js・hud.js・index.html・tools/guide* | gpt/field-guide・PR #47・受けわたし：実機で図鑑と頭上表示を確認 | 12/16 |
 | GPT | レア個体・希少世界・大型演出と効果音 | game/rare*・guideRecord.js・data/rare*・data/（tune・dims・foes・guide・battleCourse）・roll.js・adventure.js・main.js・signs.js・impact.js・tools/rare* | gpt/rare-encounters・PR #50・受けわたし：実機で出現頻度と界主SEの音量を確認 | 12/16 |
 | GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
@@ -42,6 +42,7 @@
 - 12/16 GPT PR #46 命中・連続撃破・大型撃破。game/data/tune.js の IMPACT で調整。python3 tools/impact.py で演出上限・軽減・時計・再出撃まで確認。実機で強打の間と敵の予告の見やすさを確認。
 - 12/16 GPT PR #34 通常敵6種・ボスと中ボス全12体の造形。見本 ?scene=friends／lords／elites。#32 併用の戦闘点検済み。
 - 12/16 GPT PR #47 冒険図鑑・称号。ホーム左上から開く。図鑑専用キーに保存。ペア通信対応時は game/guideRecord.js の equipped() のIDを送り、placeTitle(要素, ID, x, y, 非表示) で相手の頭上にも表示。実機で称号と警告の見やすさを確認。
+- 12/16 GPT PR #55：退店時に解放をキャンセル。回転・裏移行で一時停止。tools/iosFlow.py（WebKit・--chrome）、iosLayout.py、iosShop.py、iosGPU.py で確認。OSから終了された戦闘の途中再開は対象外。
 
 ## しょーくんに聞くこと
 - 
