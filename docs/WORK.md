@@ -6,7 +6,7 @@
 - **Claude（Fable）**（12/16〜）← しょーくんが決める。リーダーが根幹（設計・中心のコード）を持つ。もう片方は持ち場をもらった所だけ作るか、見る係
 
 ## 持ち場（さわっている所）
-- GPT | 3枠の確認・星装備と連携・境界・表情・強化表示 | game/{base*,build,pagegear,preset*,saveFix,legend*,proc,describe,atelier,festival*,seam*,poses,player,penguin,style,data/{legend*,tune,words}}・tools/legend*.mjs・legendCheck.py | gpt/legend-sets | 12/17
+- GPT | 3枠の確認・星装備と連携・境界・表情・強化表示 | game/{base*,build,pagegear,preset*,saveFix,legend*,proc,describe,atelier,festival*,seam*,poses,player,penguin,style,data/{legend*,tune,words}}・tools/legend*.mjs・legendCheck.py | gpt/legend-sets・PR #73・受けわたし：合同11検査OK。次回実機で3枠の詳細・強化表示と星装備＋連携時のボス討伐速度を確認希望 | 12/17
 
 マージが 済んだ 持ち場の 行は 消す（12/16 夜に #58 までの 行を 片づけた。受けわたしの メモは 下に 残して ある）。
 
