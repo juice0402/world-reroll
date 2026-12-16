@@ -9,9 +9,8 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 敵の初期配置・増援の密度と難易度の計測 | game/enemies.js・game/data/tune.js の出現設定・tools/foeBalance.py | gpt/encounter-spacing・PR #40・受けわたし：初動の間と後半の追撃を実機確認 | 12/16 |
 | GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
-| Claude | （いま）装備と スキルの 見た目：ワンポイントの かざり・防具の もようと かざり・よこに 広い 画面の お店の 壁と 床（shop3d.js の shell）| game/volume.js・game/data/（volumes・volshapes・volarmor・models の ARMOR_LOOK）・game/icons.js・game/penguin.js・game/ui46.css の さいごの 段 | claude/deco | 12/16 |
+| Claude | （いま）武器の 2本目・3本目（26本）・炎の 属性と 燃焼（proc.js の burn／blaze・enemies.js は 燃焼の 1行と 色だけ）・炎の 装飾品／カスタム／スキル／必殺技。宝石屋と 必殺技屋の 45 の 舞台は Opus の お手伝いが 枝 claude/stages45 で | game/data/（gear・kit・words・volumes・iconmodels・stats）・game/proc.js・game/volume.js・game/icons.js・game/penguin.js | claude/weapons3 | 12/16 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 

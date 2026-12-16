@@ -19,6 +19,9 @@ export const CUSTOMS = {
   pack: { cost: { leaf: 12, sand: 8 }, fx: [{ t: 'add', s: 'summon', v: 1 }] },
   partner: { cost: { frost: 15, core: 1 }, fx: [{ t: 'flag', v: 'solo' }] },
   chill: { cost: { frost: 15 }, fx: [{ t: 'vs', st: 'frz', s: 'crit', v: 35 }] },
+  // 炎（12/16）：燃やす・燃えて いる 敵から 広げる
+  flameEdge: { cost: { ember: 12 }, fx: [{ t: 'on', ev: 'hit', p: .2, cd: .15, act: { do: 'burn', sec: 3, at: 'target' } }] },
+  wildfire: { cost: { ember: 15, wood: 10 }, fx: [{ t: 'on', ev: 'kill', need: 'brn', cd: .1, act: { do: 'burn', sec: 3, r: 2.5, at: 'target' } }] },
   frostEdge: { cost: { frost: 12 }, fx: [{ t: 'on', ev: 'hit', p: .2, cd: .15, act: { do: 'freeze', sec: 1.2, at: 'target' } }] },
   plague: { cost: { leaf: 15, sand: 10 }, fx: [{ t: 'on', ev: 'kill', need: 'psn', cd: .1, act: { do: 'boom', pow: 60, r: 2, sec: 3, at: 'target' } }] },
   pierce: { cost: { sand: 10 }, fx: [{ t: 'add', s: 'pierce', v: 1 }] },
@@ -31,6 +34,8 @@ export const CUSTOMS = {
 export const SKILLS = {
   shock: { cost: null, fx: [{ t: 'on', ev: 'tick', every: 1.6, act: { do: 'nova', pow: 70, r: 2.6 } }] },
   trail: { cost: { sand: 15 }, fx: [{ t: 'on', ev: 'move', every: 3, act: { do: 'nova', pow: 60, r: 1.8 } }] },
+  emberAura: { cost: { ember: 15, sand: 10 }, fx: [{ t: 'on', ev: 'tick', every: 4, act: { do: 'burn', r: 3, sec: 3 } }] },   // 炎の 輪：4秒ごとに まわりを 燃やす
+  kindle: { cost: { ember: 14, wood: 8 }, fx: [{ t: 'on', ev: 'hit', need: 'brn', cd: .5, act: { do: 'nova', pow: 60, r: 1.6, at: 'target' } }] },   // 火種：燃えて いる 敵に 当てると はじける
   frostBreath: { cost: { frost: 20 }, fx: [{ t: 'on', ev: 'tick', every: 4, act: { do: 'freeze', r: 3, sec: 1.5 } }] },
   miasma: { cost: { leaf: 20 }, fx: [{ t: 'on', ev: 'tick', every: 3, act: { do: 'poison', r: 3, sec: 4 } }] },
   shell: { cost: { frost: 15, sand: 10 }, fx: [{ t: 'on', ev: 'tick', every: 4, act: { do: 'barrier', of: 'atk', pow: 150 } }] },
@@ -68,6 +73,7 @@ export const SPECIALS = {
   vortex: { cost: { sand: 20, amber: 1 }, cd: 26, act: { do: 'pull', r: 7, pow: 320 } },
   // 指南書 41 の 必殺技から（12/16）。上位互換に しない：広さ・1体への 重さ・回数・守り・なかまで 分ける
   quake: { cost: { sand: 24, ember: 6 }, cd: 20, act: { do: 'nova', pow: 380, r: 6.5, big: 1, look: 'quake' } },          // U01 大地の衝撃：大爆発より 広く 弱く・早く もどる
+  inferno: { cost: { ember: 24, magma: 1 }, cd: 22, act: { do: 'blaze', pow: 260, r: 6, sec: 5 } },   // 業火：まわりを 焼きはらう
   silverBreath: { cost: { frost: 24, core: 1 }, cd: 24, act: { do: 'frost', pow: 160, r: 5.5, sec: 3 } },                  // U03 白銀の息吹：まわりを こおらせる
   starfall: { cost: { gemShard: 18, starShard: 1 }, cd: 22, act: { do: 'strike', n: 8, pow: 300, r: 9 } },                // U04 の 形：近い 8体へ 1発ずつ
   bloom: { cost: { wood: 20, spiritLeaf: 1 }, cd: 22, act: { do: 'boom', pow: 220, r: 5, sec: 6 } },                     // U05 毒花開花
