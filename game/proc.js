@@ -2,6 +2,7 @@
 // 連鎖は TUNE.chainMax 段まで（ふつうの 攻撃が 0 段・そこから 動いた 効果が 1 段…）。1こまに 動く 数も TUNE.procBudget まで
 // origin：'atk' ふつう／'sp' 必殺技から 始まった（必殺技の 待ちを ちぢめない）
 import { TUNE } from './data/tune.js';
+import { impact } from './impact.js';
 import { foesNear, hitFoe } from './enemies.js';
 import { scorch, burnFx, healFx } from './fx16.js';
 import { ring } from './fx3d.js';
@@ -139,6 +140,7 @@ export function dmgFoe(e, base, o) {
   const R = ctx.REP; R.dmg[o.src] = (R.dmg[o.src] || 0) + Math.min(dmg, e.hp);
   const meta = { depth: o.depth, origin: o.origin, src: o.src };
   const killed = hitFoe(e, dmg, o.kx || 0, o.kz || 0, o.origin === 'sp' ? 'sp' : 'atk', meta);
+  impact(e, o, isCrit, killed);
   if (isCrit) bit(e.x, .9, e.z, 0, 3, 0, 0xffe08a, .16, .3, 6);
   if (o.depth === 0 && S.leech > 0) healP(dmg * S.leech / 100, 0, o.origin);
   if (!o.noHit) {
