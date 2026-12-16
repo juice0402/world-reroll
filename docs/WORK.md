@@ -25,7 +25,7 @@
 | GPT | 通常敵の描画とメモリの軽量化・計測 | game/enemies.js・game/foeBatch.js・tools/foePerf.py | gpt/battle-perf・PR #44・受けわたし：実機で初出撃と密集戦を確認 | 12/16 |
 | GPT | 開始ロールの難易度・報酬と選択画面 | game/（base・basepages・base.css・main・roll・enemies・drops・adventure・hud・foecast・difficulty*・data/（bosses・tune・words））・tools/difficulty* | gpt/roll-difficulty・PR #42・受けわたし：仮倍率を装備追加後に実機検証 | 12/16 |
 
-- GPT（12/16 21:31 JST）最高到達ロールで段階入荷（game/catalog*・data/catalog*・data/tune.js・base.js・build.js・pagegear.js・pageshop.js・atelier.js・guideRecord.js・results.js・main.js・tools/catalog*） gpt/roll-catalog
+- GPT（12/16 21:31 JST）最高到達ロールで段階入荷（game/catalog*・data/catalog*・data/tune.js・base.js・build.js・pagegear.js・pageshop.js・atelier.js・guideRecord.js・results.js・main.js・tools/catalog*） gpt/roll-catalog・PR #65・受けわたし：初期20品→ROLL 10で全武器種→40で通常全品。#61の初期所持・#62の討伐条件・#64の候補制限と併用。旧PR間の作業板の行を保持し小画面を確認。
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 - GPT（12/16）戦闘の手応え・連続撃破・検証（game/impact.js・proc.js の dmgFoe・main.js・sound.js・data/tune.js の IMPACT・tools/impact.py）gpt/combat-impact・PR #46・受けわたし：実機で強打の間と密集時の視認性を確認。
