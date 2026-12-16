@@ -6,7 +6,6 @@
 - **Claude（Fable）**（12/16〜）← しょーくんが決める。リーダーが根幹（設計・中心のコード）を持つ。もう片方は持ち場をもらった所だけ作るか、見る係
 
 ## 持ち場（さわっている所）
-- GPT（12/16 18:27 JST）界主の相性と難度、実戦検査（game/adventure.js・foeact.js・foeBoss*.js・data/tune.js の界主表・tools/bossTrial*・docs/bossTrial.md） gpt/boss-matchups
 - GPT（12/16）PR #53 横断デバッグ（tools/atmosAudit.py・game/base.css・guide.css・ui46.css・results.css） gpt/dimension-results・PR #53・受けわたし：17画面×4幅とリロールの検査は tools/atmosAudit.py。
 - GPT（12/16）PR #53 追加点検・閉じ目の側面と称号行（game/penguin.js・results.css・basepages.js・tools/atmosCheck.py） gpt/dimension-results・PR #53・受けわたし：18防具・4表情を点検済み。実機で喜びとまばたきを確認。
 - GPT（12/16）世界の空気・リザルト・称号ヒント（game/fx3d.js・atmos*・data/atmos*・result*・basepages.js・guide.js・main.js・data/tune.js の AIR・index.html・tools/atmos*） gpt/dimension-results・PR #53・受けわたし：実機で環境演出と帰還時の見やすさを確認。
@@ -27,6 +26,7 @@
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 - GPT（12/16）戦闘の手応え・連続撃破・検証（game/impact.js・proc.js の dmgFoe・main.js・sound.js・data/tune.js の IMPACT・tools/impact.py）gpt/combat-impact・PR #46・受けわたし：実機で強打の間と密集時の視認性を確認。
+- GPT（12/16 18:27 JST）界主の相性と難度、実戦検査（game/adventure.js・fx3d.js・signs.js・data/bosses.js・foeBoss*.js・data/tune.js の界主表・tools/bossTrial*・docs/bossTrial.md） gpt/boss-matchups
 
 ## 受けわたし（次の人へ）
 - GPT（12/16）PR #53 追加：目の4箱を表情ごとに切替。称号・難易度・リロールの行と小画面のボタンを調整。Chromiumで検証。
