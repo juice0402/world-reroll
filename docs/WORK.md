@@ -9,6 +9,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | 敵・素材図鑑と称号 | game/guide*・game/data/guide*・basepages.js・main.js・hud.js・index.html・tools/guide* | gpt/field-guide | 12/16 |
 | GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
 | Claude | （いま）武器の 2本目・3本目（26本）・炎の 属性と 燃焼（proc.js の burn／blaze・enemies.js は 燃焼の 1行と 色だけ）・炎の 装飾品／カスタム／スキル／必殺技。宝石屋と 必殺技屋の 45 の 舞台は Opus の お手伝いが 枝 claude/stages45 で | game/data/（gear・kit・words・volumes・iconmodels・stats）・game/proc.js・game/volume.js・game/icons.js・game/penguin.js | claude/weapons3 | 12/16 |
 
