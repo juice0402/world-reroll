@@ -81,6 +81,8 @@ const PAGES = {
   wear2: ['fireGuard', 'dawnMail', 'spiritWeave', 'gliderCoat', 'gatherApron'].map(a => [nameOf(a), peng(wear(a), -.4), idle]),
 };
 export const GAL_PAGES = Object.keys(PAGES);
+// 下の ならびの ボタンの 名前（PAGES の ページ ぜんぶ・ここに ない ページは 鍵の まま）。ボタンは labels() が #gal nav に 作る
+export const GAL_LABEL = { pose: '動き', pose2: 'しぐさ', foe: '敵', foe3: '敵2', foe4: '敵3', foe2: '予告', friends: 'ざこ', lords: '界主', elites: '中ボス', bosses: 'ボス', titan: '界主の技', guardian: '中ボスの技', rig: '装着点', gear: '武器', gear2: '武器2', gear3: '武器3', wear2: '防具2' };
 function weapon(m) {
   const g = new T.Group(), inner = new T.Group(); g.add(inner); for (const b of weaponParts(m, inner, true) || []) bx(inner, ...b, null, true);
   let y0 = 9, y1 = -9; for (const b of WEAPON_MODEL[m]) { y0 = Math.min(y0, b[4] - b[1] / 2); y1 = Math.max(y1, b[4] + b[1] / 2); }
@@ -115,8 +117,10 @@ export function makeGallery(bg) {
   }
   function labels() {
     el = el || document.getElementById('gal'); if (!el) return;
+    const nav = el.querySelector('nav'); if (nav && !nav.querySelector('[data-g]')) nav.insertAdjacentHTML('afterbegin', GAL_PAGES.map(k => `<button type="button" data-g="${k}">${GAL_LABEL[k] || k}</button>`).join(''));
     el.querySelector('.cells').innerHTML = cells.map(c => `<b>${c.name}</b>`).join('');
     el.querySelectorAll('[data-g]').forEach(b => b.classList.toggle('on', b.dataset.g === page));
+    const on = el.querySelector('nav .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });   // えらんだ ボタンを 見える 所へ
   }
   return {
     scene, cam, open, cells, page: () => page,
