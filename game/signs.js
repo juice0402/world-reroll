@@ -33,8 +33,10 @@ function setup(R) {
     const dim = boss ? BOSSES[s.id].dim : s.id, reso = RESO[dim] && dim === sideDim(1 - R.side) && !R.resoOn, h = WORDS.hint[s.id];
     const world = DIMS[dim], mat = boss ? BOSSES[s.id].mat : world.drop.id;
     s.el.style.setProperty('--sky', '#' + world.card[0].toString(16).padStart(6, '0'));
-    s.el.querySelector('small').textContent = h || WORDS.name[mat] || (boss ? '' : world.drop.name);
-    s.tags.innerHTML = reso ? `<i class="reso">${WORDS.reso}</i>` : '';
+    const rare = FOES[R.rares?.[s.id]];
+    const tag = rare && ['','希少種','境界種','希少世界'][rare.rareRank];
+    s.el.querySelector('small').textContent = rare?.name || h || WORDS.name[mat] || (boss ? '' : world.drop.name);
+    s.tags.innerHTML = reso ? `<i class="reso">${WORDS.reso}</i>` : tag ? `<i class="reso">${tag}</i>` : '';
     s.y = -260 - i * 30; s.vy = 0; s.wait = .05 + i * .09; s.out = false; s.landed = false;
   });
   ty = -200; tv = 0; secs = -1; sfx('boing');

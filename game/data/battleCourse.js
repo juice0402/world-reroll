@@ -12,6 +12,7 @@ export const COURSES = {
   gold:      [0xfff0a5, .8, [[0,0],[1,0],[2,0]]],
   gem:       [0x82e2fb, .48, [[0,0],[2,1],[4,2]]],
   star:      [0xe4d88e, .25, [[0,0],[2,2],[3,-1]]],
+  garden:    [0xffb469, .63, [[0,0],[2,-2],[2,2],[4,0]]],
   home:      [0xffedb4, 1, []]
 };
 
@@ -28,7 +29,18 @@ export function landmark(push, dim, x, z, main, variation) {
       box(a*.35,h+.15,.6,.17,.18,.16,dim==='slime'?0x92ffda:0xff7954);
     }
   };
-  if (dim==='grass' || dim==='slime') {
+  if (dim==='garden') {
+    // 琥珀色の灯籠と、足元に灯る小さな道しるべ
+    const h=main?1.1+variation*.35:.23;
+    slab(0,.68,.13,0x322643); slab(.13,.23,h,0x443459);
+    slab(h+.13,.72,.12,gold); slab(h+.25,.56,.55,0xff9748);
+    slab(h+.8,.78,.11,0x382d57); slab(h+.91,.5,.12,0x625375);
+    slab(h+1.03,.16,.2,gold);
+    for (const a of [-1,1]) {
+      box(0,h+.31,a*.28,.34,.38,.04,white);
+      box(a*.28,h+.31,0,.04,.38,.34,white);
+    }
+  } else if (dim==='grass' || dim==='slime') {
     if (main) tree(.81 + variation*.49,dim==='grass'?0x699d43:0x269d81,dim==='grass'?0xaad857:0x67e6b4);
     else {
       slab(0,.85,.48,0x976443); slab(.48,.76,.04,0xf7cb89);

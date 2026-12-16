@@ -127,6 +127,25 @@ export const VOL = {
     for (const q of [-1, 1]) { b.line([0, 1, 10], [q * 8, 1, 8], 'h', 1); b.line([q * 8, 1, 8], [q * 13, 1, 3], 'b', 1); b.orb(q * 13, 1, 3, 1, 1, 1, 'y'); b.line([q * 13, 1, 3], [0, 3, -4], 'w'); }
     b.line([0, 3, -4], [0, 3, 12], 'y'); b.box(-1, 2, 12, 1, 4, 13, 's'); b.put(0, 3, 14, 'w'); b.box(-1, 0, 9, 1, 3, 10, 'g');
   },
+  // ── 指南書 40 の さいごの 4系統（12/16）
+  ironball(b) {   // 鋼の 鉄球：短い 柄・鎖・とげの ある 玉
+    b.handle(-18, -8); for (let i = 0; i < 4; i++) b.orb(0, -6 + i * 3, 0, 1, 1, 1, i % 2 ? 's' : 'd');
+    b.orb(0, 12, 0, 7, 7, 7, 'd'); b.orb(-2, 14, 3, 3, 3, 2, 's');
+    for (const [x, y, z] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1]]) { b.box(x * 7 - 1, 12 + y * 7 - 1, z * 7 - 1, x * 7 + 1, 12 + y * 7 + 1, z * 7 + 1, 's'); b.put(x * 9, 12 + y * 9, z * 9, 'w'); b.put(x * 8, 12 + y * 8, z * 8, 'w'); }
+  },
+  net(b) {   // 漁師の 投網：ひろがる 網の 目・ふちの おもり・手もとの 綱
+    b.handle(-18, -9); b.line([0, -9, 0], [0, 9, 0], 'w', 1);
+    for (let x = -10; x <= 10; x++) for (let z = -10; z <= 10; z++) { const q = x * x + z * z; if (q <= 104 && ((x + 30) % 3 === 0 || (z + 30) % 3 === 0)) b.put(x, round(9 - q / 9), z, (x + 30) % 3 === 0 && (z + 30) % 3 === 0 ? 'w' : 't'); }
+    for (let k = 0; k < 8; k++) b.orb(round(10 * cos(k * TAU / 8)), -3, round(10 * sin(k * TAU / 8)), 1, 1, 1, 'd');
+  },
+  cannon(b) {   // 手作り 雪玉砲：前（Z+）へ 向く 木の 筒・鉄の たが・口に 白い 玉
+    for (let z = -11; z <= 10; z++) { const band = z === -7 || z === 2 || z >= 9, r = band ? 6 : 5; for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) { const q = x * x + y * y; if (q <= r * r + 1 && (q > (r - 2) ** 2 || z < 8)) b.put(x, y + 2, z, band ? (y > 2 ? 's' : 'd') : y > 2 ? 't' : (x + 20) % 3 === 0 ? 'b' : 'h'); } }
+    b.orb(0, 2, 9, 4, 4, 3, 'w'); b.box(-1, -9, -7, 1, -4, -5, 'b'); b.box(-3, -3, -13, 3, 7, -12, 'g'); b.box(-1, 8, -3, 1, 9, 1, 'y');
+  },
+  fish(b) {   // 木魚ブーメラン：平たい 木の 魚（上が 頭）
+    for (let y = -14; y <= 15; y++) { const w = y < -8 ? round(2 + (-8 - y) * 1.2) : round(1 + 6 * sin(PI * (y + 8) / 23) ** .6); for (let x = -w; x <= w; x++) { const dp = abs(x) >= w ? 0 : 1; for (let z = -dp; z <= dp; z++) b.put(x, y, z, y < -8 ? 'b' : x === -w ? 't' : y % 5 === 0 && y < 8 ? 'b' : 'h'); } }
+    b.put(2, 11, 2, 'k'); b.put(2, 11, -2, 'k'); b.box(-1, 2, 2, 1, 4, 2, 'y'); for (let i = 0; i < 4; i++) b.put(7 + (i > 1 ? 1 : 0), 3 - i, 0, 'b');
+  },
   seal(b) {   // 若葉の 聖印：柄の 先に 葉の 紋の 円盤
     b.handle(-17, 1);
     for (let x = -8; x <= 8; x++) for (let y = -8; y <= 8; y++) { const q = x * x + y * y; if (q <= 68) for (let z = -1; z <= 1; z++) b.put(x, y + 10, z, q > 46 ? (z === 1 && x < 0 ? 'y' : 'g') : z === 1 ? (abs(x) < 1 || abs(abs(x) - y * .5 - 1) < .8 && y > -4 ? 'm' : 'l') : 'e'); }
@@ -248,6 +267,7 @@ export const WICON = {
   flipper: ['flipper', [-.36, .34, -.33]], sled: ['sled', [-.67, .78, 0]],
   greatsword: ['greatsword', [-.52, .24, -.64]], twinblade: ['dagger', [-.5, .26, -.5]], relic: ['relic', [-.5, .2, -.4]], spear: ['spear', [-.5, .2, -.7]],
   axe: ['axe', [-.45, .22, -.5]], hammer: ['hammer', [-.55, .26, -.5]], crossbow: ['crossbow', [-.75, .55, 0]],
+  ironball: ['ironball', [-.5, .22, -.5]], net: ['net', [-.5, .5, -.25]], cannon: ['cannon', [-.75, .45, 0]], boomerang: ['fish', [-.35, .2, -.6]],
 };
 // 手に 持つ とき（箱の 模型と 同じ 大きさ・握りに 合わせる。fit＝そろえる 軸・rot＝回す・sq＝つぶす・off＝ずらす・k＝大きさ）
 export const HAND = {
@@ -258,6 +278,7 @@ export const HAND = {
   flipper: { vol: 'flipper', o: { one: 1 }, rot: [0, 0, PI] },
   sled: { vol: 'sled', fit: 'z', rot: [0, PI, 0], off: [0, .15, 0] },
   crossbow: { vol: 'crossbow', fit: 'z', off: [0, .04, 0] },
+  ironball: { vol: 'ironball' }, net: { vol: 'net' }, boomerang: { vol: 'fish' }, cannon: { vol: 'cannon', fit: 'z', off: [0, .04, 0] },
 };
 // スキルの id → [レシピ, むき]
 export const VOL_OF = {
@@ -292,5 +313,9 @@ export const WLOOK = {
   frostClaw: { pal: { h: 0x7fa8d8, t: 0xbfe8ff, b: 0x4a6a9a, g: 0xb8c4dc, y: 0xffffff } },
   ironGauntlet: { pal: { h: 0x7d8690, t: 0xb8c0cc, b: 0x4a5058 } },
   frostSled: { pal: { h: 0x7fb8e8, t: 0xbfe8ff, b: 0x4a7ab8, r: 0xffffff, d: 0x8a9ac0, s: 0xe8f4ff } },
+  blazeBall: { pal: { d: 0xb8381a, s: 0xff8a3a, w: 0xffe08a } }, starChain: { pal: { d: 0x4a4a9a, s: 0x8a8ae8, w: 0xfff3a0 } },
+  thornNet: { pal: { t: 0x6f9a4c, w: 0xc8f08a, d: 0x4a6a34 } }, crystalNet: { pal: { t: 0x9fc8ff, w: 0xf0fbff, d: 0x8a6ad8 } },
+  frostCannon: { pal: { h: 0x7fa8d8, t: 0xbfe8ff, b: 0x5a86b8, d: 0x4a6a9a, s: 0xe8f4ff } }, coreCannon: { pal: { h: 0x4a403c, t: 0x6a5a52, b: 0x2a2422, d: 0xb8381a, s: 0xff8a3a, w: 0xffb84a } },
+  boltFish: { pal: { h: 0xe8c23a, t: 0xfff08a, b: 0x8a6a1a } }, starFish: { pal: { h: 0x5a5ad8, t: 0xb8b8ff, b: 0x2f2f8a, y: 0xfff3a0 } },
   moltenSled: { pal: { h: 0x4a403c, t: 0x6a5a52, b: 0x2a2422, r: 0xff7119, d: 0xb8381a, s: 0xff8a3a, g: 0xffb84a } },
 };

@@ -190,3 +190,13 @@ export const DIFFICULTY = {
   growth: [2,1.25], extra: [2,.2,.5,.2,.05],
   limits: [1e12,1e6,100,6,30,10,1.45],
 };
+
+// 1回の通常リロールで希少世界は最大1枚。個体は候補ごとに独立抽選、同時出現は片側1体。
+export const RARE = {
+  garden: .05, first: 2, native: .14, pair: .32,
+  distance: 4.5, target: 6, hp: 2, floor: 32, speed: 1.09, scale: 1.18,
+  queenScale:1.36, moth:{r:.56,dmg:5,spd:2.2,range:4,shotCd:2.3,shotSpd:5,fanA:.32},
+  fan:3, guardianFan:5, reach:1.2, cooldown:.75,
+  echoHp: 95, guardianHp: 165, reward: [0,1,2,3],
+  intro: 2.05, boundary: 1.4, pulse: 1.25, landing: .75,
+};

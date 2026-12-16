@@ -169,7 +169,7 @@ export function fallSide(i) { for (const e of L) if (sideOf(e.x, e.z) === i) { e
 function think(e, dt, P) {
   if (e.d.act === 'idle') { e.vx = e.vz = 0; e.kx = e.kz = 0; return; }   // 宝箱：動かない
   const d = e.d, dx = P.pos.x - e.x, dz = P.pos.z - e.z, dist = Math.hypot(dx, dz) || 1, ux = dx / dist, uz = dz / dist;
-  const sp = d.spd * TUNE.enemySpd, alive = !P.down;
+  const sp = d.spd * TUNE.enemySpd * (e.slw > ctx.t ? .55 : 1), alive = !P.down;   // slw：網に かかった（game/combat.js の lob）
   let tx = 0, tz = 0;
   const pk = e.pk;
   if (e.frz > 0) { e.vx = e.vz = 0; if (e.mode !== 'walk') { e.mode = 'walk'; e.cd = d.cd || (d.atk && d.atk.cd) || 1; } return; }   // こおった：動かない・当たらない（予備動作も 止まる）

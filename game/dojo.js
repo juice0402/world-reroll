@@ -7,7 +7,7 @@ import { buildKeeper, animKeeper } from './keepers.js';
 import { mix, dark } from './noise.js';
 const SUN = 0xfff0d0, SAND = 0xd9c08e, WD = 0x8a5a34, OAK = 0xb07a48, RED = 0x8e2a36, GOLD = 0xd9a441, ST = [0xa9a397, 0x9d978a, 0xb6b0a3, 0x948e82];
 const sunAt = (x, z) => Math.max(0, Math.min(1, .6 - x * .1 + z * .12));   // 左手前ほど 明るい
-const KX = -.3, KZ = -.18, DX = .82, DZ = -.2;   // 店主と 打ちこみ台
+const KX = -.12, KZ = -.18, DX = .96, DZ = -.2;   // 店主と 打ちこみ台
 // 物の かげ（日が 左上 手前から なので 右おくへ ずらす）：[x, z, はば, おく, こさ]
 const SHADE = [[KX + .18, KZ - .08, .45, .3, .45], [DX + .1, DZ - .06, .17, .14, .5], [-1.38, -.98, .5, .2, .4], [1.62, -1.02, .3, .16, .35], [-1.68, .72, .2, .2, .45], [1.62, .66, .42, .22, .4]];
 export function dojo() {
@@ -76,7 +76,7 @@ export function dojo() {
   for (const [y, s] of [[.92, 1], [.66, -1]]) { dp(-.2 * s, y, .02, .3, .07, .07, OAK); dp(-.36 * s, y, .02, .05, .08, .08, dark(OAK, .85)); }
   dp(0, 1.23, 0, .22, .1, .22, 0x8f6038); batch(D, dummy).castShadow = false;
   // 店主（構えて 突く・打ちこみ台の 方を 少し 向く）
-  pg.g.position.set(KX, 0, KZ); pg.g.scale.setScalar(1.5); pg.g.rotation.y = .42; g.add(pg.g);
+  pg.g.position.set(KX, 0, KZ); pg.g.scale.setScalar(1.5); pg.g.rotation.y = .3; g.add(pg.g);
   // 砂けむり（不透明な 小さな 粒・踏みこみの 足もとから 横へ ひろがって 落ちる）
   const puff = Array.from({ length: 10 }, (_, i) => { const m = new T.Mesh(BOX, new T.MeshBasicMaterial({ color: [0xe6d3a8, 0xd9c08e, 0xf0e2bf][i % 3] })); m.visible = false; g.add(m); return m; });
   let ph = .4, age = 9, px = 0, pz = 0, shake = 0, struck = false; const P = 3.2;

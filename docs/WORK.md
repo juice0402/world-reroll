@@ -14,8 +14,9 @@
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 | GPT | 敵・素材図鑑と称号 | game/guide*・game/data/guide*・basepages.js・main.js・hud.js・index.html・tools/guide* | gpt/field-guide・PR #47・受けわたし：実機で図鑑と頭上表示を確認 | 12/16 |
+| GPT | レア個体・希少世界・大型演出と効果音 | game/rare*・guideRecord.js・data/rare*・data/（tune・dims・foes・guide・battleCourse）・roll.js・adventure.js・main.js・signs.js・impact.js・tools/rare* | gpt/rare-encounters・PR #50・受けわたし：実機で出現頻度と界主SEの音量を確認 | 12/16 |
 | GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
-| Claude | （いま）雷の 属性（proc.js の chain）・必殺技の のこり 4つ（雷雲招来・反撃の響き・星の加護・守護の大精霊）・武器 26本の 形の 作り分け | game/proc.js・game/summon.js・game/spfx.js・game/volume.js・game/icons.js・game/data/（kit・gear・words・stats・volumes・volvariants・iconmodels） | claude/thunder | 12/16 |
+| Claude | （いま）装備と スキルの のこり：射程・連続命中・防具 7・自動スキルと カスタム・武器 4系統（鉄球・投網・雪玉砲・魚型ブーメラン）・必殺技屋の 店主 | game/combat.js・proc.js・dojo.js・describe.js・poses.js・icons.js・enemies.js（slw の 1行だけ）・game/data/（gear・kit・weapons・stats・words・models・volumes・iconmodels） | claude/finish | 12/16 |
 | GPT | 通常敵の描画とメモリの軽量化・計測 | game/enemies.js・game/foeBatch.js・tools/foePerf.py | gpt/battle-perf・PR #44・受けわたし：実機で初出撃と密集戦を確認 | 12/16 |
 | GPT | 開始ロールの難易度・報酬と選択画面 | game/（base・basepages・base.css・main・roll・enemies・drops・adventure・hud・foecast・difficulty*・data/（bosses・tune・words））・tools/difficulty* | gpt/roll-difficulty・PR #42・受けわたし：仮倍率を装備追加後に実機検証 | 12/16 |
 
@@ -23,6 +24,8 @@
 - GPT（12/16）戦闘の手応え・連続撃破・検証（game/impact.js・proc.js の dmgFoe・main.js・sound.js・data/tune.js の IMPACT・tools/impact.py）gpt/combat-impact・PR #46・受けわたし：実機で強打の間と密集時の視認性を確認。
 
 ## 受けわたし（次の人へ）
+- 12/16 GPT PR #50 希少種10体・宵灯の庭・界主演出。game/data/tune.js の RARE は通常14%・組み合わせ32%・庭5%の仮値。札の確定時に R.rares を作るのでペア連携時は札と一緒に同期。node tools/rareCheck.mjs と python3 tools/rareCheck.py で確認。
+- 12/16 Claude 装備と スキルの のこり（claude/finish）：武器 17系統・防具 16・射程 range・連続命中 focus・待ち短縮 haste。enemies.js は slw（網の 減速）の 1行だけ さわった。数は 仮＝実機で。
 - 12/16 GPT PR #40 通常敵の出現・索敵を小隊化。python3 tools/foeBalance.py で配置と30秒の装備別戦闘を確認。調整は game/data/tune.js の squads・spawnGap。初期装備と育成後の撃破ペース、ボス前後の難易度を実機確認。
 - 12/16 GPT PR #51 突発イベント24種・オーブ・次元の核。発生率と時間は game/data/tune.js の FEST。#50併用の作業用コピーでも両方のブラウザ検証OK。ペアでは抽選・撃破・拾得・ゲージを同期する。
 - 12/16 GPT PR #51 追加。CLARITYで混雑時の表示量を制御。python3 tools/festivalBudget.pyで加算時刻と予兆を確認。雷の粒の仕様変更時はbits.jsと併せて確認。

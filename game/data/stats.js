@@ -22,6 +22,9 @@ export const STATS = {
   sumPow: { base: 0, u: '%' },    // 召喚獣の 強さ
   guard: { base: 0, u: '%', max: 60 },  // ガード（受ける ダメージを へらす）
   leech: { base: 0, u: '%', max: 20 },  // HP吸収（ふつうの 攻撃だけ）
+  range: { base: 0, u: '%', max: 60 },  // 射程（弾・投げる 武器は その まま・近接は 半分だけ のびる）
+  focus: { base: 0, u: '%' },     // 連続命中（同じ 敵に ふつうの 攻撃を 当てつづけると 1回ごとに 強く・5回ぶんまで）
+  haste: { base: 0, u: '%', max: 40 },  // 自動スキルの 待ち短縮（必殺技の 待ちとは べつ）
   dmgNone: { base: 0, u: '%' },   // 無属性 ダメージ
   dmgIce: { base: 0, u: '%' },    // 氷 ダメージ
   dmgPoison: { base: 0, u: '%' }, // 毒 ダメージ

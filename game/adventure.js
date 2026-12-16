@@ -1,7 +1,7 @@
 // 冒険の 節目（仕様書 2・3.6・3.7・Phase 3）：10ロールごとの ボス・ボスの あとの 帰還ポータル・左右が 同じ 世界の 共鳴の 中ボス
 // ロールの 流れは game/roll.js。ボスと 中ボスの 形と 動きは data/foes.js・何を 落とすかは data/bosses.js
 import { T } from '../engine/core.js';
-import { FOES } from './data/foes.js';
+import { announce, victory, clearRare, updRare } from './rare.js';
 import { BOSSES, RESO, BOSS_MATS } from './data/bosses.js';
 import { DIMS, SPECIAL_MATS } from './data/dims.js';
 import { F, randomSpot, sideDim, sideState, walkAt } from './field.js';
@@ -10,17 +10,17 @@ import { sideOf } from './field.js';
 import { spawnItem, spawnDrop } from './drops.js';
 import { ring } from './fx3d.js';
 import { bit, burst } from './bits.js';
-import { sfx, chime } from './sound.js';
+import { sfx } from './sound.js';
 import { ctx } from './state.js';
 
 let portal = null;
-export function clearAdventure() { removePortal(); ctx.bigs = []; ctx.bonus = 0; starQ.length = 0; starT = 3; }
+export function clearAdventure() { clearRare(); removePortal(); ctx.bigs = []; ctx.bonus = 0; starQ.length = 0; starT = 3; }
 
 // 大きな 敵を 出す（ボス・中ボス）：その 側の あいた 所（主人公から はなれた 所）に・少しの なかまと いっしょに
 function spawnBig(id, dim, side, info) {
   const P = ctx.P, c = randomSpot(side, ctx.rnd, (x, z) => Math.hypot(x - P.pos.x, z - P.pos.z) > 6) || [side ? F.W / 4 : -F.W / 4, 0];
   const e = spawnFoe(id, dim, c[0], c[1], null, .3, true); if (!e) return null;   // 大きな 敵は 数の 上限でも 出す
-  e.big = info; ctx.bigs.push(e); ctx.onBigNote && ctx.onBigNote(FOES[id].name, !!info.boss);
+  e.big = info; ctx.bigs.push(e); announce(e);
   return e;
 }
 // ボス（10ロールめ）
@@ -42,7 +42,7 @@ export function onBigKill(e) {
   for (let k = 0; k < 6; k++) spawnDrop(e.x, e.z, e.dim, 'drop', e.level);
   ctx.bonus = (ctx.bonus || 0) + b.exp * e.level.xp;
   ring(e.x, e.z, .4, 4, .6, 0xfff0c8, 1); ring(e.x, e.z, .2, 2.5, .4, 0xffffff, .8); burst(e.x, .8, e.z, 0xffe2a0, 24, 6, .2, .8);
-  ctx.shake = Math.max(ctx.shake || 0, .3); sfx('boom'); chime();
+  ctx.shake = Math.max(ctx.shake || 0, .3); victory(e);
   ctx.bigs = ctx.bigs.filter(o => o !== e);
   if (b.boss && ctx.R) { ctx.R.bossDown = true; ctx.onBossDown && ctx.onBossDown(ctx.R.roll); }   // 解放は たおした その こまで（相打ちでも）
 }
@@ -91,6 +91,7 @@ export function removePortal() {   // 門の 形と 材質を 手ばなす（光
 export const portalAt = () => portal && [portal.x, portal.z];
 
 export function updAdventure(dt) {
+  updRare(dt);
   updStars(dt);
   if (ctx.bigs && ctx.bigs.some(o => o.fall)) ctx.bigs = ctx.bigs.filter(o => !o.fall);   // 奈落に 落ちた 中ボスは 手ばなす
   const zb = zoneBuff(); if (zb && !ctx.lite && Math.random() < dt * 6) { const P = ctx.P, a = Math.random() * 6.28; bit(P.pos.x + Math.cos(a) * .5, .2, P.pos.z + Math.sin(a) * .5, 0, 1.2, 0, zb.regen ? 0xb8f0b0 : 0xffe08a, .07, .7, -.3); }   // 力の つぶ

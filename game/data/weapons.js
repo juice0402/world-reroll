@@ -21,5 +21,12 @@ export const WEAPONS = {
   // 聖具 RL：近めの 光の 弾が 敵を ぬける・石弓 XB：遠くへ 重い 1発（pose：かまえ方）
   relic: { kind: 'bolt', rate: 2.1, mult: .75, range: 6, speed: 10, knock: .2, pierce: 2, model: 'relic', shot: 'bolt' },
   crossbow: { kind: 'bolt', rate: 1.1, mult: 2.1, range: 12.5, speed: 30, knock: .5, pierce: 1, model: 'crossbow', shot: 'arrow', pose: 'bow' },
+  // 指南書 40 の さいごの 4系統（12/16）。鉄球 IB：鎖の 輪で まわり ぜんぶ（ハンマーより 遠く・1発は 軽め）
+  ironball: { kind: 'arc', rate: .95, mult: 1.5, reach: 3.0, arc: 360, knock: 1.1, model: 'ironball', ball: 1 },
+  // 投網 NT・雪玉砲 SN：山なりに 投げて 落ちた 所の まわりを ぜんぶ（lob：r 半径・t 飛ぶ 秒・h 高さ・slow 足を おそくする 秒〔ボスには 効かない〕・knock はじく〔−は 内へ〕・c 色）
+  net: { kind: 'bolt', rate: 1.25, mult: .9, range: 7, speed: 12, knock: .1, model: 'net', shot: 'net', lob: { r: 2.1, t: .42, h: 1.6, slow: 1.8, knock: -1.5, c: 0xe8dcc0, grow: 1.2, spin: 3 } },
+  snowcannon: { kind: 'bolt', rate: .95, mult: 1.7, range: 9.5, speed: 12, knock: .6, model: 'cannon', shot: 'ball', pose: 'bow', lob: { r: 1.7, t: .5, h: 2.2, knock: 5, c: 0xffffff } },
+  // 魚型ブーメラン BR：行って もどる（back）。行きと 帰りで 1回ずつ・とおった 敵 ぜんぶ
+  boomerang: { kind: 'bolt', rate: 1.3, mult: .8, range: 6.5, speed: 13, knock: .2, model: 'boomerang', shot: 'fish', back: 1 },
   sled: { kind: 'arc', rate: 1.5, mult: .7, reach: 1.5, arc: 120, knock: .7, model: 'sled', sled: 1, glide: { full: 5, decay: 1.2, ram: .3, ramMult: .55, r: 1.2, bonus: .5 } },
 };
