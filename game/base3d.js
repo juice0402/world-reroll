@@ -1,3 +1,4 @@
+import { resultProps } from './crownResult.js';
 import { atHome } from './gesture.js';
 import { islandEntrance } from './uiMotion.js';
 import {garden,settle} from './garden.js';
@@ -62,6 +63,7 @@ export function makeBase3d() {
   scene.add(sun); scene.add(sun.target);
   let sunY = 6; const isl = new T.Group(); scene.add(isl); batch(island(), isl);
   const pg = buildPenguin(true); pg.g.scale.setScalar(1.25); isl.add(pg.g);
+  const props=resultProps(pg);
   const shops = makeShops(scene);
   const gardenFrame = garden(isl);
   let active = false;   // ホームの ときだけ 朝の 島（石門・木・花・光の 粒・朝の 光と 遠景・指南書 45）
@@ -125,6 +127,7 @@ export function makeBase3d() {
         dress(pg, gear);
         // まばたき・首かしげ・持ち直しは game/poses.js。冒険の あとは すわる（tired）／ぴょんと はねて かかげる（cheer）
         pg.g.rotation.y = active ? -.39+.14*Math.sin(t*.6) : pose ? -.2 : Math.sin(t * .45) * .55 - .15; posePenguin(pg, { t, dt, hold: !pose, pose: pose === 'tired' ? 'sit' : pose });
+        props(pose,gear,dt);
         if (active) atHome(pg,dt); else pg.homeTime=pg.reply=0;
         pg.g.position.y = pose === 'tired' ? -.04 : 0;
         isl.position.y = Math.sin(t * .8) * .05;

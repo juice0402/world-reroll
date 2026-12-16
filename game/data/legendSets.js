@@ -1,4 +1,10 @@
 // 武器、星の色、共鳴するスキル・カスタム・装飾品、星飾りの中心（模型の座標）
+export const royalRook={
+  prismSeed:'跳ねるたび氷・炎・雷に変化',
+  chorusBell:'こぺん3羽以上で巨大こぺんに合体',
+  choirHorn:'音波が敵から敵へと反響する',
+  binaryNest:'巣箱2台の射程が重なる敵に集中砲火',
+};
 export const stars={
   orbitBlade:['sword','星環の剣',0xffbc45,'shock','sharp','luckyCharm'],
   cometBow:['bow','彗星の弓',0x64ffff,'twinShot','split','twinClasp'],
@@ -23,5 +29,9 @@ export const stars={
   springBlade:['sword','春告げの剣',0xff96c3,'healWave','leech','lifeRing',0,-5,4],
   denBell:['relic','星渡りの鈴',0xffdd79,'guardSprite','spiritUp','spiritPact',0,4,7],
   sunMaul:['hammer','太陽の大槌',0xf77547,'counter','wall','clawWard',0,8,5],
+  prismSeed:['gemspit','三彩の魔石',0xa5f5ff,'chainBolt','frostEdge','stormCharm',0,3,6],
+  chorusBell:['choir','皇帝の呼び鈴',0xffc250,'callPen','pack','bellCharm',0,9,3],
+  choirHorn:['voice','山彦の大声筒',0x86ffe1,'echoHit','echo','ripplePin',0,9,8],
+  binaryNest:['nestbox','双星の巣箱',0xb793ff,'streamShot','pierce','pierceShard',0,9,6],
   royalShield:['shield','真冬の王盾',0x79d3ff,'wallBreak','rampart','filmNeck',0,0,5],
 };

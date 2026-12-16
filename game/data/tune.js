@@ -270,7 +270,17 @@ const wave=pow=>({do:'wave',pow});
 const step=(every,act)=>on('move',.45,act,{every});
 const nova=(pow,r)=>({do:'nova',pow,r,look:'quake'});
 export const STAR_STEP=1.18;
+export const CROWN={
+  tones:['ice','fire','bolt'],hues:[0x93edff,0xff974e,0xffed77],afflict:.85,
+  fuse:3.4,rest:7,minimum:3,giant:2.7,force:1.17,
+  relay:3,jump:2.6,falloff:.48,focus:1.22,forge:2,
+  launch:7,lift:.78,flight:1.55,
+};
 export const STAR_POWER={
+  prismSeed:[[nth(4,stars(60))],on('status',2,arc(60))],
+  chorusBell:[[add('summon',ROOK.choir.cap),on('sumHit',2,nova(53,1.7))],on('sumHit',3.5,stars(70))],
+  choirHorn:[[nth(3,ripple(35))],on('ultimate',3,ice(108,4))],
+  binaryNest:[[nth(7,pierce(82))],on('hit',2.6,arc(64))],
   orbitBlade:[LEGEND.effects[0],on('crit',1.5,arc(64))],
   cometBow:[LEGEND.effects[1],nth(6,pierce(85))],
   dawnStaff:[LEGEND.effects[2],on('sumHit',1.7,stars(55))],
@@ -355,3 +365,19 @@ export const BOSS_TRIAL = {
 };
 // 立てて 持つ 武器の かたむき（ラジアン）：杖を 放つ ときに 前へ たおす／ための とき 後ろへ ひく／弓の 前への かたむきと 体から はなす 長さ
 export const HOLD = { staffAim: 1.15, staffBack: .25, bowLean: .1, bowOut: .16 };
+
+// 界主の防具と装飾品。追加の攻撃は通常攻撃の命中として数えない。
+export const BOSS_GIFTS={
+  tuskMail:[add('def',14),step(7,{do:'barrier',of:'def',pow:58})],
+  tuskSeal:[on('blocked',2.1,{do:'nova',of:'def',pow:142,r:2.8,at:'self'})],
+  duneCape:[add('mspd',14),step(8,wave(89))],
+  dunePin:[on('kill',4,{do:'tempo',v:27,sec:2.2})],
+  bergCoat:[add('hp',65),on('hurt',4,{do:'barrier',of:'hp',pow:8})],
+  bergStone:[on('barrierBreak',3,ice(108,3.4))],
+  sunPlate:[add('guard',10),on('blocked',3,fire(98))],
+  sunPulse:[on('hit',1.8,arc(82),{need:'brn'})],
+  elderMantle:[add('summon',1),on('tick',1,{do:'summon',sec:12},{every:8})],
+  elderBud:[on('sumHit',2,{do:'heal',of:'hp',pow:3})],
+  irisRobe:[add('haste',10),on('ultimate',4,stars(112,4))],
+  irisDrop:[on('crit',1.8,pierce(92))],
+};
