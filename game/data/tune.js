@@ -1,3 +1,9 @@
+// UI演出（ミリ秒）。入力受付・戦闘の時刻には使わない
+export const UI_MOTION = {
+  island: 760, logo: 520, row: 340, page: 240, panel: 290,
+  step: 44, tap: 290, select: 230, gate: 410, shine: 4700,
+};
+
 // 数字は ぜんぶ ここ（仕様書の「仮の値」。実機で 調整パネル ?dev=1 から 決める・製品の 決まった値に しない）
 export const TUNE = {
   // フィールド（はば fieldW × たて fieldH の 中に 縦長の 楕円・左右に 半分ずつ）・岩山（片側に 何こ・1つ 何マスから 何マス）

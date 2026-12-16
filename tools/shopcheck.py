@@ -48,7 +48,7 @@ async def ui(b, port, shop, tryk):
         if w == 390 and h == 844 and rows[1] < 120: ng(at, f'展示が 低い（{rows[1]:.0f}点）')
         ntab = max(1, len(await pg.query_selector_all('.atabs button')))
         for ti in range(ntab):
-            if ntab > 1: await pg.evaluate(f"()=>document.querySelectorAll('.atabs button')[{ti}].click()"); await pg.wait_for_timeout(250)
+            if ntab > 1: await pg.evaluate(f"()=>document.querySelectorAll('.atabs button')[{ti}].click()"); await pg.wait_for_timeout(900)   # えらんだ 品の 強調（game/uiMotion.js・0.23秒）が おわってから 測る
             r = await pg.evaluate(RECTS); a = f'{at} タブ{ti + 1}'; l, rr = r['clip']; vis = [c for c in r['cells'] if c[1] > l + .6 and c[0] < rr - .6]
             for c in vis:   # ④（スクロールの 位置は 1点 きざみなので 1点 まで よい）
                 if c[0] < l - 1 or c[1] > rr + 1: ng(a, f'一覧の はしで 品が のぞく（{c[0]:.1f}〜{c[1]:.1f}・見える 所 {l:.1f}〜{rr:.1f}）')

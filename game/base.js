@@ -2,6 +2,7 @@
 // ページ：home ホーム／gear 装備／chg 変更の 一覧／det くわしく／cus カスタム／tree スキルツリー／shop お店／go 出撃／set 設定
 // 素材で 解放するのは お店だけ（12/15 しょーくん）。装備の 画面は つけるだけ。カスタムは 枠に おぼえる
 import { SAVE, save, calc, unlock, canPay, setCustom, pointsLeft, HOLE_OWNER } from './build.js';
+import { pageMotion, leaveBase } from './uiMotion.js';
 import { TUNE } from './data/tune.js';
 import { GEAR, GEAR_IDS } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS, CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
@@ -56,7 +57,7 @@ function onRange(e) {
   O.onOpt && O.onOpt(true);
 }
 export function showBase(p) { if (p) { UI.page = p; hist = []; } $('base').hidden = false; calm(); render(); }
-export function hideBase() { $('base').hidden = true; closeSheet(); }
+export function hideBase() { lastPage = ''; leaveBase(); $('base').hidden = true; closeSheet(); }
 
 // どの 枠か：weapon armor acc0 acc1 skill0〜2 special hole0〜7
 export const famOf = k => k.startsWith('acc') ? 'acc' : k.startsWith('skill') ? 'skill' : k.startsWith('hole') ? 'custom' : k;
@@ -139,6 +140,7 @@ function back() { UI.page = hist.pop() || 'home'; sfx('back'); closeSheet(); ren
 
 const TITLE = { diff: () => U.diffT, gear: () => U.gear, chg: () => fill(U.chgT, { s: WORDS.tab[famOf(UI.slot)] }), det: () => fill(U.detT, { s: WORDS.tab[famOf(UI.slot)] }), cus: () => U.cusT, tree: () => U.treeT, shop: () => WORDS.shop[UI.shop], go: () => U.goT, set: () => U.setT };
 const PAGES = { diff: diffPage, res: resPage, home: homePage, gear: gearPage, chg: chgPage, det: detPage, cus: cusPage, tree: treePage, shop: shopPage, go: goPage, set: setPage };
+let action = null;
 export function render() {
   const p = UI.page, b = $('base'); b.dataset.p = p; b.dataset.forge = p === 'shop' && UI.shop === 'smith' ? 'yes' : 'no'; $('app').classList.toggle('athome', p === 'home');
   $('bTitle').textContent = TITLE[p] ? TITLE[p]() : '';
@@ -162,7 +164,8 @@ export function render() {
   }
   const sel = pg.querySelector('.arow .sel'); if (sel) { const row = sel.parentNode, l = sel.offsetLeft - row.offsetLeft; if (l < row.scrollLeft || l + sel.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = l - (row.clientWidth - sel.offsetWidth) / 2; }   // えらんだ 品は 一覧の 見える 所に
   lastKey = key;
-  if (p !== lastPage) { pg.classList.remove('enter'); void pg.offsetWidth; pg.classList.add('enter'); lastPage = p; }
+  pageMotion(p,p !== lastPage,action?.a === 'back',action);
+  lastPage = p;
 }
 
 // どこに 3D を 描くか（main.js の 1こまで 見る）：mode・ぼかし・置く 所・着せる 装備
@@ -204,6 +207,8 @@ function burst(el) {
 function onClick(e) {
   if (calmed()) return;
   const b = e.target.closest('[data-a]'); if (!b) { if (e.target.id === 'sheet') closeSheet(); return; }
+  action = { ...b.dataset };
+  queueMicrotask(() => { action = null; });
   const a = b.dataset.a, id = b.dataset.id, k = b.dataset.k;
   if (a === 'back') back();
   else if (a === 'nav') nav(b.dataset.p, b.dataset.p === 'shop' ? { shop: id, tab: 0, spick: null, said: '', sayKey: '' } : b.dataset.p === 'chg' ? { slot: k, pick: cur(k), wk: 'all' } : null);
