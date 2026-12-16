@@ -27,6 +27,7 @@ import { BUILDS } from './data/builds.js';
 import { WEAPONS } from './data/weapons.js';
 import { TUNE } from './data/tune.js';
 import { STARTERS } from './data/starter.js';
+import { fixSave } from './saveFix.js';
 
 const starterOwn = Object.fromEntries(STARTERS.map(w => [w.id, 1]));
 export let firstVisit = true;
@@ -47,9 +48,9 @@ export function loadSave() {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (s && s.v === 1) {
       firstVisit = false;
-      const missing = STARTERS.some(w => !s.own?.[w.id]);
-      SAVE = Object.assign(fresh(), s, { sp: s.sp, own: { ...s.own, ...starterOwn } });
-      if (fixPts() || missing) save();
+      SAVE = fixSave(s, fresh());   // 形の こわれ・いまは ない 物の id を 手当て（game/saveFix.js）。はじめの 武器は いつも 持って いる
+      const fixed = JSON.stringify(SAVE) !== JSON.stringify(s);
+      if (fixPts() || fixed) save();
     }
   } catch (_) { }
   return SAVE;
