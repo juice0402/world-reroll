@@ -35,9 +35,11 @@
 .rsWorld{width:43px;height:40px;object-fit:contain;filter:drop-shadow(0 2px 3px #171425)}
 .rsPath small{font-size:10px;text-align:center;color:#f6eedc;line-height:1.16;overflow-wrap:anywhere}
 @keyframes rsIsland{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-#base .rsPanel .rsPrizes{display:flex;align-items:center;gap:10px;overflow:hidden;padding:9px 11px;text-align:left;background:linear-gradient(105deg,#745232,#3a2f39);border-color:var(--edge)}
-.rsPrizes small{color:var(--shine);font-size:12px;flex:none}
-.rsPrizes b{font-size:13px;flex:1;line-height:1.5}
+#base .rsPanel .rsPrizes{display:flex;align-items:baseline;gap:10px;overflow:hidden;padding:9px 11px;text-align:left;background:linear-gradient(105deg,#745232,#3a2f39);border-color:var(--edge)}
+.rsPrizes small,.rsPrizes b{font-family:inherit;font-weight:700;font-size:13px;line-height:20px}
+.rsPrizes svg{align-self:center;flex:none}
+.rsPrizes small{color:var(--shine);flex:none}
+.rsPrizes b{min-width:0;flex:1;overflow-wrap:anywhere}
 #base .rsPanel .lb b{font-size:13px;color:#ffefca;letter-spacing:.06em}
 #base .rsPanel .mtiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-height:clamp(104px,20vh,205px);overflow:auto;padding:3px 2px}
 #base .rsPanel.choosing .mtiles{max-height:clamp(170px,32vh,325px)}
