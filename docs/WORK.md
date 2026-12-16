@@ -24,6 +24,8 @@
 - GPT（12/16 21:31 JST）最高到達ロールで段階入荷（game/catalog*・data/catalog*・data/tune.js・base.js・build.js・pagegear.js・pageshop.js・atelier.js・guideRecord.js・results.js・main.js・tools/catalog*） gpt/roll-catalog・PR #65・受けわたし：初期20品→ROLL 10で全武器種→40で通常全品。#61の初期所持・#62の討伐条件・#64の候補制限と併用。旧PR間の作業板の行を保持し小画面を確認。
 - GPT（12/16）新武器4系統の接続（game/data/catalog.js・tools/catalogCheck.mjs） gpt/roll-catalog・PR #65・受けわたし：装備のroll指定で追加入荷。限定品は除外。
 
+- GPT | 全武器の固有動作・打点・手応え | game/weapon*.js・player.js・data/words.js・combat.js・poses.js・impact.js・data/tune.js・tools/weapon*.mjs | gpt/weapon-rhythm・PR #71・受けわたし：#66と合同で21系統を点検。実機で手応え、音量と混戦の視認性を確認希望 | 12/16
+
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 - GPT | 自動スキル41・必殺技18の演出と星の加護 | game/skill*.js・data/skill*.js・data/tune.js・proc.js・combat.js・fx3d.js・spfx.js・player.js・summon.js・tools/skill*.mjs | gpt/skill-spectacle・PR #70・受けわたし：実機で音量、予兆との重なり、召喚と範囲技の負荷を確認希望。#64〜66との合同検査済み | 12/16
