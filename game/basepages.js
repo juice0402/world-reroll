@@ -1,6 +1,8 @@
 // 拠点の ページ：ホーム・出撃・開始難易度・設定・冒険の あと（ほかは pagegear.js・pageshop.js）。動きは base.js
 // 設定は 一時停止の 中でも 同じ 中身を 使う（inPause）
 import { SAVE } from './build.js';
+import { guideButton } from './guide.js';
+import { equipped, titleName, unlockedNow } from './guideRecord.js';
 import { PENGUIN } from './data/models.js';
 import { WORDS, nameOf, fill } from './data/words.js';
 import { iconImg } from './icons.js';
@@ -14,7 +16,7 @@ export const logo = big => `<div class="logo${big ? ' big' : ''}">${LOGO}<span>W
 // ホーム：ロゴ・浮き島の ペンギン・装備／スキルツリー・出撃（設定は 右上の 小さな 歯車）
 export function homePage() {
   return `<button type="button" class="glass ico tr" data-a="nav" data-p="set" aria-label="${U.settings}">${GY.gear}</button>
-    ${logo(true)}<div id="st3d" data-m="pen" class="hst"></div>
+    ${guideButton()}${logo(true)}<div id="st3d" data-m="pen" class="hst"><span class="guideTitle" id="homeTitle" ${equipped() ? "" : "hidden"}>${titleName(equipped())}</span></div>
     <div class="hbtns"><button type="button" class="glass hb" data-a="nav" data-p="gear">${GY.sword}<i></i><span>${U.gear}</span></button>
     <button type="button" class="glass hb" data-a="nav" data-p="tree">${GY.tree}<i></i><span>${U.treeT}</span></button></div>
     <button type="button" class="gold go" data-a="nav" data-p="go"><span>${U.go2}</span>${GY.arrow}</button>`;
@@ -73,5 +75,6 @@ export function resPage() {
       <div class="drow"><button type="button" class="glass" data-a="solo">${U.again}</button><button type="button" class="gold" data-a="home">${U.backHome}</button></div>`;
   return `<div class="rtop${r.ok ? ' ok' : ''}"><b>${r.ok ? U.resOk : U.resT}</b><i class="dl"></i><span>${U.reachR}<b>${r.roll}</b></span></div><div id="st3d" data-m="pen" class="rst"></div>
     <div class="pnl"><div class="big3 card"><span><small>${U.reachR}</small><b>${r.roll}</b></span><span><small>${U.killsT}</small><b>${r.kills}</b></span><span><small>${U.ptsGot}</small><b>${r.pts || 0}</b></span></div>
+      ${unlockedNow().length ? `<button type="button" class="glass" data-prizes>✦ 称号獲得　${unlockedNow().join('・')}</button>` : ''}
       ${body}</div>`;
 }
