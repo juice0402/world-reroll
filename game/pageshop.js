@@ -52,6 +52,6 @@ export function treePage() {
   const n = NODES[UI.node] || NODES.a1, taken = SAVE.tree[n.id], c = hex(PATH_C[n.path]);
   const nxt = all >= TUNE.spMax ? U.maxPt : fill(U.nextPt, { n: expNext() });
   return `<div class="tcols">${cols}</div><p class="tnext">${nxt}</p>
-    <div class="pnl"><div class="dh"><span class="dia big" style="--c:${c}">${iconSpin(n.id, null)}</span><span class="nt"><small>${fill(U.step, { p: WORDS.path[n.path], n: n.i + 1 })}${n.pt > 1 ? '・' + fill(U.pt, { n: n.pt }) : ''}</small><b>${esc(WORDS.node[n.id] || lines(n.fx)[0])}</b>${lines(n.fx).map(l => `<small>${esc(l)}</small>`).join('')}</span></div>
+    <div class="pnl"><div class="dh"><span class="dia big" style="--c:${c}">${iconSpin(n.id, null)}</span><span class="nt"><small>${fill(U.step, { p: WORDS.path[n.path], n: n.i + 1 })}${n.pt > 1 ? '・' + fill(U.pt, { n: n.pt }) : ''}</small><b>${esc(WORDS.node[n.id] || lines(n.fx)[0])}</b>${lines(n.fx).slice(WORDS.node[n.id] ? 0 : 1).map(l => `<small>${esc(l)}</small>`).join('')}</span></div>
     <div class="drow"><button type="button" class="glass" data-a="reset">${GY.redo}${U.reset}</button><button type="button" class="gold${taken ? ' off' : ''}${!taken && left < n.pt ? ' dim' : ''}" data-a="take">${taken ? U.drop : U.take}</button></div></div>`;
 }
