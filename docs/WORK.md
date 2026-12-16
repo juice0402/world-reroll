@@ -9,6 +9,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | 敵の初期配置・増援の密度と難易度の計測 | game/enemies.js・game/data/tune.js の出現設定・tools/foeBalance.py | gpt/encounter-spacing | 12/16 |
 | GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
 | Claude | （いま）装備と スキルの 見た目：指南書 47 の 立体（武器 13・必殺技 12）。つぎは 防具と 自動スキル | game/volume.js・game/data/volumes.js・game/icons.js・game/penguin.js の 武器の 所・game/atelier.js の 回し方 | claude/volume47 | 12/16 |
 
