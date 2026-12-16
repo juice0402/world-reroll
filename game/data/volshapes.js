@@ -64,3 +64,20 @@ export const SHAPES = {
 // むき（左右・上下・かたむき）。書いて いない 形は DEF
 export const SPOSE = { swordIc: [-.5, .24, -.6], arrow: [-.4, .2, -.7], feather: [-.3, .2, 0], spiral: [-.36, 1.0, -.2], wind: [-.3, .3, -.1], boot: [-.9, .3, 0], mountain: [-.5, .45, 0], fang: [-.4, .2, .15], wave: [-.25, .15, 0], foot: [-.2, .1, .15], bubble: [-.4, .3, 0], hourglass: [-.5, .3, 0], bell: [-.4, .3, -.2] };
 export const SDEF = [-.45, .25, 0];
+
+// ワンポイントの かざり（同じ 形の 品を 見分ける）：その 品の 素材が とれる 世界の しるし。大きさは 7こま くらい
+export const DECOS = {
+  grass(b) { b.line([0, -3, 0], [0, 1, 0], 'e'); b.orb(-2, 2, 0, 2, 1, 1, 'l'); b.orb(2, 3, 0, 2, 1, 1, 'm'); b.put(0, 2, 1, 'm'); },
+  desert(b) { b.box(-1, -3, -1, 1, 3, 1, 0x5f9a52); b.box(-3, 0, 0, -2, 0, 0, 0x5f9a52); b.box(-3, 0, 0, -3, 2, 0, 0x5f9a52); b.box(2, -1, 0, 3, -1, 0, 0x5f9a52); b.box(3, -1, 0, 3, 1, 0, 0x5f9a52); b.box(-1, 4, -1, 1, 4, 1, 0xff9ab8); b.put(0, 5, 0, 'y'); },
+  fire(b) { b.orb(0, -1, 0, 3, 2, 2, 'o'); b.orb(0, 1, 0, 2, 2, 2, 'o'); b.orb(0, 0, 1, 1, 2, 1, 'f'); b.put(0, 4, 0, 'o'); b.put(1, 3, 0, 'o'); b.put(0, 0, 2, 'w'); },
+  ice(b) { b.crystal(0, 0, 0, 3, 4, 'c', 'i', 'a'); },
+  forest(b) { b.box(-1, -3, -1, 1, 0, 1, 'w'); b.orb(0, 2, 0, 4, 2, 4, 'r'); b.put(-2, 3, 2, 'w'); b.put(2, 3, 0, 'w'); b.put(0, 4, 1, 'w'); },
+  crystal(b) { b.crystal(0, 0, 0, 3, 4, 'p', 'w', 'v'); b.crystal(3, -2, 1, 1, 2, 'p', 'w', 'u'); },
+  star(b) { b.orb(0, 0, 0, 3, 3, 3, 'y', true); for (const [x, y, z] of [[4, 0, 0], [-4, 0, 0], [0, 4, 0], [0, -4, 0], [0, 0, 4]]) b.put(x, y, z, 'w'); },
+  crown(b) { b.hoop(0, -1, 0, 3, 3, 'g', true); b.hoop(0, 0, 0, 3, 3, 'y', true); for (const [x, z] of [[3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, -2], [2, -2], [-2, 2]]) b.box(x, 1, z, x, (x && z) ? 1 : 3, z, 'y'); b.put(0, 0, 4, 'r'); },
+};
+// 素材 → しるし（品の 必要素材で 決める・ボスの 素材が あれば 王冠。はじめから 持って いる 品は しるし なし）
+const M = { grass: 'leaf gleaf', desert: 'sand amber', fire: 'ember magma', ice: 'frost core', forest: 'wood spiritLeaf', crystal: 'gemShard prism', star: 'starShard' };
+const THEME = {}; for (const k in M) for (const m of M[k].split(' ')) THEME[m] = k;
+const RANK = ['star', 'crystal', 'fire', 'ice', 'forest', 'desert', 'grass'];   // 2つ まざる ときは めずらしい 世界の ほう
+export const decoOf = cost => { if (!cost) return null; const ks = Object.keys(cost); if (ks.some(k => !THEME[k])) return 'crown'; return RANK.find(t => ks.some(k => THEME[k] === t)); };   // 表に ない 素材＝ボスの 素材 → 王冠

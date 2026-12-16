@@ -4,6 +4,7 @@
 //   ボスを たおすと すぐ 次の 3択（帰還の地が かならず 1つ・R.post）。帰還の地には 帰還ポータル（game/adventure.js）
 // 安全：警告は いつも 3秒 以上（ゲージが 急に たまっても、えらぶ・にげる 時間を のこす）
 // ロール番号：R.roll は 組み上がった 回数（開始難易度の ぶんから）。ボスの ロールも 1つ・ボスの あとの 3択は 次の ふつうの ロール（二重に 数えない）
+import { interval } from './difficulty.js';
 import { TUNE } from './data/tune.js';
 import { DIMS, DIM_IDS, ADV_IDS, TREASURE_IDS, CHOICE_W } from './data/dims.js';
 import { BOSSES, BOSS_IDS } from './data/bosses.js';
@@ -29,7 +30,7 @@ export function choose(i) {
 export const isBossPick = id => !!BOSSES[id];
 // 1まいごとに 種類（ふつう・有利・お宝）を 重みで えらぶ（すすんだ ロールで 有利と お宝が 少し ふえる・同じ 世界は 2まい 出さない）
 function pickWorlds(n, taken = []) {
-  const R = ctx.R, w = CHOICE_W.find(r => R.roll + 1 <= r[0]), out = [];
+  const R = ctx.R, w = CHOICE_W.find(r => R.roll + 1 <= r[0]) || CHOICE_W[CHOICE_W.length - 1], out = [];
   for (let k = 0; k < n; k++) {
     const v = ctx.rnd() * (w[1] + w[2] + w[3]), pool = v < w[1] ? DIM_IDS : v < w[1] + w[2] ? ADV_IDS : TREASURE_IDS;
     const free = pool.filter(id => !out.includes(id) && !taken.includes(id)), list = free.length ? free : DIM_IDS.filter(id => !out.includes(id));
@@ -42,7 +43,7 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = ctx.rn
 function startWarn() {
   const R = ctx.R;
   const cands = R.post ? shuffle(['home', ...pickWorlds(2)])   // ボスの あと：帰還の地は かならず
-    : (R.roll + 1) % 10 === 0 ? shuffle(BOSS_IDS.slice()).slice(0, 3)   // 10ロールめ：ボスを えらぶ
+    : (R.roll + 1) % interval === 0 ? shuffle(BOSS_IDS.slice()).slice(0, 3)   // 10ロールめ：ボスを えらぶ
       : pickWorlds(3);
   Object.assign(R, { phase: 'warn', t: 0, side: R.next, warn: Math.max(3, TUNE.warnSec), cands, pick: null, beep: 0, gauge: 1 });
   warnSide(R.side, R.warn); sfx('warn');

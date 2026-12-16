@@ -9,7 +9,7 @@ function act(a, ev) {
   const at = a.at === 'target' || (!a.at && (ev === 'hit' || ev === 'kill' || ev === 'status')) ? 'target' : 'self';
   const o = { of: W.of[a.of || 'atk'], pow: a.pow, r: a.r, sec: a.sec, n: a.n ?? a.min, bar: a.bar };
   if (a.do === 'nova') o.at = at === 'target' ? W.atTarget : '';
-  else if (a.do === 'freeze' || a.do === 'poison') o.at = a.r ? fill(W.atArea, { r: a.r }) : at === 'target' ? W.atTargetO : '';
+  else if (a.do === 'freeze' || a.do === 'poison' || a.do === 'burn') o.at = a.r ? fill(W.atArea, { r: a.r }) : at === 'target' ? W.atTargetO : '';
   return fill(W.act[a.do] || a.do, o);
 }
 

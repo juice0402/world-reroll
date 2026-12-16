@@ -1,12 +1,14 @@
-// 敵：わく・考える（data/foes.js の act）・ぶつかる・たおれる。形ごとに むれ描き 1つ（敵が ふえても 描く回数は ふえない）
+// 敵：わく・考える（data/foes.js の act）・ぶつかる・たおれる。通常敵を まとめて むれ描き 1つ（敵が ふえても 描く回数は ふえない）
 // ならびの 表（マスごとの つながり）で となりの 敵だけを 見る＝300体でも 軽い
 import { beginRigs, endRigs, clearRigs, drawRig } from './foeRig.js';
+import { difficulty } from './difficulty.js';
 import { createSwarm } from '../engine/swarm.js';
 import { guest, cast } from './foecast.js';
 import { TUNE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
-import { FOES, FOE_IDS } from './data/foes.js';
-import { foePal, foeMotion, foeParts, DIE_SEC } from './foelook.js';
+import { FOES } from './data/foes.js';
+import { makeFoeBatch } from './foeBatch.js';
+import { foePal, foeMotion, DIE_SEC } from './foelook.js';
 import { tryAttack, stepAttack, stomp, snd, close, slamAt } from './foeact.js';
 import { SHOT } from './data/models.js';
 import { F, free, flyAt, sideOf, sideState, sideDim, randomSpot } from './field.js';
@@ -16,64 +18,100 @@ import { warnFx, ring } from './fx3d.js';
 import { sfx } from './sound.js';
 import { ctx } from './state.js';
 
-const CAP = 420, L = [], SH = [], SW = {};
+const CAP = 420, L = [], SH = [];
+let batch;
 let shotSw = null, head = null, next = null, gw = 0, gh = 0, acc = 0, rmax = 0;   // rmax：表に いる 敵の いちばん 大きい 半径
 export const foes = L;
 
 export function makeFoes() {
-  // こま 7つ（歩き A／B・予備動作・攻撃・しぐさ・2つめ）を 1つの むれで（game/foelook.js の foeParts）・前後の かたむきは 体の 向きに そって
-  for (const k of FOE_IDS) if (!FOES[k].boss) SW[k] = createSwarm(ctx.scene, foeParts(FOES[k]), FOES[k].cap || CAP, { mask: true, order: 'YXZ' });   // ボスは 数こ
+  batch = makeFoeBatch(ctx.scene, CAP);
   shotSw = createSwarm(ctx.scene, SHOT, 200, { shadow: false, mat: { emissive: 0x7a2a10 } });
 }
-export function clearFoes() { clearRigs(); L.length = 0; SH.length = 0; }
+export function clearFoes() { clearRigs(); acc = want = remaining = 0; L.length = 0; SH.length = 0; }
 
 const pickW = (o, r) => { let t = 0; for (const k in o) t += o[k]; let v = r() * t; for (const k in o) { v -= o[k]; if (v <= 0) return k; } return Object.keys(o)[0]; };
 
-// 1体 わかせる（上から ぽとっと 落ちてくる）。pk：群れ（気づくまで 群れの まわりを うろうろ）
+// 1体 わかせる（上から ぽとっと 落ちてくる）。pk：群れ（気づくまで 各自の持ち場の まわりを うろうろ）
 export function spawnFoe(k, dim, x, z, pk = null, delay = 0, force = false) {
   if (L.length >= CAP && !force) return null;
   // すすんだ ロールで 少しずつ 強く（体力だけを ふやさない：強さも 少し・仕様書 7）
-  const d = FOES[k], roll = ctx.R ? ctx.R.roll : 0, hp = d.hp * TUNE.enemyHp * (1 + roll * .07), pow = 1 + roll * .05;
-  const e = { k, d, dim, pal: foePal(k, dim), x, z, y: 6, vx: 0, vz: 0, kx: 0, kz: 0, hp, max: hp, t: Math.random() * 9, fl: 0, ry: Math.random() * 6,
+  const d = FOES[k], level = difficulty(ctx.R?.roll || 0);
+  const hp = d.hp * TUNE.enemyHp * level.hp, pow = level.attack;
+  const e = { k, d, dim, level, pal: foePal(k, dim), x, z, y: 6, vx: 0, vz: 0, kx: 0, kz: 0, hp, max: hp, t: Math.random() * 9, fl: 0, ry: Math.random() * 6,
     drop: .45 + delay, fall: false, vy: 0, mode: 'walk', mt: 0, mw: 1, cd: 1 + Math.random() * 2, dx: x, dz: z, side: sideOf(x, z), pk, frz: 0, psn: 0, psnT: 0,
     alt: false, done: false, st: 0, q: 0, qT: 2 + Math.random() * 5, seed: Math.random(), dead: -1, wx: x, wz: z, pow };
   L.push(e); return e;
 }
 
-// 群れ 1つ：主人公から far より はなれた 所に n体 かたまって わく（半分くらいは 同じ 種類）
-function pack(i, n, far) {
-  const P = ctx.P, dim = sideDim(i), D = DIMS[dim], r = ctx.rnd;
-  if (!D || D.peace) return 0;   // 帰還の地には わかない
-  const c = randomSpot(i, r, (x, z) => Math.hypot(x - P.pos.x, z - P.pos.z) > far); if (!c) return 0;
-  const pk = { x: c[0], z: c[1], aggro: false }, main = pickW(D.mix, r);
-  const extra = guest(dim, ctx.R?.roll || 0, i, L, r);
+// 抽選は従来の編成人数ごとに1回。出現位置と索敵は小隊ごとに分ける。
+const packN = () => TUNE.packMin + (ctx.rnd() * (Math.max(TUNE.packMin, TUNE.packMax) - TUNE.packMin + 1) | 0);
+function squadN() {
+  const sizes = TUNE.squads.find(row => ctx.R.roll >= row[0]);
+  return sizes[1] + Math.floor(ctx.rnd() * (sizes[2] - sizes[1] + 1));
+}
+
+function spaced(x, z, gap) {
+  for (const e of L) {
+    if (e.fall || e.hp <= 0) continue;
+    const dx = x - e.x, dz = z - e.z;
+    if (dx * dx + dz * dz < gap * gap) return false;
+  }
+  return true;
+}
+
+function squad(i, n, far, elite, delay) {
+  const P = ctx.P.pos, dim = sideDim(i), D = DIMS[dim], r = ctx.rnd;
+  const valid = (x,z) => sideOf(x,z) === i && Math.hypot(x-P.x,z-P.z) >= far && free(x,z,.3);
+  // 空きが減ったら小隊間の余白だけ緩める。境界、足場、主人公との距離は守る。
+  const spot = gap => randomSpot(i,r,(x,z) => valid(x,z) && spaced(x,z,gap));
+  const c = spot(TUNE.squadGap) || spot(TUNE.spawnGap);
+  if (!c) return 0;
+  const pk = { aggro: false }, main = pickW(D.mix,r);
+  const extra = elite && guest(dim,ctx.R.roll,i,L,r);
   let made = 0;
-  for (let j = 0, tries = 0; j < n && tries < n * 6; tries++) {
-    const a = r() * Math.PI * 2, rr = Math.sqrt(r()) * TUNE.packR, x = c[0] + Math.cos(a) * rr, z = c[1] + Math.sin(a) * rr;
-    if (!free(x, z, .3)) continue;
-    const key = !made && extra && sideOf(x,z) === i ? extra : (r() < .55 ? main : pickW(D.mix, r));
-    if (spawnFoe(key, dim, x, z, pk, j * .06)) made++;
-    j++;
+  for (let tries = 0; made < n && tries < n * 8; tries++) {
+    const a = r() * Math.PI * 2, rr = made ? Math.sqrt(r()) * TUNE.packR : 0;
+    const x = c[0] + Math.cos(a)*rr, z = c[1] + Math.sin(a)*rr;
+    if (!valid(x,z) || !spaced(x,z,TUNE.spawnGap)) continue;
+    const key = !made && extra ? extra : (r() < .55 ? main : pickW(D.mix,r));
+    if (!spawnFoe(key,dim,x,z,pk,delay + made * .06)) break;
+    made++;
   }
   return made;
 }
-const packN = () => TUNE.packMin + (ctx.rnd() * (Math.max(TUNE.packMin, TUNE.packMax) - TUNE.packMin + 1) | 0);
+const canSpawn = i => sideState(i) === 'ok' && !DIMS[sideDim(i)].peace;
 
-// 片側に まとめて わかせる（新しい 世界の 最初の 波・確かめの ボタン）。群れに わけて
+// 初期配置と世界の入れ替え。特殊な大量発生でも、一つの群れを巨大化させない。
 export function wave(i, n) {
-  for (let left = n, k = 0; left > 0 && k < 80; k++) { const m = Math.min(left, packN()); pack(i, m, 8); left -= m; }
+  if (!canSpawn(i)) return;
+  let left = 0, group = 0;
+  while (n > 0 && L.length < CAP) {
+    const first = !left;
+    if (first) left = packN();
+    const made = squad(i, Math.min(n,left,squadN()), TUNE.waveFar, first, group * TUNE.squadDelay);
+    if (!made) break;
+    n -= made; left -= made; group = (group + 1) % TUNE.delaySteps;
+  }
 }
 
-// ふだん わく（くずれる 側には わかない）。ためた 数が 群れ 1つぶんに なったら 群れで
-let want = 0;
+// 増援は小隊の人数が貯まるたびに出す。強敵の抽選回数を小隊数に比例させない。
+let want = 0, remaining = 0;
 function trickle(dt) {
-  if (L.length >= TUNE.enemyMax) return;
+  if (L.length >= TUNE.enemyMax || !TUNE.spawnPerSec || ctx.P.down) return;
+  const a = canSpawn(0), b = canSpawn(1);
+  if (!a && !b) return;
   acc += dt * TUNE.spawnPerSec;
-  if (!want) want = packN();
-  if (acc < want) return;
-  const ok = [0, 1].filter(i => sideState(i) === 'ok' && !(DIMS[sideDim(i)] || {}).peace); if (!ok.length) return;
-  const i = ok[ctx.rnd() * ok.length | 0], n = Math.min(want, TUNE.enemyMax - L.length);
-  pack(i, n, 10); acc -= want; want = 0;
+  if (!want) want = squadN();
+  const n = Math.min(want, remaining || want, TUNE.enemyMax - L.length);
+  if (acc < n) return;
+  const i = a && b ? (ctx.rnd() < .5 ? 0 : 1) : a ? 0 : 1;
+  const first = !remaining;
+  if (first) remaining = packN();
+  const count = Math.min(n,remaining);
+  let made = squad(i,count,TUNE.trickleFar,first,0);
+  if (!made && a && b) made = squad(1-i,count,TUNE.trickleFar,first,0);
+  // 満員時も後で一気に湧かないようにする
+  acc -= count; remaining -= count; want = 0;
 }
 
 // ならびの 表（1マス ごと）
@@ -136,9 +174,9 @@ function think(e, dt, P) {
   const pk = e.pk;
   if (e.frz > 0) { e.vx = e.vz = 0; if (e.mode !== 'walk') { e.mode = 'walk'; e.cd = d.cd || (d.atk && d.atk.cd) || 1; } return; }   // こおった：動かない・当たらない（予備動作も 止まる）
   if (pk && !pk.aggro && alive && dist < TUNE.aggro) pk.aggro = true;   // 1体が 気づけば 群れごと
-  if (pk && !pk.aggro) {   // 気づくまで 群れの まわりを うろうろ
+  if (pk && !pk.aggro) {   // 気づくまで 各自の持ち場の まわりを うろうろ
     e.mt -= dt;
-    if (e.mt <= 0) { const a = Math.random() * Math.PI * 2, r = Math.random() * TUNE.packR; e.mt = 1.2 + Math.random() * 2.2; e.dx = pk.x + Math.cos(a) * r; e.dz = pk.z + Math.sin(a) * r; }
+    if (e.mt <= 0) { const a = Math.random() * Math.PI * 2, r = Math.random() * TUNE.roamR; e.mt = 1.2 + Math.random() * 2.2; e.dx = e.wx + Math.cos(a) * r; e.dz = e.wz + Math.sin(a) * r; }
     const wx = e.dx - e.x, wz = e.dz - e.z, wl = Math.hypot(wx, wz);
     if (wl > .25) { tx = wx / wl * sp * .35; tz = wz / wl * sp * .35; }
     else if (d.quirk && e.q <= 0 && (e.qT -= dt) <= 0 && close(e, 12)) { e.q = 1; e.qT = 2.5 + Math.random() * 4; }   // 待機の しぐさ（近くの 敵だけ）
@@ -223,6 +261,7 @@ export function updFoes(dt) {
     if (!free(e.x, e.z, .05) && !e.d.boss) { e.fall = true; continue; }   // 足もとが ない（くずれた 側へ はみ出た）・ボスは 落ちない
     if (e.frz > 0) e.frz -= dt;
     if (e.psn > 0) { e.psn -= dt; if ((e.psnT -= dt) <= 0) { e.psnT = .5; ctx.onDot && ctx.onDot(e); if (e.hp <= 0) continue; } }
+    if (e.brn > 0) { e.brn -= dt; if ((e.brnT -= dt) <= 0) { e.brnT = .5; ctx.onBurn && ctx.onBurn(e); if (e.hp <= 0) continue; } }   // 燃焼（game/proc.js の burn）
     think(e, dt, P); spread(e, i);
     const mx = (e.vx + e.kx) * dt, mz = (e.vz + e.kz) * dt, r = Math.min(.3, e.d.r * .7);
     if (free(e.x + mx, e.z, r)) e.x += mx; else if (e.mode === 'dash') e.mt = 0;
@@ -243,19 +282,19 @@ export function updFoes(dt) {
 }
 
 // こおった・毒の 色（目 e・光る 目 g は そのまま）
-const FRZ = new Map(), PSN = new Map();
+const FRZ = new Map(), PSN = new Map(), BRN = new Map();
 const tint = (c, k, R, G, B) => { const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return (Math.round(r * (1 - k) + R * k) << 16) | (Math.round(g * (1 - k) + G * k) << 8) | Math.round(b * (1 - k) + B * k); };
 function tinted(M, p, k, R, G, B) {
   let q = M.get(p); if (q) return q;
   q = {}; for (const n in p) q[n] = n === 'e' || n === 'g' ? p[n] : tint(p[n], k, R, G, B); M.set(p, q); return q;
 }
-const frzPal = p => tinted(FRZ, p, .6, 190, 230, 245), psnPal = p => tinted(PSN, p, .45, 120, 200, 90);
+const frzPal = p => tinted(FRZ, p, .6, 190, 230, 245), psnPal = p => tinted(PSN, p, .45, 120, 200, 90), brnPal = p => tinted(BRN, p, .42, 255, 140, 60);
 
 const FROZEN = { f: 0, y: 0, sx: 1.04, sy: 1.04, rx: 0, rz: 0, ry: 0, oz: 0 };
 const ST = { t: 0, mv: false, mode: 'walk', k: 0, alt: false, q: 0, st: 0, dead: null, seed: 0 };
 function draw() {
   beginRigs();
-  for (const k in SW) SW[k].begin();
+  batch.begin(L.length);
   for (const e of L) {
     if (e.d.boss) { drawRig(ctx.scene,e,ctx.P); continue; }
     const fz = e.frz > 0 && e.hp > 0, d = e.d;
@@ -267,9 +306,9 @@ function draw() {
       m = foeMotion(d, ST);
     }
     const ry = e.ry + m.ry, ox = Math.sin(e.ry) * m.oz, oz = Math.cos(e.ry) * m.oz;
-    SW[e.k].put(e.x + ox, e.y + m.y, e.z + oz, ry, m.sx, m.sy, m.sx, fz ? frzPal(e.pal) : e.psn > 0 ? psnPal(e.pal) : e.pal, e.hp <= 0 ? Math.min(.85, e.dead * 1.2) : e.fl * .8, e.fall ? e.vy * -.05 : m.rx, m.rz, m.f);
+    batch.put(d, e.x + ox, e.y + m.y, e.z + oz, ry, m.sx, m.sy, fz ? frzPal(e.pal) : e.brn > 0 ? brnPal(e.pal) : e.psn > 0 ? psnPal(e.pal) : e.pal, e.hp <= 0 ? Math.min(.85, e.dead * 1.2) : e.fl * .8, e.fall ? e.vy * -.05 : m.rx, m.rz, m.f);
   }
-  for (const k in SW) SW[k].end();
+  batch.end();
   endRigs();
   shotSw.begin();
   for (const s of SH) shotSw.put(s.x, .55, s.z, Math.atan2(s.vx, s.vz), 1, 1, 1, null, 0, 0, s.t * 8);

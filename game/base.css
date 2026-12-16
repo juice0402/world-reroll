@@ -312,13 +312,26 @@ canvas.ic{display:block}
 .mode>.gy{width:24px;height:24px}
 .mode.off{opacity:.6}
 .mode em{font-style:normal;font-size:11px;font-weight:800;color:var(--iv2);padding:4px 8px;border:1px solid var(--line);border-radius:8px;white-space:nowrap}
-.dsp{flex:1;min-height:120px}
-.drw{display:flex;align-items:center;gap:12px;min-height:76px;padding:8px 14px 8px 8px}
-.drw .th{display:grid;place-items:center;width:84px;height:60px;overflow:hidden;background:linear-gradient(180deg,#8fbfe0,#d8ecf2);border-radius:8px;flex:none}
-.drw .th .ic{width:84px;height:84px}
-.drw .vl{width:1px;height:38px;background:var(--line)}
-.drw .nt b{font-size:19px}
-.drw.off .nt b{color:var(--iv2)}
+/* 開始ロールの一覧だけをスクロール。比較と出撃は固定 */
+.dsp{flex:1;min-height:min(22dvh,132px)}
+.tiers{max-height:100%;min-height:0;flex-shrink:1}
+.tiers .lb span{color:var(--gd2);letter-spacing:.07em}
+#bpage .tierRows{position:relative;display:flex;flex-direction:column;gap:var(--gv);flex:0 1 auto;max-height:calc(288px + 3 * var(--gv) + 12px);padding:6px;margin:-6px;overscroll-behavior:contain}
+.drw{display:flex;align-items:center;flex:none;gap:10px;text-align:left;height:72px;padding:7px 10px 7px 7px;font:inherit;cursor:pointer}
+.drw .th{display:grid;place-items:center;width:66px;height:56px;overflow:hidden;background:linear-gradient(#8fbfe0,#d8ecf2);border-radius:6px;flex:none}
+.drw .th .ic{width:64px;height:56px;object-fit:contain}
+.drw .nt b{font-size:17px;letter-spacing:.1em}
+.drw.off .th{filter:saturate(.4);opacity:.65}
+.drw.off .nt b,.drw.off .yield,.drw.off .okc{color:var(--iv2)}
+.drw .yield{display:grid;text-align:right;font-size:11px;color:var(--gd2)}
+.drw strong{font-size:17px}
+.drw .okc{width:21px;flex:none}
+.drw .okc .gy{width:21px;height:21px}
+.tierStats{display:flex;justify-content:space-between;text-align:center;color:var(--iv2);font-size:clamp(10px,2.9vw,13px);padding:6px 0}
+.tierStats span{flex:1}
+.tierStats span+span{border-left:1px solid var(--line)}
+.tierStats b{display:block;color:var(--gd2);font-size:clamp(13px,3.7vw,16px);overflow-wrap:anywhere}
+@media(max-width:360px){.drw{gap:6px}.drw .th,.drw .th .ic{width:48px;height:46px}.drw .nt small{font-size:10px}}
 .okc{color:var(--gd2)}.okc .gy{width:26px;height:26px;stroke-width:2.4}
 .lkc{display:flex;flex-direction:column;align-items:center;color:var(--iv2);font-size:10px}
 .lkc .gy{width:20px;height:20px}
