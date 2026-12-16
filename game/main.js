@@ -139,8 +139,12 @@ function layout() {
   stage.renderer.setSize(w, h, false);
   const top = $('hud').getBoundingClientRect().bottom;
   cam.setAngles(0, TUNE.camEl); cam.setView(w, h, Math.min(top, 80), 0);
-  cam.setBounds(-F.W / 2 - 1.5, F.W / 2 + 1.5, -F.H / 2 - 1.5, F.H / 2 + 40);   // 下は 止めない（いちばん 下でも キャラを 追う・スティックで かくれない）
-  cam.zoomTiles(TUNE.viewTiles, 8); if (ctx.P) cam.follow(target(), 1);
+  cam.zoomTiles(TUNE.viewTiles, 8);
+  // 北端でも札と頭上の体力が重ならない位置で止める。警告開始で視点を動かさない。
+  const margin = Math.min(TUNE.northMax, cam.v.ah * TUNE.northMargin);
+  const north = margin / (cam.s * Math.sin(TUNE.camEl * Math.PI / 180));
+  cam.setBounds(-F.W / 2 - 1.5, F.W / 2 + 1.5, -F.H / 2 - 1.5 - north, F.H / 2 + 40);
+  if (ctx.P) cam.follow(target(), 1);
   const compact = h < 540;
   stickRadius = compact ? Math.min(TUNE.stickR, Math.round(h*.15)) : TUNE.stickR;
   const bottom = compact ? Math.min(TUNE.stickY, 18) : TUNE.stickY;

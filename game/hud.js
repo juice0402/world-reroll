@@ -68,11 +68,20 @@ export function updHud(dt) {
   // にげて（くずれる 側に いるとき）
   const fl = $('flee'), onDoom = doomed >= 0 && !P.down && sideOf(P.pos.x, P.pos.z) === doomed;
   fl.hidden = !onDoom;
-  const [px, py] = scr(P.pos.x, 1.2, P.pos.z);
-  if (onDoom) { fl.className = doomed === 0 ? 'r' : 'l'; fl.style.transform = `translate(${px.toFixed(0)}px,${(py - 34).toFixed(0)}px)`; }
-  // 小さな 体力（へっているときだけ）
-  const hb = $('hpb'), [hx, hy] = scr(P.pos.x, 1.75, P.pos.z);   // 頭の 上（へっているときだけ）
+  // 体力の上に退避案内。北端や横画面で札が近い時は足元へ。
+  const hb = $('hpb'), [hx, hy] = scr(P.pos.x, 1.75, P.pos.z);
   hb.hidden = P.down || P.hp >= P.max - .01;
+  if (onDoom) {
+    fl.className = doomed === 0 ? 'r' : 'l';
+    const signs = $('signs');
+    if (cache.cards !== R.cands || cache.w !== w || cache.h !== h) {
+      cache.cards = R.cands; cache.w = w; cache.h = h;
+      cache.edge = signs.offsetTop + signs.offsetHeight; cache.fleeHeight = fl.offsetHeight;
+    }
+    const below = hy - 12 - cache.fleeHeight < cache.edge + 6;
+    const y = below ? Math.max(cache.edge, scr(P.pos.x, 0, P.pos.z)[1]) + 8 : hy - 12;
+    fl.style.transform = `translate(${Math.round(clamp(hx,44,w-44))}px,${Math.round(y)}px) translate(-50%,${below ? '0' : '-100%'})`;
+  }
   if (!hb.hidden) { hb.style.transform = `translate(${hx.toFixed(0)}px,${(hy - 6).toFixed(0)}px)`; hb.firstChild.style.transform = `scaleX(${(P.hp / P.max).toFixed(3)})`; hb.classList.toggle('low', P.hp < P.max * .3); }
   placeTitle($('battleTitle'), equipped(), hx, hy-13, P.down || onDoom);
   guide(w, h, P); $('stick').classList.toggle('off', P.down);
