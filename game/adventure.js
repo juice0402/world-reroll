@@ -6,6 +6,8 @@ import { BOSSES, RESO, BOSS_MATS } from './data/bosses.js';
 import { DIMS, SPECIAL_MATS } from './data/dims.js';
 import { F, randomSpot, sideDim, sideState, walkAt } from './field.js';
 import { spawnFoe, wave } from './enemies.js';
+import { BOSS_TRIAL } from './data/tune.js';
+import { prepareBoss, stepBoss } from './foeBoss.js';
 import { sideOf } from './field.js';
 import { spawnItem, spawnDrop } from './drops.js';
 import { ring } from './fx3d.js';
@@ -26,7 +28,8 @@ function spawnBig(id, dim, side, info) {
 // ボス（10ロールめ）
 export function spawnBoss(id, side) {
   const B = BOSSES[id], e = spawnBig(id, B.dim, side, { mat: B.mat, n: B.n, exp: B.exp, boss: 1 });
-  wave(side, 8); return e;
+  if (e) prepareBoss(e);
+  wave(side, BOSS_TRIAL.escort); return e;
 }
 // 共鳴：左右が 同じ 世界に そろった とき（そろって いない → そろった に かわった ときだけ・同じ 組みで くりかえし 出さない）
 export function checkReso(side) {
@@ -92,6 +95,7 @@ export const portalAt = () => portal && [portal.x, portal.z];
 
 export function updAdventure(dt) {
   updRare(dt);
+  const boss = bossAlive(); if (boss) stepBoss(boss, dt);
   updStars(dt);
   if (ctx.bigs && ctx.bigs.some(o => o.fall)) ctx.bigs = ctx.bigs.filter(o => !o.fall);   // 奈落に 落ちた 中ボスは 手ばなす
   const zb = zoneBuff(); if (zb && !ctx.lite && Math.random() < dt * 6) { const P = ctx.P, a = Math.random() * 6.28; bit(P.pos.x + Math.cos(a) * .5, .2, P.pos.z + Math.sin(a) * .5, 0, 1.2, 0, zb.regen ? 0xb8f0b0 : 0xffe08a, .07, .7, -.3); }   // 力の つぶ

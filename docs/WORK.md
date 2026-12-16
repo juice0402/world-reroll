@@ -12,6 +12,7 @@
 |---|---|---|---|---|
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
+- GPT（12/16 18:27 JST）界主の相性と難度、実戦検査（game/adventure.js・fx3d.js・signs.js・data/bosses.js・foeBoss*.js・data/tune.js の界主表・tools/bossTrial*・difficulty.py・docs/bossTrial.md） gpt/boss-matchups・PR #60・受けわたし：docs/bossTrial.md に384戦の結果。回復剣・氷ハンマーの優位と実機での回避の余裕、ペア時の阻止条件を確認。
 
 ## 受けわたし（次の人へ）
 - 12/16 夜 Claude しあげ（claude/shiage）：難易度の 表を ゆるく（HP 1・2・3.4・5・8・12.5・18・26／攻撃 1・1.2・1.4・1.65・1.95・2.3・2.7・3.1。ねらい＝ふだんは 0〜30・ロール 50 は そろえた ビルド＋自動スキル 3つ）。毒 psnAtk .8・弓 .86・聖具 .82。希少種の 字は data/words.js の rare。小さい 画面の ふきだしと 装備の 枠。はかり方は python3 tools/soloField.py boss／grow と buildLab.py。tools/difficulty.py の 中の 数も 表に 合わせた。
