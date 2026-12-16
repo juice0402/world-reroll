@@ -52,6 +52,12 @@ export const ICON_OF = {
   ember: ['chunk', 0xff8a40], magma: ['gem', 0xff4a20], wood: ['chunk', 0xa07040], spiritLeaf: ['leafIc', 0x9ff0a0], gemShard: ['shard', 0x9fc8ff], prism: ['gem', 0xf0b0ff], starShard: ['star', 0xfff3a0],
   lifeDrop: ['drop', 0xe8836a], crystalEye: ['gem', 0xc9a0f0], amberFang: ['fang', 0xff9f3a], ripplePin: ['wave', 0x9fc8ff], thankBell: ['bell', 0x9ff0a0], magnetStone: ['chunk', 0xd8dde2], starGuard: ['star', 0xfff3a0],
   killShock: ['boom', 0xff8a40], killBreath: ['cross', 0x9ff0a0],
+  // 指南書 41（12/16）
+  windCape: ['armor'], guardPlate: ['armor'], sproutCloak: ['armor'], crystalGarb: ['armor'], thornShell: ['armor'], galeGarb: ['armor'],
+  plainRing: ['ring', 0xf4f0e6], ironHeart: ['shieldIc', 0x7fa6d8], sproutBell: ['bell', 0x9fe07a], compass: ['boot', 0xa8e0b0], frostBloom: ['flake', 0xbfe8ff], herbPin: ['leafIc', 0x8fd06a],
+  packFlute: ['mini'], spiritPact: ['heart', 0xc9b3ff], filmNeck: ['bubble', 0xb8d8ff], lifeRing: ['ring', 0xd8644a], killClock: ['hourglass', 0xfff3a0],
+  critWave: ['wave', 0xffe28a], iceBreak: ['shard', 0x9fe4ff], venomNeedle: ['arrow', 0x8fd06a], interceptWave: ['shieldIc', 0xffd98a], healWave: ['wave', 0x7fc76a], lifeStrike: ['cross', 0xd8644a],
+  fleetWind: ['wind', 0xa8e0b0], killSummon: ['mini'], huntBeat: ['hourglass', 0xff8a40], lifeFlame: ['drop', 0xffb070],
   horn: ['fang', 0xf2ead8], stormTail: ['feather', 0xf0c27a], giantCore: ['shard', 0x6fd8ff], royalJelly: ['drop', 0xffd25a], scorpShell: ['shieldIc', 0x8a5a3c], snowFur: ['feather', 0xf4f8fb], magmaPlate: ['shieldIc', 0xff6a30], owlPlume: ['feather', 0xd8b080], prismClaw: ['shard', 0xb8d8ff], emberHeart: ['drop', 0xff7a3a], elderSeed: ['leafIc', 0xa8d86a], queenShard: ['gem', 0xd8c8ff],
   hornCrest: ['fang', 0xe8b04a], stormBand: ['wind', 0xf0c27a], giantHeart: ['gem', 0x6fd8ff], queenNectar: ['drop', 0xff9ad8], shellGuard: ['shieldIc', 0xf0c040], snowCharm: ['bubble', 0xf4f8fb], magmaShell: ['shieldIc', 0xff8a40], owlQuill: ['feather', 0xe8c890], clawWard: ['gem', 0xb8d8ff], emberCrown: ['boom', 0xff8a40], elderRing: ['leafIc', 0xc8f08a], queenTiara: ['star', 0xd8c8ff],
     leaf: ['leafIc', 0x9ccc6a], sand: ['chunk', 0xe0b878], frost: ['shard', 0xa8e0f5], gleaf: ['leafIc', 0xffd25a], amber: ['gem', 0xff9f3a], core: ['flake', 0xd6f3ff],
