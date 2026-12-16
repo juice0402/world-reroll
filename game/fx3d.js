@@ -5,6 +5,8 @@
 import { T } from '../engine/core.js';
 import { createSwarm } from '../engine/swarm.js';
 import { DIMS } from './data/dims.js';
+import { budget } from './festivalBudget.js';
+import { CLARITY as C } from './data/tune.js';
 import { foes } from './enemies.js';
 import { drops } from './drops.js';
 import { F, sideOf, sideDim, walkAt } from './field.js';
@@ -86,12 +88,26 @@ export function updFx3d(dt) {
   SH.end();
   // 輪・三日月
   RG.begin(); SL.begin();
+  budget.waves=budget.warnings=0;
+  // 予兆の枠を最優先で確保。味方の光がその範囲を覆わないようにする。
+  const warnings=[];
+  for (const f of fx) if (f.k==='warn' && f.t+dt<f.life) {
+    const t=f.t+dt,k=t/f.life,r=f.r1-(f.r1-f.r0)*(1-k)**2;
+    RG.put(f.x,GROUND+.015,f.z,0,r*2,r*2,f.col,f.a*Math.min(1,k*4)*(.75+.25*Math.sin(t*30)));
+    warnings.push(f);budget.warnings++;
+  }
+  const waves=[];
   for (let i = fx.length - 1; i >= 0; i--) {
     const f = fx[i]; f.t += dt; const k = f.t / f.life;
     if (k >= 1) { fx[i] = fx[fx.length - 1]; fx.pop(); continue; }
     const r = f.r0 + (f.r1 - f.r0) * (1 - (1 - k) * (1 - k)), a = f.a * (1 - k);
-    if (f.k === 'ring') RG.put(f.x, GROUND + .02, f.z, 0, r * 2, r * 2, f.col, a);
-    else if (f.k === 'warn') RG.put(f.x, GROUND + .015, f.z, 0, r * 2, r * 2, f.col, f.a * Math.min(1, k * 4) * (.75 + .25 * Math.sin(f.t * 30)));
+    if (f.k==='warn') continue;
+    if (f.k==='ring') {
+      if (waves.length>=C.waves[+budget.busy] || waves.some(o=>(o.x-f.x)**2+(o.z-f.z)**2<C.spark**2)) continue;
+      if (warnings.some(o=>(o.x-f.x)**2+(o.z-f.z)**2<(o.r1+r)**2)) continue;
+      waves.push(f);budget.waves++;
+      RG.put(f.x,GROUND+.02,f.z,0,r*2,r*2,f.col,a);
+    }
     else if (f.k === 'push') SL.put(f.x + Math.sin(f.aim) * r, .45, f.z + Math.cos(f.aim) * r, f.aim - Math.PI / 2, 1.1, 1.5, f.col, a);
     else SL.put(f.x, .5, f.z, f.aim - Math.PI / 2, r, r, f.col, a);
   }
