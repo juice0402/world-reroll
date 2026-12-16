@@ -77,11 +77,19 @@ function stage(id) {
   return { g, pg, fx, sparkT: [] };
 }
 
+// お店の 外がわ（data/shops.js の shell）：うしろの 壁と 床を 画面の はしまで（12/16 しょーくん「お店が 途中で 切れてて 背景が 透けて 見えるから、来店してる 感覚が なくなる」）
+function shell(g, [wall, floor, top]) {
+  const L = [];
+  for (let y = -1, i = 0; y < top - .01; y += .22, i++) L.push([80, Math.min(.22, top - y), .1, 0, y + Math.min(.22, top - y) / 2, -1.82, wall[i & 1]]);
+  let i = 0; for (let z = -1.77; z < 7.4; z += .45, i++) L.push([80, .1, .45, 0, -.31, z + .225, floor[i & 1]]);
+  for (let y = -.36; y > -16; y -= .125, i++) L.push([80, .125, .1, 0, y - .0625, 7.5, floor[i & 1]]);   // カメラより 手前は 描けないので、床の 前の はしから 下へ 同じ しまを つづける（画面では 床が つづいて 見える）
+  batch(L, g);
+}
 export function makeShops(scene) {
   const S = {}; let cur = null;
   return {
     show(id) {
-      if (id && !S[id]) { const mk = MORNING[SHOP_LOOK[id].stage]; S[id] = mk ? mk() : stage(id); scene.add(S[id].g); }
+      if (id && !S[id]) { const mk = MORNING[SHOP_LOOK[id].stage]; S[id] = mk ? mk() : stage(id); if (SHOP_LOOK[id].shell) shell(S[id].g, SHOP_LOOK[id].shell); scene.add(S[id].g); }
       for (const k in S) S[k].g.visible = k === id; cur = id && S[id];
     },
     upd(dt, t) {

@@ -4,7 +4,7 @@
 // ポーズは game/poses.js（部品の 回転だけ）
 import { T, bx, BOX, mat } from '../engine/core.js';
 import { PENGUIN as P, ARMOR_LOOK, ACC_LOOK } from './data/models.js';
-import { weaponParts } from './volume.js';
+import { weaponParts, volPart } from './volume.js';
 import { GEAR } from './data/gear.js';
 import { WEAPONS } from './data/weapons.js';
 import { SAVE } from './build.js';
@@ -50,11 +50,22 @@ function eyeCells() {
 }
 // wear：[下の y, 上の y, 色, 体から 出る あつさ] の 並び＝体の 丸みに そって 着せる（箱を のせない・12/16 しょーくん「正方形すぎて お豆腐みたい」）
 // 体の ボクセル（look：{ scarf 色, belt, wear }）→ [x, y, z, 色, 大きさ] の 並び。同じ 見た目は おぼえる
+const GOLD = 0xe8c25a, lite = (c, t) => [16, 8, 0].reduce((o, s) => o | (Math.round((c >> s & 255) + (255 - (c >> s & 255)) * t) << s), 0);
+// 防具の もよう（色 c・体の 位置）：plate 板の つぎ目と 鋲／robe 前の 金の ふち／fur 毛の まだら／coat 毛と 前の 留め木／leaf 葉の かさなり／scale 甲らの 目／cloth 横の うね
+function weave(kind, c, x, y, z, v) {
+  const j = Math.round(y / v), a = Math.atan2(x, z), q = Math.round(a * 4.2), front = z > 0 && Math.abs(x) < v * .8;
+  if (kind === 'plate') return j % 4 === 0 || front ? dark(c, .72) : j % 4 === 3 ? lite(c, .28) : j % 4 === 2 && (q + 20) % 3 === 0 ? GOLD : c;
+  if (kind === 'robe') return front ? GOLD : (j * 7 + q * 13 + 100) % 17 === 0 ? lite(c, .55) : (q + 20) % 3 === 0 ? dark(c, .88) : c;
+  if (kind === 'fur' || kind === 'coat') { if (kind === 'coat' && z > 0 && Math.abs(x) < v * 1.6 && j % 4 === 1) return 0x6a4a2e; const n = ((j * 31 + q * 17 + Math.round(z / v) * 7) % 7 + 7) % 7; return n === 0 ? lite(c, .3) : n === 3 ? dark(c, .84) : c; }
+  if (kind === 'leaf') return (j + q + 40) % 2 ? (j % 3 === 0 ? lite(c, .3) : c) : dark(c, .8);
+  if (kind === 'scale') return j % 3 === 0 || (q + (j / 3 | 0) + 40) % 2 === 0 && j % 3 === 1 && Math.abs(a * 4.2 - q) > .3 ? dark(c, .7) : j % 3 === 2 ? lite(c, .2) : c;
+  return j % 3 === 0 ? dark(c, .88) : c;   // cloth
+}
 const VOX = new Map();
 function voxels(look, B) {
   const key = (look.scarf || 0) + '|' + !!look.belt + '|' + B.body + '|' + JSON.stringify(look.wear || 0);
   const wearAt = y => { for (const w of look.wear || []) if (y > w[0] && y < w[1]) return w; return null; };
-  const wearC = (w, y) => y < w[0] + v || y > w[1] - v ? dark(w[2], .84) : w[2];   // 上下の ふちは 少し くらく
+  const wearC = (w, x, y, z) => y < w[0] + v || y > w[1] - v ? dark(w[2], .84) : w[4] ? weave(w[4], w[2], x, y, z, v) : w[2];   // 上下の ふちは 少し くらく・w[4]＝布や 板の もよう
   if (VOX.has(key)) return VOX.get(key);
   const v = P.v, n = Math.ceil((P.R + .1) / v), top = Math.ceil(P.h * 1.06 / v), L = [];
   const [sy0, sy1, sg] = P.scarf, [by, bk, bw] = P.belt, EY = new Set(eyeCells().map(e => e.i + ',' + e.j + ',' + e.k));
@@ -65,10 +76,10 @@ function voxels(look, B) {
       let c = EY.has(i + ',' + j + ',' + k) ? C.eye : bodyCol(x, y, z, B), s = 1;
       if (look.scarf && y > sy0 && y < sy1) c = y < sy0 + v ? dark(look.scarf, .8) : look.scarf;
       else if (look.belt && Math.abs(y - (by + bk * x)) < bw) { c = Math.abs(y - (by + bk * x)) > bw * .55 ? C.belt2 : C.belt; s = 1.12; }
-      else { const w = wearAt(y); if (w && c !== C.eye) c = wearC(w, y); }
+      else { const w = wearAt(y); if (w && c !== C.eye) c = wearC(w, x, y, z); }
       L.push([x, y, z, shade(c, h), s]);
     } else if (look.scarf && y > sy0 && y < sy1 && inside(x, y, z, sg)) L.push([x, y, z, shade(y < sy0 + v ? dark(look.scarf, .8) : look.scarf, h), 1]);   // マフラーの 輪
-    else { const w = wearAt(y); if (w && inside(x, y, z, w[3])) L.push([x, y, z, shade(wearC(w, y), h), 1]); }
+    else { const w = wearAt(y); if (w && inside(x, y, z, w[3])) L.push([x, y, z, shade(wearC(w, x, y, z), h), 1]); }
   }
   VOX.set(key, L); return L;
 }
@@ -185,6 +196,7 @@ export function dress(pg, gear, bodyId = SAVE.body) {
   clear(pg.hullIn); const hull = new T.InstancedMesh(BOX, pg.hullMat, im.count); hull.instanceMatrix = im.instanceMatrix; hull.frustumCulled = false; hull.renderOrder = -1; pg.hullIn.add(hull);
   const add = new T.Group(); add.userData.dress = 1; pg.skin.add(add);
   for (const b of lk.add || []) bx(add, ...b, null, sh);
+  for (const [name, o, x, y, z, h, ry, rx] of lk.vol || []) { const g = volPart(name, o, h, sh); g.position.set(x, y, z); g.rotation.set(rx || 0, ry || 0, 0); add.add(g); }   // こまかい 立体の かざり（data/volarmor.js）
   for (const k of ['acc_1', 'acc_2']) for (const c of [...pg.S[k].children]) if (c.userData.dress) pg.S[k].remove(c);
   (gear.acc || []).forEach((id, i) => { const a = id && ACC_LOOK[id]; if (a) attach(pg, i ? 'acc_2' : 'acc_1', g => bx(g, a[0], a[1], a[2], 0, 0, .005, a[3], null, false)); });   // 装飾品は acc_1／acc_2（指南書 44）
   // 旅人：ベルトの 留め具と 腰の ポーチ
