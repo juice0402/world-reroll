@@ -121,15 +121,55 @@ const f=c.fest;
 f.ids=[];f.dropChest=false;f.nextPower=Infinity;
 const pick=id=>{f.ground.push({id,x:0,z:0,t:1});updFestival(.01);drawFestival();};
 pick('rain');
-assert(c.P.hp>50);assert(labels.some(([t,col])=>t.includes('恵みの雨')&&col==='#82ffad'));
+assert(c.P.hp>50);assert(labels.some(([t,col])=>t==='10秒'&&col==='#82ffad'));
 const aura=c.scene.children.at(-1);
 assert.equal(aura.count,4);
 pick('rapid');assert.equal(aura.count,8);
 pick('power');assert.equal(aura.count,8);
-assert(labels.at(-1)[0].includes('限界突破'));
+assert.deepEqual(Object.keys(f.hudSlots),['rain','rapid','power']);
+assert.deepEqual(f.notices.map(o=>o.text),['再生','加速','剛力']);
+for(let i=0;i<53;i++)updFestival(1/60);
+labels.length=0;drawFestival();
+assert.deepEqual(labels.map(l=>l[0]),['10秒','10秒','10秒','再生','加速','剛力']);
+pick('rain');assert.equal(f.active.rain,10);assert(f.active.power<10);
+assert.equal(Object.keys(f.hudSlots).length,3);
+assert.equal(f.notices.length,4);
 c.lite=true;drawFestival();assert(!aura.visible);
 c.lite=false;drawFestival();assert(aura.visible);
 for(let i=0;i<620;i++)updFestival(1/60);
 drawFestival();assert(!aura.visible&&canvas.hidden);
 clearFestival();assert.equal(c.fest,null);
 console.log('強化の緑表示、再生、重複、軽量表示、終了時の消去 OK');
+
+const {timers,floatPickups,announce}=await import('../game/festivalHud.js');
+const {EVENTS}=await import('../game/data/festival.js');
+const ids=Object.keys(EVENTS);
+const hud={t:0,active:Object.fromEntries(ids.map(k=>[k,k==='phoenix'?Infinity:.01]))};
+for(const width of [320,390,768]){
+  labels.length=0;timers(paint,hud,ids,width,90,false);
+  assert.equal(labels.length,ids.length);
+  assert.equal(labels.filter(([t])=>t==='1回').length,1);
+  assert.equal(labels.filter(([t])=>t==='1秒').length,ids.length-1);
+  const rows=new Map();
+  for(const {x,row} of Object.values(hud.hudSlots)){
+    assert(x>=16&&x<=width-16);
+    if(rows.has(row))assert(x-rows.get(row)>=32);
+    rows.set(row,x);
+  }
+}
+timers(paint,hud,['rain','rapid','power'],390,70,false);
+hud.t+=.04;timers(paint,hud,['rapid','power'],390,70,false);
+assert(hud.hudSlots.rapid.x<195&&hud.hudSlots.rapid.x>177);
+hud.t+=1;timers(paint,hud,['rapid','power'],390,70,false);
+assert.equal(Math.round(hud.hudSlots.rapid.x),177);
+for(let j=0;j<20;j++)announce(hud,'rain','再生');
+assert.equal(hud.notices.reduce((n,o)=>n+o.n,0),20);
+const ys=[];
+paint.fillText=(_,x,y)=>ys.push(y);
+for(const quiet of [true,false])for(let frame=0;frame<360;frame++){
+  ys.length=0;hud.t=1.04+frame/60;
+  floatPickups(paint,hud,160,400,320,640,90,quiet);
+  assert(ys.length<=3);
+  for(let i=1;i<ys.length;i++)assert(ys[i]-ys[i-1]>=19);
+}
+console.log('24種の秒数と加護、3画面幅、中央寄せ、連続20件の拾得表示 OK');

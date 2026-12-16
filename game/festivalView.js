@@ -1,3 +1,4 @@
+import { timers,floatPickups,shades } from './festivalHud.js';
 import { rise,hideAura } from './festivalAura.js';
 import { budget } from './festivalBudget.js';
 import { CLARITY as C } from './data/tune.js';
@@ -133,7 +134,7 @@ function flying(s) {
 }
 // 再生は常に片側に残し、同時に複数拾っても記号は最大二つまで。
 const buffs=['power','rapid','thunder'];
-const shades={rain:'#82ffad',power:'#ffda70',rapid:'#84eef9',thunder:'#d7b1ff'};
+
 function sigil(k,x,y,u){
   c.save();c.translate(x,y);
   const col=shades[k];
@@ -170,10 +171,10 @@ export function drawFestival() {
   if (!s) return;
   hideAura();
   const keys=Object.keys(s.active);
-  if (!keys.length && !s.ground.length && !s.flights.length && !s.flash && !s.noticeT) {hideFestival();return;}
+  if (!keys.length && !s.ground.length && !s.flights.length && !s.flash && !s.notices?.length) {hideFestival();return;}
   still=ctx.lite||motion?.matches;
   drawModels(s.ground,still);
-  if (!keys.length && !s.flights.length && !s.flash && !s.noticeT && !s.ground.some(o=>o.id)) {
+  if (!keys.length && !s.flights.length && !s.flash && !s.notices?.length && !s.ground.some(o=>o.id)) {
     if(layer) layer.hidden=true;
     return;
   }
@@ -182,20 +183,10 @@ export function drawFestival() {
   flying(s);
   aura(s);
   if (s.cut.length) intro(s);
-  if (s.noticeT>0) {
-    c.fillStyle='#1c162be6';c.fillRect(w/2-107,h*.64-17,214,24);
-    label(s.notice,w/2,h*.64,13,ivory,204);
-  }
-  if (!s.cut.length && keys.length) {
-    const top=bar.bottom+(document.getElementById('bossBar').hidden?12:46);
-    const k=s.noticeT>0&&s.active[s.picked]?s.picked:keys[Math.floor(ctx.t/2)%keys.length],left=s.active[k];
-    c.save();c.translate(w/2,top);
-    poly('#191326e6',-94,0,94,0,85,22,-85,22);
-    const col=EVENTS[k][2]===1||k==='echo'?shades.rain:palette[EVENTS[k][2]];
-    const duration=s.span?.[k]||F.seconds;
-    const end=-84+168*(Number.isFinite(left)?Math.min(1,left/duration):1);
-    poly(col,-84,21,end,21,end,23,-84,23);
-    gem(-78,11,3,col);gem(78,11,3,col);
-    label(EVENTS[k][0]+(Number.isFinite(left)?'  '+Math.ceil(left)+'s':'')+(keys.length>1?'  ＋'+(keys.length-1):''),0,16,12,col,144);c.restore();
+  const top=bar.bottom+(document.getElementById('bossBar').hidden?12:46);
+  const floor=timers(c,s,keys,w,top,still);
+  if(s.notices?.length){
+    const p=ctx.P.pos,[x,y]=pos(p.x,1.65*s.scale,p.z);
+    floatPickups(c,s,x,y,w,h,floor,still);
   }
 }
