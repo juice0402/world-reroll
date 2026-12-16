@@ -8,9 +8,10 @@ import { scorch, burnFx, healFx } from './fx16.js';
 import { ring } from './fx3d.js';
 import { bit, burst } from './bits.js';
 import { sfx } from './sound.js';
-import { spawnSummon } from './summon.js';
+import { spawnSummon, summonCount } from './summon.js';
 import { blast, cutCircle } from './grass.js';
-import { spawnWave } from './combat.js';
+import { spawnWave, extraShot } from './combat.js';
+import { SKILLS } from './data/kit.js';
 import { quakeFx, frostFx, starFx, smiteFx, torrentFx, auroraFx, marchFx, boltFx } from './spfx.js';
 import { ctx } from './state.js';
 
@@ -23,12 +24,12 @@ const later = [];
 
 export function initProc() {
   H = {}; for (const e of EVS) H[e] = [];
-  for (const h of ctx.B.hooks) H[h.fx.ev].push({ fx: h.fx, src: h.src, cdT: 0, acc: 0 });
-  later.length = 0; lx = ctx.P.pos.x; lz = ctx.P.pos.z; low = false; ctx.P.ctr = 0; ctx.P.ctrT = 0; ctx.P.bless = 0;
+  for (const h of ctx.B.hooks) H[h.fx.ev].push({ fx: h.fx, src: h.src, cdT: 0, acc: 0, k: SKILLS[h.src] ? 1 - ctx.B.S.haste / 100 : 1 });   // k：自動スキルの 待ち短縮（haste）
+  later.length = 0; lx = ctx.P.pos.x; lz = ctx.P.pos.z; low = false; ctx.P.ctr = 0; ctx.P.ctrT = 0; ctx.P.bless = 0; ctx.P.tempoT = 0; ctx.P.stillT = 0;
   ctx.REP = { dmg: {}, fires: {}, kills: 0, healed: 0, barrier: 0, capped: 0, deep: 0 };
 }
 
-const need = (n, d) => n === 'crit' ? !!d.crit : n === 'frz' ? !!(d.e && d.e.frz > 0) : n === 'psn' ? !!(d.e && d.e.psn > 0) : n === 'brn' ? !!(d.e && d.e.brn > 0) : true;
+const need = (n, d) => n === 'crit' ? !!d.crit : n === 'frz' ? !!(d.e && d.e.frz > 0) : n === 'psn' ? !!(d.e && d.e.psn > 0) : n === 'brn' ? !!(d.e && d.e.brn > 0) : n === 'sum' ? summonCount() > 0 : n === 'still' ? ctx.P.stillT > .6 : true;
 const hasAll = (want, tags) => !want || want.every(t => tags && tags.includes(t));
 function ready(h, d, depth) {
   const fx = h.fx;
@@ -38,7 +39,7 @@ function ready(h, d, depth) {
   if (fx.perAtk && d.aid != null) { if (h.aid !== d.aid) { h.aid = d.aid; h.n = 0; } if (h.n >= fx.perAtk) return false; }   // 1回の 攻撃で 何回まで
   if (fx.p && Math.random() >= fx.p) return false;
   if (fx.perAtk && d.aid != null) h.n++;
-  h.cdT = ctx.t + Math.max(.05, (fx.cd || .05) * (ctx.P.bless > ctx.t ? .5 : 1)); return true;   // 星の加護：待ちが 半分（下は .05）
+  h.cdT = ctx.t + Math.max(.05, (fx.cd || .05) * h.k * (ctx.P.bless > ctx.t ? .5 : 1)); return true;   // 星の加護：待ちが 半分（下は .05）
 }
 function fire(h, d, depth) {
   if (--budget < 0) { ctx.REP.capped++; return; }
@@ -99,6 +100,8 @@ export function doAct(a, d, depth, src, origin) {
     }
     case 'summon': spawnSummon(a.sec * dur, origin); break;
     case 'wave': spawnWave(v, depth, origin); break;
+    case 'shot': extraShot(v, tg || null, a, o); break;   // 追加の 弾（双影の弾・貫流弾）
+    case 'tempo': P.tempoT = ctx.t + a.sec * dur; P.tempoV = a.v; break;   // 少しの あいだ 攻撃が 速く
     case 'gale': P.galeT = a.sec * dur; P.iT = Math.max(P.iT, .6); galeK = 0; sfx('ready'); break;
     case 'pull':
       foesNear(P.pos.x, P.pos.z, a.r, e => { e.kx += (P.pos.x - e.x) * 3.2; e.kz += (P.pos.z - e.z) * 3.2; if (e.pk) e.pk.aggro = true; return false; });
@@ -159,7 +162,9 @@ export function dmgFoe(e, base, o) {
   const B = ctx.B, S = B.S, elem = o.elem || 'none';
   let crit = S.crit; for (const q of B.vs) if (e[q.st] > 0) crit += q.v;
   const isCrit = !o.noCrit && Math.random() * 100 < crit;
-  const dmg = base * (1 + (S[ELEM_STAT[elem]] || 0) / 100) * (isCrit ? S.critDmg / 100 : 1) * TUNE.atkDmg;
+  let foc = 1;   // 連続命中（focus）：同じ 敵に ふつうの 攻撃を 当てるたび 強く（5回ぶんまで・3秒 あくと もどる）
+  if (S.focus > 0 && o.depth === 0 && o.origin !== 'sp' && !o.summon) { const n = e.focT > ctx.t ? e.foc : 0; foc = 1 + n * S.focus / 100; e.foc = Math.min(5, n + 1); e.focT = ctx.t + 3; }
+  const dmg = base * foc * (1 + (S[ELEM_STAT[elem]] || 0) / 100) * (isCrit ? S.critDmg / 100 : 1) * TUNE.atkDmg;
   const R = ctx.REP; R.dmg[o.src] = (R.dmg[o.src] || 0) + Math.min(dmg, e.hp);
   const meta = { depth: o.depth, origin: o.origin, src: o.src };
   const killed = hitFoe(e, dmg, o.kx || 0, o.kz || 0, o.origin === 'sp' ? 'sp' : 'atk', meta);
@@ -212,12 +217,13 @@ export function addBarrier(amt) {
 export function updProc(dt) {
   budget = TUNE.procBudget;
   const P = ctx.P; if (P.down) return;
-  const run = (h, add) => { h.acc += add; if (h.acc >= h.fx.every) { h.acc -= h.fx.every; if (ready(h, {}, 0)) fire(h, {}, 1); } };
-  for (const h of H.tick) run(h, dt);
+  const run = (h, add, k = 1) => { h.acc += add; const ev = h.fx.every * k; if (h.acc >= ev) { h.acc -= ev; if (ready(h, {}, 0)) fire(h, {}, 1); } };
+  for (const h of H.tick) run(h, dt, h.k);
   const lo = P.hp < P.max * .3; for (const h of H.lowhp) if (lo) run(h, dt); else h.acc = 0;
   if (lo && !low) { low = true; emit('hpCross', {}, 0); } else if (low && P.hp > P.max * .5) low = false;   // 下まわった しゅんかんに 1回（5割まで もどったら また）
   const mv = Math.hypot(P.pos.x - lx, P.pos.z - lz); lx = P.pos.x; lz = P.pos.z;
   if (mv < 2) for (const h of H.move) run(h, mv);
+  P.stillT = mv < dt * .6 ? P.stillT + dt : 0;   // 立ち止まって いる 秒（不動の構え）
   if (P.galeT > 0) {
     P.galeT -= dt; galeK += dt;
     if (galeK > .22) { galeK = 0; doAct({ do: 'nova', pow: 60, r: 1.6 }, {}, 1, 'gale', 'sp'); }

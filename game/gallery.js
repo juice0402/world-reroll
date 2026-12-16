@@ -7,6 +7,7 @@ import { posePenguin } from './poses.js';
 import { FOES, foeFrames } from './data/foes.js';
 import { foeModel } from './foelook.js';
 import { WEAPON_MODEL } from './data/models.js';
+import { nameOf } from './data/words.js';
 import { weaponParts } from './volume.js';
 
 const TRAVELER = { weapon: 'ironSword', armor: 'cloth', acc: [] };
@@ -15,7 +16,8 @@ const peng = (gear = TRAVELER, ry = -.5) => () => { const pg = buildPenguin(true
 const loop = (t, len) => (t % len) / len;
 const kp = (id, ry) => () => { const pg = buildKeeper(id); showSockets(pg); pg.g.rotation.y = ry; return pg; };
 const kpA = (o, t, dt) => animKeeper(o, t, dt);
-const gear = w => ({ weapon: w, armor: 'cloth', acc: [] });
+const gear = w => ({ weapon: w, armor: 'cloth', acc: [] }), wear = a => ({ weapon: 'ironSword', armor: a, acc: [] });
+const swing = (o, t, dt) => { const u = loop(t, .9); posePenguin(o, { t, dt, sw: u < .3 ? 1 - u / .3 : 0, ch: u > .5 ? (u - .5) * 2 : 0, side: Math.floor(t / .9) & 1 }); }, idle = (o, t, dt) => posePenguin(o, { t, dt });
 // 攻撃の くりかえし（len 秒ごとに 1回：ため ch 0→1 → 攻撃 sw 1→0）
 const atk = (len) => (o, t, dt) => { const u = loop(t, len), p = Math.min(1, u * len / .2); posePenguin(o, { t, dt, sw: u * len < .2 ? 1 - p : 0, ch: u * len < .2 ? 0 : (u * len - .2) / (len - .2) }); };
 // ページ：[名前, 作る, 動かす(物, t, dt)]
@@ -73,6 +75,10 @@ const PAGES = {
     ['ハンマー', peng(gear('ironHammer'), -0.5), (o, t, dt) => { const u = loop(t, .9); posePenguin(o, { t, dt, sw: u < .3 ? 1 - u / .3 : 0, ch: u > .5 ? (u - .5) * 2 : 0, side: Math.floor(t / .9) & 1 }); }],
     ['石弓', peng(gear('woodCrossbow'), -0.9), (o, t, dt) => { const u = loop(t, .9); posePenguin(o, { t, dt, sw: u < .3 ? 1 - u / .3 : 0, ch: u > .5 ? (u - .5) * 2 : 0, side: Math.floor(t / .9) & 1 }); }],
   ],
+  // 指南書 40 の さいごの 4系統と、指南書 41 の 防具の のこり（12/16）
+  gear3: [['鉄球', peng(gear('steelBall'), -.5), swing], ['投網', peng(gear('fisherNet'), -.5), swing], ['雪玉砲', peng(gear('snowCannon'), -.9), swing], ['魚型ブーメラン', peng(gear('woodFish'), -.5), swing],
+    ['無彩の鉄衣', peng(wear('plainIron'), -.4), idle], ['星晶の守衣', peng(wear('starVest'), -.4), idle]],
+  wear2: ['fireGuard', 'dawnMail', 'spiritWeave', 'gliderCoat', 'gatherApron'].map(a => [nameOf(a), peng(wear(a), -.4), idle]),
 };
 export const GAL_PAGES = Object.keys(PAGES);
 function weapon(m) {
