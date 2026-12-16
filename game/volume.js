@@ -2,16 +2,17 @@
 // となりと 接する 面は 描かない・奥まった 面は 暗く・色の 微差は 座標から（乱数を 引かない）。一覧・展示・手に 持つ 物で 同じ 形を 使う
 import { T } from '../engine/core.js';
 import { VOL, VPAL, HAND } from './data/volumes.js';
-import { SHAPES } from './data/volshapes.js';
+import { SHAPES, DECOS } from './data/volshapes.js';
+import { ARM } from './data/volarmor.js';
 import { WEAPON_MODEL } from './data/models.js';
 
 const { cos, sin, round, abs, hypot, min, max, ceil } = Math, TAU = Math.PI * 2;
 const key = (x, y, z) => (x + 128) * 65536 + (y + 128) * 256 + (z + 128);
 
 // レシピの 道具：put 1こ・box 箱・orb 玉（gem＝ひし形）・line 線・hoop 輪・crystal 結晶・handle 柄
-function tools(map, pal) {
+function tools(map, pal, ox = 0, oy = 0, oz = 0) {
   const b = {};
-  b.put = (x, y, z, c) => { x = round(x); y = round(y); z = round(z); map.set(key(x, y, z), [x, y, z, pal[c] ?? c]); };
+  b.put = (x, y, z, c) => { x = round(x) + ox; y = round(y) + oy; z = round(z) + oz; map.set(key(x, y, z), [x, y, z, pal[c] ?? c]); };
   b.cut = (x, y, z) => map.delete(key(round(x), round(y), round(z)));
   b.box = (x, y, z, a, e, d, c) => { for (let i = x; i <= a; i++) for (let j = y; j <= e; j++) for (let k = z; k <= d; k++) b.put(i, j, k, c); };
   b.orb = (x, y, z, a, e, d, c, gem = false) => {
@@ -47,7 +48,11 @@ const mix = (a, b, t) => [16, 8, 0].reduce((v, s) => v | (round((a >> s & 255) *
 export function volCells(name, o) {
   const k = name + (o ? JSON.stringify(o) : ''); if (CELLS.has(k)) return CELLS.get(k);
   const map = new Map(), pal = o && o.c != null ? { ...VPAL, C: o.c, L: mix(o.c, 0xffffff, .5), D: mix(o.c, 0x1a1830, .42) } : VPAL;   // c：品の 色（C・明るい L・影 D）
-  (VOL[name] || SHAPES[name])(tools(map, pal), o || {});
+  (VOL[name] || SHAPES[name] || ARM[name])(tools(map, pal), o || {});
+  if (o && o.d && DECOS[o.d]) {   // ワンポイントの かざり：右下の 手前の はしに つける
+    let best = null, bv = -1e9; for (const c of map.values()) { const v = c[0] * .8 - c[1] * .7 + c[2] * .5; if (v > bv) { bv = v; best = c; } }
+    DECOS[o.d](tools(map, VPAL, best[0] + 1, best[1], best[2] + 2));
+  }
   const cells = [...map.values()], lo = [0, 1, 2].map(a => min(...cells.map(c => c[a]))), hi = [0, 1, 2].map(a => max(...cells.map(c => c[a])));
   const v = { k, map, cells, lo, hi }; CELLS.set(k, v); return v;
 }
@@ -99,4 +104,10 @@ export function weaponParts(model, add, sh) {
     g.position.setComponent(ax, off[ax] + b0 - lo);
   }
   add.add(g); return null;
+}
+
+// 体に つける かざり（防具）：高さ h（世界の 長さ）に そろえた 部品。まん中が 0
+export function volPart(name, o, h, sh) {
+  const v = volCells(name, o), m = volMesh(name, o, false, sh), g = new T.Group();
+  g.add(m); g.scale.setScalar(h / (v.hi[1] - v.lo[1] + 1)); return g;
 }

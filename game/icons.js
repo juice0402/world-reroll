@@ -13,7 +13,8 @@ import { foeModel } from './foelook.js';
 import { BOSSES } from './data/bosses.js';
 import { volMesh } from './volume.js';
 import { WICON, VOL_OF } from './data/volumes.js';
-import { SHAPES, SPOSE, SDEF } from './data/volshapes.js';
+import { SHAPES, SPOSE, SDEF, decoOf } from './data/volshapes.js';
+import { CUSTOMS, SKILLS } from './data/kit.js';
 
 const S = 160, BIG = 288;   // 1まいの 大きさ（点）・店主の 似顔絵は 大きく（iPad で ぼやけない ように）
 let R = null, scene = null, cam = null, hold = null;
@@ -63,11 +64,12 @@ function build(id, tint) {
     const tilt = new T.Group(); tilt.add(inner); tilt.rotation.z = w === 'shield' || w === 'sled' || w === 'flipper' ? 0 : -.75; g.add(tilt); span = (y1 - y0) * (w === 'shield' ? 1.1 : .78);
     if (w === 'sled') { tilt.rotation.set(.55, .7, 0); span = 1.05; } else if (w === 'flipper') { tilt.rotation.set(.3, .6, 0); inner.scale.setScalar(2.2); span = .6; } else if (w === 'crossbow') { tilt.rotation.set(.75, .7, 0); span = .78; } else if (w === 'twinblade') tilt.rotation.z = 2.4;   // 平たい ソリと 小さな 手甲
   } else if (kind === 'armor') {
-    const pg = buildPenguin(false); dress(pg, { weapon: 'ironSword', armor: id, acc: [] }); pg.noWeapon = true; posePenguin(pg, { t: 0 }); pg.g.position.y = -.62; g.add(pg.g); span = 1.2;
+    const pg = buildPenguin(false); dress(pg, { weapon: 'ironSword', armor: id, acc: [] }); pg.noWeapon = true; posePenguin(pg, { t: 0 }); pg.g.position.y = -.74; g.add(pg.g); span = 1.42;   // 帽子や 房まで 入る 大きさ
   } else if (kind === 'mini') {
     for (const b of MINI) bx(g, b[0], b[1], b[2], b[3], b[4] - .3, b[5], b[6], null, false); span = .7;
   } else if (SHAPES[kind]) {
-    return volIcon(kind, SPOSE[kind] || SDEF, { c: c ?? 0xe2bf6a }, false);
+    const it = GEAR[id] || CUSTOMS[id] || SKILLS[id], d = it && decoOf(it.cost);   // 素材や ツリーの 点には つけない
+    return volIcon(kind, SPOSE[kind] || SDEF, d ? { c: c ?? 0xe2bf6a, d } : { c: c ?? 0xe2bf6a }, false);
   } else {
     for (const b of ICON_MODEL[kind]) { const m = bx(g, b[0], b[1], b[2], b[3], b[4], b[5], b[6] === 'c' ? (c ?? 0xe2bf6a) : b[6], null, false); if (b[7]) m.rotation.z = b[7]; }
     span = 1.05;
