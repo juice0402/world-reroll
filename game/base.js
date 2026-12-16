@@ -20,7 +20,7 @@ import { GY } from './glyphs.js';
 import { homePage, goPage, diffPage, setPage, resPage } from './basepages.js';
 import { gearPage, chgPage, detPage, cusPage } from './pagegear.js';
 import { shopPage, treePage } from './pageshop.js';
-import { ATELIER, forgeAt, forging, matInfo } from './atelier.js';
+import { ATELIER, forgeAt, forging, leaveAtelier, matInfo } from './atelier.js';
 
 export const $ = id => document.getElementById(id), U = WORDS.ui;
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -57,7 +57,7 @@ function onRange(e) {
   O.onOpt && O.onOpt(true);
 }
 export function showBase(p) { if (p) { UI.page = p; hist = []; } $('base').hidden = false; calm(); render(); }
-export function hideBase() { lastPage = ''; leaveBase(); $('base').hidden = true; closeSheet(); }
+export function hideBase() { leaveAtelier(); lastPage = ''; leaveBase(); $('base').hidden = true; closeSheet(); }
 
 // どの 枠か：weapon armor acc0 acc1 skill0〜2 special hole0〜7
 export const famOf = k => k.startsWith('acc') ? 'acc' : k.startsWith('skill') ? 'skill' : k.startsWith('hole') ? 'custom' : k;
@@ -140,8 +140,10 @@ function back() { UI.page = hist.pop() || 'home'; sfx('back'); closeSheet(); ren
 
 const TITLE = { diff: () => U.diffT, gear: () => U.gear, chg: () => fill(U.chgT, { s: WORDS.tab[famOf(UI.slot)] }), det: () => fill(U.detT, { s: WORDS.tab[famOf(UI.slot)] }), cus: () => U.cusT, tree: () => U.treeT, shop: () => WORDS.shop[UI.shop], go: () => U.goT, set: () => U.setT };
 const PAGES = { diff: diffPage, res: resPage, home: homePage, gear: gearPage, chg: chgPage, det: detPage, cus: cusPage, tree: treePage, shop: shopPage, go: goPage, set: setPage };
-let action = null;
+let action = null, lastShop;
 export function render() {
+  if (lastPage === 'shop' && (UI.page !== 'shop' || lastShop !== UI.shop)) leaveAtelier();
+  lastShop = UI.shop;
   const p = UI.page, b = $('base'); b.dataset.p = p; b.dataset.forge = p === 'shop' && UI.shop === 'smith' ? 'yes' : 'no'; $('app').classList.toggle('athome', p === 'home');
   $('bTitle').textContent = TITLE[p] ? TITLE[p]() : '';
   $('bX').innerHTML = p === 'tree' ? `<span class="ptx">${U.pts}<b>${pointsLeft()}</b></span>` : p === 'gear' ? `<button type="button" class="mini" data-a="stats">${GY.stats}<span>${U.stats}</span></button>`
@@ -204,7 +206,14 @@ function burst(el) {
   for (let i = 0; i < 16; i++) { const s = document.createElement('i'), a = i / 16 * Math.PI * 2, d = 50 + Math.random() * 50; s.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d - 20}px`; box.appendChild(s); setTimeout(() => s.remove(), 800); }
 }
 
+export function cancelRescuePrompt() {
+  if (!UI.rArm) return;
+  UI.rArm = 0;
+  if (UI.page === 'res' && SAVE.pend) render();
+}
+
 function onClick(e) {
+  if (e.currentTarget.hidden) return;
   if (calmed()) return;
   const b = e.target.closest('[data-a]'); if (!b) { if (e.target.id === 'sheet') closeSheet(); return; }
   action = { ...b.dataset };
@@ -241,7 +250,7 @@ function onClick(e) {
   else if (a === 'opt') { SAVE.opt = Object.assign({}, SAVE.opt, { [k]: +b.dataset.v }); save(); O.onOpt && O.onOpt(); sfx('tap'); render(); }
   else if (a === 'solo') { sfx('equip'); O.onGo && O.onGo(allowed(UI.start, SAVE.unlock) ? UI.start : 0); }
   else if (a === 'diff') { const n = +b.dataset.n; if (allowed(n, SAVE.unlock)) { UI.start = n; sfx('tap'); render(); } else { toast(U.bossLock2); sfx('hurt'); } }
-  else if (a === 'rpick') { const s = UI.rsel || (UI.rsel = []), i = s.indexOf(k); if (i >= 0) s.splice(i, 1); else if (s.length < SAVE.pend.slots) s.push(k); else { toast(fill(U.rFull, { n: SAVE.pend.slots })); sfx('hurt'); return; } UI.rArm = 0; sfx('tap'); render(); }
+  else if (a === 'rpick') { if (!SAVE.pend?.bag[k]) return; const s = UI.rsel || (UI.rsel = []), i = s.indexOf(k); if (i >= 0) s.splice(i, 1); else if (s.length < SAVE.pend.slots) s.push(k); else { toast(fill(U.rFull, { n: SAVE.pend.slots })); sfx('hurt'); return; } UI.rArm = 0; sfx('tap'); render(); }
   else if (a === 'rkeep') keepRescue(b);
   else if (a === 'psave' || a === 'pload') preset(a, +b.dataset.i);
   else if (a === 'presets') openSheet('presets');
