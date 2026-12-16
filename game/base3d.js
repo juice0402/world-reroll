@@ -1,3 +1,4 @@
+import { islandEntrance } from './uiMotion.js';
 import {garden} from './garden.js';
 // 拠点の 3D：うしろは ボクセルの 景色を ぼかした 絵（backdrop.js）・まえに 浮き島と ペンギン（くっきり）・お店の 舞台（shop3d.js）
 // 同じ レンダラーで べつの 場面を 描く。見る 所は base.js の stageRect（画面の どこに 置くか）
@@ -98,6 +99,9 @@ export function makeBase3d() {
     view(w, h, cy, hh, cw, m = 'pen') {
       mode = m; const shop = m.startsWith('shop:');
       if (active) { const wide = w > h * 1.1; cy = h * (wide ? .63 : .59); hh = h * (wide ? .64 : .75); cw = Math.min(w, h * .62) * 1.29; }   // 朝の 島は 少し 下・大きく（横長は 木が ロゴに かからない 大きさ）
+      const settle = active ? islandEntrance() : 0;
+      cy += h * .054 * settle;
+      hh *= 1 - .12 * settle; cw *= 1 - .12 * settle;
       pg.g.scale.setScalar(active?1.19:1.25);
       sun.shadow.normalBias=active?.009:.03;
       light(active?'morning':shop ? m.slice(5) : 'pen');
@@ -105,7 +109,7 @@ export function makeBase3d() {
       const [W, H, ty, dist, elev] = shop && SHOP_LOOK[m.slice(5)].stage ?   // 45 の 朝の 舞台は どれも 鍛冶屋と 同じ わく（data/shops.js）
         [5.08, 3.47, 1.03, 10, 2.75] : shop ? [5.2, 3.3, .75, 10, 3.2] : [3.7, 4.1, -.3, 9.5, active?2.55:3.2];
       const ppu = Math.max(30, Math.min(cw * (shop ? .96 : .88) / W, hh * .98 / H, shop ? 400 : 170));
-      cam.position.set(0, ty + elev, dist); cam.lookAt(0, ty, 0);
+      cam.position.set(-.75 * settle, ty + elev + .6 * settle, dist); cam.lookAt(0, ty, 0);
       cam.left = -w / 2 / ppu; cam.right = w / 2 / ppu; cam.top = cy / ppu; cam.bottom = cam.top - h / ppu; cam.updateProjectionMatrix();
     },
     // pose：'' ふつう／'tired' 冒険の あと（すわって ひとやすみ）／'cheer' 帰還（武器を かかげる）

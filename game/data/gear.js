@@ -18,6 +18,33 @@ export const GEAR = {
   woodAxe: { slot: 'weapon', kind: 'axe', cost: { wood: 14, leaf: 10 }, fx: [{ t: 'add', s: 'area', v: 8 }] },
   ironHammer: { slot: 'weapon', kind: 'hammer', cost: { sand: 22, ember: 8 }, fx: [{ t: 'add', s: 'def', v: 5 }] },
   woodCrossbow: { slot: 'weapon', kind: 'crossbow', cost: { wood: 12, sand: 10 }, fx: [{ t: 'add', s: 'crit', v: 8 }] },
+  // 指南書 40 の 2本目・3本目（12/16）：上位互換に しない＝得意な 条件を 1つずつ。数は 遊ぶ 前の 仮
+  moltenSword: { slot: 'weapon', kind: 'sword', cost: { ember: 24, magma: 1 }, fx: [{ t: 'elem', v: 'fire' }, { t: 'on', ev: 'hit', p: .35, cd: .2, act: { do: 'burn', sec: 3, at: 'target' } }] },   // SW02 斬撃に 炎
+  echoSword: { slot: 'weapon', kind: 'sword', cost: { gemShard: 22, prism: 1 }, fx: [{ t: 'on', ev: 'hit', cd: .6, perAtk: 1, act: { do: 'nova', pow: 45, r: 1.6, at: 'target' } }] },   // SW03 当てた 斬撃が 小さく 反響
+  frostTwin: { slot: 'weapon', kind: 'twinblade', cost: { frost: 22, core: 1 }, fx: [{ t: 'elem', v: 'ice' }, { t: 'on', ev: 'hit', p: .12, cd: .4, act: { do: 'freeze', sec: 1.2, at: 'target' } }] },   // DW02 連打で こおらせる
+  shadeTwin: { slot: 'weapon', kind: 'twinblade', cost: { wood: 20, spiritLeaf: 1 }, fx: [{ t: 'on', ev: 'attack', every: 5, act: { do: 'nova', pow: 70, r: 2.2 } }] },   // DW03 5回ごとに まわりを 切る
+  sandLongbow: { slot: 'weapon', kind: 'bow', cost: { sand: 28, amber: 1 }, fx: [{ t: 'add', s: 'pierce', v: 3 }, { t: 'mul', s: 'aspd', v: -12 }] },   // BW02 まっすぐ つらぬく（少し おそい）
+  crystalBow: { slot: 'weapon', kind: 'bow', cost: { gemShard: 20, wood: 8 }, fx: [{ t: 'on', ev: 'hit', cd: .5, perAtk: 1, act: { do: 'nova', pow: 50, r: 1.5, at: 'target' } }] },   // BW03 当たった 所で 結晶が はじける
+  sandFort: { slot: 'weapon', kind: 'shield', cost: { sand: 30, amber: 2 }, fx: [{ t: 'add', s: 'def', v: 22 }, { t: 'add', s: 'guard', v: 25 }, { t: 'mul', s: 'aspd', v: -15 }, { t: 'on', ev: 'hurt', cd: .8, act: { do: 'nova', of: 'def', pow: 160, r: 2.4 } }] },   // SH02 重い 盾（守りと 反撃・攻撃は おそい）
+  moltenAegis: { slot: 'weapon', kind: 'shield', cost: { magmaPlate: 1, ember: 25 }, fx: [{ t: 'add', s: 'def', v: 12 }, { t: 'add', s: 'guard', v: 18 }, { t: 'on', ev: 'blocked', cd: 1.2, act: { do: 'nova', of: 'def', pow: 200, r: 3 } }, { t: 'on', ev: 'blocked', cd: 1.2, act: { do: 'burn', sec: 3, r: 3 } }] },   // SH03 受けたら 炎の 反撃波
+  mistStaff: { slot: 'weapon', kind: 'staff', cost: { frost: 24, core: 1 }, fx: [{ t: 'elem', v: 'ice' }, { t: 'on', ev: 'hit', p: .2, cd: .3, act: { do: 'freeze', sec: 1.2, at: 'target' } }] },   // ST02 当たった 敵を こおらせる
+  prismStaff: { slot: 'weapon', kind: 'staff', cost: { queenShard: 1, gemShard: 20 }, fx: [{ t: 'add', s: 'split', v: 2 }] },   // ST03 弾が 分かれる
+  leafSeal: { slot: 'weapon', kind: 'relic', cost: { wood: 18, spiritLeaf: 1 }, fx: [{ t: 'add', s: 'heal', v: 6 }, { t: 'on', ev: 'hit', cd: 1, act: { do: 'heal', of: 'heal', pow: 60 } }] },   // RL02 当てると 少し 回復
+  starTome: { slot: 'weapon', kind: 'relic', cost: { starShard: 2, frost: 12 }, fx: [{ t: 'on', ev: 'attack', every: 6, act: { do: 'barrier', of: 'atk', pow: 60 } }] },   // RL03 6回ごとに 小さな バリア
+  crimsonBlade: { slot: 'weapon', kind: 'greatsword', cost: { ember: 30, magma: 2 }, fx: [{ t: 'elem', v: 'fire' }, { t: 'on', ev: 'hit', p: .5, cd: .2, act: { do: 'burn', sec: 3, at: 'target' } }] },   // GS02 横なぎに 炎
+  hornBlade: { slot: 'weapon', kind: 'greatsword', cost: { horn: 2, sand: 25 }, fx: [{ t: 'on', ev: 'attack', every: 4, act: { do: 'wave', pow: 260 } }] },   // GS03 4回ごとに 強い 一振り
+  scorpSpear: { slot: 'weapon', kind: 'spear', cost: { scorpShell: 1, sand: 22 }, fx: [{ t: 'elem', v: 'poison' }, { t: 'on', ev: 'hit', p: .4, cd: .2, act: { do: 'poison', sec: 4, at: 'target' } }] },   // SP02 刺して 毒
+  icicleSpear: { slot: 'weapon', kind: 'spear', cost: { frost: 26, core: 1 }, fx: [{ t: 'elem', v: 'ice' }, { t: 'on', ev: 'hit', p: .2, cd: .3, act: { do: 'freeze', sec: 1.2, at: 'target' } }] },   // SP03 刺して こおらせる
+  emberAxe: { slot: 'weapon', kind: 'axe', cost: { ember: 18, wood: 16 }, fx: [{ t: 'on', ev: 'kill', cd: 1.5, act: { do: 'burn', sec: 3, r: 2.6 } }] },   // AX02 たおすと 炎が のこる
+  elderAxe: { slot: 'weapon', kind: 'axe', cost: { elderSeed: 1, wood: 24 }, fx: [{ t: 'on', ev: 'attack', every: 3, act: { do: 'wave', pow: 110 } }] },   // AX03 3回ごとに 葉の 波
+  quakeHammer: { slot: 'weapon', kind: 'hammer', cost: { sand: 30, amber: 2 }, fx: [{ t: 'add', s: 'area', v: 25 }, { t: 'on', ev: 'attack', every: 3, act: { do: 'nova', pow: 80, r: 4, look: 'quake' } }] },   // HM02 衝撃が 外へ 広がる
+  iceBreaker: { slot: 'weapon', kind: 'hammer', cost: { giantCore: 1, frost: 24 }, fx: [{ t: 'vs', st: 'frz', s: 'crit', v: 25 }, { t: 'on', ev: 'hit', need: 'frz', cd: .6, act: { do: 'nova', pow: 150, r: 2, at: 'target' } }] },   // HM03 こおった 敵に 追加の 衝撃
+  sandCrossbow: { slot: 'weapon', kind: 'crossbow', cost: { sand: 26, amber: 1 }, fx: [{ t: 'add', s: 'pierce', v: 4 }, { t: 'mul', s: 'aspd', v: -15 }] },   // XB02 強く つらぬく（おそい）
+  eyeCrossbow: { slot: 'weapon', kind: 'crossbow', cost: { gemShard: 22, prism: 1 }, fx: [{ t: 'add', s: 'crit', v: 15 }, { t: 'add', s: 'critDmg', v: 30 }] },   // XB03 ねらいすました 1発（同じ 敵への 連続命中の 強化は まだ＝会心で 代わり）
+  frostClaw: { slot: 'weapon', kind: 'flipper', cost: { frost: 20, core: 1 }, fx: [{ t: 'elem', v: 'ice' }, { t: 'on', ev: 'hit', p: .08, cd: .5, act: { do: 'freeze', sec: 1, at: 'target' } }] },   // FP02 連打で こおらせる
+  ironGauntlet: { slot: 'weapon', kind: 'flipper', cost: { sand: 24, leaf: 10 }, fx: [{ t: 'add', s: 'def', v: 8 }, { t: 'add', s: 'guard', v: 10 }, { t: 'on', ev: 'blocked', cd: 1, act: { do: 'nova', of: 'def', pow: 120, r: 2 } }] },   // FP03 連打と 小さな ガードの 反撃
+  frostSled: { slot: 'weapon', kind: 'sled', cost: { frost: 24 }, fx: [{ t: 'elem', v: 'ice' }, { t: 'on', ev: 'move', every: 5, act: { do: 'freeze', sec: 1, r: 2 } }] },   // SL02 すべった あとに 氷
+  moltenSled: { slot: 'weapon', kind: 'sled', cost: { ember: 26, magma: 1 }, fx: [{ t: 'add', s: 'def', v: 10 }, { t: 'add', s: 'area', v: 15 }, { t: 'on', ev: 'move', every: 6, act: { do: 'burn', sec: 3, r: 2.2 } }] },   // SL03 はばの 広い 打撃と 炎
   leatherFlipper: { slot: 'weapon', kind: 'flipper', cost: { leaf: 8 }, fx: [{ t: 'add', s: 'aspd', v: 5 }] },   // FP01 革の フリッパー（無属性の 速い パンチ）
   woodSled: { slot: 'weapon', kind: 'sled', cost: { leaf: 12 }, fx: [{ t: 'add', s: 'mspd', v: 5 }] },               // SL01 木の ソリ（歩いた 距離で 体あたり）
   // 防具
@@ -50,6 +77,8 @@ export const GEAR = {
   ironHeart: { slot: 'acc', cost: { sand: 18 }, fx: [{ t: 'add', s: 'def', v: 10 }] },                                                 // 鉄心の環
   sproutBell: { slot: 'acc', cost: { wood: 12, leaf: 6 }, fx: [{ t: 'add', s: 'heal', v: 10 }] },                                      // 若葉の鈴
   compass: { slot: 'acc', cost: { leaf: 14, sand: 6 }, fx: [{ t: 'add', s: 'mspd', v: 12 }] },                                         // 歩みの羅針盤
+  emberRing: { slot: 'acc', cost: { ember: 20, magma: 1 }, fx: [{ t: 'elem', v: 'fire' }, { t: 'add', s: 'dmgFire', v: 15 }] },   // 熾火の指輪（ふつうの 攻撃が 炎に）
+  cinderCharm: { slot: 'acc', cost: { ember: 18 }, fx: [{ t: 'add', s: 'dmgFire', v: 25 }] },   // 燃えさしの飾り（炎の 攻撃が ある ときに）
   frostBloom: { slot: 'acc', cost: { frost: 18 }, fx: [{ t: 'add', s: 'dmgIce', v: 25 }] },                                            // 霜花の飾り（氷の 攻撃が ある とき）
   herbPin: { slot: 'acc', cost: { leaf: 14, wood: 6 }, fx: [{ t: 'add', s: 'dmgPoison', v: 25 }] },                                    // 薬草毒のピン（毒が ある とき）
   packFlute: { slot: 'acc', cost: { wood: 14, leaf: 8 }, fx: [{ t: 'add', s: 'summon', v: 2 }, { t: 'add', s: 'sumPow', v: -15 }] },  // 群れ呼びの笛：数は ふえる・1体は 弱く

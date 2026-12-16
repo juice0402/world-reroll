@@ -1,12 +1,14 @@
-// 敵：わく・考える（data/foes.js の act）・ぶつかる・たおれる。形ごとに むれ描き 1つ（敵が ふえても 描く回数は ふえない）
+// 敵：わく・考える（data/foes.js の act）・ぶつかる・たおれる。通常敵を まとめて むれ描き 1つ（敵が ふえても 描く回数は ふえない）
 // ならびの 表（マスごとの つながり）で となりの 敵だけを 見る＝300体でも 軽い
 import { beginRigs, endRigs, clearRigs, drawRig } from './foeRig.js';
+import { difficulty } from './difficulty.js';
 import { createSwarm } from '../engine/swarm.js';
 import { guest, cast } from './foecast.js';
 import { TUNE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
-import { FOES, FOE_IDS } from './data/foes.js';
-import { foePal, foeMotion, foeParts, DIE_SEC } from './foelook.js';
+import { FOES } from './data/foes.js';
+import { makeFoeBatch } from './foeBatch.js';
+import { foePal, foeMotion, DIE_SEC } from './foelook.js';
 import { tryAttack, stepAttack, stomp, snd, close, slamAt } from './foeact.js';
 import { SHOT } from './data/models.js';
 import { F, free, flyAt, sideOf, sideState, sideDim, randomSpot } from './field.js';
@@ -16,13 +18,13 @@ import { warnFx, ring } from './fx3d.js';
 import { sfx } from './sound.js';
 import { ctx } from './state.js';
 
-const CAP = 420, L = [], SH = [], SW = {};
+const CAP = 420, L = [], SH = [];
+let batch;
 let shotSw = null, head = null, next = null, gw = 0, gh = 0, acc = 0, rmax = 0;   // rmax：表に いる 敵の いちばん 大きい 半径
 export const foes = L;
 
 export function makeFoes() {
-  // こま 7つ（歩き A／B・予備動作・攻撃・しぐさ・2つめ）を 1つの むれで（game/foelook.js の foeParts）・前後の かたむきは 体の 向きに そって
-  for (const k of FOE_IDS) if (!FOES[k].boss) SW[k] = createSwarm(ctx.scene, foeParts(FOES[k]), FOES[k].cap || CAP, { mask: true, order: 'YXZ' });   // ボスは 数こ
+  batch = makeFoeBatch(ctx.scene, CAP);
   shotSw = createSwarm(ctx.scene, SHOT, 200, { shadow: false, mat: { emissive: 0x7a2a10 } });
 }
 export function clearFoes() { clearRigs(); acc = want = remaining = 0; L.length = 0; SH.length = 0; }
@@ -33,8 +35,9 @@ const pickW = (o, r) => { let t = 0; for (const k in o) t += o[k]; let v = r() *
 export function spawnFoe(k, dim, x, z, pk = null, delay = 0, force = false) {
   if (L.length >= CAP && !force) return null;
   // すすんだ ロールで 少しずつ 強く（体力だけを ふやさない：強さも 少し・仕様書 7）
-  const d = FOES[k], roll = ctx.R ? ctx.R.roll : 0, hp = d.hp * TUNE.enemyHp * (1 + roll * .07), pow = 1 + roll * .05;
-  const e = { k, d, dim, pal: foePal(k, dim), x, z, y: 6, vx: 0, vz: 0, kx: 0, kz: 0, hp, max: hp, t: Math.random() * 9, fl: 0, ry: Math.random() * 6,
+  const d = FOES[k], level = difficulty(ctx.R?.roll || 0);
+  const hp = d.hp * TUNE.enemyHp * level.hp, pow = level.attack;
+  const e = { k, d, dim, level, pal: foePal(k, dim), x, z, y: 6, vx: 0, vz: 0, kx: 0, kz: 0, hp, max: hp, t: Math.random() * 9, fl: 0, ry: Math.random() * 6,
     drop: .45 + delay, fall: false, vy: 0, mode: 'walk', mt: 0, mw: 1, cd: 1 + Math.random() * 2, dx: x, dz: z, side: sideOf(x, z), pk, frz: 0, psn: 0, psnT: 0,
     alt: false, done: false, st: 0, q: 0, qT: 2 + Math.random() * 5, seed: Math.random(), dead: -1, wx: x, wz: z, pow };
   L.push(e); return e;
@@ -258,6 +261,7 @@ export function updFoes(dt) {
     if (!free(e.x, e.z, .05) && !e.d.boss) { e.fall = true; continue; }   // 足もとが ない（くずれた 側へ はみ出た）・ボスは 落ちない
     if (e.frz > 0) e.frz -= dt;
     if (e.psn > 0) { e.psn -= dt; if ((e.psnT -= dt) <= 0) { e.psnT = .5; ctx.onDot && ctx.onDot(e); if (e.hp <= 0) continue; } }
+    if (e.brn > 0) { e.brn -= dt; if ((e.brnT -= dt) <= 0) { e.brnT = .5; ctx.onBurn && ctx.onBurn(e); if (e.hp <= 0) continue; } }   // 燃焼（game/proc.js の burn）
     think(e, dt, P); spread(e, i);
     const mx = (e.vx + e.kx) * dt, mz = (e.vz + e.kz) * dt, r = Math.min(.3, e.d.r * .7);
     if (free(e.x + mx, e.z, r)) e.x += mx; else if (e.mode === 'dash') e.mt = 0;
@@ -278,19 +282,19 @@ export function updFoes(dt) {
 }
 
 // こおった・毒の 色（目 e・光る 目 g は そのまま）
-const FRZ = new Map(), PSN = new Map();
+const FRZ = new Map(), PSN = new Map(), BRN = new Map();
 const tint = (c, k, R, G, B) => { const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return (Math.round(r * (1 - k) + R * k) << 16) | (Math.round(g * (1 - k) + G * k) << 8) | Math.round(b * (1 - k) + B * k); };
 function tinted(M, p, k, R, G, B) {
   let q = M.get(p); if (q) return q;
   q = {}; for (const n in p) q[n] = n === 'e' || n === 'g' ? p[n] : tint(p[n], k, R, G, B); M.set(p, q); return q;
 }
-const frzPal = p => tinted(FRZ, p, .6, 190, 230, 245), psnPal = p => tinted(PSN, p, .45, 120, 200, 90);
+const frzPal = p => tinted(FRZ, p, .6, 190, 230, 245), psnPal = p => tinted(PSN, p, .45, 120, 200, 90), brnPal = p => tinted(BRN, p, .42, 255, 140, 60);
 
 const FROZEN = { f: 0, y: 0, sx: 1.04, sy: 1.04, rx: 0, rz: 0, ry: 0, oz: 0 };
 const ST = { t: 0, mv: false, mode: 'walk', k: 0, alt: false, q: 0, st: 0, dead: null, seed: 0 };
 function draw() {
   beginRigs();
-  for (const k in SW) SW[k].begin();
+  batch.begin(L.length);
   for (const e of L) {
     if (e.d.boss) { drawRig(ctx.scene,e,ctx.P); continue; }
     const fz = e.frz > 0 && e.hp > 0, d = e.d;
@@ -302,9 +306,9 @@ function draw() {
       m = foeMotion(d, ST);
     }
     const ry = e.ry + m.ry, ox = Math.sin(e.ry) * m.oz, oz = Math.cos(e.ry) * m.oz;
-    SW[e.k].put(e.x + ox, e.y + m.y, e.z + oz, ry, m.sx, m.sy, m.sx, fz ? frzPal(e.pal) : e.psn > 0 ? psnPal(e.pal) : e.pal, e.hp <= 0 ? Math.min(.85, e.dead * 1.2) : e.fl * .8, e.fall ? e.vy * -.05 : m.rx, m.rz, m.f);
+    batch.put(d, e.x + ox, e.y + m.y, e.z + oz, ry, m.sx, m.sy, fz ? frzPal(e.pal) : e.brn > 0 ? brnPal(e.pal) : e.psn > 0 ? psnPal(e.pal) : e.pal, e.hp <= 0 ? Math.min(.85, e.dead * 1.2) : e.fl * .8, e.fall ? e.vy * -.05 : m.rx, m.rz, m.f);
   }
-  for (const k in SW) SW[k].end();
+  batch.end();
   endRigs();
   shotSw.begin();
   for (const s of SH) shotSw.put(s.x, .55, s.z, Math.atan2(s.vx, s.vz), 1, 1, 1, null, 0, 0, s.t * 8);

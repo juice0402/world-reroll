@@ -38,9 +38,9 @@ export function checkReso(side) {
 // たおした：固有の 素材は かならず・ふつうの 素材も たくさん・スキルポイントの 加点
 export function onBigKill(e) {
   const b = e.big; if (!b) return;
-  for (let k = 0; k < b.n; k++) spawnItem(e.x + (Math.random() - .5), e.z + (Math.random() - .5), { id: b.mat, c: BOSS_MATS[b.mat] }, true);
-  for (let k = 0; k < 6; k++) spawnDrop(e.x, e.z, e.dim, 'drop');
-  ctx.bonus = (ctx.bonus || 0) + b.exp;
+  for (let k = 0; k < b.n; k++) spawnItem(e.x + (Math.random() - .5), e.z + (Math.random() - .5), { id: b.mat, c: BOSS_MATS[b.mat] }, true, e.level.unique);
+  for (let k = 0; k < 6; k++) spawnDrop(e.x, e.z, e.dim, 'drop', e.level);
+  ctx.bonus = (ctx.bonus || 0) + b.exp * e.level.xp;
   ring(e.x, e.z, .4, 4, .6, 0xfff0c8, 1); ring(e.x, e.z, .2, 2.5, .4, 0xffffff, .8); burst(e.x, .8, e.z, 0xffe2a0, 24, 6, .2, .8);
   ctx.shake = Math.max(ctx.shake || 0, .3); sfx('boom'); chime();
   ctx.bigs = ctx.bigs.filter(o => o !== e);

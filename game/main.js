@@ -28,8 +28,9 @@ import { CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
 import { WORDS, fill } from './data/words.js';
 import { audio, sfx } from './sound.js';
 import { loadSave, save, calc, applyBuild, SAVE, pointsAll, expFor } from './build.js';
-import { initProc, updProc, onKilled, dot } from './proc.js';
+import { initProc, updProc, onKilled, dot , burnDot } from './proc.js';
 import { makeSummons, updSummons, clearSummons } from './summon.js';
+import { motionLevel, pauseMotion, gateOpen } from './uiMotion.js';
 import { mountBase, showBase, hideBase, render as renderBase, summarize, stageInfo, arm2 } from './base.js';
 import { setPage } from './basepages.js';
 import { makeBase3d } from './base3d.js';
@@ -70,15 +71,18 @@ ctx.hold = { vec: () => (TUNE.stick ? stick : hold).vec(), clear: () => { stick.
 mountOrb($('stick'));
 // たおした：ゲージ・落とし物・必殺技の 待ちを ちぢめる（必殺技から 始まった 分は ちぢめない・1回の 待ちで 待ちの TUNE.spCutMax まで）
 ctx.onKill = (e, src, meta) => {
-  ring(e.x, e.z, .25, 1.15, .3, 0xffffff, .55); addKill(); spawnDrop(e.x, e.z, e.dim);
+  ring(e.x, e.z, .25, 1.15, .3, 0xffffff, .55); addKill();
+  // 倒した数は成績用の整数のまま。経験値は個体が湧いた時点の難易度で加点
+  ctx.bonus += e.level.xp - 1;
+  spawnDrop(e.x, e.z, e.dim, null, e.level);
   if (e.big) onBigKill(e);   // ボス・中ボス：固有の 素材と 加点（game/adventure.js）
-  if (e.d.loot) for (let k = 0; k < e.d.loot; k++) spawnDrop(e.x, e.z, e.dim, k ? 'drop' : 'rare');   // 宝箱
+  if (e.d.loot) for (let k = 0; k < e.d.loot; k++) spawnDrop(e.x, e.z, e.dim, k ? 'drop' : 'rare', e.level);   // 宝箱
   const P = ctx.P; if (src !== 'sp' && P.spT > 0 && P.spCut > 0) { const c = Math.min(TUNE.spPerKill, P.spCut, P.spT); P.spT -= c; P.spCut -= c; }
   onKilled(e, meta);
 };
-ctx.onDot = dot;
+ctx.onDot = dot; ctx.onBurn = burnDot;
 const U = WORDS.ui;
-ctx.onRare = it => note(fill(U.rare, { n: WORDS.name[it.id] || it.name }), iconURL(it.id || 'gem', it.c));
+ctx.onRare = (it, amount) => note(fill(U.rare, { n: WORDS.name[it.id] || it.name }), iconURL(it.id || 'gem', it.c), amount);
 // ねらいの 切りかえ（近くの 敵 ⇔ ボス優先）
 ctx.tgt = 'near';
 const tgtShow = () => { const b = $('tgtBtn'); b.classList.toggle('boss', ctx.tgt === 'boss'); b.querySelector('b').textContent = ctx.tgt === 'boss' ? U.boss : U.nearT; };
@@ -89,12 +93,14 @@ tgtShow();
 let runN = 0, runDone = false;
 function startRun(start = 0) {
   if (SAVE.pend && !fixedScene) { goBase('res'); return; }   // 救済を えらぶ 前は 出撃しない（前の 素材を 消さない）
+  const depart = ctx.mode === 'base' && !$('base').hidden;
   runN++; runDone = false; clearAdventure(); clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d(); clearFx16(); clearSummons(); clearGrass();
   ctx.B = calc(); applyLook(); ctx.mode = 'battle'; hideBase(); $('app').classList.remove('inbase');
   const seed = fixedScene ? 1 : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
   initField('grass', 'desert', seed);
   initRoll(0, seed, start || 0); resetPlayer(...safeStart(-1.5, 6)); initProc(); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
   layout(); cam.follow(target(), 1);
+  if (depart) gateOpen();
   if (!fixedScene) { wave(0, 8); wave(1, 8); if (runN === 1) tip(TUNE.stick ? U.tipStick : U.tipHold, 7); }
 }
 // 出発点が 岩に かかる 地形では、近くの 歩ける 所へ（うずまきに 外へ さがす）
@@ -125,11 +131,15 @@ function finishRun(kind = 'lost') {
   const ok = kind === 'ok', R = ctx.R, went = R.roll - R.start, slots = ok ? 0 : rescueSlots(went), bag = Object.assign({}, ctx.bag);
   let got = 0; if (ok) for (const k in bag) { SAVE.mats[k] = (SAVE.mats[k] || 0) + bag[k]; got += bag[k]; }
   SAVE.pend = !ok && slots > 0 && Object.keys(bag).length ? { bag, slots } : null;
-  const p0 = pointsAll(); SAVE.exp += ctx.kills + (ctx.bonus || 0);
+  const p0 = pointsAll(); SAVE.exp += Math.round(ctx.kills + (ctx.bonus || 0));
   SAVE.last = summarize(ctx.REP, { roll: R.roll, got, bag: ok ? bag : {}, lost: ok ? {} : bag, pts: pointsAll() - p0, ok, slots, went }); save();
 }
 ctx.onReturn = () => { finishRun('ok'); goBase('res'); };   // 帰還ポータルに 入った
-ctx.onBossDown = roll => { SAVE.unlock = Math.max(SAVE.unlock || 0, roll); save(); note(U.bossDown); };   // 開始難易度の 解放
+ctx.onBossDown = roll => {
+  const fresh = roll > (SAVE.unlock || 0);
+  if (fresh) { SAVE.unlock = roll; save(); }
+  note(fresh ? fill(U.rollOpen, { n: roll }) : U.bossDown);
+};   // 開始難易度の 解放
 ctx.onBigNote = (name, boss) => note(fill(boss ? U.bossCome : U.resoCome, { n: name }));
 // 冒険の おわり（たおれた・一時停止から 終了）→ 冒険の あとの 画面
 function endRun() { finishRun(); goBase('res'); }
@@ -153,7 +163,7 @@ mountHud(startRun);
 mountBase({ onGo: startRun, react: () => base3d.react(), onOpt: applyOpt, onPauseBack: () => pauseView('menu') });
 // 設定（音・スティックの 玉）を うつす
 function applyOpt(soft) {
-  const o = SAVE.opt || {}; audio.setOn(o.snd !== 0 && (o.se ?? .8) > 0); audio.setVol(.5, (o.se ?? .8)); TUNE.orbA = o.oa ?? .55; ctx.lite = !!o.lite;
+  const o = SAVE.opt || {}; audio.setOn(o.snd !== 0 && (o.se ?? .8) > 0); audio.setVol(.5, (o.se ?? .8)); TUNE.orbA = o.oa ?? .55; ctx.lite = !!o.lite; motionLevel(ctx.lite);
   if (ctx.mode === 'battle') applyLook(); if (!soft && !$('pause').hidden && pv === 'set') pauseView('set');
 }
 applyOpt();
@@ -161,9 +171,11 @@ applyOpt();
 // 一時停止（右上の ボタン・アプリが 裏に 回ったら 自動で）：戦闘に戻る／設定／冒険を終了（もう一度 押して 確定）
 let pv = 'menu'; const QA = { q: 0 };
 function pauseView(v) {
+  const entering = $('pause').hidden || pv !== v || v === 'menu';
   pv = v; QA.q = 0; const box = $('pbox');
   box.innerHTML = v === 'set' ? `<b class="pt">${U.menuSet}</b>${setPage(true)}`
     : `<b class="pt">${U.pause}</b><button type="button" class="gold" id="pGo">${U.resume2}</button><button type="button" class="glass" id="pSet">${U.menuSet}</button><button type="button" class="glass quit" id="pQuit">${U.quitT}</button><small id="pNote">${U.quitNote2}</small>`;
+  if (entering) pauseMotion(box);
 }
 function setPause(on) {
   on = !!on && ctx.mode === 'battle' && !ctx.P.down; ctx.paused = on; pDrawn = false; $('pause').hidden = !on; $('pauseBtn').classList.toggle('on', on); if (on) { ctx.hold.clear(); pauseView('menu'); }
