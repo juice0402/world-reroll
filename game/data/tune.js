@@ -2,6 +2,7 @@
 export const TUNE = {
   // フィールド（はば fieldW × たて fieldH の 中に 縦長の 楕円・左右に 半分ずつ）・岩山（片側に 何こ・1つ 何マスから 何マス）
   fieldW: 32, fieldH: 48, mounts: 2, mountMin: 3, mountMax: 5,
+  courseRows: [.23, .38, .54, .72, .84],  // 道沿いの目印（北からの位置）
   // 左右の さかいの ずれ（まん中から 何マスまで・0 で まっすぐ）
   seam: 2, seamLine: 0,
   // ボクセルの こまかさ（1マスを res × res に わける・1／2／4）と 光（明るさ・遠くの もや）
