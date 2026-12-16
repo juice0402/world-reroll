@@ -11,7 +11,7 @@
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 
-- GPT | 全武器の固有動作・打点・手応え | game/weapon*.js・player.js・data/words.js・combat.js・poses.js・impact.js・data/tune.js・tools/weapon*.mjs | gpt/weapon-rhythm | 12/16
+- GPT | 全武器の固有動作・打点・手応え | game/weapon*.js・player.js・data/words.js・combat.js・poses.js・impact.js・data/tune.js・tools/weapon*.mjs | gpt/weapon-rhythm・PR #71・受けわたし：#66と合同で21系統を点検。実機で手応え、音量と混戦の視認性を確認希望 | 12/16
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
