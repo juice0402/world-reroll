@@ -1,4 +1,4 @@
-// 3つから えらぶ カード：上に 挿絵つきの カードが 3まい（右に のこり 秒）。上から どんっと 落ちて はずむ
+// 3つから えらぶ カード：上に 挿絵つきの カードが 3まい（上に のこり 秒）。上から どんっと 落ちて はずむ
 // えらぶと 金に 光って ほかは うすく。くずれ はじめると 上へ もどる。戦いは 止めない（カードの 外は さわれる）
 import { DIMS } from './data/dims.js';
 import { FOES } from './data/foes.js';
@@ -16,7 +16,7 @@ let key = '', tm = null, ty = -200, tv = 0, secs = -1;
 
 export function mountSigns() {
   const box = $('signs');
-  box.innerHTML = '<div class="row">' + [0, 1, 2].map(i => `<button type="button" class="sign" data-i="${i}"><img alt=""><span class="tags"></span><b></b></button>`).join('') +
+  box.innerHTML = '<div class="row">' + [0, 1, 2].map(i => `<button type="button" class="sign" data-i="${i}"><img alt=""><span class="tags"></span><b></b><small></small></button>`).join('') +
     '<div class="tm"><b id="sgSec"></b><small id="sgSide"></small></div></div>';
   box.addEventListener('click', e => { const b = e.target.closest('.sign'); if (b && !b.classList.contains('out')) choose(+b.dataset.i); });
   tm = box.querySelector('.tm');
@@ -24,14 +24,17 @@ export function mountSigns() {
 }
 
 function setup(R) {
-  $('sgSide').textContent = R.side === 0 ? '◀ 左' : '右 ▶';
+  $('sgSide').textContent = R.side === 0 ? '◀ 左側' : '右側 ▶';
   S.forEach((s, i) => {
     s.id = R.cands[i]; const boss = !!BOSSES[s.id];   // ボスの カードは ボスの 形と 名前・金と 赤の わく
     s.cv.src = iconURL(boss ? 'foe:' + s.id : 'world:' + s.id); s.name.textContent = boss ? FOES[s.id].name : DIMS[s.id] ? DIMS[s.id].name : s.id;
     s.el.classList.toggle('boss', boss); s.el.classList.toggle('home', s.id === 'home');
     // 札の ひとこと：のこる 側と そろって 中ボスが 出る 札に「共鳴」・特別な 世界と 帰還の地に 短い 説明
     const dim = boss ? BOSSES[s.id].dim : s.id, reso = RESO[dim] && dim === sideDim(1 - R.side) && !R.resoOn, h = WORDS.hint[s.id];
-    s.tags.innerHTML = (reso ? `<i class="reso">${WORDS.reso}</i>` : '') + (h ? `<i>${h}</i>` : '');
+    const world = DIMS[dim], mat = boss ? BOSSES[s.id].mat : world.drop.id;
+    s.el.style.setProperty('--sky', '#' + world.card[0].toString(16).padStart(6, '0'));
+    s.el.querySelector('small').textContent = h || WORDS.name[mat] || (boss ? '' : world.drop.name);
+    s.tags.innerHTML = reso ? `<i class="reso">${WORDS.reso}</i>` : '';
     s.y = -260 - i * 30; s.vy = 0; s.wait = .05 + i * .09; s.out = false; s.landed = false;
   });
   ty = -200; tv = 0; secs = -1; sfx('boing');
@@ -46,7 +49,7 @@ export function updSigns(dt) {
   if (show) { const k = R.roll + ':' + R.cands.join(); if (k !== key) { key = k; setup(R); } }
   else if (key) { key = ''; S.forEach((s, i) => { s.out = true; s.wait = i * .04; }); }
   $('signs').classList.toggle('on', show || S.some(s => s.y > -250));
-  // のこり 秒（右の 小さな 札）
+  // のこり 秒（上の 小さな 札）
   tv += (K * ((show ? 0 : -200) - ty) - C * tv) * dt; ty += tv * dt; tm.style.transform = `translateY(${ty.toFixed(1)}px)`;
   if (show) { const n = Math.max(0, Math.ceil(R.warn - R.t)); if (n !== secs) { secs = n; $('sgSec').textContent = n + '秒'; tm.classList.toggle('hot', n <= 3); } }
   S.forEach(s => {
@@ -56,6 +59,7 @@ export function updSigns(dt) {
     if (!s.out && !s.landed && s.y > -4 && s.vy > 0) { s.landed = true; if (S.every(o => o.landed)) ctx.shake = Math.max(ctx.shake || 0, .08); }   // どんっ
     const sq = 1 + Math.max(-.06, Math.min(.08, s.vy * .00025)), pick = show && R.pick === s.id;
     s.el.style.transform = `translateY(${s.y.toFixed(1)}px) scale(${(pick ? 1.05 : 1) / Math.sqrt(sq)},${((pick ? 1.05 : 1) * sq).toFixed(3)})`;
+    s.el.setAttribute('aria-pressed', String(!!pick));
     s.el.classList.toggle('on', pick); s.el.classList.toggle('dim', show && !!R.pick && !pick); s.el.classList.toggle('out', s.out);
   });
 }
