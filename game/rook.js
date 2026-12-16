@@ -9,10 +9,10 @@ import { flyAt,free,walkAt } from './field.js';
 import { foesNear } from './enemies.js';
 import { dmgFoe,freeze,burn,poison,doAct,emit } from './proc.js';
 import { spawnSummon,rally } from './summon.js';
-import { burst } from './bits.js';
+import { bit,burst } from './bits.js';
 import { ring } from './fx3d.js';
 import { cutCircle } from './grass.js';
-import { sfx } from './sound.js';
+import { sfx,audio } from './sound.js';
 
 const {stone:G,voice:V,nest:N}=ROOK;
 const gems=[],waves=[],nests=[],mouth=new T.Vector3();
@@ -70,6 +70,9 @@ function travel(g,dt){
   crystal.put(g.x,.55+(g.y-.55)*(1-u)+Math.sin(u*Math.PI)*.45,g.z,g.life*8,1,1,1,g.pal,0,0,g.life*6);
   if(d-step>g.e.d.r+.12)return true;
   g.hit.add(g.e);
+  // 跳ね続けるほど音程が上がる。破裂する最後の一粒まで耳でも追える。
+  const note=G.chord[Math.min(g.hit.size,G.chord.length)-1];
+  audio.tone('gemBounce',{f:note,f2:note*1.5,d:.14,type:'sine'},.074,.045);
   dmgFoe(g.e,g.dmg*G.decay**(g.hit.size-1),g.o);
   burst(g.x,.58,g.z,g.item.color,3,1,.08,.25);
   g.e=g.hit.size<G.targets+ctx.B.S.pierce ? nextTarget(g) : null;
@@ -81,6 +84,15 @@ function pulse(w,dt){
   w.t+=dt;
   if(w.t<0)return true;
   if(!w.started){w.started=true;ring(w.x,w.z,.1,w.r,V.duration,w.item.color,w.echo?.45:.7);}
+  if(w.echo && !w.sounded){
+    w.sounded=true;
+    audio.tone('honkReply',{f:V.reply,f2:V.reply*.74,d:.24,type:'triangle'},.12,.14);
+    const n=ctx.lite?6:12;
+    for(let i=0;i<n;i++){
+      const a=i*2*Math.PI/n,v=w.r/V.duration;
+      bit(w.x,.5,w.z,Math.sin(a)*v,.5,Math.cos(a)*v,w.item.color,.12,V.duration,2);
+    }
+  }
   const r=w.r*Math.min(1,w.t/V.duration);
   foesNear(w.x,w.z,r,(e,d)=>{
     if(w.hit.has(e))return;
@@ -101,6 +113,11 @@ export function perform(item,tg,dmg,far,o){
   }else if(item.kind==='choir'){
     const added=spawnSummon(ROOK.choir.life*(1+ctx.B.S.dur/100),'atk');
     rally(tg,!added);
+    if(!added){
+      // 満員の合図は指揮する相手の頭上へ集まる三つの鈴色の光。
+      audio.tone('choirAnswer',{f:ROOK.choir.note,f2:ROOK.choir.note*1.5,d:.28},.09,.18);
+      for(let i=-1;i<=1;i++)bit(tg.x+i*.56,1.32,tg.z,-i*2,-1.8,0,item.color,.14,.27,0);
+    }
     ring(x,z,.2,1.2,.36,item.color,.55);sfx('chimeCall');
   }else if(item.kind==='voice'){
     beat=(beat+1)%V.beat;
@@ -145,6 +162,10 @@ export function updateNests(dt,tg,far,dmg,speed,pick,shot){
       for(let j=0;j<=s.split;j++){
         const a=n.aim+(j-s.split/2)*.21;
         shot(n.x,n.z,a,b.W.speed,far,'bolt',1+s.pierce,dmg,{src:b.weapon,depth:0,origin:'atk',elem:b.elem,proj:1,aid,mark:j===Math.floor(s.split/2)?mark:0});
+      }
+      if(n.n%N.burst===0){
+        audio.tone('nestAccent',{f:N.bass,f2:N.bass*.35,d:.16,type:'triangle'},.14,.09);
+        bit(n.x,.78,n.z,Math.sin(n.aim)*4,1,Math.cos(n.aim)*4,item.color,.24,.12,2);
       }
       emit('attack',{aid},0);sfx('shot');
     }

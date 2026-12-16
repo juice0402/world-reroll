@@ -1,10 +1,10 @@
 // 冒険図鑑。固有名・出現先は戦闘と同じ表から引く。prism は敵と素材で別の項目。
 import { RARITIES, tier } from './rare.js';
 import { DIMS, SPECIAL_MATS } from './dims.js';
-import { BOSSES, RESO, BOSS_MATS } from './bosses.js';
+import { BOSS_IDS, BOSSES, RESO, BOSS_MATS } from './bosses.js';
 import { FOES, FOE_IDS } from './foes.js';
 import { GUEST } from './foes3.js';
-import { RAID } from './tune.js';
+import { RAID, LEGEND } from './tune.js';
 import { nameOf } from './words.js';
 
 const beasts = {
@@ -29,6 +29,7 @@ const beasts = {
   kiln:'火加減は強火と、もっと強火。おかゆを作るのは苦手。',
   prism:'空を滑るたびに、地面の誰かが小さな虹を拾う。',
   bat:'逆さまに眠る。起きてからも世界のほうが直るのを少し待つ。',
+  starKing:'王冠の星をひとつ食べた。その日から、夜空にひとつだけ穴がある。',
   bossBoar:'角を立派に育てた結果、森の入口で毎朝つっかえる。森は年々広くなる。',
   bossFennec:'毛づくろいを始めると砂嵐になる。きれいになったところに砂が降る。',
   bossGolem:'雪だるまを作っていたら日が暮れた。仲間だと思って朝まで見守った。',
@@ -67,6 +68,7 @@ const goods = {
   magmaPlate:'ひびの奥がまだ赤い。鍋敷きにしたら鍋が沸いた。',
   owlPlume:'夜中になるとペンが走る。朝、本人にも読めない。',
   prismClaw:'紙も石も切れる。値札を切るときだけ、店主に止められる。',
+  starHeart:'伝説の素材。王がのみこんだ星は、鍛冶屋の炉でも冷たく光る。',
   starShard:'願いごとの途中で落ちてきた。残りの半分を聞きたそうにしている。',
 };
 const worlds = Object.entries(DIMS).filter(([,d]) => !d.peace && Object.keys(d.mix).length);
@@ -78,7 +80,7 @@ function creature(id) {
   const start = id==='bat' ? RAID.batRoll : id==='necro' || id==='bone' ? RAID.necroRoll : RAID.first;
   const where = worlds.filter(([k,d])=>RARITIES[id]?.[1].includes(k) || d.mix[id] || (id==='chest' && d.chests) ||
     (guest ? GUEST[k] : GUEST[k]===id) || boss?.dim===k || pair?.[0]===k);
-  const how = ['','希少種','左右に両方の世界が必要','庭の主'][tier(id)] || (boss ? 'ボス戦' : pair ? '左右の世界が共鳴' : id==='bone' ? 'ネクロマンサーが召喚' :
+  const how = id==='starKing' ? `共鳴の中ボス撃破後の界主選択か、${LEGEND.period}ロールごと` : ['','希少種','左右に両方の世界が必要','庭の主'][tier(id)] || (boss ? 'ボス戦' : pair ? '左右の世界が共鳴' : id==='bone' ? 'ネクロマンサーが召喚' :
     guest || Object.values(GUEST).includes(id) ? 'ロール'+start+'以降' : id==='chest' ? '宝箱' : '通常敵');
   return {id,name:FOES[id].name,icon:'foe:'+id,how,where:where.map(([,d])=>d.name),text:RARITIES[id]?.[5] || beasts[id]};
 }
@@ -104,12 +106,12 @@ export const TITLES = [
   ['bone','骨のあるやつ','ちび骨兵を20体倒す','bone',20],
   ['horn','猪突猛進','大角イノシシを倒す','bossBoar',1],
   ['echo','世界を重ねる者','共鳴の中ボスを3種類倒す','echoes',3],
-  ['lords','六界の覇者','ボスを全種類倒す','lords',Object.keys(BOSSES).length],
+  ['lords','六界の覇者','通常のボスを全種類倒す','lords',BOSS_IDS.length],
   ['bag','拾いぐせ','素材を10種類集める','goods',10],
   ['star','星を拾う鳥','星のかけらを拾う','starShard',1],
   ['home','ただいまの達人','帰還ポータルで5回帰還する','returns',5],
   ['deep','境界を渡る者','一度の冒険で20ロール進む','distance',20],
   ['rareHunter','幻獣を追う者','希少種を3種類倒す','rareKinds',3],
   ['keeper','宵の灯守','宵灯の女帝を倒す','lantern',1],
-  ['archive','歩く図鑑','希少種を除く全敵と全素材を記録する','all',FOE_IDS.length-Object.keys(RARITIES).length+items.length],
+  ['archive','歩く図鑑','希少種・裏ボス・伝説素材を除く全項目を記録','all',FOE_IDS.filter(k=>!RARITIES[k]&&k!=='starKing').length+items.filter(k=>k!=='starHeart').length],
 ].map(([id,name,goal,key,need])=>({id,name,goal,key,need}));

@@ -14,11 +14,14 @@
 | GPT | 4系統の持ち方・動作修正 | game/poses.js（#66追加部）・rookPose.js・data/tune.js・tools/rookCheck.mjs | gpt/penguin-arsenal・PR #66・受けわたし：魔石の口運び、鈴の振り子、メガホンと巣箱の両ひれ。模型を斜め・側面から確認。実機で初撃と設置の見え方を確認希望 | 12/16 |
 | GPT | #67との接続・専用武器の姿勢検査 | game/poses.js（#66自分の追加箇所）・tools/rookCheck.mjs | gpt/penguin-arsenal・PR #66・受けわたし：くちばし初期化を移動。#67の構えを保持し、5種の持ち替えと#64・#65合同点検OK | 12/16 |
 
-- GPT | #68との接続と新武器の手応え | game/combat.js・data/weapons.js・rook.js・data/tune.js・tools/rookCheck.mjs（#66の追加部分） | gpt/penguin-arsenal | 12/16
+- GPT | #68との接続と新武器の手応え | game/combat.js・data/weapons.js・rook.js・data/tune.js | gpt/penguin-arsenal・PR #66・受けわたし：#68の攻撃倍率を維持。跳弾・指揮・こだま・巣箱の節目に音と動きを追加 | 12/16
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+- 12/16 夜 Claude 見る係 #12・#13 の のこり（claude/miru-nokori・#68 の 上）：一時停止に「今回 すすんだ 数・いまの 救済枠・次の 枠まで」（main.js の quitNote）／お店の 説明は 3行まで・あふれたら「全文を 見る」→ タップで シート（atelier.js の itemInfo）／ボスの 札の 共鳴は「共鳴＋中ボス」／46 の 解放で 店主の turn()（書斎は 本を 1回 めくる・ぴょんは なし）。のこり：一覧の 横送りの 印・書斎の 窓と「素材」ボタンの かさなり
+- 12/16 夜 Claude 武器の 手ざわり（claude/weapon-feel・game/wfeel.js・combat.js・data/weapons.js）：しょーくん「ハンマーが 剣と 同じ 使用感」→ 武器ごとに しくみを 分けた（剣 3回目の 大振り・大剣 ためて まとめ当て・ハンマー 振りかぶって ドーン＋ひるみ・斧 とどめ・槍 先で 強い・双剣 当てるほど 速い・フリッパー 6発目・鉄球 回しつづける・杖 3発目の 大弾・弓 止まると 強い・石弓 かまえて 貫通 3）。重い 武器は かまえの あいだ 足が おそい（P.slowK）。buildLab の 素／汎用で 前と 同じ 帯（囲まれ 150〜270・1体 75〜210）。盾に ひるみは つけない（受けて 反撃する 型が 弱く なる）
+- 12/16 夜 Claude 武器の 持ち方（claude/weapon-hold・game/poses.js・data/tune.js の HOLD）：杖・聖具・投網・魚型ブーメランは 先を 上に 立てて 持つ（ための ときは 高く・放つ ときだけ 先を 前へ）。弓は 立てて 前に かまえる（弦が 体の がわ）。前は 先が 肩の がわを 向いて いて、ためや 攻撃で 柄の 方が 前に 出て いた。ひれの 回転を 打ち消す upright()。GPT の #60〜#62 は main に 入った（持ち場の 行を 消した）。
 - 12/16 夜 Claude しあげ（claude/shiage）：難易度の 表を ゆるく（HP 1・2・3.4・5・8・12.5・18・26／攻撃 1・1.2・1.4・1.65・1.95・2.3・2.7・3.1。ねらい＝ふだんは 0〜30・ロール 50 は そろえた ビルド＋自動スキル 3つ）。毒 psnAtk .8・弓 .86・聖具 .82。希少種の 字は data/words.js の rare。小さい 画面の ふきだしと 装備の 枠。はかり方は python3 tools/soloField.py boss／grow と buildLab.py。tools/difficulty.py の 中の 数も 表に 合わせた。
 - 12/16 Claude 装備の 画面（claude/gear-tiles・game/pagegear.js・base.css）：スキルの 下の「えらんだ 枠」の 行を なくし、四すみの 枠に 枠の 名前・絵・品の 名前・カスタム 2つを 出す。.selrow・.chgb・.dots は 消した。浮き島の 下の 雲（game/base3d.js）は 丸い かたまりを 重ねた 箱に（光は 当てず 色で 立体に）。
 - 12/16 Claude 見た目の 点検（claude/ui-tenken）：防具の タイルが 4px 下がる（調整パネルの .tr と 名前が かぶって いた）・お店の 説明の「あと ○個」が 切れる・板が すけて うしろの 字が うつる・せまい 画面の 折り返し・鉄のよろい／衛士の甲冑の 房が 浮く・盾と 杖が 体に めりこむ、を 直した。道具 tools/uiAudit.py・tools/wearSheet.py。石弓と 雪玉砲は 先を 前へ（penguin.js の wg の 向き）・ツリーの 説明の 同じ 字を 1回に。一時停止の「冒険を終了」の 幅は わざと。class 名 .tr は style.css の 調整パネルの 行と かぶるので 新しく 使わない。

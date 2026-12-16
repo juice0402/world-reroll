@@ -16,7 +16,7 @@ let key = '', tm = null, ty = -200, tv = 0, secs = -1;
 
 export function mountSigns() {
   const box = $('signs');
-  box.innerHTML = '<div class="row">' + [0, 1, 2].map(i => `<button type="button" class="sign" data-i="${i}"><img alt=""><span class="tags"></span><b></b><small></small></button>`).join('') +
+  box.innerHTML = '<div class="row">' + [0, 1, 2].map(i => `<button type="button" class="sign" data-i="${i}"><img alt=""><span class="tags"></span><b></b><small></small><small hidden></small></button>`).join('') +
     '<div class="tm"><b id="sgSec"></b><small id="sgSide"></small></div></div>';
   box.addEventListener('click', e => { const b = e.target.closest('.sign'); if (b && !b.classList.contains('out')) choose(+b.dataset.i); });
   tm = box.querySelector('.tm');
@@ -36,7 +36,9 @@ function setup(R) {
     const rare = FOES[R.rares?.[s.id]];
     const tag = rare && WORDS.rareTag[rare.rareRank];
     s.el.querySelector('small').textContent = rare?.name || h || WORDS.name[mat] || (boss ? '' : world.drop.name);
-    s.tags.innerHTML = reso ? `<i class="reso">${WORDS.reso}</i>` : tag ? `<i class="reso">${tag}</i>` : '';
+    const hint = s.el.lastElementChild;
+    hint.textContent = BOSSES[s.id]?.hint || ''; hint.hidden = !hint.textContent;
+    s.tags.innerHTML = reso ? `<i class="reso">${boss ? WORDS.resoBoss : WORDS.reso}</i>` : tag ? `<i class="reso">${tag}</i>` : '';
     s.y = -260 - i * 30; s.vy = 0; s.wait = .05 + i * .09; s.out = false; s.landed = false;
   });
   ty = -200; tv = 0; secs = -1; sfx('boing');

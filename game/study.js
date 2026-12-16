@@ -1,3 +1,4 @@
+import { studyGesture } from './gesture.js';
 // スキル屋の 朝の 書斎（指南書 45 を 1店ずつ・鍛冶屋の forge.js と 同じ 作り方）。火の ない 静かな 店
 // 光の 理由：右の アーチ窓から 朝日（床と 机に 窓の 形の 明るい 所を 焼く・紙は 明るく）。左の 本棚は 窓から 遠いので 一段 くらい
 // 手前（机・地球儀・本の 山）／中景（店主）／奥（本棚・窓・星図）。動き：店主が 本を めくる（めくり終わりに 紙の 端が 一瞬 光る）・日だまりの ほこり・地球儀
@@ -79,12 +80,12 @@ export function study() {
   const dust = Array.from({ length: 14 }, (_, i) => { const m = new T.Mesh(BOX, new T.MeshBasicMaterial({ color: i & 1 ? 0xfff3cf : 0xffe7a8 })); m.scale.setScalar(.022); m.userData = { a: rng() * 6.3, x: .2 + rng() * 1.5, y: .5 + rng() * 1.7, z: -.9 + rng() * 1.4 }; g.add(m); return m; });
   let flip = -1, next = 2.4;
   function update(dt, t) {
-    animKeeper(pg, t, dt);
+    animKeeper(pg, t, dt); studyGesture(pg,t,flip);
     globe.rotation.y = t * .35;
     if (flip < 0 && t > next) flip = 0;
     if (flip >= 0) { flip += dt / .7; const u = Math.min(1, flip), e = u * u * (3 - 2 * u); spine.rotation.z = .22 + (Math.PI - .44) * e;
       edge.visible = u > .82 && flip < 1.25; if (flip >= 1.25) { flip = -1; spine.rotation.z = .22; next = t + 3.2 + rng() * 1.6; } }   // めくり終わりに 一瞬 光る → 新しい 紙が 右に もどる
     for (const m of dust) { const d = m.userData, s = Math.sin(t * .4 + d.a); m.position.set(d.x + s * .08 + (d.y - 1.4) * .45, d.y + Math.sin(t * .25 + d.a * 2) * .12, d.z); }
   }
-  return { g, pg, fx: {}, update, react() { pg.hop = .6; next = 0; } };   // 解放：ぴょん・すぐ めくる
+  return { g, pg, fx: {}, update, react() { pg.hop = .6; next = 0; }, turn() { next = 0; } };   // 解放：ぴょん・すぐ めくる
 }

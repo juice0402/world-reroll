@@ -1,3 +1,4 @@
+import { battleGesture } from './gesture.js';
 // 主人公の ペンギン：あるく（スティックか 長押しの 向き）・体力と バリア・たおれる・必殺技が 使えるときの 光
 // ステータスは ctx.B.S（game/build.js）。見た目は game/penguin.js
 import { T } from '../engine/core.js';
@@ -48,7 +49,8 @@ export function applyLook() {
 export function resetPlayer(x, z) {
   const P = ctx.P, B = ctx.B;
   Object.assign(P, { hp: B.S.hp, max: B.S.hp, bar: 0, iT: 0, hurtT: 9, down: false, downT: 0, why: '', vy: 0, atkT: 0, aimT: 9, swing: 0,
-    spT: B.spCd, spCut: B.spCd * TUNE.spCutMax, galeT: 0, ready: false, ch: 0, turnV: 0, guardT: 0, spW: 0, spR: 9, side: 0, mom: 0, ramT: 0, sx: null, sz: null });
+    spT: B.spCd, spCut: B.spCd * TUNE.spCutMax, galeT: 0, slowK: 1, cmb: 0, rmp: 0, ready: false, ch: 0, turnV: 0, guardT: 0, spW: 0, spR: 9, side: 0, mom: 0, ramT: 0, sx: null, sz: null });
+  P.cheerUntil=P.lootUntil=0;
   P.pos.set(x, 0, z); P.g.rotation.set(0, 0, 0); P.face = 0; P.g.visible = true;
 }
 
@@ -80,7 +82,7 @@ export function updPlayer(dt) {
   const zb = zoneBuff(); if (zb && zb.regen) P.hp = Math.min(P.max, P.hp + zb.regen * dt);   // 癒やしの聖域
   const v = ctx.hold.vec(); P.moving = !!v.m; P.dirI = v.i; P.dirA = v.a;
   let mx = 0, mz = 0;
-  const spd = S.mspd / 100 * (P.galeT > 0 ? 1.7 : 1);   // 速さの 倍（歩はばと 足の 速さ・game/poses.js）
+  const spd = S.mspd / 100 * (P.galeT > 0 ? 1.7 : 1) * (P.slowK || 1);   // 速さの 倍（歩はばと 足の 速さ・game/poses.js）
   if (v.m) {
     [mx, mz] = ctx.cam.screenToWorldDir(v.x, v.y);
     const L = Math.hypot(mx, mz) || 1, sp = TUNE.speed * spd * dt; mx /= L; mz /= L;
@@ -90,7 +92,7 @@ export function updPlayer(dt) {
   const want = P.aimT < .35 ? P.aim : v.m ? Math.atan2(mx, mz) : P.face, f0 = P.face;
   P.face = turn(P.face, want, Math.min(1, dt * 16)); P.g.rotation.y = P.face;
   P.turnV = dt > 0 ? turn(0, P.face - f0, 1) / dt : 0;   // 向きの 変わる 速さ（マフラーと 体の 慣性だけ・向きは おくらせない）
-  P.swing = Math.max(0, P.swing - dt * 5); P.guardT = Math.max(0, P.guardT - dt); P.spR += dt;
+  P.swing = Math.max(0, P.swing - dt * (ctx.B.W.quake ? 3 : 5));   // ハンマーは 余韻が 長い P.guardT = Math.max(0, P.guardT - dt); P.spR += dt;
   P.g.visible = P.iT <= 0 || P.galeT > 0 || Math.floor(P.iT * 20) % 2 === 0;
   // バリア（うすい 泡）
   P.bub.set(P.bar > .5 ? Math.min(1, P.bar / (P.max * .4)) : 0, ctx.t);
@@ -102,6 +104,7 @@ export function updPlayer(dt) {
   const spW = P.spW > 0 ? 1 - P.spW / Math.max(.01, TUNE.spWind) : 0;
   posePenguin(P, { t: ctx.t, dt, mv: v.m, spd, turn: P.turnV, sw: P.swing, ch: P.ch, ready: ready && !(P.spW > 0), spW, spR: P.spR / .6,
     hurt: Math.max(0, 1 - P.hurtT / .35), guard: P.guardT / .3, side: P.side, mom: P.mom });   // ポーズ（game/poses.js）
+  battleGesture(P,ctx.t,ctx.lite);
 }
 
 // 受ける：ガード → 防御 → バリア → 体力

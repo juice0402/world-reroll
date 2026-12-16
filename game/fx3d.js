@@ -65,7 +65,7 @@ export const slashFx = (x, z, aim, reach, col = 0xfff4dc) => fx.push({ k: 'slash
 // 盾の 押し出し：平たい 三日月が 前へ 進む（面の 衝撃波）
 export const pushFx = (x, z, aim, reach, col = 0xffd87a) => fx.push({ k: 'push', x, z, aim, r0: .3, r1: reach * .95, life: .24, col, a: 1, t: 0 });
 // 地面の 予告（敵の 大きな 攻撃の 前・その 場所に うすい 輪が じわっと 出る）
-export const warnFx = (x, z, r, life) => fx.push({ k: 'warn', x, z, r0: r * .55, r1: r, life, col: 0xf19b79, a: .55, t: 0 });
+export const warnFx = (x, z, r, life, owner) => fx.push({ k: 'warn', owner, x, z, r0: r * .55, r1: r, life, col: 0xf19b79, a: .55, t: 0 });
 // ほこり（くずれる・組み上がる 側に）
 export function dust(i, n = 50) {
   const D = DIMS[sideDim(i)], col = D ? D.soil[0] : 0x9a8a70, P = ctx.P, x0 = i === 0 ? -F.W / 2 : 0;
@@ -91,6 +91,7 @@ export function updFx3d(dt) {
   // 予兆の枠を最優先で確保。味方の光がその範囲を覆わないようにする。
   const warnings=[];
   for (const f of fx) if (f.k==='warn' && f.t+dt<f.life) {
+    if (f.owner && (!f.owner.tell || f.owner.hp <= 0 || f.owner.fall || ctx.P.down)) { f.t = f.life; continue; }
     const t=f.t+dt,k=t/f.life,r=f.r1-(f.r1-f.r0)*(1-k)**2;
     RG.put(f.x,GROUND+.015,f.z,0,r*2,r*2,f.col,f.a*Math.min(1,k*4)*(.75+.25*Math.sin(t*30)));
     warnings.push(f);budget.warnings++;

@@ -17,7 +17,7 @@ export const logo = big => `<div class="logo${big ? ' big' : ''}">${LOGO}<span>W
 // ホーム：ロゴ・浮き島の ペンギン・装備／スキルツリー・出撃（設定は 右上の 小さな 歯車）
 export function homePage() {
   return `<button type="button" class="glass ico tr" data-a="nav" data-p="set" aria-label="${U.settings}">${GY.gear}</button>
-    ${guideButton()}${logo(true)}<div id="st3d" data-m="pen" class="hst"><span class="guideTitle" id="homeTitle" ${equipped() ? "" : "hidden"}>${titleName(equipped())}</span></div>
+    ${guideButton()}${logo(true)}<button type="button" aria-label="ペンギンに挨拶" data-a="greet" id="st3d" data-m="pen" class="hst"><span class="guideTitle" id="homeTitle" ${equipped() ? "" : "hidden"}>${titleName(equipped())}</span></button>
     <div class="hbtns"><button type="button" class="glass hb" data-a="nav" data-p="gear">${GY.sword}<i></i><span>${U.gear}</span></button>
     <button type="button" class="glass hb" data-a="nav" data-p="tree">${GY.tree}<i></i><span>${U.treeT}</span></button></div>
     <button type="button" class="gold go" data-a="nav" data-p="go"><span>${U.go2}</span>${GY.arrow}</button>`;

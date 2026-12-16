@@ -1,3 +1,4 @@
+import { atHome } from './gesture.js';
 import { islandEntrance } from './uiMotion.js';
 import {garden} from './garden.js';
 // 拠点の 3D：うしろは ボクセルの 景色を ぼかした 絵（backdrop.js）・まえに 浮き島と ペンギン（くっきり）・お店の 舞台（shop3d.js）
@@ -124,11 +125,16 @@ export function makeBase3d() {
         dress(pg, gear);
         // まばたき・首かしげ・持ち直しは game/poses.js。冒険の あとは すわる（tired）／ぴょんと はねて かかげる（cheer）
         pg.g.rotation.y = active ? -.39+.14*Math.sin(t*.6) : pose ? -.2 : Math.sin(t * .45) * .55 - .15; posePenguin(pg, { t, dt, hold: !pose, pose: pose === 'tired' ? 'sit' : pose });
+        if (active) atHome(pg,dt); else pg.homeTime=pg.reply=0;
         pg.g.position.y = pose === 'tired' ? -.04 : 0;
         isl.position.y = Math.sin(t * .8) * .05;
         sun.position.y = sunY + isl.position.y; sun.target.position.y = isl.position.y;   // 光も 島と いっしょに 上下（影の 目が 島の 上で ずれない＝つたや 草の 影が ちらつかない）
       } else if (mode.startsWith('shop:')) shops.upd(dt, t);
     },
-    react() { shops.react(); },
+    greet() {
+      if (!active || pg.reply>0) return false;
+      pg.reply=1; return true;
+    },
+    react() { shops.react(); }, turn() { shops.turn(); },
   };
 }

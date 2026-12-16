@@ -19,18 +19,22 @@
 //           of：何の 値の pow％か（atk・def・hp・heal・amt＝きっかけの 量）・at：target（その 敵）／self（自分の まわり）
 // ■ 計算の じゅん：もと → add → mul → conv（mul の あとの 値から）→ 上限
 import { STATS, STAT_IDS } from './data/stats.js';
+import { availableGear } from './guideRecord.js';
 import { GEAR } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS } from './data/kit.js';
 import { NODES } from './data/tree.js';
 import { BUILDS } from './data/builds.js';
 import { WEAPONS } from './data/weapons.js';
 import { TUNE } from './data/tune.js';
+import { STARTERS } from './data/starter.js';
 
+const starterOwn = Object.fromEntries(STARTERS.map(w => [w.id, 1]));
+export let firstVisit = true;
 const KEY = 'world-reroll.save.v1';
 const fresh = () => ({
   v: 1, sp: 2, mats: {}, exp: 0,
-  own: { ironSword: 1, cloth: 1, luckyCharm: 1, sharp: 1, quick: 1, shock: 1, blast: 1 },
-  gear: { weapon: 'ironSword', armor: 'cloth', acc: ['luckyCharm', null] },
+  own: { ...starterOwn, cloth: 1, luckyCharm: 1, sharp: 1, quick: 1, shock: 1, blast: 1 },
+  gear: { weapon: STARTERS[0].id, armor: 'cloth', acc: ['luckyCharm', null] },
   custom: [null, null, null, null, null, null, null, null], skills: ['shock', null, null], special: 'blast', tree: {},
   last: null, body: 'kuro', opt: { snd: 1, orb: 1 },
 });
@@ -39,7 +43,15 @@ export let SAVE = fresh();
 const MEMO = typeof location !== 'undefined' && new URLSearchParams(location.search).has('scene');
 export function loadSave() {
   if (MEMO) return SAVE;
-  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) { SAVE = Object.assign(fresh(), s, { sp: s.sp }); if (fixPts()) save(); } } catch (_) { }
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s && s.v === 1) {
+      firstVisit = false;
+      const missing = STARTERS.some(w => !s.own?.[w.id]);
+      SAVE = Object.assign(fresh(), s, { sp: s.sp, own: { ...s.own, ...starterOwn } });
+      if (fixPts() || missing) save();
+    }
+  } catch (_) { }
   return SAVE;
 }
 // 取った 点が 総数を こえて いたら（12/16 ツリーの 点の 数え方が かわる 前の セーブなど）、こえない 所まで 経験を おぎなう。ただで 点は ふやさない
@@ -58,7 +70,7 @@ export const dataOf = id => GEAR[id] || CUSTOMS[id] || SKILLS[id] || SPECIALS[id
 // 素材
 export const canPay = cost => !cost || Object.keys(cost).every(k => (SAVE.mats[k] || 0) >= cost[k]);
 export function unlock(id) {
-  const d = dataOf(id); if (!d || SAVE.own[id] || !canPay(d.cost)) return false;
+  const d = dataOf(id); if (!d || !availableGear(id,SAVE) || SAVE.own[id] || !canPay(d.cost)) return false;
   for (const k in d.cost || {}) SAVE.mats[k] -= d.cost[k];
   SAVE.own[id] = 1; save(); return true;
 }

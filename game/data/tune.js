@@ -108,10 +108,10 @@ export const ROOK = {
     voice:{kind:'arc',model:'voice',links:['twin','harvest','bastion'],rate:1.28,mult:1.18,reach:3.4,arc:360,knock:.35},
     nestbox:{kind:'bolt',model:'nestbox',links:['meteor','orbit','spore'],rate:1.65,mult:.91,range:7.5,speed:18,knock:.18},
   },
-  stone:{targets:3,extra:1,wind:.055,jump:4.2,decay:.72,r:1.65,power:.46,sec:1.2,split:.18,life:1.55,max:16},
-  voice:{area:10,duration:.29,beat:3,echo:.64,delay:.35,outer:1.18,sec:1.1,pull:3.8},
-  nest:{max:2,life:13,spacing:2.3,build:.32,place:1.4,extra:1,bonus:35,chain:3,jump:4,sec:1.4,burst:4},
-  choir:{cap:3,life:10,extra:12,boost:.26,stuck:.85,heal:35,bar:55,cd:3.5,reach:9,leash:11},
+  stone:{chord:[523,659,784,1047,1319],targets:3,extra:1,wind:.055,jump:4.2,decay:.72,r:1.65,power:.46,sec:1.2,split:.18,life:1.55,max:16},
+  voice:{reply:466,area:10,duration:.29,beat:3,echo:.64,delay:.35,outer:1.18,sec:1.1,pull:3.8},
+  nest:{bass:230,max:2,life:13,spacing:2.3,build:.32,place:1.4,extra:1,bonus:35,chain:3,jump:4,sec:1.4,burst:4},
+  choir:{note:988,cap:3,life:10,extra:12,boost:.26,stuck:.85,heal:35,bar:55,cd:3.5,reach:9,leash:11},
   stock:{
     riverGem:[5,{sand:14,leaf:10}],glacierGem:[13,{frost:22,core:1}],lavaGem:[25,{ember:22,magma:1}],
     starChime:[7,{leaf:16,wood:10}],dewChime:[16,{leaf:18,gleaf:1}],guardChime:[30,{starShard:1,frost:16}],
@@ -195,12 +195,25 @@ export const RAID = {
 };
 
 // 大型の敵専用。1ボクセルの幅と見本の縮尺、予備動作を見せる秒数
+export const LEGEND = {
+  period:20, cost:1, drops:1, xp:60,
+  king:{ hp:1620, dmg:16, spd:1.85, r:1.05,
+    atk:{ kind:'slam', wind:1.05, reach:3, area:3.5, hitT:.28, rec:.8, cd:1.65,
+      alt:{ kind:'leap', wind:.85, reach:6, hitT:.55, lunge:9, hop:1.3, area:2.5, rec:1.05 } } },
+  effects:[
+    [{t:'on',ev:'move',every:5,act:{do:'nova',pow:110,r:2.8,look:'quake'}}],
+    [{t:'on',ev:'attack',every:4,act:{do:'strike',n:3,pow:85,r:10}}],
+    [{t:'add',s:'summon',v:1},{t:'on',ev:'kill',cd:5,act:{do:'summon',sec:12}}],
+  ],
+};
+export const PRACTICE = { seed:11, hp:1e8, radius:.42, distance:1.6, step:.2 };
+export const GESTURE = { home:12, smile:.7, victory:1, low:.25, nod:4.8 };
 export const RIG = {
   aim: .4, recoil: .32, stride: 18, jointLength: 6.62, elbowLag: .05, tipLag: .1,
   // 本編、見本の順。攻撃と当たり判定には使わない
   scale: {
     bossBoar:[.063,.039], bossFennec:[.062,.038], snowHare:[.05,.031],
-    bossGolem:[.079,.035], bossSprout:[.074,.033], bossFlame:[.062,.031], bossPrism:[.060,.031],
+    starKing:[.079,.035], bossGolem:[.079,.035], bossSprout:[.074,.033], bossFlame:[.062,.031], bossPrism:[.060,.031],
     greatOwl:[.056,.032], queenBee:[.049,.033], giantScorp:[.054,.038], magmaBeetle:[.058,.042], prismCrab:[.056,.041],
   },
 };
@@ -235,3 +248,20 @@ export const RARE = {
   echoHp: 95, guardianHp: 165, reward: [0,1,2,3],
   intro: 2.05, boundary: 1.4, pulse: 1.25, landing: .75,
 };
+
+// 界主の耐久だけを通常敵から分離。絶対ロールごとに補間し、深層では上限を設ける。
+export const BOSS_TRIAL = {
+  hp: [[0,1],[10,2.5],[30,5],[50,7],[100,10]],
+  first: 3.2, reach: 10, rage: .5, interval: .8, recovery: .55, escort: 3,
+  // gap は発動後の休み。wind は予告から着弾まで。power は本人の攻撃に対する倍率。
+  moves: {
+    bossBoar:   { gap: 5, wind: .95, radius: 3.3, power: 1.55, center: true },
+    bossFennec: { gap: 4, wind: .68, radius: 2.35, power: 1.3, lead: 1.25 },
+    bossGolem:  { gap: 5, wind: 1.1, radius: 3.8, power: 1.5, brittle: true },
+    bossFlame:  { gap: 4, wind: .95, radius: 3.55, power: 1.7, center: true },
+    bossSprout: { gap: 5, wind: .9, radius: 3, power: 1.5, kills: 2 },
+    bossPrism:  { gap: 4, wind: .85, radius: 2.9, power: 1.5, burst: 125 },
+  },
+};
+// 立てて 持つ 武器の かたむき（ラジアン）：杖を 放つ ときに 前へ たおす／ための とき 後ろへ ひく／弓の 前への かたむきと 体から はなす 長さ
+export const HOLD = { staffAim: 1.15, staffBack: .25, bowLean: .1, bowOut: .16 };
