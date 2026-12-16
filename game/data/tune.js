@@ -51,6 +51,12 @@ export const TUNE = {
   // 必殺技の ため（タップから 解放までの 秒・0 で すぐ）・敵の 予備動作の 長さ（倍・data/foes.js の atk.wind に かける）
   spWind: .22, foeWind: 1,
 };
+// 見た目専用。判定・落下・吸引・加算の時計は変えない。
+export const CLARITY={
+  near:10, crowded:42, calm:25, hold:.65, particles:240, burst:3,
+  trails:[32,8], waves:[8,3], shake:.3, bolt:[5,2],
+  join:[.43,.86], spark:.75, tokenCap:20, labelRange:3.3,
+};
 // 突発イベント。追加枠は当選した場合のみ。上限ロール、当選、追加、祝福。
 export const FEST={
   odds:[[5,.35,0,.015],[10,.45,.05,.03],[20,.60,.15,.055],[30,.75,.25,.08],[50,.85,.35,.11],[Infinity,1,.5,.16]],
