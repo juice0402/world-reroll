@@ -1,7 +1,7 @@
 // 主人公の ペンギン：あるく（スティックか 長押しの 向き）・体力と バリア・たおれる・必殺技が 使えるときの 光
 // ステータスは ctx.B.S（game/build.js）。見た目は game/penguin.js
 import { T } from '../engine/core.js';
-import { TUNE } from './data/tune.js';
+import { TUNE, FEST } from './data/tune.js';
 import { free } from './field.js';
 import { bit, burst } from './bits.js';
 import { sfx } from './sound.js';
@@ -121,6 +121,11 @@ export function hurt(d) {
   }
   if (d > 0) { P.hp -= d; burst(P.pos.x, .6, P.pos.z, 0xd8644a, 6, 3, .12, .35); }
   if (d > 0) emit('hurt', { amt: d }, 0);   // HP に とどいた ときだけ（指南書 42 の DamageTaken）
+  if (P.hp<=0 && ctx.fest?.active.phoenix) {
+    delete ctx.fest.active.phoenix;
+    P.hp=P.max*FEST.revive; P.iT=FEST.ward;
+    burst(P.pos.x,.7,P.pos.z,0xffc35d,20,5,.15,.65); sfx('rare');
+  }
   if (P.hp <= 0) { P.hp = 0; setDown('hp'); }
 }
 export function setDown(why) {
