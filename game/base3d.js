@@ -64,15 +64,19 @@ export function makeBase3d() {
   const shops = makeShops(scene);
   const gardenFrame = garden(isl);
   let active = false;   // ホームの ときだけ 朝の 島（石門・木・花・光の 粒・朝の 光と 遠景・指南書 45）
-  // 雲は 白と 青灰の 不透明な 箱を まとめて 描く（すきとおった 板を 重ねない＝虹色や ちらつきを さける）
+  // 雲：丸い かたまりを いくつか 重ねて 箱に する（上も 下も 段々・奥行き 5れつ）。不透明な 箱を まとめて 描く（すきとおった 板を 重ねない＝虹色や ちらつきを さける）
+  // 光は 当てないので、上の 面は 白・胴は うすい 青白・下は 青灰と 色で 立体に 見せる
   const cloudMat=new T.MeshBasicMaterial({color:0xffffff});
-  const clouds=[[-1.9,-2.55,-3.3,.92,.037],[1.65,-3.03,-4.55,1.24,.054],[-4.4,-3.63,-5.8,1.5,.043]].map(([x,y,z,size,v])=>{
-    const pieces=[];
-    for(const [i,h] of [.10,.19,.28,.42,.49,.36,.24,.28,.17,.09].entries()){
-      const cx=(i-4.5)*.215;
-      pieces.push([.215,h,.42,cx,h/2,0,0xf4f9ff],[.215,.094,.42,cx,-.047,0,0xd7e6f7]);
+  const clouds=[[-1.9,-2.55,-3.3,.92,.037],[1.65,-3.03,-4.55,1.24,.054],[-4.4,-3.63,-5.8,1.5,.043]].map(([x,y,z,size,v],n)=>{
+    const rnd=makeRnd(31+n*17),r=(a,b)=>a+rnd()*(b-a),c=.15,q=u=>Math.round(u/.075)*.075,pieces=[];
+    const puffs=[[-.62,.02,0,.5,.24,.3],[-.12,.13,-.04,.52,.36,.36],[.42,.06,.03,.5,.28,.32],[.86,-.02,0,.36,.17,.24]].map(([px,py,pz,rx,ry,rz])=>[px+r(-.1,.1),py+r(-.04,.04),pz+r(-.05,.05),rx*r(.88,1.14),ry*r(.85,1.2),rz]);
+    for(let i=-9;i<=9;i++)for(let k=-2;k<=2;k++){
+      const cx=i*c,cz=k*c;let top=-9,bot=9;
+      for(const [px,py,pz,rx,ry,rz] of puffs){const d=1-((cx-px)/rx)**2-((cz-pz)/rz)**2;if(d<=0)continue;const h=ry*Math.sqrt(d);top=Math.max(top,py+h);bot=Math.min(bot,py-h*.5);}
+      top=q(top);bot=q(bot);if(top-bot<.15)continue;
+      pieces.push([c,.075,c,cx,top-.0375,cz,0xffffff],[c,top-bot-.15,c,cx,(top+bot)/2,cz,k>0?0xe6eefa:0xeef4fc],[c,.075,c,cx,bot+.0375,cz,0xcbdbf0]);
     }
-    const m=batch(pieces,scene);
+    const m=batch(pieces.filter(b=>b[1]>.001),scene);
     m.material=cloudMat; m.castShadow=m.receiveShadow=false;
     m.position.set(x,y,z);m.scale.setScalar(size);m.userData.v=v;return m;
   });
