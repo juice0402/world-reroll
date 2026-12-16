@@ -1,12 +1,13 @@
-// 敵：わく・考える（data/foes.js の act）・ぶつかる・たおれる。形ごとに むれ描き 1つ（敵が ふえても 描く回数は ふえない）
+// 敵：わく・考える（data/foes.js の act）・ぶつかる・たおれる。通常敵を まとめて むれ描き 1つ（敵が ふえても 描く回数は ふえない）
 // ならびの 表（マスごとの つながり）で となりの 敵だけを 見る＝300体でも 軽い
 import { beginRigs, endRigs, clearRigs, drawRig } from './foeRig.js';
+import { makeFoeBatch } from './foeBatch.js';
 import { createSwarm } from '../engine/swarm.js';
 import { guest, cast } from './foecast.js';
 import { TUNE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
-import { FOES, FOE_IDS } from './data/foes.js';
-import { foePal, foeMotion, foeParts, DIE_SEC } from './foelook.js';
+import { FOES } from './data/foes.js';
+import { foePal, foeMotion, DIE_SEC } from './foelook.js';
 import { tryAttack, stepAttack, stomp, snd, close, slamAt } from './foeact.js';
 import { SHOT } from './data/models.js';
 import { F, free, flyAt, sideOf, sideState, sideDim, randomSpot } from './field.js';
@@ -16,13 +17,13 @@ import { warnFx, ring } from './fx3d.js';
 import { sfx } from './sound.js';
 import { ctx } from './state.js';
 
-const CAP = 420, L = [], SH = [], SW = {};
+const CAP = 420, L = [], SH = [];
+let batch;
 let shotSw = null, head = null, next = null, gw = 0, gh = 0, acc = 0, rmax = 0;   // rmax：表に いる 敵の いちばん 大きい 半径
 export const foes = L;
 
 export function makeFoes() {
-  // こま 7つ（歩き A／B・予備動作・攻撃・しぐさ・2つめ）を 1つの むれで（game/foelook.js の foeParts）・前後の かたむきは 体の 向きに そって
-  for (const k of FOE_IDS) if (!FOES[k].boss) SW[k] = createSwarm(ctx.scene, foeParts(FOES[k]), FOES[k].cap || CAP, { mask: true, order: 'YXZ' });   // ボスは 数こ
+  batch = makeFoeBatch(ctx.scene, CAP);
   shotSw = createSwarm(ctx.scene, SHOT, 200, { shadow: false, mat: { emissive: 0x7a2a10 } });
 }
 export function clearFoes() { clearRigs(); acc = want = remaining = 0; L.length = 0; SH.length = 0; }
@@ -290,7 +291,7 @@ const FROZEN = { f: 0, y: 0, sx: 1.04, sy: 1.04, rx: 0, rz: 0, ry: 0, oz: 0 };
 const ST = { t: 0, mv: false, mode: 'walk', k: 0, alt: false, q: 0, st: 0, dead: null, seed: 0 };
 function draw() {
   beginRigs();
-  for (const k in SW) SW[k].begin();
+  batch.begin(L.length);
   for (const e of L) {
     if (e.d.boss) { drawRig(ctx.scene,e,ctx.P); continue; }
     const fz = e.frz > 0 && e.hp > 0, d = e.d;
@@ -302,9 +303,9 @@ function draw() {
       m = foeMotion(d, ST);
     }
     const ry = e.ry + m.ry, ox = Math.sin(e.ry) * m.oz, oz = Math.cos(e.ry) * m.oz;
-    SW[e.k].put(e.x + ox, e.y + m.y, e.z + oz, ry, m.sx, m.sy, m.sx, fz ? frzPal(e.pal) : e.psn > 0 ? psnPal(e.pal) : e.pal, e.hp <= 0 ? Math.min(.85, e.dead * 1.2) : e.fl * .8, e.fall ? e.vy * -.05 : m.rx, m.rz, m.f);
+    batch.put(d, e.x + ox, e.y + m.y, e.z + oz, ry, m.sx, m.sy, fz ? frzPal(e.pal) : e.psn > 0 ? psnPal(e.pal) : e.pal, e.hp <= 0 ? Math.min(.85, e.dead * 1.2) : e.fl * .8, e.fall ? e.vy * -.05 : m.rx, m.rz, m.f);
   }
-  for (const k in SW) SW[k].end();
+  batch.end();
   endRigs();
   shotSw.begin();
   for (const s of SH) shotSw.put(s.x, .55, s.z, Math.atan2(s.vx, s.vz), 1, 1, 1, null, 0, 0, s.t * 8);
