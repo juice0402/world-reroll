@@ -1,6 +1,7 @@
 // 敵：わく・考える（data/foes.js の act）・ぶつかる・たおれる。形ごとに むれ描き 1つ（敵が ふえても 描く回数は ふえない）
 // ならびの 表（マスごとの つながり）で となりの 敵だけを 見る＝300体でも 軽い
 import { createSwarm } from '../engine/swarm.js';
+import { guest, cast } from './foecast.js';
 import { TUNE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
 import { FOES, FOE_IDS } from './data/foes.js';
@@ -44,11 +45,13 @@ function pack(i, n, far) {
   if (!D || D.peace) return 0;   // 帰還の地には わかない
   const c = randomSpot(i, r, (x, z) => Math.hypot(x - P.pos.x, z - P.pos.z) > far); if (!c) return 0;
   const pk = { x: c[0], z: c[1], aggro: false }, main = pickW(D.mix, r);
+  const extra = guest(dim, ctx.R?.roll || 0, i, L, r);
   let made = 0;
   for (let j = 0, tries = 0; j < n && tries < n * 6; tries++) {
     const a = r() * Math.PI * 2, rr = Math.sqrt(r()) * TUNE.packR, x = c[0] + Math.cos(a) * rr, z = c[1] + Math.sin(a) * rr;
     if (!free(x, z, .3)) continue;
-    if (spawnFoe(r() < .55 ? main : pickW(D.mix, r), dim, x, z, pk, j * .06)) made++;
+    const key = !made && extra && sideOf(x,z) === i ? extra : (r() < .55 ? main : pickW(D.mix, r));
+    if (spawnFoe(key, dim, x, z, pk, j * .06)) made++;
     j++;
   }
   return made;
@@ -110,8 +113,15 @@ export function hitFoe(e, dmg, kx, kz, src, meta) {
   if (e.hp > 0) { e.st = 1; sfx('hit'); return false; }   // よろめく
   burst(e.x, .4, e.z, e.pal.a, 5, 3.5, .13, .4);
   e.dead = 0; e.vx = e.vz = 0; e.mode = 'walk';   // たおれる 動き（game/foelook.js）→ 最後に 淡い つぶで 消える
+  if (e.d.spell === 'raise') for (const o of L) if (o.master === e) dismiss(o);
   sfx('kill'); ctx.kills++; ctx.onKill && ctx.onKill(e, src, meta);
   return true;
+}
+
+// 術者と一緒に消える骨兵は撃破・素材に数えない
+function dismiss(e) {
+  if (e.hp <= 0) return;
+  e.hp = 0; e.dead = 0; e.drop = e.y = 0; e.mode = 'walk';
 }
 
 // 片側が くずれた：そこの 敵は いっしょに 落ちる（落とし物なし）
@@ -132,6 +142,11 @@ function think(e, dt, P) {
     if (wl > .25) { tx = wx / wl * sp * .35; tz = wz / wl * sp * .35; }
     else if (d.quirk && e.q <= 0 && (e.qT -= dt) <= 0 && close(e, 12)) { e.q = 1; e.qT = 2.5 + Math.random() * 4; }   // 待機の しぐさ（近くの 敵だけ）
     const k = Math.min(1, dt * 4); e.vx += (tx - e.vx) * k; e.vz += (tz - e.vz) * k;
+    return;
+  }
+  if (d.act === 'cast') {
+    e.vx = e.vz = 0;
+    cast(e,dt,P,dist,ux,uz,L,spawnFoe,volley);
     return;
   }
   if (d.call && alive && e.mode === 'walk') callMates(e, d, dt);
@@ -194,6 +209,7 @@ export function updFoes(dt) {
   const P = ctx.P; trickle(dt); grid();
   for (let i = L.length - 1; i >= 0; i--) {
     const e = L[i]; e.t += dt; e.fl = Math.max(0, e.fl - dt * 6); e.st = Math.max(0, e.st - dt * 5); e.q = Math.max(0, e.q - dt * 1.6);
+    if (e.master && (e.master.fall || e.master.hp <= 0)) dismiss(e);
     if (e.hp <= 0) {   // たおれる 動き → 淡い つぶで 消える
       if (e.dead < 0 || e.fall) { L[i] = L[L.length - 1]; L.pop(); continue; }
       e.dead += dt / DIE_SEC(e.d); e.x += e.kx * dt * .5; e.z += e.kz * dt * .5; e.kx *= .9; e.kz *= .9;
@@ -211,7 +227,7 @@ export function updFoes(dt) {
     if (free(e.x + mx, e.z, r)) e.x += mx; else if (e.mode === 'dash') e.mt = 0;
     if (free(e.x, e.z + mz, r)) e.z += mz; else if (e.mode === 'dash') e.mt = 0;
     e.kx *= Math.max(0, 1 - dt * 8); e.kz *= Math.max(0, 1 - dt * 8);
-    if ((e.mode === 'walk' || e.mode === 'dash') && Math.hypot(e.vx, e.vz) > .2) e.ry = Math.atan2(e.vx, e.vz);   // 予備動作と 攻撃の あいだは 向きを かえない
+    if (e.d.act !== 'cast' && (e.mode === 'walk' || e.mode === 'dash') && Math.hypot(e.vx, e.vz) > .2) e.ry = Math.atan2(e.vx, e.vz);   // 予備動作と 攻撃の あいだは 向きを かえない
     e.y = 0;
   }
   // 敵の 弾
