@@ -30,6 +30,7 @@ import { audio, sfx } from './sound.js';
 import { loadSave, save, calc, applyBuild, SAVE, pointsAll, expFor } from './build.js';
 import { initProc, updProc, onKilled, dot } from './proc.js';
 import { makeSummons, updSummons, clearSummons } from './summon.js';
+import { motionLevel, pauseMotion, gateOpen } from './uiMotion.js';
 import { mountBase, showBase, hideBase, render as renderBase, summarize, stageInfo, arm2 } from './base.js';
 import { setPage } from './basepages.js';
 import { makeBase3d } from './base3d.js';
@@ -89,12 +90,14 @@ tgtShow();
 let runN = 0, runDone = false;
 function startRun(start = 0) {
   if (SAVE.pend && !fixedScene) { goBase('res'); return; }   // 救済を えらぶ 前は 出撃しない（前の 素材を 消さない）
+  const depart = ctx.mode === 'base' && !$('base').hidden;
   runN++; runDone = false; clearAdventure(); clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d(); clearFx16(); clearSummons(); clearGrass();
   ctx.B = calc(); applyLook(); ctx.mode = 'battle'; hideBase(); $('app').classList.remove('inbase');
   const seed = fixedScene ? 1 : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
   initField('grass', 'desert', seed);
   initRoll(0, seed, start || 0); resetPlayer(...safeStart(-1.5, 6)); initProc(); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
   layout(); cam.follow(target(), 1);
+  if (depart) gateOpen();
   if (!fixedScene) { wave(0, 8); wave(1, 8); if (runN === 1) tip(TUNE.stick ? U.tipStick : U.tipHold, 7); }
 }
 // 出発点が 岩に かかる 地形では、近くの 歩ける 所へ（うずまきに 外へ さがす）
@@ -153,7 +156,7 @@ mountHud(startRun);
 mountBase({ onGo: startRun, react: () => base3d.react(), onOpt: applyOpt, onPauseBack: () => pauseView('menu') });
 // 設定（音・スティックの 玉）を うつす
 function applyOpt(soft) {
-  const o = SAVE.opt || {}; audio.setOn(o.snd !== 0 && (o.se ?? .8) > 0); audio.setVol(.5, (o.se ?? .8)); TUNE.orbA = o.oa ?? .55; ctx.lite = !!o.lite;
+  const o = SAVE.opt || {}; audio.setOn(o.snd !== 0 && (o.se ?? .8) > 0); audio.setVol(.5, (o.se ?? .8)); TUNE.orbA = o.oa ?? .55; ctx.lite = !!o.lite; motionLevel(ctx.lite);
   if (ctx.mode === 'battle') applyLook(); if (!soft && !$('pause').hidden && pv === 'set') pauseView('set');
 }
 applyOpt();
@@ -161,9 +164,11 @@ applyOpt();
 // 一時停止（右上の ボタン・アプリが 裏に 回ったら 自動で）：戦闘に戻る／設定／冒険を終了（もう一度 押して 確定）
 let pv = 'menu'; const QA = { q: 0 };
 function pauseView(v) {
+  const entering = $('pause').hidden || pv !== v || v === 'menu';
   pv = v; QA.q = 0; const box = $('pbox');
   box.innerHTML = v === 'set' ? `<b class="pt">${U.menuSet}</b>${setPage(true)}`
     : `<b class="pt">${U.pause}</b><button type="button" class="gold" id="pGo">${U.resume2}</button><button type="button" class="glass" id="pSet">${U.menuSet}</button><button type="button" class="glass quit" id="pQuit">${U.quitT}</button><small id="pNote">${U.quitNote2}</small>`;
+  if (entering) pauseMotion(box);
 }
 function setPause(on) {
   on = !!on && ctx.mode === 'battle' && !ctx.P.down; ctx.paused = on; pDrawn = false; $('pause').hidden = !on; $('pauseBtn').classList.toggle('on', on); if (on) { ctx.hold.clear(); pauseView('menu'); }
