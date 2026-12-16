@@ -13,7 +13,7 @@ g.loadGuide(save);
 assert.equal(g.progress('mats'),2);
 assert.equal(g.progress('foes'),0);
 assert.equal(GUIDE.foes.length,FOE_IDS.length);
-assert.equal(GUIDE.mats.length,25);
+assert.equal(GUIDE.mats.length,26);
 for (const list of Object.values(GUIDE)) {
   assert.equal(new Set(list.map(e=>e.id)).size,list.length);
   for (const e of list) {

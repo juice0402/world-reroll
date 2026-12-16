@@ -1,3 +1,4 @@
+import { forgeGesture } from './gesture.js';
 // 朝の鍛冶屋。透明板を使わず、外光と炉の色を離して配置する。
 import {T,BOX,batch,makeRnd} from '../engine/core.js';
 import {buildKeeper,animKeeper} from './keepers.js';
@@ -88,7 +89,7 @@ export function forge(){
  let age=1,prev=-1;
  function update(dt,t){
   const s=t%1.2;CLOCK.t=t;
-  animKeeper(pg,t,dt);
+  animKeeper(pg,t,dt); forgeGesture(pg,t);
   const f=Math.max(0,Math.min(1,(s-.13)/.72, (1.2-s)/.35));
   // 呼吸と身振りでずれる打点を、ひれの角度で補正。道具は握りから離さない。
   const lift=f*f*(3-2*f);

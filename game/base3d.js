@@ -1,5 +1,6 @@
+import { atHome } from './gesture.js';
 import { islandEntrance } from './uiMotion.js';
-import {garden} from './garden.js';
+import {garden,settle} from './garden.js';
 // 拠点の 3D：うしろは ボクセルの 景色を ぼかした 絵（backdrop.js）・まえに 浮き島と ペンギン（くっきり）・お店の 舞台（shop3d.js）
 // 同じ レンダラーで べつの 場面を 描く。見る 所は base.js の stageRect（画面の どこに 置くか）
 import { T, bx, batch, makeRnd } from '../engine/core.js';
@@ -49,7 +50,7 @@ export function island() {
   for (const [x, z] of [[-1.15, -.7], [-1, -.95], [-1.3, -.5], [1.1, -.9]]) lupine(x, z);
   for (let i = 0; i < 18; i++) { const a = r(0, 6.28), d = r(.7, 1.45); put(.035, r(.08, .18), .035, Math.cos(a) * d, .06, Math.sin(a) * d, rnd() < .5 ? 0x6a9a3e : 0x9cc65a); }
   for (const [x, z, w] of [[.55, .7, .34], [.15, 1.0, .28], [-.5, .9, .3]]) put(w, .05, w * .8, x, .02, z, 0xcfc9bb);
-  return L;
+  return settle(L);   // たまたま 同じ 面に そろった 箱を はなす（ちらつかない）
 }
 
 export function makeBase3d() {
@@ -124,11 +125,16 @@ export function makeBase3d() {
         dress(pg, gear);
         // まばたき・首かしげ・持ち直しは game/poses.js。冒険の あとは すわる（tired）／ぴょんと はねて かかげる（cheer）
         pg.g.rotation.y = active ? -.39+.14*Math.sin(t*.6) : pose ? -.2 : Math.sin(t * .45) * .55 - .15; posePenguin(pg, { t, dt, hold: !pose, pose: pose === 'tired' ? 'sit' : pose });
+        if (active) atHome(pg,dt); else pg.homeTime=pg.reply=0;
         pg.g.position.y = pose === 'tired' ? -.04 : 0;
         isl.position.y = Math.sin(t * .8) * .05;
         sun.position.y = sunY + isl.position.y; sun.target.position.y = isl.position.y;   // 光も 島と いっしょに 上下（影の 目が 島の 上で ずれない＝つたや 草の 影が ちらつかない）
       } else if (mode.startsWith('shop:')) shops.upd(dt, t);
     },
-    react() { shops.react(); },
+    greet() {
+      if (!active || pg.reply>0) return false;
+      pg.reply=1; return true;
+    },
+    react() { shops.react(); }, turn() { shops.turn(); },
   };
 }

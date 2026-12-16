@@ -120,7 +120,7 @@ with sync_playwright() as p:
             const r=range.getBoundingClientRect();return (r.top+r.bottom)/2;
           };
           const side=document.getElementById('sgSide'),sec=document.getElementById('sgSec');
-          const cards=[...document.querySelectorAll('.sign b,.sign small')];
+          const cards=[...document.querySelectorAll('.sign b,.sign small')].filter(e=>e.textContent);   // 字の ある 行だけ（共鳴の 行は ボスの 札だけ）
           return side.textContent && sec.textContent && Math.abs(mid(side)-mid(sec))<.1 &&
             cards.length===6 && cards.every(e=>e.clientWidth && e.scrollWidth<=e.clientWidth);
         }'''),w

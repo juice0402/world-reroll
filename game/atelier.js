@@ -31,7 +31,7 @@ export function atelierPage(sayHtml) {
   const d = dataOf(pick), own = !!SAVE.own[pick], cost = d.cost || {};
   const tabH = `<div class="atabs">${tabs.map(([t], i) => `<button type="button" class="${i === ti ? 'on' : ''}" data-a="tab" data-i="${i}"${busy ? ' disabled' : ''}>${TAB_GY[t] || ''}<span>${WORDS.tab[t]}</span></button>`).join('')}</div>`;   // タブが 1つでも 段は 出す（5段の 高さの 比が ずれない）
   const cells = ids.map(id => `<button type="button" class="acell${id === pick ? ' sel' : ''}" data-a="spick" data-id="${id}" aria-label="${esc(nameOf(id))}" aria-pressed="${id === pick}"${busy ? ' disabled' : ''}>${iconImg(id, dataOf(id).fx)}${SAVE.own[id] ? `<span class="ck">${GY.check}</span>` : canBuy(id) ? '<span class="can"></span>' : ''}</button>`).join('');
-  const sub = (SPECIALS[pick] ? [actLine(d.act), fill(U.cdSec, { n: d.cd })] : [wnote(GEAR, pick), ...lines(d.fx).slice(0, 2)]).filter(Boolean).map(l => `<span>${esc(l)}</span>`).join('');
+  const sub = allLines(pick).slice(0, 3).map(l => `<span>${esc(l)}</span>`).join('');
   const [waitL, waitB] = WORDS.wait[UI.shop] || WORDS.wait.smith;
   const miss = Object.keys(cost).find(m => (SAVE.mats[m] || 0) < cost[m]);
   const tip = busy ? waitL : own ? U.unlocked : miss ? fill(U.leftN, { m: nameOf(miss), n: cost[miss] - (SAVE.mats[miss] || 0) }) : '';
@@ -41,10 +41,14 @@ export function atelierPage(sayHtml) {
     : `<button type="button" class="gold oct${canBuy(pick) ? '' : ' off'}" data-a="unlock" data-id="${pick}"${busy ? ' disabled' : ''}>${busy ? waitB : U.unlock}</button>`;
   return `<div id="st3d" class="sst at" data-full="1">${sayHtml}</div>
     <div class="pnl shop at">${tabH}<div class="arow">${cells}</div>
-      <div class="ashow"><canvas id="aShow" data-id="${pick}" aria-label="${esc(U.spinHint)}"></canvas><div class="ainfo"><h3${nameOf(pick).length > 6 ? ' class="lng"' : ''}>${esc(nameOf(pick))}</h3><p>${sub}</p><span class="atip" role="status">${esc(tip)}</span></div></div>
+      <div class="ashow"><canvas id="aShow" data-id="${pick}" aria-label="${esc(U.spinHint)}"></canvas><div class="ainfo" data-a="iteminfo" data-id="${pick}"><h3${nameOf(pick).length > 6 ? ' class="lng"' : ''}>${esc(nameOf(pick))}</h3><p>${sub}</p><em class="amore">${U.moreT}</em><span class="atip" role="status">${esc(tip)}</span></div></div>
       <div class="afoot"><div class="lb"><b>${U.needT}</b><i></i></div><div class="acost">${mats}</div></div>
       <div class="abtn">${btn}</div></div>`;
 }
+
+// 品の 説明の 行（ぜんぶ）。展示の 右は はじめの 3行まで・あふれたら「全文」の 印（updAtelier）→ タップで シートに 全文
+const allLines = id => { const d = dataOf(id); return (SPECIALS[id] ? [actLine(d.act), fill(U.cdSec, { n: d.cd })] : [wnote(GEAR, id), ...lines(d.fx)]).filter(Boolean); };
+export const itemInfo = id => `<div class="amatI">${iconImg(id, dataOf(id).fx, 'ic big')}${allLines(id).map(l => `<p>${esc(l)}</p>`).join('')}</div>`;
 
 // 素材を タップ：名前・入手先（全文）・持っている 数（base.js の シート）
 export function matInfo(m) {
@@ -99,6 +103,7 @@ export function updAtelier(dt) {
     else if (CLOCK.t >= FX.at || (FX.at === Infinity && FX.t - FX.from >= .42) || FX.t - FX.from > 2) { const id = FX.pend; FX.pend = null; if (finishUnlock(id, null, true)) FX.shine = FX.t; }   // 当たった こま（工房が 止まって いても 2秒で）
   }
   const cv = document.getElementById('aShow'); if (!cv || !cv.offsetParent) return;
+  const tx = cv.parentNode.querySelector('.ainfo p'); if (tx && !tx.dataset.c) { tx.dataset.c = 1; tx.parentNode.classList.toggle('cut', tx.scrollHeight > tx.clientHeight + 2); }   // 説明が あふれた：全文の 印
   if (!R2) init();
   const k = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * k), h = Math.round(cv.clientHeight * k); if (!w || !h) return;
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }

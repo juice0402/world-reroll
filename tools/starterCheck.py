@@ -1,0 +1,88 @@
+"""初回選択から出撃・再起動・旧セーブの引継ぎ。通常URLで確認する。"""
+from playwright.sync_api import sync_playwright
+from shot import serve, OUT
+
+WEAPONS = ['ironSword','amberBlade','shortBow','twinBlades','oakStaff','ironHammer']
+KEY = 'world-reroll.save.v1'
+
+def check(br,name,url):
+    page=br.new_page(viewport={'width':390,'height':844},has_touch=True)
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.set_default_timeout(90000)
+    page.goto(url)
+    page.wait_for_function('window.__boot')
+    page.wait_for_timeout(800)
+    assert page.locator('[data-a=tryWeapon]').count()==6
+    for i,(w,h) in enumerate([(390,844),(320,568),(768,1024),(844,390)]):
+        page.set_viewport_size(dict(width=w,height=h))
+        page.wait_for_timeout(400)
+        page.evaluate("""portrait=>{
+          const b=document.querySelector('#base');
+          if(b.scrollWidth>b.clientWidth+1 || (portrait&&b.scrollHeight>b.clientHeight+1))throw Error('overflow '+b.scrollHeight+'/'+b.clientHeight);
+          for(const e of b.querySelectorAll('.firstGrid button,.firstGrid small,.firstPanel h1,.firstPanel p,.firstPanel .gold'))
+            if(e.scrollWidth>e.clientWidth+1)throw Error(e.textContent);
+        }""",h>w)
+        if i<2: page.screenshot(path=str(OUT/f'starter-{name}-{w}.png'))
+    page.set_viewport_size(dict(width=390,height=844))
+    for wid in WEAPONS:
+        page.locator(f'[data-id="{wid}"][data-a=tryWeapon]').tap()
+        assert page.locator('[data-a=tryWeapon][aria-pressed=true]').get_attribute('data-id')==wid
+        assert page.evaluate("""async id=>{
+          const {stageInfo}=await import('./game/base.js');
+          const {SAVE,unlock}=await import('./game/build.js');
+          return stageInfo().gear.weapon===id && SAVE.gear.weapon==='ironSword' && SAVE.own[id] && !unlock(id)
+        }""",wid)
+    assert not page.evaluate("key=>localStorage.getItem(key)",KEY)
+    page.reload()
+    page.wait_for_selector('#base[data-p=starter]')
+    for i,wid in enumerate(WEAPONS):
+        if i:
+            page.evaluate("key=>localStorage.removeItem(key)",KEY)
+            page.reload()
+            page.wait_for_selector('#base[data-p=starter]')
+        page.wait_for_timeout(600)
+        page.locator(f'[data-a=tryWeapon][data-id="{wid}"]').tap()
+        page.evaluate("""()=>{const b=document.querySelector('[data-a=firstGo]');b.click();b.click();document.querySelector('#pauseBtn').click()}""")
+        assert page.evaluate("""async id=>{
+          const {ctx:c}=await import('./game/state.js');
+          const {SAVE:s}=await import('./game/build.js');
+          return c.mode==='battle'&&c.R.start===0&&c.B.weapon===id&&s.gear.weapon===id&&!Object.keys(s.mats).length&&c.P.look.startsWith(id+',')
+        }""",wid),wid
+        print(name,wid,'OK',flush=True)
+    page.reload()
+    page.wait_for_selector('#base[data-p=home]')
+    data=page.evaluate('k=>JSON.parse(localStorage.getItem(k))',KEY)
+    assert data['gear']['weapon']==WEAPONS[-1] and all(data['own'][x] for x in WEAPONS)
+    page.wait_for_timeout(600)
+    page.locator('.hb[data-p=gear]').tap()
+    page.locator('[data-a=sel][data-k=weapon]').tap()
+    for wid in WEAPONS:
+        assert page.locator(f'[data-a=pick][data-id="{wid}"]:not(.lock)').count()==1
+    page.locator('[data-a=pick][data-id=shortBow]').tap()
+    page.locator('[data-a=equip][data-id=shortBow]').tap()
+    assert page.evaluate('k=>JSON.parse(localStorage.getItem(k)).gear.weapon',KEY)=='shortBow'
+    data['gear']['weapon']='roundShield'
+    data['own']['roundShield']=1
+    data['mats']={'leaf':56}
+    data['exp']=1037
+    for wid in WEAPONS[1:]: del data['own'][wid]
+    page.evaluate('([k,v])=>localStorage.setItem(k,JSON.stringify(v))',[KEY,data])
+    page.reload()
+    page.wait_for_selector('#base[data-p=home]')
+    data['own'].update(dict.fromkeys(WEAPONS,1))
+    assert page.evaluate('k=>JSON.parse(localStorage.getItem(k))',KEY)==data
+    assert not errors,errors
+    print(name,'migration OK',flush=True)
+    br.close()
+
+if __name__=='__main__':
+    server=serve()
+    OUT.mkdir(exist_ok=True)
+    try:
+        url=f'http://127.0.0.1:{server.server_port}/index.html'
+        with sync_playwright() as pw:
+            check(pw.webkit.launch(executable_path=pw.webkit.executable_path),'webkit',url)
+            check(pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']),'chromium',url)
+    finally:
+        server.shutdown()

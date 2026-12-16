@@ -35,5 +35,6 @@ export function makeShops(scene) {
       cur.update(dt, t);   // 舞台が 自分で 動かす（金づちと 火花・本を めくる・石を みがく・突き）
     },
     react() { if (cur) cur.react ? cur.react() : cur.pg.hop = .6; },
+    turn() { if (cur && cur.turn) cur.turn(); },   // 46 の 画面の 解放：ぴょんは なしで、その 店らしい 動きを 1回（書斎は 本を めくる）
   };
 }

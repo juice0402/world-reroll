@@ -1,7 +1,8 @@
 // 既存セーブとは独立。見本は本番の図鑑を読み書きしない。
 import { RARITIES } from './data/rare.js';
 import { GUIDE, TITLES } from './data/guide.js';
-import { BOSSES, RESO } from './data/bosses.js';
+import { KING, relics } from './data/legend.js';
+import { BOSS_IDS, RESO } from './data/bosses.js';
 
 const key = 'world-reroll.guide.v1';
 const demo = typeof location !== 'undefined' && new URLSearchParams(location.search).has('scene');
@@ -47,18 +48,25 @@ export function titles() {
   const rareKinds = Object.keys(RARITIES).filter(id=>f[id]).length;
   const stats = {...f, start:1, goods, starShard:book.mats.starShard, returns:book.returns, distance:book.distance,
     best:book.best, kills:Object.keys(f).reduce((n,k)=>n+(k==='chest' ? 0 : f[k]),0),
-    echoes:Object.values(RESO).filter(b=>f[b.foe]).length, lords:Object.keys(BOSSES).filter(k=>f[k]).length,
-    rareKinds, all:goods+progress('foes')-rareKinds};
+    echoes:Object.values(RESO).filter(b=>f[b.foe]).length, lords:BOSS_IDS.filter(k=>f[k]).length,
+    rareKinds, all:goods+progress('foes')-rareKinds-Number(!!f[KING])-Number(!!book.mats.starHeart)};
   return TITLES.map(t=>({...t,value:stats[t.key]||0,open:stats[t.key]>=t.need}));
 }
-export function recordFoe(id) { run[id]=(run[id]||0)+1; }
+export function availableGear(id,save) {
+  return !relics.includes(id) || !!book.foes[KING] || !!save.mats.starHeart || relics.some(k=>save.own[k]);
+}
+export function recordFoe(id) {
+  // 初討伐直後に閉じても鍛冶屋に残る。終了時との二重計上を防ぐ。
+  if (id===KING) { book.foes[id]=(book.foes[id]||0)+1; write(); }
+  run[id]=(run[id]||0)+1;
+}
 export function beginGuideRun() { run={}; recent=[]; }
 export function finishGuideRun(bag,ok,went) {
   const before = titles().filter(t=>!t.open);
   let kills = 0;
   for (const {id} of GUIDE.foes) {
     const n = count(run[id]);
-    book.foes[id] += n;
+    if (id!==KING) book.foes[id] += n;
     if (id!=='chest') kills+=n;
   }
   for (const {id} of GUIDE.mats) book.mats[id]+=count(bag[id]);

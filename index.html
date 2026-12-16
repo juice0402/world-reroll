@@ -6,12 +6,15 @@
 <title>WORLD REROLL</title>
 <link rel="stylesheet" href="game/style.css">
 <link rel="stylesheet" href="game/base.css">
+<link rel="stylesheet" href="game/synergy.css">
 <link rel="stylesheet" href="game/ui46.css">
 <link rel="stylesheet" href="game/guide.css">
 <link rel="stylesheet" href="game/atelier.css">
+<link rel="stylesheet" href="game/legend.css">
 <link rel="stylesheet" href="game/ios.css">
 <link rel="stylesheet" href="game/uiMotion.css">
 <link rel="stylesheet" href="game/results.css">
+<link rel="stylesheet" href="game/starter.css">
 </head>
 <body>
 <div id="app">
@@ -21,6 +24,12 @@
   <div id="guide" aria-hidden="true"></div>
   <div id="stick" aria-hidden="true"><i></i></div>
   <div id="signs"></div>
+  <div id="training" hidden>
+    <output aria-label="藁人形へのダメージ" aria-live="off"></output>
+    <button type="button" class="glass" data-test="group"></button>
+    <button type="button" class="glass" data-test="reset">リセット</button>
+    <button type="button" class="glass" data-test="exit">装備に戻る</button>
+  </div>
   <header id="hud">
     <div id="gauge"><span id="rollN">00 / 10</span><span class="bar"><i id="gFill"></i><em id="gDot"></em></span><span id="bagN" hidden></span></div>
   </header>

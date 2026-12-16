@@ -18,7 +18,7 @@ CHECK = """async () => {
   check(guest('grass',30,0,[],()=>mix.shift())==='kiln', 'adjacent guest');
   check(guest('home',30,1,[],()=>0)===null, 'peace');
   const stats = difficulty(30);
-  check(stats.hp===8 && stats.attack===2.2 && stats.materials===3, 'tier IV');
+  check(stats.hp===5 && stats.attack===1.65 && stats.materials===3, 'tier IV');
   for (let r=1;r<=200;r++) for (const [k,x] of Object.entries(difficulty(r)))
     check(Number.isFinite(x) && x>=difficulty(r-1)[k], k+' '+r);
   const rng = c.rnd;
@@ -28,7 +28,7 @@ CHECK = """async () => {
   check(!drops[0].rare && drops[1].rare,'rare chance');
   c.rnd = rng; clearDrops();
   const old = spawnFoe('boar','grass',-4,2);
-  check(old.max===old.d.hp*8 && old.pow===2.2,'normal');
+  check(old.max===old.d.hp*5 && old.pow===1.65,'normal');
   const p=c.P.pos, R=c.R;
   spawnDrop(p.x,p.z,'grass','drop');
   check(drops[0].amount===3,'normal loot');
@@ -46,7 +46,7 @@ CHECK = """async () => {
     check(!c.P.down && R.roll===n && S.unlock===30,'progress '+n);
   }
   const boss=c.bigs.find(e=>e.big.boss);
-  check(boss && boss.hp===boss.d.hp*16 && boss.pow===2.8,'boss');
+  check(boss && boss.hp===boss.d.hp*6 && boss.max===boss.hp && boss.level.hp===8 && boss.pow===1.95,'boss');
   const mat=boss.big.mat, expected=boss.big.n*3;
   hitFoe(boss,1e9,0,0,'atk');
   check(S.unlock===40 && R.bossDown,'unlock');
@@ -61,7 +61,7 @@ CHECK = """async () => {
   check(S.mats[mat]===expected && S.exp-before===Math.round(1.6+(1+boss.big.exp)*1.8),'reward');
   check(S.last.went===interval,'progress reward');
   __newRun(40);
-  check(c.R.start===40 && difficulty(c.R.roll).hp===16,'restart');
+  check(c.R.start===40 && difficulty(c.R.roll).hp===8,'restart');
   for(let i=0;i<361;i++) spawnDrop(0,0,'grass','drop');
   check(drops.length===360 && c.bag.leaf===4,'stack overflow');
   c.onBossDown(10); check(S.unlock===40,'replay');

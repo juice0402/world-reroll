@@ -1,3 +1,29 @@
+// 連携はスキル枠ごとに最大1つ。全候補を満たしても強化は1段だけ。
+// powは参照値の％。強化時は通常の効果を置き換える。
+const link = (ev, cd, normal, strong, act, cond={}) => ({
+  normal, strong, fx:{t:'on',ev,cd,gen:2,...cond,act},
+});
+export const SYNERGY = {
+  spark: link('crit',1.8,65,105,{do:'chain',n:3,r:4}),
+  glacier: link('hit',2.6,70,115,{do:'chain',n:4,r:4},{need:'frz'}),
+  spore: link('hit',3,50,85,{do:'boom',r:2.5,sec:3},{need:'psn'}),
+  flare: link('hit',2.4,85,135,{do:'nova',r:2.7},{need:'brn'}),
+  tide: link('overheal',2.8,120,185,{do:'smite',of:'heal',r:9}),
+  bastion: link('barrierBreak',4,105,165,{do:'frost',r:3.2,sec:1.3}),
+  flock: link('sumHit',2.7,50,85,{do:'boom',r:2,sec:2.5}),
+  drift: link('move',2,60,95,{do:'strike',r:8,n:3},{every:9}),
+  forge: link('blocked',2.5,85,130,{do:'blaze',r:2.7,sec:2}),
+  orbit: link('attack',1.5,75,125,{do:'shot',pierce:3,range:10},{every:5}),
+  meteor: link('hit',2.8,95,155,{do:'strike',n:2,r:10},{need:'still'}),
+  harvest: link('kill',3,55,90,{do:'pull',r:4.5},{gen:1}),
+  dawn: link('hpCross',18,8,14,{do:'aurora',of:'hp',bar:9}),
+  twin: link('ultimate',5,70,110,{do:'multi',n:2,gap:.38,r:3.5}),
+  thorn: link('hurt',3,80,125,{do:'nova',of:'def',r:3,at:'self'}),
+  nest: link('sumHit',4,30,50,{do:'heal',of:'heal'}),
+  shell: link('heal',3.2,40,70,{do:'barrier',of:'heal'}),
+  thunder: link('status',3.2,55,90,{do:'chain',n:3,r:4}),
+};
+
 // UI演出（ミリ秒）。入力受付・戦闘の時刻には使わない
 export const UI_MOTION = {
   island: 760, logo: 520, row: 340, page: 240, panel: 290,
@@ -37,7 +63,7 @@ export const TUNE = {
   // 自分の 攻撃（速さと 強さの 倍・ビルドの 計算の あとに かける）
   atkRate: 1, atkDmg: 1,
   // 効果の 連鎖（何段まで・1こまに 動く 数まで）・召喚の こぺん（攻撃力の 何倍・何秒に 1回 つつく）
-  chainMax: 3, procBudget: 120, sumAtk: .4, sumRate: .7, splitSame: .25, pierceUp: 1.15,   // splitSame：分裂の 2発目からが 同じ 敵に 当たった ときの 強さ・pierceUp：貫通する たびに 強く
+  chainMax: 3, procBudget: 120, sumAtk: .4, sumRate: .7, splitSame: .25, pierceUp: 1.15, psnAtk: .8,   // splitSame：分裂の 2発目からが 同じ 敵に 当たった ときの 強さ・pierceUp：貫通する たびに 強く・psnAtk：毒の 1秒ぶん（攻撃力の 倍・0.5秒ごとに 半分ずつ。12/16 夜 .6 → .8）
   // ツリーの ポイント（はじめの spEasy 点は spExp 体で 1点・そのあとは spExp2 体で 1点・何点まで。12/16 あとの 点は ゆっくり）
   spExp: 60, spExp2: 90, spEasy: 4, spMax: 12,
   // 2度押しで 決める 所（冒険を終了・持ちかえる）：前の 押下から armGap 秒 あけた 押下だけ 決める（連打の あいだは 待ちが のびる）
@@ -168,33 +194,47 @@ export const RAID = {
 };
 
 // 大型の敵専用。1ボクセルの幅と見本の縮尺、予備動作を見せる秒数
+export const LEGEND = {
+  period:20, cost:1, drops:1, xp:60,
+  king:{ hp:1620, dmg:16, spd:1.85, r:1.05,
+    atk:{ kind:'slam', wind:1.05, reach:3, area:3.5, hitT:.28, rec:.8, cd:1.65,
+      alt:{ kind:'leap', wind:.85, reach:6, hitT:.55, lunge:9, hop:1.3, area:2.5, rec:1.05 } } },
+  effects:[
+    [{t:'on',ev:'move',every:5,act:{do:'nova',pow:110,r:2.8,look:'quake'}}],
+    [{t:'on',ev:'attack',every:4,act:{do:'strike',n:3,pow:85,r:10}}],
+    [{t:'add',s:'summon',v:1},{t:'on',ev:'kill',cd:5,act:{do:'summon',sec:12}}],
+  ],
+};
+export const PRACTICE = { seed:11, hp:1e8, radius:.42, distance:1.6, step:.2 };
+export const GESTURE = { home:12, smile:.7, victory:1, low:.25, nod:4.8 };
 export const RIG = {
   aim: .4, recoil: .32, stride: 18, jointLength: 6.62, elbowLag: .05, tipLag: .1,
   // 本編、見本の順。攻撃と当たり判定には使わない
   scale: {
     bossBoar:[.063,.039], bossFennec:[.062,.038], snowHare:[.05,.031],
-    bossGolem:[.079,.035], bossSprout:[.074,.033], bossFlame:[.062,.031], bossPrism:[.060,.031],
+    starKing:[.079,.035], bossGolem:[.079,.035], bossSprout:[.074,.033], bossFlame:[.062,.031], bossPrism:[.060,.031],
     greatOwl:[.056,.032], queenBee:[.049,.033], giantScorp:[.054,.038], magmaBeetle:[.058,.042], prismCrab:[.056,.041],
   },
 };
 
 // 開始ロールと継続時で共通の仮調整。行はボス1区間ごと。
 // 敵HP・攻撃・通常素材・レア抽選・固有素材・スキル経験値・特殊敵抽選の倍率
+// 12/16 夜：HP と 攻撃の のびを ゆるく（前は 10ロールごとに HP 2倍＝ロール 50 の ボスは 約30倍で、そろえた ビルドでも 約 280秒）。ねらい＝ふだんは 0〜30 を 回す・ロール 50 の ボスは そろえた ビルド＋自動スキル 3つで 約 100秒
 export const DIFFICULTY = {
   step: 10,
   mixFrom: 20, mixChance: .25,  // 隣の通常世界の特殊敵が同じ枠に混ざる
   tiers: [
-    [1,   1,   1,   1,    1,   1,   1],
-    [2,   1.3, 1.5, 1.15, 1.5, 1.2, 1.05],
-    [4,   1.7, 2,   1.3,  2,   1.4, 1.1],
-    [8,   2.2, 3,   1.5,  2.5, 1.6, 1.15],
-    [16,  2.8, 4,   1.7,  3,   1.8, 1.2],
-    [32,  3.5, 5.5, 1.9,  3.5, 2,   1.25],
-    [64,  4.4, 7,   2.1,  4,   2.2, 1.3],
-    [128, 5.5, 9,   2.3,  4.5, 2.4, 1.35],
+    [1,    1,    1,   1,    1,   1,   1],
+    [2,    1.2,  1.5, 1.15, 1.5, 1.2, 1.05],
+    [3.4,  1.4,  2,   1.3,  2,   1.4, 1.1],
+    [5,    1.65, 3,   1.5,  2.5, 1.6, 1.15],
+    [8,    1.95, 4,   1.7,  3,   1.8, 1.2],
+    [12.5, 2.3,  5.5, 1.9,  3.5, 2,   1.25],
+    [18,   2.7,  7,   2.1,  4,   2.2, 1.3],
+    [26,   3.1,  9,   2.3,  4.5, 2.4, 1.35],
   ],
   // 表の先は敵の倍率を乗算、報酬は加算。上限は数値の破綻と確定レアを避けるため
-  growth: [2,1.25], extra: [2,.2,.5,.2,.05],
+  growth: [1.45,1.15], extra: [2,.2,.5,.2,.05],
   limits: [1e12,1e6,100,6,30,10,1.45],
 };
 
@@ -207,3 +247,20 @@ export const RARE = {
   echoHp: 95, guardianHp: 165, reward: [0,1,2,3],
   intro: 2.05, boundary: 1.4, pulse: 1.25, landing: .75,
 };
+
+// 界主の耐久だけを通常敵から分離。絶対ロールごとに補間し、深層では上限を設ける。
+export const BOSS_TRIAL = {
+  hp: [[0,1],[10,2.5],[30,5],[50,7],[100,10]],
+  first: 3.2, reach: 10, rage: .5, interval: .8, recovery: .55, escort: 3,
+  // gap は発動後の休み。wind は予告から着弾まで。power は本人の攻撃に対する倍率。
+  moves: {
+    bossBoar:   { gap: 5, wind: .95, radius: 3.3, power: 1.55, center: true },
+    bossFennec: { gap: 4, wind: .68, radius: 2.35, power: 1.3, lead: 1.25 },
+    bossGolem:  { gap: 5, wind: 1.1, radius: 3.8, power: 1.5, brittle: true },
+    bossFlame:  { gap: 4, wind: .95, radius: 3.55, power: 1.7, center: true },
+    bossSprout: { gap: 5, wind: .9, radius: 3, power: 1.5, kills: 2 },
+    bossPrism:  { gap: 4, wind: .85, radius: 2.9, power: 1.5, burst: 125 },
+  },
+};
+// 立てて 持つ 武器の かたむき（ラジアン）：杖を 放つ ときに 前へ たおす／ための とき 後ろへ ひく／弓の 前への かたむきと 体から はなす 長さ
+export const HOLD = { staffAim: 1.15, staffBack: .25, bowLean: .1, bowOut: .16 };
