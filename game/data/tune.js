@@ -233,3 +233,5 @@ export const BOSS_TRIAL = {
     bossPrism:  { gap: 4, wind: .85, radius: 2.9, power: 1.5, burst: 125 },
   },
 };
+// 立てて 持つ 武器の かたむき（ラジアン）：杖を 放つ ときに 前へ たおす／ための とき 後ろへ ひく／弓の 前への かたむきと 体から はなす 長さ
+export const HOLD = { staffAim: 1.15, staffBack: .25, bowLean: .1, bowOut: .16 };

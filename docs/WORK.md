@@ -7,16 +7,14 @@
 
 ## 持ち場（さわっている所）
 マージが 済んだ 持ち場の 行は 消す（12/16 夜に #58 までの 行を 片づけた。受けわたしの メモは 下に 残して ある）。
-- GPT（12/16 18:45 JST）初期6武器と初回の選択・出撃（game/build.js・base.js・main.js・starter.*・data/starter.js・index.html・tools/starter*.py） gpt/first-weapon・PR #61・受けわたし：新規の通常URLで試着→ロール0のソロ出撃。旧セーブには未所持分を追加。実機で6本の見やすさと操作を確認。
-- GPT（12/16 18:59 JST）裏ボスと伝説装備・藁人形・しぐさ（game/legend*・practice*・gesture*・adventure.js・build.js・base.js・basepages.js・base3d.js・pagegear.js・main.js・player.js・roll.js・guideRecord.js・foeRig*.js・forge.js・study.js・data/legend*・data/foes.js・data/bosses.js・data/guide.js・data/tune.js・index.html・tools/legend*・tools/guideCheck.mjs・tools/foeart.mjs） gpt/legend-training・PR #62・受けわたし：共鳴後／20ロールの星喰いの王の強さ、心核1個で伝説武器1本のペース、ペアでの選択と報酬同期を確認。試し斬りは装備から。WebKitはまとめて点検。
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
-- GPT（12/16 18:27 JST）界主の相性と難度、実戦検査（game/adventure.js・fx3d.js・signs.js・data/bosses.js・foeBoss*.js・data/tune.js の界主表・tools/bossTrial*・difficulty.py・docs/bossTrial.md） gpt/boss-matchups・PR #60・受けわたし：docs/bossTrial.md に384戦の結果。回復剣・氷ハンマーの優位と実機での回避の余裕、ペア時の阻止条件を確認。
 
 ## 受けわたし（次の人へ）
+- 12/16 夜 Claude 武器の 持ち方（claude/weapon-hold・game/poses.js・data/tune.js の HOLD）：杖・聖具・投網・魚型ブーメランは 先を 上に 立てて 持つ（ための ときは 高く・放つ ときだけ 先を 前へ）。弓は 立てて 前に かまえる（弦が 体の がわ）。前は 先が 肩の がわを 向いて いて、ためや 攻撃で 柄の 方が 前に 出て いた。ひれの 回転を 打ち消す upright()。GPT の #60〜#62 は main に 入った（持ち場の 行を 消した）。
 - 12/16 夜 Claude しあげ（claude/shiage）：難易度の 表を ゆるく（HP 1・2・3.4・5・8・12.5・18・26／攻撃 1・1.2・1.4・1.65・1.95・2.3・2.7・3.1。ねらい＝ふだんは 0〜30・ロール 50 は そろえた ビルド＋自動スキル 3つ）。毒 psnAtk .8・弓 .86・聖具 .82。希少種の 字は data/words.js の rare。小さい 画面の ふきだしと 装備の 枠。はかり方は python3 tools/soloField.py boss／grow と buildLab.py。tools/difficulty.py の 中の 数も 表に 合わせた。
 - 12/16 Claude 装備の 画面（claude/gear-tiles・game/pagegear.js・base.css）：スキルの 下の「えらんだ 枠」の 行を なくし、四すみの 枠に 枠の 名前・絵・品の 名前・カスタム 2つを 出す。.selrow・.chgb・.dots は 消した。浮き島の 下の 雲（game/base3d.js）は 丸い かたまりを 重ねた 箱に（光は 当てず 色で 立体に）。
 - 12/16 Claude 見た目の 点検（claude/ui-tenken）：防具の タイルが 4px 下がる（調整パネルの .tr と 名前が かぶって いた）・お店の 説明の「あと ○個」が 切れる・板が すけて うしろの 字が うつる・せまい 画面の 折り返し・鉄のよろい／衛士の甲冑の 房が 浮く・盾と 杖が 体に めりこむ、を 直した。道具 tools/uiAudit.py・tools/wearSheet.py。石弓と 雪玉砲は 先を 前へ（penguin.js の wg の 向き）・ツリーの 説明の 同じ 字を 1回に。一時停止の「冒険を終了」の 幅は わざと。class 名 .tr は style.css の 調整パネルの 行と かぶるので 新しく 使わない。
