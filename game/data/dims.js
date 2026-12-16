@@ -93,6 +93,15 @@ Object.assign(DIMS, {
 // burst 最初の 波の 倍・buff その 側に いる あいだ（atk 攻撃 +%・aspd 攻撃速度 +%・regen 1秒の 回復・guard 受ける ダメージ −%）・chests 宝箱の 数・rareMul めずらしい 素材の 倍・stars 星の かけらが 降る
 const SPEC = (base, o) => Object.assign({}, DIMS[base], { special: 1 }, o);
 Object.assign(DIMS, {
+  garden: SPEC('crystal', {
+    name:'宵灯の庭', cat:'rare', card:[0x655393,0xffbd68], stars:1,
+    top:[0x5b5083,0x605588,0x635989,0x574f80], soil:[0x493062,0x402a59], deep:0x261636,
+    mount:{rock:[0x47406f,0x50487a,0x595282],cap:0xf4a86e,top:['crystal',.48]},
+    water:{c:[0x59aed4,0x6bc6df,0x639adc],fall:0x96e5fc}, bank:0x8176ac,
+    rim:{brick:[0x554679,0x48396b,0x685288,0x7f659e]},
+    flora:{p:.13,n:[2,3],c:[[0x457782,0x7cded2],[0x705597,0xe799da]],fl:.55,fc:[0xffca59,0xff927d,0xffecad]},
+    puff:0xffc671, deco:[['star',.021],['crystal2',.023]], mix:{fireSpirit:2,crystalSprite:3,bee:2},
+  }),
   slime: SPEC('grass', { name: 'スライム大発生', cat: 'adv', card: [0x9ccc6a, 0x8a6b4a], top: [0x9ccc6a, 0x94c462, 0xa4d472, 0x8cbc5a], mix: { slime: 10, bee: 1 }, burst: 2.2 }),
   awaken: SPEC('desert', { name: '覚醒領域', cat: 'adv', card: [0xe8c87a, 0xa57d52], top: [0xe8cc8a, 0xe4c684, 0xecd294, 0xe0c27e], buff: { atk: 30, aspd: 30 } }),
   sanctuary: SPEC('grass', { name: '癒やしの聖域', cat: 'adv', card: [0xa8d088, 0x8a6b4a], top: [0xa8d088, 0xa0c880, 0xb0d890, 0x98c078], buff: { regen: 6, guard: 30 },
