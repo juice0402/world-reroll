@@ -1,4 +1,5 @@
 // 冒険図鑑。固有名・出現先は戦闘と同じ表から引く。prism は敵と素材で別の項目。
+import { RARITIES, tier } from './rare.js';
 import { DIMS, SPECIAL_MATS } from './dims.js';
 import { BOSSES, RESO, BOSS_MATS } from './bosses.js';
 import { FOES, FOE_IDS } from './foes.js';
@@ -75,11 +76,11 @@ function creature(id) {
   const boss = BOSSES[id], pair = joint.find(([,b])=>b.foe===id);
   const guest = ['necro','bone','bat'].includes(id);
   const start = id==='bat' ? RAID.batRoll : id==='necro' || id==='bone' ? RAID.necroRoll : RAID.first;
-  const where = worlds.filter(([k,d])=>d.mix[id] || (id==='chest' && d.chests) ||
+  const where = worlds.filter(([k,d])=>RARITIES[id]?.[1].includes(k) || d.mix[id] || (id==='chest' && d.chests) ||
     (guest ? GUEST[k] : GUEST[k]===id) || boss?.dim===k || pair?.[0]===k);
-  const how = boss ? 'ボス戦' : pair ? '左右の世界が共鳴' : id==='bone' ? 'ネクロマンサーが召喚' :
-    guest || Object.values(GUEST).includes(id) ? 'ロール'+start+'以降' : id==='chest' ? '宝箱' : '通常敵';
-  return {id,name:FOES[id].name,icon:'foe:'+id,how,where:where.map(([,d])=>d.name),text:beasts[id]};
+  const how = ['','希少種','左右に両方の世界が必要','庭の主'][tier(id)] || (boss ? 'ボス戦' : pair ? '左右の世界が共鳴' : id==='bone' ? 'ネクロマンサーが召喚' :
+    guest || Object.values(GUEST).includes(id) ? 'ロール'+start+'以降' : id==='chest' ? '宝箱' : '通常敵');
+  return {id,name:FOES[id].name,icon:'foe:'+id,how,where:where.map(([,d])=>d.name),text:RARITIES[id]?.[5] || beasts[id]};
 }
 function material(id) {
   const boss = Object.entries(BOSSES).find(([,b])=>b.mat===id);
@@ -108,5 +109,7 @@ export const TITLES = [
   ['star','星を拾う鳥','星のかけらを拾う','starShard',1],
   ['home','ただいまの達人','帰還ポータルで5回帰還する','returns',5],
   ['deep','境界を渡る者','一度の冒険で20ロール進む','distance',20],
-  ['archive','歩く図鑑','敵・素材の全項目を記録する','all',FOE_IDS.length+items.length],
+  ['rareHunter','幻獣を追う者','希少種を3種類倒す','rareKinds',3],
+  ['keeper','宵の灯守','宵灯の女帝を倒す','lantern',1],
+  ['archive','歩く図鑑','希少種を除く全敵と全素材を記録する','all',FOE_IDS.length-Object.keys(RARITIES).length+items.length],
 ].map(([id,name,goal,key,need])=>({id,name,goal,key,need}));
