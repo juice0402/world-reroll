@@ -8,6 +8,7 @@ import { GEAR, GEAR_IDS } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS, CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
 import { TREE, NODES } from './data/tree.js';
 import { WEAPONS } from './data/weapons.js';
+import { linkChange, linkSummary, linksHtml, sourceName } from './synergy.js';
 import { BASE8, STAT_IDS, STATS } from './data/stats.js';
 import { DIMS, SPECIAL_MATS } from './data/dims.js';
 import { allowed, interval, unlocked } from './difficulty.js';
@@ -146,7 +147,7 @@ export function render() {
   lastShop = UI.shop;
   const p = UI.page, b = $('base'); b.dataset.p = p; b.dataset.forge = p === 'shop' && UI.shop === 'smith' ? 'yes' : 'no'; $('app').classList.toggle('athome', p === 'home');
   $('bTitle').textContent = TITLE[p] ? TITLE[p]() : '';
-  $('bX').innerHTML = p === 'tree' ? `<span class="ptx">${U.pts}<b>${pointsLeft()}</b></span>` : p === 'gear' ? `<button type="button" class="mini" data-a="stats">${GY.stats}<span>${U.stats}</span></button>`
+  $('bX').innerHTML = p === 'tree' ? `<span class="ptx">${U.pts}<b>${pointsLeft()}</b></span>` : p === 'gear' ? `<button type="button" class="mini" data-a="stats">${GY.stats}<span>能力・連携</span></button>`
     : p === 'shop' ? `<button type="button" class="mini" data-a="mats">${iconImg('leaf')}<span>${U.mats}</span></button>` : '';
   if (p === 'diff' && unlocked(SAVE.unlock) >= interval * 3) {
     const topRoll = unlocked(SAVE.unlock);
@@ -224,13 +225,13 @@ function onClick(e) {
   else if (a === 'sel') { UI.slot = k; nav('chg', { pick: cur(k), wk: 'all' }); }
   else if (a === 'pick') { UI.pick = id; sfx('tap'); render(); }
   else if (a === 'see') nav('det', { pick: id || UI.pick });
-  else if (a === 'equip') { put(UI.slot, id); sfx('equip'); toast(nameOf(id)); if (UI.page === 'det') back(); else render(); }
+  else if (a === 'equip') { const msg=linkChange(()=>put(UI.slot,id)); sfx('equip'); toast(msg||nameOf(id)); if (UI.page === 'det') back(); else render(); }
   else if (a === 'off') { put(UI.slot, null); sfx('back'); render(); }
   else if (a === 'wk') { UI.wk = k; sfx('tap'); render(); }
   else if (a === 'cus') nav('cus', { slot: k, hole: +b.dataset.h || 0, cpick: null });
   else if (a === 'hole') { UI.hole = +b.dataset.h; UI.cpick = null; sfx('tap'); render(); }
   else if (a === 'cpick') { UI.cpick = UI.cpick === id ? null : id; sfx('tap'); render(); }
-  else if (a === 'cset') { setCustom(holesOf(UI.slot)[UI.hole], id); UI.cpick = null; sfx('equip'); render(); }
+  else if (a === 'cset') { const msg=linkChange(()=>setCustom(holesOf(UI.slot)[UI.hole],id)); if(msg) toast(msg); UI.cpick = null; sfx('equip'); render(); }
   else if (a === 'coff') { setCustom(holesOf(UI.slot)[UI.hole], null); UI.cpick = null; sfx('back'); render(); }
   else if (a === 'toshop') nav('shop', { shop: shopOf(id), tab: Math.max(0, SHOP_TABS[shopOf(id)].findIndex(t => t[1].includes(id))), spick: id, said: '', sayKey: '' });
   else if (forging() && (a === 'tab' || a === 'spick' || a === 'unlock')) return;   // 仕上げの 一打の あいだは 変えない
@@ -241,6 +242,7 @@ function onClick(e) {
   else if (a === 'nsel') { UI.node = id; sfx('tap'); render(); }
   else if (a === 'take') toggleNode(UI.node, b);
   else if (a === 'reset') { SAVE.tree = {}; save(); sfx('back'); render(); }
+  else if (a === 'links') openSheet('links');
   else if (a === 'stats') openSheet('stats');
   else if (a === 'mats') openSheet('mats');
   else if (a === 'matinfo') openSheet('mat', id);
@@ -293,8 +295,9 @@ function toggleNode(id, btn) {
 // 下から 出る 板（ステータス・素材・前回の 成績）
 function openSheet(k, id) {
   $('sheet').hidden = false; sfx('tap');
-  const T = { stats: U.stats, mats: U.matsT, last: U.lastT, presets: U.presetT, mat: id && nameOf(id) }[k]; $('sTitle').textContent = T;
-  $('sList').innerHTML = k === 'mat' ? matInfo(id) : k === 'stats' ? statsHtml() : k === 'mats' ? `<div class="mgrid">${MAT_IDS.map(m => matCard(m)).join('')}</div>` : k === 'presets' ? presetHtml() : SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`;
+  const T = { links: '装備の連携', stats: U.stats, mats: U.matsT, last: U.lastT, presets: U.presetT, mat: id && nameOf(id) }[k]; $('sTitle').textContent = T;
+  $('sList').scrollTop = 0;
+  $('sList').innerHTML = k === 'links' ? linksHtml() : k === 'mat' ? matInfo(id) : k === 'stats' ? statsHtml() : k === 'mats' ? `<div class="mgrid">${MAT_IDS.map(m => matCard(m)).join('')}</div>` : k === 'presets' ? presetHtml() : SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`;
 }
 function closeSheet() { $('sheet').hidden = true; }
 function presetHtml() {
@@ -305,7 +308,7 @@ function presetHtml() {
 function statsHtml() {
   const B = calc(), row = k => `<div class="sr"><span>${WORDS.stat[k]}</span><b>${statText(k, B.S[k])}</b></div>`;
   const sp = STAT_IDS.filter(k => !BASE8.includes(k) && B.S[k] !== STATS[k].base);
-  return `<div class="sg">${BASE8.map(row).join('')}</div>` + (sp.length ? `<h4>${U.special}</h4><div class="sg">${sp.map(row).join('')}</div>` : '') +
+  return linkSummary() + `<div class="sg">${BASE8.map(row).join('')}</div>` + (sp.length ? `<h4>${U.special}</h4><div class="sg">${sp.map(row).join('')}</div>` : '') +
     `<div class="sr"><span>${U.elemRow}</span><b>${WORDS.elem[B.elem]}</b></div>`;
 }
 // 成績（戦いの あと・出撃の 前回の 分）
@@ -319,8 +322,8 @@ export function repHtml(r) {
   const bag = r.bag ? Object.keys(r.bag).filter(m => r.bag[m] > 0) : [];
   return `<div class="rep"><div class="big3"><span><small>${U.roll.replace(' {n}', '')}</small><b>${r.roll}</b></span><span><small>${K.kills}</small><b>${r.kills}</b></span><span><small>${U.mats}</small><b>${r.got}</b></span></div>` +
     (bag.length ? `<div class="mgrid">${bag.map(m => `<div class="mc${RARE.has(m) ? ' rare' : ''}">${iconImg(m)}<span><small>${esc(nameOf(m))}</small><b>+${r.bag[m]}</b></span></div>`).join('')}</div>` : '') +
-    (r.dmg.length ? `<h5>${K.dmg}</h5><div class="sg">${r.dmg.map(([k, v]) => row(nameOf(k), v)).join('')}</div>` : '') +
-    (r.fires.length ? `<h5>${K.fires}</h5><div class="sg">${r.fires.map(([k, v]) => row(nameOf(k), v + '回')).join('')}</div>` : '') +
+    (r.dmg.length ? `<h5>${K.dmg}</h5><div class="sg">${r.dmg.map(([k, v]) => row(sourceName(k), v)).join('')}</div>` : '') +
+    (r.fires.length ? `<h5>${K.fires}</h5><div class="sg">${r.fires.map(([k, v]) => row(sourceName(k), v + '回')).join('')}</div>` : '') +
     `<div class="sg">${row(K.healed, r.healed)}${row(K.barrier, r.barrier)}${row(K.capped, r.capped + '回')}</div></div>`;
 }
 export const canBuy = id => canPay(dataOf(id).cost);
