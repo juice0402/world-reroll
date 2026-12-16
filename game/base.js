@@ -294,10 +294,16 @@ function toggleNode(id, btn) {
 
 // 下から 出る 板（ステータス・素材・前回の 成績）
 function openSheet(k, id) {
-  $('sheet').hidden = false; sfx('tap');
-  const T = { links: '装備の連携', stats: U.stats, mats: U.matsT, last: U.lastT, presets: U.presetT, mat: id && nameOf(id) }[k]; $('sTitle').textContent = T;
   $('sList').scrollTop = 0;
-  $('sList').innerHTML = k === 'links' ? linksHtml() : k === 'mat' ? matInfo(id) : k === 'stats' ? statsHtml() : k === 'mats' ? `<div class="mgrid">${MAT_IDS.map(m => matCard(m)).join('')}</div>` : k === 'presets' ? presetHtml() : SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`;
+  if (k === 'links') {
+    $('sheet').hidden = false; sfx('tap');
+    $('sTitle').textContent = '装備の連携';
+    $('sList').innerHTML = linksHtml();
+    return;
+  }
+  $('sheet').hidden = false; sfx('tap');
+  const T = { stats: U.stats, mats: U.matsT, last: U.lastT, presets: U.presetT, mat: id && nameOf(id) }[k]; $('sTitle').textContent = T;
+  $('sList').innerHTML = k === 'mat' ? matInfo(id) : k === 'stats' ? statsHtml() : k === 'mats' ? `<div class="mgrid">${MAT_IDS.map(m => matCard(m)).join('')}</div>` : k === 'presets' ? presetHtml() : SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`;
 }
 function closeSheet() { $('sheet').hidden = true; }
 function presetHtml() {
