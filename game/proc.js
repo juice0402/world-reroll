@@ -10,6 +10,7 @@ import { sfx } from './sound.js';
 import { spawnSummon } from './summon.js';
 import { blast, cutCircle } from './grass.js';
 import { spawnWave } from './combat.js';
+import { quakeFx, frostFx, starFx, smiteFx, torrentFx, auroraFx, marchFx } from './spfx.js';
 import { ctx } from './state.js';
 
 const EVS = ['tick', 'move', 'attack', 'lowhp', 'hpCross', 'hit', 'crit', 'sumHit', 'kill', 'hurt', 'blocked', 'status', 'heal', 'overheal', 'barrierBreak', 'ultimate'];
@@ -66,7 +67,8 @@ export function doAct(a, d, depth, src, origin) {
       const r = (a.r || 2) * (1 + S.area / 100);
       let n = 0; foesNear(x, z, r, (e, dd) => { const L = dd || 1; o.kx = (e.x - x) / L * (a.big ? 6 : 2.5); o.kz = (e.z - z) / L * (a.big ? 6 : 2.5); dmgFoe(e, v, o); return a.max && ++n >= a.max; });   // max：何体まで
       blast(x, z, r);   // 草が 外へ たおれる（大きい 衝撃は 切れる）
-      if (a.big) {
+      if (a.look === 'quake') { cutCircle(x, z, r * .7); quakeFx(x, z, r); }
+      else if (a.big) {
         cutCircle(x, z, r * .8);
         for (let k = 0; k < 36; k++) { const q = k / 36 * Math.PI * 2; bit(x, .4, z, Math.sin(q) * r * 2.4, 1.5, Math.cos(q) * r * 2.4, k % 2 ? 0xffe2a0 : 0xfff6e0, .26, .42, 2); }
         burst(x, .6, z, 0xffd27a, 24, 7, .22, .7); ring(x, z, .4, r, .45, 0xffe2a0, 1); ring(x, z, .2, r * .6, .3, 0xffffff, .8); ctx.shake = .35; sfx('boom');
@@ -99,6 +101,29 @@ export function doAct(a, d, depth, src, origin) {
       ring(P.pos.x, P.pos.z, a.r, .4, .35, 0xd6c2ff, .8);
       later.push({ t: ctx.t + .35, a: { do: 'nova', pow: a.pow, r: 3, big: 1 }, d: {}, depth, src, origin });
       break;
+    // 必殺技の 足した 分（指南書 41・見た目は game/spfx.js）
+    case 'frost': {   // まわりを こおらせて 氷の ダメージ
+      const r = a.r * (1 + S.area / 100);
+      foesNear(P.pos.x, P.pos.z, r, e => { dmgFoe(e, v, Object.assign({ elem: 'ice' }, o)); freeze(e, a.sec, depth, origin); return false; }); frostFx(P.pos.x, P.pos.z, r);
+      break;
+    }
+    case 'strike': {   // 近い 順に n 体へ 1発ずつ（少し ずつ おくれて 落ちる）
+      const T = []; foesNear(P.pos.x, P.pos.z, a.r, (e, dd) => { T.push([dd, e]); return false; });
+      T.sort((p, q) => p[0] - q[0]).slice(0, a.n).forEach(([, e], i) => later.push({ t: ctx.t + i * .07, a: { do: 'hit1', pow: a.pow, i }, d: { e }, depth, src, origin }));
+      break;
+    }
+    case 'hit1': if (d.e && d.e.hp > 0) { starFx(d.e.x, d.e.z, a.i); o.kx = o.kz = 0; dmgFoe(d.e, v, o); } break;
+    case 'smite': {   // ねらいの 切りかえ どおりの 1体へ（ボス優先なら ボス → かたい 敵・ふつうは 近い 敵）
+      let best = null, bv = -Infinity; foesNear(P.pos.x, P.pos.z, a.r, (e, dd) => { const q = ctx.tgt === 'boss' ? (e.d.boss ? 1e6 : 0) + e.max : -dd; if (q > bv) { bv = q; best = e; } return false; });
+      if (best) { smiteFx(P.pos.x, P.pos.z, best.x, best.z); const L = Math.hypot(best.x - P.pos.x, best.z - P.pos.z) || 1; o.kx = (best.x - P.pos.x) / L * 5; o.kz = (best.z - P.pos.z) / L * 5; dmgFoe(best, v, o); }
+      break;
+    }
+    case 'multi':   // 衝撃波を n 回（gap 秒おき・だんだん 広く）
+      for (let i = 0; i < a.n; i++) later.push({ t: ctx.t + i * a.gap, a: { do: 'wave1', pow: a.pow, r: a.r * (1 + i * .18), i }, d: {}, depth, src, origin });
+      break;
+    case 'wave1': { const r = a.r * (1 + S.area / 100), px = P.pos.x, pz = P.pos.z; foesNear(px, pz, r, (e, dd) => { const L = dd || 1; o.kx = (e.x - px) / L * 3; o.kz = (e.z - pz) / L * 3; dmgFoe(e, v, o); return false; }); blast(px, pz, r); torrentFx(px, pz, r, a.i); break; }
+    case 'march': { const n = Math.max(a.min || 2, S.summon); for (let k = 0; k < n; k++) spawnSummon(a.sec * dur, origin, n); marchFx(P.pos.x, P.pos.z); break; }   // 召喚数 いっぱいまで
+    case 'aurora': healP(S.hp * a.pow / 100, depth, origin); addBarrier(S.hp * a.bar / 100); auroraFx(P.pos.x, P.pos.z); break;
     case 'cdr': if (origin !== 'sp' && P.spT > 0 && P.spCut > 0) { const c = Math.min(a.sec, P.spCut, P.spT); P.spT -= c; P.spCut -= c; } break;   // たおした ときの 短縮と 同じ 上限（TUNE.spCutMax）・必殺技から 始まった 分は ちぢめない
   }
 }

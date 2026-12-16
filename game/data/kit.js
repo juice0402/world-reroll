@@ -66,6 +66,15 @@ export const SPECIALS = {
   barrier: { cost: { frost: 15 }, cd: 22, act: { do: 'barrier', of: 'hp', pow: 60, push: 1 } },
   gale: { cost: { sand: 15 }, cd: 14, act: { do: 'gale', sec: 3 } },
   vortex: { cost: { sand: 20, amber: 1 }, cd: 26, act: { do: 'pull', r: 7, pow: 320 } },
+  // 指南書 41 の 必殺技から（12/16）。上位互換に しない：広さ・1体への 重さ・回数・守り・なかまで 分ける
+  quake: { cost: { sand: 24, ember: 6 }, cd: 20, act: { do: 'nova', pow: 380, r: 6.5, big: 1, look: 'quake' } },          // U01 大地の衝撃：大爆発より 広く 弱く・早く もどる
+  silverBreath: { cost: { frost: 24, core: 1 }, cd: 24, act: { do: 'frost', pow: 160, r: 5.5, sec: 3 } },                  // U03 白銀の息吹：まわりを こおらせる
+  starfall: { cost: { gemShard: 18, starShard: 1 }, cd: 22, act: { do: 'strike', n: 8, pow: 300, r: 9 } },                // U04 の 形：近い 8体へ 1発ずつ
+  bloom: { cost: { wood: 20, spiritLeaf: 1 }, cd: 22, act: { do: 'boom', pow: 220, r: 5, sec: 6 } },                     // U05 毒花開花
+  march: { cost: { wood: 16, leaf: 16 }, cd: 28, act: { do: 'march', sec: 14, min: 3 } },                                         // U11 精霊大行進：召喚数 いっぱいまで
+  lance: { cost: { sand: 20, gemShard: 8 }, cd: 16, act: { do: 'smite', pow: 1500, r: 9 } },                             // U14 一点突破：ねらった 1体へ
+  torrent: { cost: { ember: 18, sand: 12 }, cd: 22, act: { do: 'multi', n: 3, gap: .28, pow: 230, r: 3.4 } },             // U15 無彩の奔流：衝撃波を 3回
+  aurora: { cost: { spiritLeaf: 1, frost: 16 }, cd: 26, act: { do: 'aurora', pow: 25, bar: 35 } },                        // U16 極光の調べ：回復と バリア
 };
 
 export const CUSTOM_IDS = Object.keys(CUSTOMS), SKILL_IDS = Object.keys(SKILLS), SPECIAL_IDS = Object.keys(SPECIALS);

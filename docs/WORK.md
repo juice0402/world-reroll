@@ -8,8 +8,10 @@
 ## 持ち場（さわっている所）
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 敵と 戦闘（通常敵の 追加・造形・攻撃・召喚と 検証）（12/16 しょーくん「GPT には 主に 敵とか 戦闘を 作って もらってる」） | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・game/gallery.js・tools/foe* | gpt/… | 12/16 |
-| Claude | 装備と スキル（必殺技・防具・装飾品・自動スキル・カスタム・ツリー・お店と 拠点の UI）（12/16 しょーくん「ぽぽちは 装備とか スキルに 進んで」） | game/data/（gear・kit・tree・models・iconmodels・words）・game/combat.js の 必殺技・game/proc.js・game/base*.js・page*.js・*.css | claude/… | 12/16 |
+| GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
+| Claude | （いま）装備と スキルの 作りこみ：必殺技を 13こに | game/data/（kit・words・iconmodels）・game/proc.js・game/spfx.js・game/summon.js・game/combat.js の 必殺技 | claude/specials・PR #35 | 12/16 |
+
+持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
 - 12/16 GPT PR #32 通常敵6種を マージ。見本 ?scene=foe4・ロール7以降の召喚頻度と火つぼの予告の見やすさを実機で確認。調整は game/data/tune.js の RAID。
