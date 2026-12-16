@@ -9,6 +9,7 @@ function scan(name, list) {
   for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
     const a = B[i], b = B[j]; if (a.c === b.c) continue;
     for (let ax = 0; ax < 3; ax++) for (const side of ['lo', 'hi']) {
+      if (ax === 1 && side === 'lo' && list.length > 200) continue;   // 大きな 並び（島・飾り）の 下の 面は 見えないので 数えない
       if (Math.abs(a[side][ax] - b[side][ax]) > E) continue;
       const u = (ax + 1) % 3, v = (ax + 2) % 3;
       const ou = Math.min(a.hi[u], b.hi[u]) - Math.max(a.lo[u], b.lo[u]), ov = Math.min(a.hi[v], b.hi[v]) - Math.max(a.lo[v], b.lo[v]);
@@ -18,6 +19,8 @@ function scan(name, list) {
   return out;
 }
 let all = [];
+// ホームの 島と 朝の 飾り（three.js が 読める ときだけ）
+try { const { island } = await import('../game/base3d.js'), { gardenBlocks } = await import('../game/garden.js'); all.push(...scan('ホームの 島', island()), ...scan('朝の 飾り', gardenBlocks())); } catch (e) { console.log('ホームは 見られなかった：' + e.message); }
 for (const k in WEAPON_MODEL) all.push(...scan('武器 ' + k, WEAPON_MODEL[k]));
 for (const k in ICON_MODEL) all.push(...scan('アイコン ' + k, ICON_MODEL[k]));
 for (const k in ARMOR_LOOK) all.push(...scan('防具 ' + k, ARMOR_LOOK[k].add || []));

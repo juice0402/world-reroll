@@ -10,7 +10,7 @@ import { SHOP_LOOK } from './data/shops.js';
 import { mix } from './noise.js';
 
 // 浮き島（設定画 04）：草の 上・ふちは 石レンガ（ずれて 積む・四角い 渦の 刻印）・たれる つた・花と ルピナス・下は 細く なる 石
-function island() {
+export function island() {
   const L = [], rnd = makeRnd(77), r = (a, b) => a + rnd() * (b - a), put = (w, h, d, x, y, z, c) => L.push([w, h, d, x, y, z, c]);
   const v = .2, N = 9, edge = (x, z) => { const a = Math.atan2(z, x); return 1.62 + Math.sin(a * 3 + 1) * .1 + Math.sin(a * 7) * .05; };
   const G = [0x86b44e, 0x7eac48, 0x92bc56, 0x78a444], ST = [0xb9b3a6, 0xaaa496, 0xc4beb0, 0x9e988b], DK = 0x8a8478;
@@ -21,7 +21,7 @@ function island() {
     if (d > e - v * 1.1) {   // ふちの 石レンガ（3段・段ごとに ずれる）
       const a = Math.atan2(z, x), out = .04;
       for (let k = 0; k < 3; k++) {
-        const y = -.14 - .18 * k - .09, c = ST[(i * 3 + j * 5 + k) & 3];
+        const y = -.14 - .18 * k - .09 + (((i * 2 + j * 3) % 7 + 7) % 7) * .0025, c = ST[(i * 3 + j * 5 + k) & 3];   // となりの レンガと 上下の 面を そろえない（ちらつかない）
         put(v + .02, .17, v + .02, x + Math.cos(a) * out, y, z + Math.sin(a) * out, c);
       }
       if ((i * 5 + j * 3) % 11 === 0) {   // 四角い 渦の 刻印（少し くらい 四角を 2重に）

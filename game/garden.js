@@ -1,8 +1,8 @@
 // ホームの 朝の 島の 飾り（指南書 45）：石門・つた・花・木・光の 粒。ゲームの 状態や 当たりは 持たない
 // 動かない 物は まとめて 1つ（batch）・光の 粒だけ 毎フレーム 動かす。島が 上下しても ちらつかないよう 面を 重ねない
 import {T,batch,makeRnd} from '../engine/core.js';
-export function garden(parent){
- const root=new T.Group();parent.add(root);
+// 箱の 並びだけ（tools/zfight.mjs が 同じ 面の 重なりを 見る）
+export function gardenBlocks(){
  const rnd=makeRnd(227),blocks=[],pick=a=>a[Math.floor(rnd()*a.length)];
  const box=(x,y,z,w,h,d,c)=>blocks.push([w,h,d,x,y,z,c]);
  const foliage=[0x648e2f,0x96b52d,0xc8d845,0xacc533,0x698537];
@@ -44,9 +44,15 @@ export function garden(parent){
  }
  for(let i=0;i<32;i++){
   let a=rnd()*Math.PI,x=1.78*Math.cos(a),z=1.78*Math.sin(a),len=2+rnd()*14;
-  for(let j=0;j<len;j++)box(x+Math.sin(j)*.035,-.12-j*.057,z,.07,.079,.084,pick(foliage));
+  // たれる つた：箱を たてに 重ねない（高さ＝間かく）・1本ごとに 奥行きを 少し かえる（となりの つたと 同じ 面に ならない）＝島が 上下しても ちらつかない
+  const dz=.078+(i%5)*.004,y0=-.12-(i%7)*.006;
+  for(let j=0;j<len;j++)box(x+Math.sin(j)*.035,y0-j*.057,z,.07,.057,dz,pick(foliage));
  }
- batch(blocks,root);
+ return blocks;
+}
+export function garden(parent){
+ const root=new T.Group();parent.add(root);
+ batch(gardenBlocks(),root);
  const motes=new T.InstancedMesh(new T.BoxGeometry(.015,.015,.015),new T.MeshBasicMaterial({color:0xffef95}),32);
  root.add(motes);motes.frustumCulled=false;
  const matrix=new T.Matrix4();
