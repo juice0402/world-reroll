@@ -6,7 +6,7 @@ export const WEAPONS = {
   sword: { kind: 'arc', rate: 2.0, mult: .9, reach: 2.3, arc: 160, knock: .55, model: 'sword' },
   greatsword: { kind: 'arc', rate: 1.2, mult: 1.8, reach: 2.8, arc: 200, knock: .95, model: 'greatsword' },
   staff: { kind: 'bolt', rate: 2.6, mult: .9, range: 8, speed: 14, knock: .25, model: 'staff', shot: 'bolt' },
-  bow: { kind: 'bolt', rate: 2.2, mult: .8, range: 10.5, speed: 22, knock: .15, pierce: 1, model: 'bow', shot: 'arrow' },
+  bow: { kind: 'bolt', rate: 2.2, mult: .86, range: 10.5, speed: 22, knock: .15, pierce: 1, model: 'bow', shot: 'arrow' },
   shield: { kind: 'arc', rate: 1.5, mult: .9, reach: 1.7, arc: 130, knock: 1.5, model: 'shield', bash: 1 },
   // フリッパー（指南書 40 の FP）：翼に つける 手甲・短い とどき・左右 かわりばんこの 速い 連打（1発ごとに べつの 攻撃）
   flipper: { kind: 'arc', rate: 4.2, mult: .46, reach: 1.35, arc: 110, knock: .25, model: 'flipper', twin: 1 },
@@ -19,7 +19,7 @@ export const WEAPONS = {
   axe: { kind: 'arc', rate: 1.45, mult: 1.3, reach: 2.2, arc: 230, knock: .8, model: 'axe' },
   hammer: { kind: 'arc', rate: 1.0, mult: 2.0, reach: 2.0, arc: 360, knock: 1.3, model: 'hammer', quake: 1 },
   // 聖具 RL：近めの 光の 弾が 敵を ぬける・石弓 XB：遠くへ 重い 1発（pose：かまえ方）
-  relic: { kind: 'bolt', rate: 2.1, mult: .75, range: 6, speed: 10, knock: .2, pierce: 2, model: 'relic', shot: 'bolt' },
+  relic: { kind: 'bolt', rate: 2.1, mult: .82, range: 6, speed: 10, knock: .2, pierce: 2, model: 'relic', shot: 'bolt' },
   crossbow: { kind: 'bolt', rate: 1.1, mult: 2.1, range: 12.5, speed: 30, knock: .5, pierce: 1, model: 'crossbow', shot: 'arrow', pose: 'bow' },
   // 指南書 40 の さいごの 4系統（12/16）。鉄球 IB：鎖の 輪で まわり ぜんぶ（ハンマーより 遠く・1発は 軽め）
   ironball: { kind: 'arc', rate: .95, mult: 1.5, reach: 3.0, arc: 360, knock: 1.1, model: 'ironball', ball: 1 },
