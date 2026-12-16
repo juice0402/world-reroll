@@ -2,6 +2,7 @@
 // となりと 接する 面は 描かない・奥まった 面は 暗く・色の 微差は 座標から（乱数を 引かない）。一覧・展示・手に 持つ 物で 同じ 形を 使う
 import { T } from '../engine/core.js';
 import { VOL, VPAL, HAND } from './data/volumes.js';
+import { SHAPES } from './data/volshapes.js';
 import { WEAPON_MODEL } from './data/models.js';
 
 const { cos, sin, round, abs, hypot, min, max, ceil } = Math, TAU = Math.PI * 2;
@@ -41,10 +42,12 @@ function tools(map, pal) {
 }
 
 const CELLS = new Map(), GEO = new Map();
+const mix = (a, b, t) => [16, 8, 0].reduce((v, s) => v | (round((a >> s & 255) * (1 - t) + (b >> s & 255) * t) << s), 0);
 // 形の こま（[x,y,z,色]）と はしの 範囲。name は レシピの 名前・o は 作り分け（色ちがい・片手 など）
 export function volCells(name, o) {
   const k = name + (o ? JSON.stringify(o) : ''); if (CELLS.has(k)) return CELLS.get(k);
-  const map = new Map(); VOL[name](tools(map, o && o.pal ? { ...VPAL, ...o.pal } : VPAL), o || {});
+  const map = new Map(), pal = o && o.c != null ? { ...VPAL, C: o.c, L: mix(o.c, 0xffffff, .5), D: mix(o.c, 0x1a1830, .42) } : VPAL;   // c：品の 色（C・明るい L・影 D）
+  (VOL[name] || SHAPES[name])(tools(map, pal), o || {});
   const cells = [...map.values()], lo = [0, 1, 2].map(a => min(...cells.map(c => c[a]))), hi = [0, 1, 2].map(a => max(...cells.map(c => c[a])));
   const v = { k, map, cells, lo, hi }; CELLS.set(k, v); return v;
 }

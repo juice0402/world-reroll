@@ -6,7 +6,7 @@ const { cos, sin, round, abs, min, max, floor, sqrt, PI } = Math, TAU = PI * 2;
 export const VPAL = { w: 0xfff6d9, s: 0xbac4dc, d: 0x657095, k: 0x36334e, g: 0xf1a533, y: 0xffdf74, h: 0x95502e, b: 0x5a2d2c, t: 0xd9823e, r: 0xa63127, o: 0xff7119, f: 0xffdb32, c: 0x2ddde9, a: 0x2476c4, i: 0xb4ffff, v: 0x8547dd, p: 0xe7b5ff, l: 0x46d967, m: 0xc4ff85, e: 0x188668, j: 0x259cfa, u: 0x6954fd };
 
 // 刃（はば a・左が 明るく 右が 影・まん中に しのぎ）
-function blade(b, y0, y1, w, tip, c = ['w', 's', 'd', 0x96a5cb]) {
+export function blade(b, y0, y1, w, tip, c = ['w', 's', 'd', 0x96a5cb]) {
   for (let y = y0; y <= y1; y++) {
     const a = y < y1 - tip ? w : round((y1 - y) * w / tip * .96);
     for (let x = -a; x <= a; x++) { const dp = abs(x) === a ? 0 : abs(x) < 1 ? 2 : 1; for (let z = -dp; z <= dp; z++) b.put(x, y, z, x === -a ? c[0] : x === a ? c[1] : x < 0 ? c[1] : x === 0 ? c[2] : c[3]); }
@@ -21,7 +21,7 @@ export const VOL = {
     b.orb(0, -6, 0, 4, 4, 4, 'g', true); for (const q of [-1, 1]) b.crystal(0, -6, 3 * q, 2, 2);
   },
   shield(b, o) {   // 熔核の 大盾（iron：鉄の 盾＝同じ 形で 鉄の 面と 十字の 鋲）
-    const F = o.iron ? ['d', 's', 'd'] : ['b', 'r', 'b'];
+    const F = o.tint ? ['D', 'C', 'D'] : o.iron ? ['d', 's', 'd'] : ['b', 'r', 'b'];
     for (let y = -14; y <= 14; y++) {
       const a = round(min(12, (y + 15) * 1.08, (15 - y) * 2.28));
       for (let x = -a; x <= a; x++) {
@@ -37,7 +37,8 @@ export const VOL = {
       b.box(-2, 5 * q - 1, -5, 2, 5 * q + 1, 0, 'd');
     }
     b.box(-1, -5, -6, 1, 5, -4, 'h'); for (const y of [-4, -1, 2, 4]) b.box(-1, y, -6, 1, y, -4, 'g');
-    if (o.iron) { b.box(-1, -7, 4, 1, 8, 5, 's'); b.box(-6, 0, 4, 6, 2, 5, 's'); b.box(-1, -7, 5, -1, 8, 5, 'w'); b.box(-6, 2, 5, 6, 2, 5, 'w'); b.orb(0, 1, 5, 2, 2, 2, 'g'); }
+    if (o.tint) b.crystal(0, 1, 5, 3, 4, 'L', 'w', 'C');
+    else if (o.iron) { b.box(-1, -7, 4, 1, 8, 5, 's'); b.box(-6, 0, 4, 6, 2, 5, 's'); b.box(-1, -7, 5, -1, 8, 5, 'w'); b.box(-6, 2, 5, 6, 2, 5, 'w'); b.orb(0, 1, 5, 2, 2, 2, 'g'); }
     else {
       const flame = ['.....o.....', '.....oo....', '.....ooo...', '....oooo...', '..o.oofoo..', '.oooooffo.o', '.oooofffooo', 'oooofffffoo', 'ooofffwffoo', 'oooffwwffoo', '.ooffwwfoo.', '..oofffoo..', '....ooo....'];
       flame.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') b.box(i - 5, 6 - j, 4, i - 5, 6 - j, c === 'o' ? 5 : 6, c); }));

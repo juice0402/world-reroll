@@ -10,7 +10,7 @@
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 | GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
-| Claude | （いま）装備と スキルの 見た目：指南書 47 の 立体（武器 13・必殺技 12）。つぎは 防具と 自動スキル | game/volume.js・game/data/volumes.js・game/icons.js・game/penguin.js の 武器の 所・game/atelier.js の 回し方 | claude/volume47 | 12/16 |
+| Claude | （いま）装備と スキルの 見た目：指南書 47 の 立体（武器 13・必殺技 12・共有の 形 26）。つぎは 防具の 着た 形 | game/volume.js・game/data/（volumes・volshapes）・game/icons.js・game/penguin.js の 武器と 防具の 所 | claude/shapes47 | 12/16 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 

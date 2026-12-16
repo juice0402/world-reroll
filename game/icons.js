@@ -13,6 +13,7 @@ import { foeModel } from './foelook.js';
 import { BOSSES } from './data/bosses.js';
 import { volMesh } from './volume.js';
 import { WICON, VOL_OF } from './data/volumes.js';
+import { SHAPES, SPOSE, SDEF } from './data/volshapes.js';
 
 const S = 160, BIG = 288;   // 1まいの 大きさ（点）・店主の 似顔絵は 大きく（iPad で ぼやけない ように）
 let R = null, scene = null, cam = null, hold = null;
@@ -65,6 +66,8 @@ function build(id, tint) {
     const pg = buildPenguin(false); dress(pg, { weapon: 'ironSword', armor: id, acc: [] }); pg.noWeapon = true; posePenguin(pg, { t: 0 }); pg.g.position.y = -.62; g.add(pg.g); span = 1.2;
   } else if (kind === 'mini') {
     for (const b of MINI) bx(g, b[0], b[1], b[2], b[3], b[4] - .3, b[5], b[6], null, false); span = .7;
+  } else if (SHAPES[kind]) {
+    return volIcon(kind, SPOSE[kind] || SDEF, { c: c ?? 0xe2bf6a }, false);
   } else {
     for (const b of ICON_MODEL[kind]) { const m = bx(g, b[0], b[1], b[2], b[3], b[4], b[5], b[6] === 'c' ? (c ?? 0xe2bf6a) : b[6], null, false); if (b[7]) m.rotation.z = b[7]; }
     span = 1.05;
