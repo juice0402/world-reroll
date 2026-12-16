@@ -119,6 +119,36 @@ export const IMPACT = {
   life: [0,.15,.23,.28,.42], radius: [0,21,32,47,72], rays: [0,4,6,9,14],
 };
 
+// ペンギンの道具。入荷は通常の操作を覚えてから1系統ずつ。
+// ひれの先・道具の支点（胴の座標）と動作のタイミング
+export const ROOK_HOLD = {
+  tip:.385, front:.43, out:.24, round:.12, seam:.012, side:.62, bob:.018, start:.44, ready:.93, recover:.64,
+  loop:.315, bellY:.52, bellZ:.21, raise:.27, forward:.12, ring:.84, sway:5, cheer:.54, hop:.05,
+  lower:.26, putDown:.18, wall:7.5, boxY:.334, boxZ:.576, back:.12, drop:.09, squat:.055, bend:.14, hide:.42, show:.55,
+  open:1.4, wide:.32, high:.2, lip:.24, jaw:.68, gap:.047, chest:.08, breath:.055, inhale:.12, recoil:.17,
+  gemY:.32, gemZ:.23, core:.13, stone:.12, arc:.135, edge:.10, swallow:.78, flare:.65,
+  voiceY:.34, voiceZ:.2, inletY:.107, inletZ:.25, grip:.064, handleY:.061, join:.42, liftSpeed:16,
+  refill:.4, boxScale:.83, tilt:.17,
+};
+export const ROOK = {
+  weapons:{
+    gemspit:{kind:'bolt',model:'gemspit',links:['glacier','flare','thunder'],rate:1.35,mult:1.05,range:7,speed:16,knock:.25},
+    choir:{kind:'call',model:'choir',links:['nest','flock','tide'],rate:1.2,mult:.4,range:8,knock:.1},
+    voice:{kind:'arc',model:'voice',links:['twin','harvest','bastion'],rate:1.28,mult:1.18,reach:3.4,arc:360,knock:.35},
+    nestbox:{kind:'bolt',model:'nestbox',links:['meteor','orbit','spore'],rate:1.65,mult:.91,range:7.5,speed:18,knock:.18},
+  },
+  stone:{chord:[523,659,784,1047,1319],targets:3,extra:1,wind:.055,jump:4.2,decay:.72,r:1.65,power:.46,sec:1.2,split:.18,life:1.55,max:16},
+  voice:{reply:466,area:10,duration:.29,beat:3,echo:.64,delay:.35,outer:1.18,sec:1.1,pull:3.8},
+  nest:{bass:230,max:2,life:13,spacing:2.3,build:.32,place:1.4,extra:1,bonus:35,chain:3,jump:4,sec:1.4,burst:4},
+  choir:{note:988,cap:3,life:10,extra:12,boost:.26,stuck:.85,heal:35,bar:55,cd:3.5,reach:9,leash:11},
+  stock:{
+    riverGem:[5,{sand:14,leaf:10}],glacierGem:[13,{frost:22,core:1}],lavaGem:[25,{ember:22,magma:1}],
+    starChime:[7,{leaf:16,wood:10}],dewChime:[16,{leaf:18,gleaf:1}],guardChime:[30,{starShard:1,frost:16}],
+    brassVoice:[3,{sand:16}],windVoice:[13,{wood:20,amber:1}],snowVoice:[20,{frost:22,core:1}],
+    pineNest:[10,{wood:22,sand:10}],thornNest:[16,{wood:18,gleaf:1}],boltNest:[35,{gemShard:20,prism:1}],
+  },
+};
+
 // 調整パネルの 行：[名前, ラベル, 最小, 最大, きざみ]
 export const TUNE_UI = [
   ['fieldW', 'フィールドの はば（作りなおすと 変わる）', 20, 48, 2],

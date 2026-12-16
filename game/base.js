@@ -18,6 +18,7 @@ import { stocked, nextStock, displayStock } from './catalog.js';
 import { DIMS, SPECIAL_MATS } from './data/dims.js';
 import { allowed, interval, unlocked } from './difficulty.js';
 import { BOSS_MATS } from './data/bosses.js';
+import { ROOK } from './data/tune.js';
 import { WORDS, nameOf, fill } from './data/words.js';
 import { lines, actLine, statText } from './describe.js';
 import { sfx, chime } from './sound.js';
@@ -129,6 +130,10 @@ export function tagOf(id) {
 // 武器の 数字（行に）
 export function wpnRows(kind) {
   const W = WEAPONS[kind], r = [[U.kind, WORDS.kind[kind]], [U.rate, fill(U.rateV, { n: W.rate })], [U.mult, fill(U.multV, { n: Math.round(W.mult * 100) })], [U.reachT, fill(U.reachV, { n: W.kind === 'arc' ? W.reach : W.range })]];
+  if(kind==='gemspit')r.push(['貫通で跳弾追加','分裂で破裂強化']);
+  if(kind==='choir'){r[1][0]='鈴を鳴らす速さ';r[2][0]='こぺんの一撃';}
+  if(kind==='nestbox'){r[1][0]='1台の速さ';r.push(['設置',ROOK.nest.life+'秒・最大'+ROOK.nest.max+'台']);}
+  if(kind==='voice')r.push(['こだま',ROOK.voice.beat+'回ごと']);
   if (W.pierce) r.push([U.pierceT, W.pierce]); return r;
 }
 export function wpnLines(kind) {

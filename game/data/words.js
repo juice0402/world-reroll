@@ -1,3 +1,4 @@
+import { ROOK_KINDS,rookMap } from './rook.js';
 // ことばの 表（日本語）。あとで 言語ごとの ファイルを 足せる形（コードに 字を 直書きしない）
 // 効果の 説明は game/describe.js が この 表から 組み立てる
 export const WORDS = {
@@ -8,9 +9,10 @@ export const WORDS = {
     summon: '召喚数', sumPow: '召喚獣の強さ', guard: 'ガード', leech: 'HP吸収', dmgNone: '無属性ダメージ', dmgIce: '氷ダメージ', dmgFire: '炎ダメージ', dmgBolt: '雷ダメージ', dmgPoison: '毒ダメージ',
   },
   elem: { none: '無属性', ice: '氷', poison: '毒', fire: '炎', bolt: '雷' },
-  kind: { sword: '剣', greatsword: '大剣', staff: '杖', bow: '弓', shield: '盾', flipper: 'フリッパー', sled: 'ソリ', twinblade: '双剣', relic: '聖具', spear: '槍', axe: '斧', hammer: 'ハンマー', crossbow: '石弓', ironball: '鉄球', net: '投網', snowcannon: '雪玉砲', boomerang: '魚型ブーメラン' },
+  kind: { ...ROOK_KINDS, sword: '剣', greatsword: '大剣', staff: '杖', bow: '弓', shield: '盾', flipper: 'フリッパー', sled: 'ソリ', twinblade: '双剣', relic: '聖具', spear: '槍', axe: '斧', hammer: 'ハンマー', crossbow: '石弓', ironball: '鉄球', net: '投網', snowcannon: '雪玉砲', boomerang: '魚型ブーメラン' },
   slot: { weapon: '武器', armor: '防具', acc: '装飾品', custom: 'カスタム', skill: '自動スキル', special: '必殺技' },
   name: {
+    ...rookMap(d=>d.name),
     steelBall: '鋼の鉄球', blazeBall: '灼熱の鉄球', starChain: '星鎖鉄球', fisherNet: '漁師の投網', thornNet: '棘草の投網', crystalNet: '水晶の投網',
     snowCannon: '手作り雪玉砲', frostCannon: '氷結雪玉砲', coreCannon: '熔核玉砲', woodFish: '木魚ブーメラン', boltFish: '雷魚ブーメラン', starFish: '星魚ブーメラン',
     fireGuard: '火守りの鎧', dawnMail: '夜明けの軽鎧', spiritWeave: '精霊織の衣', gliderCoat: '滑り師の防寒衣', gatherApron: '採集家の前掛け', plainIron: '無彩の鉄衣', starVest: '星晶の守衣',

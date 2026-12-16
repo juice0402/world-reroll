@@ -1,3 +1,4 @@
+import { ROOK } from './tune.js';
 // 武器の 種類（ふつうの 攻撃の 動き）。どの 装備が どの 種類かは data/gear.js の kind
 // arc：まわりを 切る（reach 届く・arc 角度）／bolt：弾を 撃つ（range 届く・speed 弾の 速さ・pierce 貫通）
 // rate：1秒に 何回（攻撃速度で 速くなる）  mult：1回の 強さ（攻撃力 × mult）  knock：はじく  model：形（data/models.js）
@@ -5,6 +6,7 @@
 // 手ざわり（12/16 夜・game/wfeel.js）：wind かまえの あいだ 足が おそい／stun ひるませる／combo 何回目かの 大技／cleave まとめて 当てると 強く／exec 弱った 敵に 強く／tip 先で 当てると 強く／ramp 当てつづけると 速く／still 止まって 撃つと 強く／shake 画面の ゆれ
 //   遅い・重い 武器は そのぶん べつの 強みを 持つ（しょーくん）。1秒あたりの 強さは 前と だいたい 同じに そろえた
 export const WEAPONS = {
+  ...ROOK.weapons,
   sword: { kind: 'arc', rate: 2.0, mult: .8, reach: 2.3, arc: 160, knock: .55, model: 'sword', combo: { n: 3, mult: 1.5, arc: 300, reach: 1.15, knock: 1.6 } },   // 3回目は ぐるっと 大振り
   greatsword: { kind: 'arc', rate: 1.0, mult: 1.9, reach: 3.0, arc: 210, knock: 1.5, model: 'greatsword', wind: { f: .3, slow: .7 }, cleave: { per: .14, max: .7 }, shake: .06 },   // ためて なぎはらう・まとめて 当てるほど 強い
   staff: { kind: 'bolt', rate: 2.6, mult: .78, range: 8, speed: 14, knock: .25, model: 'staff', shot: 'bolt', combo: { n: 3, mult: 1.7, pierce: 2, big: 1.7 } },   // 3発目は 大きな 弾（つらぬく）

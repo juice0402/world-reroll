@@ -15,6 +15,11 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | ペンギン武器4系統と戦闘・造形・連携 | game/rook*・combat.js・summon.js・poses.js・penguin.js・describe.js・icons.js・sound.js・base.js・data/（rook*・gear・weapons・words・tune・iconmodels・models・vol*）・tools/rook*・tools/check.mjs | gpt/penguin-arsenal・PR #66・受けわたし：#64と#65の接続込み。実機でくちばしと吹き口、2台時の火力、ペアでの召喚と巣箱の同期を確認。滞在強化は保留。 | 12/16 |
+| GPT | 4系統の持ち方・動作修正 | game/poses.js（#66追加部）・rookPose.js・data/tune.js・tools/rookCheck.mjs | gpt/penguin-arsenal・PR #66・受けわたし：魔石の口運び、鈴の振り子、メガホンと巣箱の両ひれ。模型を斜め・側面から確認。実機で初撃と設置の見え方を確認希望 | 12/16 |
+| GPT | #67との接続・専用武器の姿勢検査 | game/poses.js（#66自分の追加箇所）・tools/rookCheck.mjs | gpt/penguin-arsenal・PR #66・受けわたし：くちばし初期化を移動。#67の構えを保持し、5種の持ち替えと#64・#65合同点検OK | 12/16 |
+
+- GPT | #68との接続と新武器の手応え | game/combat.js・data/weapons.js・rook.js・data/tune.js | gpt/penguin-arsenal・PR #66・受けわたし：#68の攻撃倍率を維持。跳弾・指揮・こだま・巣箱の節目に音と動きを追加 | 12/16
 
 - GPT（12/16 21:31 JST）最高到達ロールで段階入荷（game/catalog*・data/catalog*・data/tune.js・base.js・build.js・pagegear.js・pageshop.js・atelier.js・guideRecord.js・results.js・main.js・tools/catalog*） gpt/roll-catalog・PR #65・受けわたし：初期20品→ROLL 10で全武器種→40で通常全品。#61の初期所持・#62の討伐条件・#64の候補制限と併用。旧PR間の作業板の行を保持し小画面を確認。
 - GPT（12/16）新武器4系統の接続（game/data/catalog.js・tools/catalogCheck.mjs） gpt/roll-catalog・PR #65・受けわたし：装備のroll指定で追加入荷。限定品は除外。
