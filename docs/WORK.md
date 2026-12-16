@@ -8,13 +8,10 @@
 ## 持ち場（さわっている所）
 マージが 済んだ 持ち場の 行は 消す（12/16 夜に #58 までの 行を 片づけた。受けわたしの メモは 下に 残して ある）。
 
-- GPT（12/16 19:54 JST）組合せの連鎖・装備での確認（game/build.js・base.js・index.html・synergy*・data/synergy*・data/tune.js・tools/synergy*） gpt/build-synergies・PR #64・受けわたし：装備→能力・連携で成立条件を確認。回復特化と3連携同時の火力・小画面表示は合同点検で。
-- GPT（12/16）武器の連携一覧と#69の説明を両立（game/base.jsの#64追加部分） gpt/build-synergies・PR #64・受けわたし：連携とアイテム詳細の分岐を独立
-- GPT（12/16）新武器4系統の接続（game/data/synergy.js・tools/synergyCheck.mjs） gpt/build-synergies・PR #64・受けわたし：武器種側のlinksで強化先を追加。
-- GPT（12/16 21:35 JST）段階入荷に合わせて連携一覧を絞る（game/synergy.js・tools/synergyCheck.mjs） gpt/build-synergies・PR #64・受けわたし：入荷済みの品だけで成立できる連携とヒントを確認。
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| Claude | はじめから 鍛冶屋に 槍と 斧を 並べる | game/data/catalog.js・tools/catalogCheck.mjs・tools/iosShop.py | claude/first-stock | 12/17 7:00 |
 | GPT | ペンギン武器4系統と戦闘・造形・連携 | game/rook*・combat.js・summon.js・poses.js・penguin.js・describe.js・icons.js・sound.js・base.js・data/（rook*・gear・weapons・words・tune・iconmodels・models・vol*）・tools/rook*・tools/check.mjs | gpt/penguin-arsenal・PR #66・受けわたし：#64と#65の接続込み。実機でくちばしと吹き口、2台時の火力、ペアでの召喚と巣箱の同期を確認。滞在強化は保留。 | 12/16 |
 | GPT | 4系統の持ち方・動作修正 | game/poses.js（#66追加部）・rookPose.js・data/tune.js・tools/rookCheck.mjs | gpt/penguin-arsenal・PR #66・受けわたし：魔石の口運び、鈴の振り子、メガホンと巣箱の両ひれ。模型を斜め・側面から確認。実機で初撃と設置の見え方を確認希望 | 12/16 |
 | GPT | #67との接続・専用武器の姿勢検査 | game/poses.js（#66自分の追加箇所）・tools/rookCheck.mjs | gpt/penguin-arsenal・PR #66・受けわたし：くちばし初期化を移動。#67の構えを保持し、5種の持ち替えと#64・#65合同点検OK | 12/16 |

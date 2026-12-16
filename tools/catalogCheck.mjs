@@ -21,23 +21,24 @@ const ids=()=>tabs().flatMap(([,items])=>items).filter(id=>STOCK.has(id));
 loadGuide(SAVE);
 assert.deepEqual(Object.keys(all).filter(k=>!STOCK.has(k)&&!all[k].cost?.starHeart),[]);
 assert.deepEqual([...new Set(STOCK.values())].sort((a,b)=>a-b),CATALOG_ROLLS);
-assert.equal(ids().length,20);
-assert.equal(listFor('weapon').length,6);
+assert.equal(ids().length,22);
+assert.equal(listFor('weapon').length,8);   // はじめの 6本＋買える 槍と 斧
 assert.equal(listFor('skill0').length,4);
 assert.equal(listFor('hole0').length,4);
 assert.equal(listFor('special').length,2);
 assert.equal(nextDelivery('smith'),1);
-Object.assign(SAVE.mats,GEAR.ironSpear.cost);
+assert(canBuy('woodAxe')===false&&!!dataOf('woodAxe')&&!!dataOf('ironSpear'));   // はじめから 並ぶ（素材が たまれば 買える）
+Object.assign(SAVE.mats,GEAR.windCape.cost);
 const before=JSON.stringify(SAVE);
-assert(!dataOf('ironSpear')&&!canBuy('ironSpear')&&!unlock('ironSpear'));
+assert(!dataOf('windCape')&&!canBuy('windCape')&&!unlock('windCape'));
 assert.equal(JSON.stringify(SAVE),before);
 startDiary(0,'grass','desert');visit(1,'grass');
 const report={roll:1,ok:false};
 bindDiary(report);
 assert(ceremony(report,'','').includes(newStock(0,1,SAVE)+' 品が入荷'));
-assert.equal(STOCK.get(shopStock('smith')[0][1][0]),1);
-assert(canBuy('ironSpear')&&unlock('ironSpear')&&!unlock('ironSpear'));
-assert.equal(SAVE.mats.sand,0);
+assert.equal(STOCK.get(shopStock('smith')[1][1][0]),1);
+assert(canBuy('windCape')&&unlock('windCape')&&!unlock('windCape'));
+assert.equal(SAVE.mats.leaf,0);
 for(let n=1;n<=CATALOG_ROLLS.at(-1);n++){
   reachRoll(n);loadGuide(SAVE);
   assert.equal(catalogRoll(),n);
