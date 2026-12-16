@@ -6,6 +6,7 @@
 // atk：近づいて 攻める 形（game/foeact.js）。kind：bite かむ・pinch はさむ・sting 刺す・dive 突っこむ・pounce とびかかる・leap はねて ぶつかる・slam たたきつける
 //   wind 予備動作の 秒（TUNE.foeWind 倍）・reach とどく・arc 角度・hitT 攻撃の 秒・lunge 前へ 出る 速さ・hop 高さ・rec もどりの 秒・cd 次まで・area まわりの 半径・alt 1回おきの 2つめ
 // quirk：待機の しぐさ（sniff くんくん・click カチカチ・ear 耳ぴく）・die：たおれ方（roll ころん・pop ぽん・flip ひっくりかえる・crumble くずれる）
+import { FOES3 } from './foes3.js';
 import { FOES2 } from './foes2.js';   // 火山・森林・結晶洞窟と 特別な 世界の 敵
 const legs4 = (w, h, x, zf, zb, s, c = 'b') => [[w, h, w, -x, h / 2, zf + s, c], [w, h, w, x, h / 2, zf - s, c], [w, h, w, -x, h / 2, zb - s, c], [w, h, w, x, h / 2, zb + s, c]];
 const pair = (b) => [b, [b[0], b[1], b[2], -b[3], b[4], b[5], b[6]]];
@@ -129,7 +130,7 @@ export const FOES = {
     ],
   },
 };
-Object.assign(FOES, FOES2);
+Object.assign(FOES, FOES2, FOES3);
 // ボスと 共鳴の 中ボス（data/bosses.js）：もとの 敵を 大きく・こまも 同じ・boss 1（ねらいの「ボス優先」・上に 名前と 体力）・cap むれの 数
 // slamEnd：突進の おわりに まわりへ 衝撃（半径）・atk.area：とびかかり／はねるの 着地に まわりへ 衝撃
 const big = (ps, s) => ps && ps.map(b => [b[0] * s, b[1] * s, b[2] * s, b[3] * s, b[4] * s, b[5] * s, b[6]]);

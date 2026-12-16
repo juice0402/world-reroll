@@ -37,7 +37,8 @@ export function foeMotion(d, s) {
   const kind = d.act === 'charge' ? 'charge' : d.act === 'shoot' ? 'aim' : A.kind;
   if (mode === 'wind') {
     const e = ease(Math.min(1, k * 1.4)), w = s.alt ? 5 : 2;
-    if (kind === 'charge') { f = (t * 8 | 0) & 1 ? 2 : 3; rx = .12; oz = -.06 * e; sx = 1.05; }        // 前足を 踏み鳴らす・頭を 下げる
+    if (d.act === 'cast') { f = 2; rx = -.16 * e; y += .1 * e; }
+    else if (kind === 'charge') { f = (t * 8 | 0) & 1 ? 2 : 3; rx = .12; oz = -.06 * e; sx = 1.05; }        // 前足を 踏み鳴らす・頭を 下げる
     else if (kind === 'dive') { oz = -.5 * e; y += .15 * e; rx = -.4 * e; f = (t * 30 | 0) & 1; }       // うしろへ ひく
     else if (kind === 'pinch' || kind === 'sting' || kind === 'bite') { f = w; rx = -.1 * e; sy = 1 + .05 * e; rz += Math.sin(t * 40) * .02 * e; }
     else if (kind === 'pounce') { f = 2; sy = 1 - .2 * e; sx = 1 + .08 * e; oz = -.08 * e; }            // 低く かまえる
@@ -46,7 +47,8 @@ export function foeMotion(d, s) {
     else if (kind === 'aim') { sx = 1 + .14 * e; sy = 1 - .1 * e; }                                    // ぷくっ
   } else if (mode === 'hit') {
     const j = Math.sin(Math.min(1, k) * Math.PI);
-    if (kind === 'dive') { rx = .5; y = Math.max(.25, y - .2); f = (t * 30 | 0) & 1; }
+    if (d.act === 'cast') { f = 3; rx = .2 * (1 - k); }
+    else if (kind === 'dive') { rx = .5; y = Math.max(.25, y - .2); f = (t * 30 | 0) & 1; }
     else if (kind === 'pinch' || kind === 'bite') { f = 3; oz = .12 * (1 - k); }
     else if (kind === 'sting') { f = 6; rx = .1; }
     else if (kind === 'pounce') { f = 3; y = j * (A.hop || .3); rx = -.25 + .5 * k; }
@@ -76,7 +78,7 @@ export function foeModel(k, fixed = '') {
   const d = FOES[k], pal = foePal(k), g = new T.Group(), body = new T.Group(); body.rotation.order = 'YXZ'; g.add(body);
   const frames = foeFrames(d).map(m => { const f = new T.Group(); for (const b of m) bx(f, b[0], b[1], b[2], b[3], b[4], b[5], typeof b[6] === 'string' ? pal[b[6]] ?? 0xff00ff : b[6], null, true); body.add(f); return f; });
   const s = Math.min(1.4, 1.15 / (d.size || 1)); g.scale.setScalar(s); g.rotation.y = -.55;
-  const atk = !!d.atk || d.act === 'charge' || d.act === 'shoot', wind = d.act === 'charge' ? d.windup : d.atk ? d.atk.wind : .4, alt2 = !!(d.atk && d.atk.alt);
+  const atk = d.act === 'cast' || !!d.atk || d.act === 'charge' || d.act === 'shoot', wind = d.windup ? d.windup : d.atk ? d.atk.wind : .4, alt2 = !!(d.atk && d.atk.alt);
   return {
     g,
     anim(t) {
