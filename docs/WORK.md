@@ -13,7 +13,7 @@
 | GPT | 敵・素材図鑑と称号 | game/guide*・game/data/guide*・basepages.js・main.js・hud.js・index.html・tools/guide* | gpt/field-guide・PR #47・受けわたし：実機で図鑑と頭上表示を確認 | 12/16 |
 | GPT | レア個体・希少世界・大型演出と効果音 | game/rare*・guideRecord.js・data/rare*・data/（tune・dims・foes・guide・battleCourse）・roll.js・adventure.js・main.js・signs.js・impact.js・tools/rare* | gpt/rare-encounters・PR #50・受けわたし：実機で出現頻度と界主SEの音量を確認 | 12/16 |
 | GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
-| Claude | （いま）宝石屋と 必殺技屋の 45 の 舞台（Opus の お手伝いが 作り、Claude が 点検）。つぎ：雷の 属性・武器の 形の 作り分け | game/gemshop.js・game/dojo.js・game/shop3d.js・game/data/shops.js・game/base3d.js の LIGHT | claude/stages45 | 12/16 |
+| Claude | （いま）装備と スキルの のこり：射程・連続命中・防具 7・自動スキルと カスタム・武器 4系統（鉄球・投網・雪玉砲・魚型ブーメラン）・必殺技屋の 店主 | game/combat.js・proc.js・dojo.js・describe.js・poses.js・icons.js・enemies.js（slw の 1行だけ）・game/data/（gear・kit・weapons・stats・words・models・volumes・iconmodels） | claude/finish | 12/16 |
 | GPT | 通常敵の描画とメモリの軽量化・計測 | game/enemies.js・game/foeBatch.js・tools/foePerf.py | gpt/battle-perf・PR #44・受けわたし：実機で初出撃と密集戦を確認 | 12/16 |
 | GPT | 開始ロールの難易度・報酬と選択画面 | game/（base・basepages・base.css・main・roll・enemies・drops・adventure・hud・foecast・difficulty*・data/（bosses・tune・words））・tools/difficulty* | gpt/roll-difficulty・PR #42・受けわたし：仮倍率を装備追加後に実機検証 | 12/16 |
 
@@ -22,6 +22,7 @@
 
 ## 受けわたし（次の人へ）
 - 12/16 GPT PR #50 希少種10体・宵灯の庭・界主演出。game/data/tune.js の RARE は通常14%・組み合わせ32%・庭5%の仮値。札の確定時に R.rares を作るのでペア連携時は札と一緒に同期。node tools/rareCheck.mjs と python3 tools/rareCheck.py で確認。
+- 12/16 Claude 装備と スキルの のこり（claude/finish）：武器 17系統・防具 16・射程 range・連続命中 focus・待ち短縮 haste。enemies.js は slw（網の 減速）の 1行だけ さわった。数は 仮＝実機で。
 - 12/16 GPT PR #40 通常敵の出現・索敵を小隊化。python3 tools/foeBalance.py で配置と30秒の装備別戦闘を確認。調整は game/data/tune.js の squads・spawnGap。初期装備と育成後の撃破ペース、ボス前後の難易度を実機確認。
 - 12/16 GPT PR #32 通常敵6種を マージ。見本 ?scene=foe4・ロール7以降の召喚頻度と火つぼの予告の見やすさを実機で確認。調整は game/data/tune.js の RAID。
 - GPT PR #36 指南書48の大型12体。?scene=titan と ?scene=guardian。#34 併用時も大型は #36 を優先。直進の接地と戦闘生成・凍結・消去を点検。

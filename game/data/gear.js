@@ -40,11 +40,24 @@ export const GEAR = {
   quakeHammer: { slot: 'weapon', kind: 'hammer', cost: { sand: 30, amber: 2 }, fx: [{ t: 'add', s: 'area', v: 25 }, { t: 'on', ev: 'attack', every: 3, act: { do: 'nova', pow: 80, r: 4, look: 'quake' } }] },   // HM02 衝撃が 外へ 広がる
   iceBreaker: { slot: 'weapon', kind: 'hammer', cost: { giantCore: 1, frost: 24 }, fx: [{ t: 'vs', st: 'frz', s: 'crit', v: 25 }, { t: 'on', ev: 'hit', need: 'frz', cd: .6, act: { do: 'nova', pow: 150, r: 2, at: 'target' } }] },   // HM03 こおった 敵に 追加の 衝撃
   sandCrossbow: { slot: 'weapon', kind: 'crossbow', cost: { sand: 26, amber: 1 }, fx: [{ t: 'add', s: 'pierce', v: 4 }, { t: 'mul', s: 'aspd', v: -15 }] },   // XB02 強く つらぬく（おそい）
-  eyeCrossbow: { slot: 'weapon', kind: 'crossbow', cost: { gemShard: 22, prism: 1 }, fx: [{ t: 'add', s: 'crit', v: 15 }, { t: 'add', s: 'critDmg', v: 30 }] },   // XB03 ねらいすました 1発（同じ 敵への 連続命中の 強化は まだ＝会心で 代わり）
+  eyeCrossbow: { slot: 'weapon', kind: 'crossbow', cost: { gemShard: 22, prism: 1 }, fx: [{ t: 'add', s: 'crit', v: 8 }, { t: 'add', s: 'focus', v: 14 }] },   // XB03 同じ 敵に 当てつづけると 1発ごとに 強く（5回ぶんまで）
   frostClaw: { slot: 'weapon', kind: 'flipper', cost: { frost: 20, core: 1 }, fx: [{ t: 'elem', v: 'ice' }, { t: 'on', ev: 'hit', p: .08, cd: .5, act: { do: 'freeze', sec: 1, at: 'target' } }] },   // FP02 連打で こおらせる
   ironGauntlet: { slot: 'weapon', kind: 'flipper', cost: { sand: 24, leaf: 10 }, fx: [{ t: 'add', s: 'def', v: 8 }, { t: 'add', s: 'guard', v: 10 }, { t: 'on', ev: 'blocked', cd: 1, act: { do: 'nova', of: 'def', pow: 120, r: 2 } }] },   // FP03 連打と 小さな ガードの 反撃
   frostSled: { slot: 'weapon', kind: 'sled', cost: { frost: 24 }, fx: [{ t: 'elem', v: 'ice' }, { t: 'on', ev: 'move', every: 5, act: { do: 'freeze', sec: 1, r: 2 } }] },   // SL02 すべった あとに 氷
   moltenSled: { slot: 'weapon', kind: 'sled', cost: { ember: 26, magma: 1 }, fx: [{ t: 'add', s: 'def', v: 10 }, { t: 'add', s: 'area', v: 15 }, { t: 'on', ev: 'move', every: 6, act: { do: 'burn', sec: 3, r: 2.2 } }] },   // SL03 はばの 広い 打撃と 炎
+  // 指南書 40 の さいごの 4系統（12/16）：鉄球 IB・投網 NT・雪玉砲 SN・魚型ブーメラン BR。数は 遊ぶ 前の 仮
+  steelBall: { slot: 'weapon', kind: 'ironball', cost: { sand: 20 }, fx: [{ t: 'add', s: 'area', v: 10 }] },   // IB01 鎖の 輪で まわりを なぐる
+  blazeBall: { slot: 'weapon', kind: 'ironball', cost: { ember: 24, magma: 1 }, fx: [{ t: 'elem', v: 'fire' }, { t: 'on', ev: 'hit', p: .3, cd: .2, act: { do: 'burn', sec: 3, at: 'target' } }] },   // IB02 輪に 炎
+  starChain: { slot: 'weapon', kind: 'ironball', cost: { starShard: 2, sand: 18 }, fx: [{ t: 'on', ev: 'attack', every: 3, act: { do: 'nova', pow: 70, r: 3.6 } }] },   // IB03 3回ごとに 外の 輪が 反響
+  fisherNet: { slot: 'weapon', kind: 'net', cost: { leaf: 14, wood: 6 }, fx: [{ t: 'add', s: 'area', v: 8 }] },   // NT01 網で まとめて 打つ・足を おそく
+  thornNet: { slot: 'weapon', kind: 'net', cost: { wood: 20, spiritLeaf: 1 }, fx: [{ t: 'elem', v: 'poison' }, { t: 'on', ev: 'hit', p: .5, cd: .1, act: { do: 'poison', sec: 4, at: 'target' } }] },   // NT02 かかった 敵に 毒
+  crystalNet: { slot: 'weapon', kind: 'net', cost: { gemShard: 22, prism: 1 }, fx: [{ t: 'on', ev: 'hit', cd: .7, perAtk: 1, act: { do: 'nova', pow: 55, r: 1.8, at: 'target' } }] },   // NT03 落ちた 所で 小さく 反響
+  snowCannon: { slot: 'weapon', kind: 'snowcannon', cost: { leaf: 12, sand: 8 }, fx: [{ t: 'add', s: 'atk', v: 2 }] },   // SN01 玉を ぽんと 撃つ（どの 世界でも）
+  frostCannon: { slot: 'weapon', kind: 'snowcannon', cost: { frost: 24, core: 1 }, fx: [{ t: 'elem', v: 'ice' }, { t: 'on', ev: 'hit', p: .3, cd: .2, act: { do: 'freeze', sec: 1.2, at: 'target' } }] },   // SN02 落ちた 所を こおらせる
+  coreCannon: { slot: 'weapon', kind: 'snowcannon', cost: { ember: 26, magma: 1 }, fx: [{ t: 'elem', v: 'fire' }, { t: 'on', ev: 'hit', p: .45, cd: .2, act: { do: 'burn', sec: 3, at: 'target' } }] },   // SN03 熱い 玉・落ちた 所が 燃える
+  woodFish: { slot: 'weapon', kind: 'boomerang', cost: { wood: 14 }, fx: [{ t: 'add', s: 'aspd', v: 6 }] },   // BR01 行って もどる
+  boltFish: { slot: 'weapon', kind: 'boomerang', cost: { gemShard: 20, prism: 1 }, fx: [{ t: 'elem', v: 'bolt' }, { t: 'on', ev: 'hit', cd: .9, perAtk: 1, act: { do: 'chain', n: 2, pow: 40, at: 'target' } }] },   // BR02 当たると 雷が つながる
+  starFish: { slot: 'weapon', kind: 'boomerang', cost: { starShard: 2, wood: 14 }, fx: [{ t: 'on', ev: 'attack', every: 2, act: { do: 'nova', pow: 55, r: 2.4 } }] },   // BR03 2回ごとに もどりの 光
   leatherFlipper: { slot: 'weapon', kind: 'flipper', cost: { leaf: 8 }, fx: [{ t: 'add', s: 'aspd', v: 5 }] },   // FP01 革の フリッパー（無属性の 速い パンチ）
   woodSled: { slot: 'weapon', kind: 'sled', cost: { leaf: 12 }, fx: [{ t: 'add', s: 'mspd', v: 5 }] },               // SL01 木の ソリ（歩いた 距離で 体あたり）
   // 防具
@@ -59,6 +72,14 @@ export const GEAR = {
   crystalGarb: { slot: 'armor', cost: { gemShard: 22, prism: 1 }, fx: [{ t: 'mul', s: 'atk', v: 10 }, { t: 'add', s: 'area', v: 15 }, { t: 'add', s: 'hp', v: -20 }] },   // 晶術師の衣：攻めと 範囲（もろい）
   thornShell: { slot: 'armor', cost: { wood: 24 }, fx: [{ t: 'add', s: 'def', v: 8 }, { t: 'on', ev: 'hurt', cd: 2.5, act: { do: 'nova', of: 'def', pow: 150, r: 1.8 } }] },   // 棘殻の甲：HP に とどいたら 小さな 反撃
   galeGarb: { slot: 'armor', cost: { leaf: 18, gleaf: 1 }, fx: [{ t: 'add', s: 'aspd', v: 15 }] },                                    // 疾風の旅衣：攻撃速度
+  // 指南書 41 の 防具の のこり 7着（12/16・A08 A10 A12 A13 A14 A15 A16）
+  fireGuard: { slot: 'armor', cost: { ember: 24 }, fx: [{ t: 'add', s: 'def', v: 6 }, { t: 'on', ev: 'hurt', cd: 6, act: { do: 'barrier', of: 'hp', pow: 12 } }] },          // 火守りの鎧：HP に ダメージ → 小さな バリア
+  dawnMail: { slot: 'armor', cost: { sand: 22, amber: 1 }, fx: [{ t: 'add', s: 'crit', v: 10 }, { t: 'add', s: 'critDmg', v: 20 }, { t: 'add', s: 'hp', v: -15 }] },   // 夜明けの軽鎧：会心（守りは うすい）
+  spiritWeave: { slot: 'armor', cost: { wood: 18, gemShard: 10 }, fx: [{ t: 'add', s: 'dur', v: 30 }, { t: 'add', s: 'sumPow', v: 10 }] },                             // 精霊織の衣：効果と 召喚が 長く つづく
+  gliderCoat: { slot: 'armor', cost: { frost: 22 }, fx: [{ t: 'add', s: 'hp', v: 20 }, { t: 'on', ev: 'move', every: 7, act: { do: 'barrier', of: 'hp', pow: 5 } }] },   // 滑り師の防寒衣：歩くと 小さな バリア
+  gatherApron: { slot: 'armor', cost: { leaf: 14, sand: 8 }, fx: [{ t: 'add', s: 'magnet', v: 2 }, { t: 'add', s: 'mspd', v: 6 }] },                                   // 採集家の前掛け：ひろいやすい
+  plainIron: { slot: 'armor', cost: { sand: 20, gemShard: 8 }, fx: [{ t: 'add', s: 'dmgNone', v: 18 }, { t: 'add', s: 'def', v: 8 }] },                               // 無彩の鉄衣：無属性の 安定
+  starVest: { slot: 'armor', cost: { starShard: 2, frost: 12 }, fx: [{ t: 'add', s: 'hp', v: 20 }, { t: 'on', ev: 'hpCross', cd: 10, act: { do: 'barrier', of: 'hp', pow: 60 } }] },   // 星晶の守衣：あぶない とき 大きめの バリア
   // 装飾品
   luckyCharm: { slot: 'acc', cost: null, fx: [{ t: 'add', s: 'crit', v: 6 }] },
   featherPin: { slot: 'acc', cost: { leaf: 15 }, fx: [{ t: 'add', s: 'aspd', v: 12 }] },
@@ -77,6 +98,7 @@ export const GEAR = {
   ironHeart: { slot: 'acc', cost: { sand: 18 }, fx: [{ t: 'add', s: 'def', v: 10 }] },                                                 // 鉄心の環
   sproutBell: { slot: 'acc', cost: { wood: 12, leaf: 6 }, fx: [{ t: 'add', s: 'heal', v: 10 }] },                                      // 若葉の鈴
   compass: { slot: 'acc', cost: { leaf: 14, sand: 6 }, fx: [{ t: 'add', s: 'mspd', v: 12 }] },                                         // 歩みの羅針盤
+  thunderRing: { slot: 'acc', cost: { gemShard: 20, prism: 1 }, fx: [{ t: 'elem', v: 'bolt' }, { t: 'add', s: 'dmgBolt', v: 15 }] },   // 雷鼓の環（ふつうの 攻撃が 雷に）
   emberRing: { slot: 'acc', cost: { ember: 20, magma: 1 }, fx: [{ t: 'elem', v: 'fire' }, { t: 'add', s: 'dmgFire', v: 15 }] },   // 熾火の指輪（ふつうの 攻撃が 炎に）
   cinderCharm: { slot: 'acc', cost: { ember: 18 }, fx: [{ t: 'add', s: 'dmgFire', v: 25 }] },   // 燃えさしの飾り（炎の 攻撃が ある ときに）
   frostBloom: { slot: 'acc', cost: { frost: 18 }, fx: [{ t: 'add', s: 'dmgIce', v: 25 }] },                                            // 霜花の飾り（氷の 攻撃が ある とき）
@@ -85,6 +107,9 @@ export const GEAR = {
   spiritPact: { slot: 'acc', cost: { spiritLeaf: 1, wood: 10 }, fx: [{ t: 'add', s: 'sumPow', v: 30 }] },                             // 精霊の契り
   filmNeck: { slot: 'acc', cost: { gemShard: 14, frost: 6 }, fx: [{ t: 'add', s: 'barrier', v: 25 }] },                               // 膜晶の首飾り
   lifeRing: { slot: 'acc', cost: { ember: 12, wood: 6 }, fx: [{ t: 'on', ev: 'hit', cd: 1.5, act: { do: 'heal', of: 'amt', pow: 10 } }] },   // 吸命の小環：直接 当てた ダメージの 1わり 回復
+  farCrystal: { slot: 'acc', cost: { gemShard: 14, sand: 8 }, fx: [{ t: 'add', s: 'range', v: 20 }] },                              // D10 遠見の水晶：射程
+  twinClasp: { slot: 'acc', cost: { gemShard: 12, wood: 8 }, fx: [{ t: 'add', s: 'split', v: 1 }] },                                // D11 双影の留め具：弾の 分裂
+  pierceShard: { slot: 'acc', cost: { gemShard: 12, sand: 8 }, fx: [{ t: 'add', s: 'pierce', v: 2 }] },                             // D12 穿つ晶片：弾の 貫通
   killClock: { slot: 'acc', cost: { gemShard: 10, starShard: 1 }, fx: [{ t: 'on', ev: 'kill', cd: 3, act: { do: 'cdr', sec: .6 } }] },     // 撃破時計
   // ボスと 中ボスの 固有の 素材で だけ 解放（仕様書 3.7・Phase 3。上位互換に しない：くせの ある 1つの 強み）
   hornCrest: { slot: 'acc', cost: { horn: 2, leaf: 20 }, fx: [{ t: 'add', s: 'atk', v: 4 }, { t: 'on', ev: 'kill', cd: .8, act: { do: 'nova', pow: 120, r: 2.2, at: 'target' } }] },   // 大角イノシシ

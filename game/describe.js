@@ -7,7 +7,7 @@ const st = s => W.stat[s] || s;
 
 function act(a, ev) {
   const at = a.at === 'target' || (!a.at && (ev === 'hit' || ev === 'kill' || ev === 'status')) ? 'target' : 'self';
-  const o = { of: W.of[a.of || 'atk'], pow: a.pow, r: a.r, sec: a.sec, n: a.n ?? a.min, bar: a.bar };
+  const o = { of: W.of[a.of || 'atk'], pow: a.pow, r: a.r, sec: a.sec, n: a.n ?? a.min, bar: a.bar, v: a.v };
   if (a.do === 'nova') o.at = at === 'target' ? W.atTarget : '';
   else if (a.do === 'freeze' || a.do === 'poison' || a.do === 'burn') o.at = a.r ? fill(W.atArea, { r: a.r }) : at === 'target' ? W.atTargetO : '';
   return fill(W.act[a.do] || a.do, o);
@@ -44,7 +44,7 @@ export const wnote = (G, id) => (G[id] && W.wnote[G[id].kind]) || '';
 // 分裂・貫通は 弾が ないと 効かない・召喚獣の 強さは 召喚が ないと 効かない
 export function needNotes(list, B) {
   const out = [], has = (f) => (list || []).some(f);
-  const shots = B.W.kind === 'bolt' || B.hooks.some(h => h.fx.act && h.fx.act.do === 'wave');
+  const shots = B.W.kind === 'bolt' || B.hooks.some(h => h.fx.act && (h.fx.act.do === 'wave' || h.fx.act.do === 'shot'));
   if (!shots && has(fx => fx.t === 'add' && (fx.s === 'pierce' || fx.s === 'split'))) out.push(fill(W.notNow, { w: W.needShot }));
   const sums = B.hooks.some(h => h.fx.act && h.fx.act.do === 'summon');
   if (!sums && has(fx => (fx.t === 'add' && fx.s === 'sumPow') || (fx.t === 'conv' && fx.to === 'sumPow') || fx.ev === 'sumHit')) out.push(fill(W.notNow, { w: W.needSum }));

@@ -6,6 +6,12 @@ import { ctx } from './state.js';
 
 const n = k => ctx.lite ? Math.ceil(k / 2) : k;
 // 大地の衝撃：茶色の 岩が 外へ はね、輪が 2重に 広がる（炎の 見た目に しない）
+// 雷：2点を むすぶ ぎざぎざの 光（枝分かれは 呼ぶ がわが 点を つなぐ）
+export function boltFx(x0, z0, x1, z1) {
+  const n = Math.max(3, Math.round(Math.hypot(x1 - x0, z1 - z0) * 3));
+  for (let i = 0; i <= n; i++) { const t = i / n, j = i && i < n ? (((i * 7919) % 5) - 2) * .09 : 0; bit(x0 + (x1 - x0) * t + j, .9 + j, z0 + (z1 - z0) * t - j, 0, 0, 0, i % 3 ? 0xfff6b0 : 0xffffff, i % 2 ? .13 : .09, .16 + t * .05, 0); }
+  ring(x1, z1, .15, .8, .22, 0xffe14a, .8); burst(x1, .8, z1, 0xfff6b0, 4, 3, .08, .2);
+}
 export function quakeFx(x, z, r) {
   ring(x, z, .4, r, .5, 0xd8c08a, 1); ring(x, z, .2, r * .62, .36, 0xfff1d0, .8);
   for (let k = 0; k < n(26); k++) { const a = k / 26 * 6.283, d = r * (.35 + Math.random() * .6), v = 2 + Math.random() * 2; bit(x + Math.sin(a) * d, .1, z + Math.cos(a) * d, Math.sin(a) * v, 4 + Math.random() * 3, Math.cos(a) * v, k % 3 ? 0x9a7e5a : 0xc9b08a, .2 + Math.random() * .12, .7, 14); }

@@ -20,6 +20,7 @@ export const CUSTOMS = {
   partner: { cost: { frost: 15, core: 1 }, fx: [{ t: 'flag', v: 'solo' }] },
   chill: { cost: { frost: 15 }, fx: [{ t: 'vs', st: 'frz', s: 'crit', v: 35 }] },
   // 炎（12/16）：燃やす・燃えて いる 敵から 広げる
+  boltEdge: { cost: { gemShard: 12 }, fx: [{ t: 'on', ev: 'hit', p: .2, cd: .2, act: { do: 'chain', n: 2, pow: 35, at: 'target' } }] },   // 雷撃：当てると となりへ 雷
   flameEdge: { cost: { ember: 12 }, fx: [{ t: 'on', ev: 'hit', p: .2, cd: .15, act: { do: 'burn', sec: 3, at: 'target' } }] },
   wildfire: { cost: { ember: 15, wood: 10 }, fx: [{ t: 'on', ev: 'kill', need: 'brn', cd: .1, act: { do: 'burn', sec: 3, r: 2.5, at: 'target' } }] },
   frostEdge: { cost: { frost: 12 }, fx: [{ t: 'on', ev: 'hit', p: .2, cd: .15, act: { do: 'freeze', sec: 1.2, at: 'target' } }] },
@@ -29,11 +30,22 @@ export const CUSTOMS = {
   leech: { cost: { leaf: 12 }, fx: [{ t: 'add', s: 'leech', v: 3 }] },
   focus: { cost: { frost: 10 }, fx: [{ t: 'add', s: 'cdr', v: 15 }] },
   linger: { cost: { leaf: 8, frost: 8 }, fx: [{ t: 'add', s: 'dur', v: 30 }] },
+  // 指南書 41 の のこり（12/16）：C04 生命・C05 癒し・C11 遠達・C17 毒・C20 精霊強化・C21 防壁・C22 再動・C25 鼓動・C26 回収
+  vital: { cost: { leaf: 10 }, fx: [{ t: 'add', s: 'hp', v: 35 }] },
+  mender: { cost: { leaf: 12 }, fx: [{ t: 'add', s: 'heal', v: 8 }] },
+  reach: { cost: { sand: 10, leaf: 6 }, fx: [{ t: 'add', s: 'range', v: 15 }] },
+  venomEdge: { cost: { leaf: 12 }, fx: [{ t: 'on', ev: 'hit', p: .2, cd: .15, act: { do: 'poison', sec: 4, at: 'target' } }] },
+  spiritUp: { cost: { wood: 12 }, fx: [{ t: 'add', s: 'sumPow', v: 25 }] },
+  rampart: { cost: { frost: 12 }, fx: [{ t: 'add', s: 'barrier', v: 30 }] },
+  recast: { cost: { gemShard: 12 }, fx: [{ t: 'add', s: 'haste', v: 15 }] },
+  pulse: { cost: { ember: 12 }, fx: [{ t: 'on', ev: 'kill', cd: 2.5, act: { do: 'cdr', sec: .4 } }] },
+  gather: { cost: { leaf: 8, sand: 6 }, fx: [{ t: 'add', s: 'magnet', v: 1.5 }] },
 };
 
 export const SKILLS = {
   shock: { cost: null, fx: [{ t: 'on', ev: 'tick', every: 1.6, act: { do: 'nova', pow: 70, r: 2.6 } }] },
   trail: { cost: { sand: 15 }, fx: [{ t: 'on', ev: 'move', every: 3, act: { do: 'nova', pow: 60, r: 1.8 } }] },
+  chainBolt: { cost: { gemShard: 18, prism: 1 }, fx: [{ t: 'on', ev: 'hit', cd: .8, act: { do: 'chain', n: 3, pow: 50, at: 'target' } }] },   // 連鎖雷：当てた 敵から 枝分かれ
   emberAura: { cost: { ember: 15, sand: 10 }, fx: [{ t: 'on', ev: 'tick', every: 4, act: { do: 'burn', r: 3, sec: 3 } }] },   // 炎の 輪：4秒ごとに まわりを 燃やす
   kindle: { cost: { ember: 14, wood: 8 }, fx: [{ t: 'on', ev: 'hit', need: 'brn', cd: .5, act: { do: 'nova', pow: 60, r: 1.6, at: 'target' } }] },   // 火種：燃えて いる 敵に 当てると はじける
   frostBreath: { cost: { frost: 20 }, fx: [{ t: 'on', ev: 'tick', every: 4, act: { do: 'freeze', r: 3, sec: 1.5 } }] },
@@ -62,6 +74,19 @@ export const SKILLS = {
   killSummon: { cost: { wood: 14, leaf: 8 }, fx: [{ t: 'add', s: 'summon', v: 1 }, { t: 'on', ev: 'kill', cd: 4, act: { do: 'summon', sec: 8 } }] },   // 撃破召喚
   huntBeat: { cost: { ember: 12, gemShard: 6 }, fx: [{ t: 'on', ev: 'kill', cd: 2, act: { do: 'cdr', sec: .5 } }] },                              // 狩りの鼓動
   lifeFlame: { cost: { ember: 12, spiritLeaf: 1 }, fx: [{ t: 'on', ev: 'hpCross', cd: 20, act: { do: 'heal', of: 'hp', pow: 20 } }] },          // 生命のともし火
+  // 指南書 41 の のこり（12/16）：S08 S15 S17 S18 S19 S21 S22 S23 S27 S28 S29 S30
+  venomBurst: { cost: { leaf: 16, wood: 8 }, fx: [{ t: 'on', ev: 'kill', need: 'psn', cd: .2, gen: 2, act: { do: 'boom', pow: 50, r: 2, sec: 3, at: 'target' } }] },        // 毒の連爆（世代 2 まで）
+  spillGuard: { cost: { leaf: 12, frost: 8 }, fx: [{ t: 'on', ev: 'overheal', cd: 1, act: { do: 'barrier', of: 'amt', pow: 60 } }] },                                    // 溢れる守り
+  windStep: { cost: { leaf: 14 }, fx: [{ t: 'on', ev: 'move', every: 6, act: { do: 'tempo', sec: 2.5, v: 20 } }] },                                                    // 疾風の歩み
+  steadfast: { cost: { sand: 16 }, fx: [{ t: 'on', ev: 'hit', need: 'still', cd: 2.5, act: { do: 'barrier', of: 'atk', pow: 60 } }] },                                 // 不動の構え
+  aimMark: { cost: { gemShard: 12, sand: 8 }, fx: [{ t: 'add', s: 'focus', v: 7 }] },                                                                                 // 狙いの印
+  twinShot: { cost: { sand: 14, leaf: 8 }, fx: [{ t: 'on', ev: 'hit', cd: .9, perAtk: 1, act: { do: 'shot', pow: 55, at: 'target' } }] },                              // 双影の弾（どの 武器でも 弾が 出る）
+  streamShot: { cost: { sand: 16 }, fx: [{ t: 'on', ev: 'tick', every: 2.2, act: { do: 'shot', pow: 80, pierce: 3, range: 10, at: 'self' } }] },                       // 貫流弾（向いた 方へ つらぬく 弾）
+  wallBreak: { cost: { frost: 14, sand: 8 }, fx: [{ t: 'on', ev: 'barrierBreak', cd: 1.5, act: { do: 'nova', pow: 220, r: 2.8 } }] },                                  // 破壁の衝撃
+  guardSprite: { cost: { wood: 14, frost: 8 }, fx: [{ t: 'add', s: 'summon', v: 1 }, { t: 'on', ev: 'hurt', cd: 8, act: { do: 'summon', sec: 10 } }, { t: 'on', ev: 'hurt', cd: 8, act: { do: 'barrier', of: 'hp', pow: 8 } }] },   // 守護精霊
+  spiritBreath: { cost: { wood: 12, leaf: 8 }, fx: [{ t: 'on', ev: 'tick', every: 3, need: 'sum', act: { do: 'heal', of: 'heal', pow: 70 } }] },                       // 精霊の息吹（召喚獣が いる あいだ）
+  spiritEcho: { cost: { wood: 14, gemShard: 6 }, fx: [{ t: 'on', ev: 'sumHit', cd: 1, act: { do: 'nova', pow: 45, r: 1.5, at: 'target' } }] },                        // 精霊の共鳴
+  elemEcho: { cost: { gemShard: 14 }, fx: [{ t: 'on', ev: 'status', cd: .8, act: { do: 'nova', pow: 50, r: 1.6, at: 'target' } }] },                                   // 属性の残響
 };
 
 // 必殺技：cd 待ちの 秒（強い 技ほど 長い）。キャラを タップで act
@@ -73,7 +98,11 @@ export const SPECIALS = {
   vortex: { cost: { sand: 20, amber: 1 }, cd: 26, act: { do: 'pull', r: 7, pow: 320 } },
   // 指南書 41 の 必殺技から（12/16）。上位互換に しない：広さ・1体への 重さ・回数・守り・なかまで 分ける
   quake: { cost: { sand: 24, ember: 6 }, cd: 20, act: { do: 'nova', pow: 380, r: 6.5, big: 1, look: 'quake' } },          // U01 大地の衝撃：大爆発より 広く 弱く・早く もどる
-  inferno: { cost: { ember: 24, magma: 1 }, cd: 22, act: { do: 'blaze', pow: 260, r: 6, sec: 5 } },   // 業火：まわりを 焼きはらう
+  thunderCall: { cost: { gemShard: 22, prism: 1 }, cd: 22, act: { do: 'chain', n: 14, pow: 420, r: 6, fall: .04, big: 1 } },   // 雷雲招来：ねらった 敵から 14体へ
+  counterEcho: { cost: { sand: 22, amber: 1 }, cd: 24, act: { do: 'guard', n: 4, pow: 180, sec: 10, bar: 20 } },   // 反撃の響き：受けたら 反撃（4回）
+  starBless: { cost: { starShard: 2, gemShard: 14 }, cd: 30, act: { do: 'bless', sec: 8 } },   // 星の加護：自動スキルの 待ちが 半分
+  guardianSpirit: { cost: { spiritLeaf: 2, wood: 20 }, cd: 30, act: { do: 'guardian', sec: 16 } },   // 守護の大精霊
+  inferno: { cost: { ember: 24, magma: 1 }, cd: 22, act: { do: 'blaze', pow: 200, r: 5.5, sec: 5 } },   // 業火：まわりを 焼きはらう
   silverBreath: { cost: { frost: 24, core: 1 }, cd: 24, act: { do: 'frost', pow: 160, r: 5.5, sec: 3 } },                  // U03 白銀の息吹：まわりを こおらせる
   starfall: { cost: { gemShard: 18, starShard: 1 }, cd: 22, act: { do: 'strike', n: 8, pow: 300, r: 9 } },                // U04 の 形：近い 8体へ 1発ずつ
   bloom: { cost: { wood: 20, spiritLeaf: 1 }, cd: 22, act: { do: 'boom', pow: 220, r: 5, sec: 6 } },                     // U05 毒花開花
