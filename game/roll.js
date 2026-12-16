@@ -8,8 +8,9 @@ import { interval } from './difficulty.js';
 import { rarePick } from './data/rare.js';
 import { spawnRare } from './rare.js';
 import { sideDim } from './field.js';
-import { TUNE, RARE } from './data/tune.js';
+import { TUNE, RARE, LEGEND, FEST } from './data/tune.js';
 import { DIMS, DIM_IDS, ADV_IDS, TREASURE_IDS, CHOICE_W } from './data/dims.js';
+import { KING } from './data/legend.js';
 import { BOSSES, BOSS_IDS } from './data/bosses.js';
 import { warnSide, collapseSide, rebuildSide, sideState, sideOf } from './field.js';
 import { fallSide, wave } from './enemies.js';
@@ -18,7 +19,6 @@ import { setDown } from './player.js';
 import { spawnBoss, checkReso, placePortal, bossAlive, spawnChests } from './adventure.js';
 import { sfx } from './sound.js';
 import { dust } from './fx3d.js';
-import { FEST } from './data/tune.js';
 import { ctx } from './state.js';
 
 // base：この 冒険の シード（作りかわる 世界の シードは base から 順に・同じ base なら 同じ 島が 同じ 順に 出る）・start：開始難易度の ロール
@@ -51,6 +51,10 @@ function startWarn() {
   const cands = R.post ? shuffle(['home', ...pickWorlds(2)])   // ボスの あと：帰還の地は かならず
     : (R.roll + 1) % interval === 0 ? shuffle(BOSS_IDS.slice()).slice(0, 3)   // 10ロールめ：ボスを えらぶ
       : pickWorlds(3);
+  if (!R.post && BOSSES[cands[0]] && (R.kingReady || (R.roll+1)%LEGEND.period===0)) {
+    cands[cands.length-1] = KING;
+    R.kingReady = false;
+  }
   Object.assign(R, { phase: 'warn', t: 0, side: R.next, warn: Math.max(3, TUNE.warnSec), cands, pick: null, beep: 0, gauge: 1 });
   R.rares = {};
   for (const id of cands) R.rares[id] = rarePick(id,sideDim(1-R.side),R.roll+1,ctx.rnd);

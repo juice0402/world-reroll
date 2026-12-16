@@ -1,6 +1,31 @@
 // ホームの 朝の 島の 飾り（指南書 45）：石門・つた・花・木・光の 粒。ゲームの 状態や 当たりは 持たない
 // 動かない 物は まとめて 1つ（batch）・光の 粒だけ 毎フレーム 動かす。島が 上下しても ちらつかないよう 面を 重ねない
 import {T,batch,makeRnd} from '../engine/core.js';
+// 同じ 面に 重なる 箱を はなす（ちらつきの もと）：色の ちがう 2つの 箱の、同じ 向きの 面が 同じ 平面で 重なって いたら、小さい ほうを ほんの 少し ちぢめる
+// 乱数で 置く 物は たまたま 面が そろう ことが ある ので、並びを 作った あとに 1回 通す（tools/zfight.mjs と 同じ 見方・下の 面は 見ない）
+export function settle(L){
+ const E=2e-4,S=.004,lo=(b,k)=>b[3+k]-b[k]/2,hi=(b,k)=>b[3+k]+b[k]/2;
+ const over=(a,b,k)=>Math.min(hi(a,k),hi(b,k))-Math.max(lo(a,k),lo(b,k))>1e-4;
+ for(let pass=0;pass<6;pass++){
+  let moved=0;
+  for(let k=0;k<3;k++)for(const f of k===1?[hi]:[hi,lo]){
+   const u=(k+1)%3,v=(k+2)%3,M=new Map();   // 面の 高さごとに 分けて、同じ 高さの 箱だけ くらべる
+   for(const b of L){
+    if(b[7])continue;
+    const q=Math.round(f(b,k)/E);
+    for(let d=-1;d<=1;d++)for(const a of M.get(q+d)||[]){
+     if(a[6]===b[6]||Math.abs(f(a,k)-f(b,k))>=E||!over(a,b,u)||!over(a,b,v))continue;
+     const m=a[0]*a[1]*a[2]<b[0]*b[1]*b[2]?a:b;
+     for(let n=0;n<3;n++)m[n]=Math.max(m[n]*.5,m[n]-S);
+     moved++;
+    }
+    const g=M.get(q);if(g)g.push(b);else M.set(q,[b]);
+   }
+  }
+  if(!moved)break;
+ }
+ return L;
+}
 // 箱の 並びだけ（tools/zfight.mjs が 同じ 面の 重なりを 見る）
 export function gardenBlocks(){
  const rnd=makeRnd(227),blocks=[],pick=a=>a[Math.floor(rnd()*a.length)];
@@ -48,7 +73,7 @@ export function gardenBlocks(){
   const dz=.078+(i%5)*.004,y0=-.12-(i%7)*.006;
   for(let j=0;j<len;j++)box(x+Math.sin(j)*.035,y0-j*.057,z,.07,.057,dz,pick(foliage));
  }
- return blocks;
+ return settle(blocks);
 }
 export function garden(parent){
  const root=new T.Group();parent.add(root);

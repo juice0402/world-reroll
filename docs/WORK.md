@@ -6,14 +6,7 @@
 - **Claude（Fable）**（12/16〜）← しょーくんが決める。リーダーが根幹（設計・中心のコード）を持つ。もう片方は持ち場をもらった所だけ作るか、見る係
 
 ## 持ち場（さわっている所）
-- GPT（12/16 17:39 JST）ソロ実戦・耐久・視認性の検査と記録・退避案内とHPの重なり対策（game/main.js（北端の表示範囲）・game/data/tune.js（北端の余白）・game/hud.js・game/ios.css・tools/soloField*・docs/soloField.md） gpt/solo-field-test・PR #58・受けわたし：docs/soloField.md のボス時間、回復型と横向きの表示を確認。
-- GPT（12/16）PR #53 横断デバッグ（tools/atmosAudit.py・game/base.css・guide.css・ui46.css・results.css） gpt/dimension-results・PR #53・受けわたし：17画面×4幅とリロールの検査は tools/atmosAudit.py。
-- GPT（12/16）PR #53 追加点検・閉じ目の側面と称号行（game/penguin.js・results.css・basepages.js・tools/atmosCheck.py） gpt/dimension-results・PR #53・受けわたし：18防具・4表情を点検済み。実機で喜びとまばたきを確認。
-- GPT（12/16）世界の空気・リザルト・称号ヒント（game/fx3d.js・atmos*・data/atmos*・result*・basepages.js・guide.js・main.js・data/tune.js の AIR・index.html・tools/atmos*） gpt/dimension-results・PR #53・受けわたし：実機で環境演出と帰還時の見やすさを確認。
-- GPT（12/16）拾い物の淡い光（game/festivalModels.js・game/data/tune.js・tools/festivalGlow.py） gpt/roll-festival・PR #51・受けわたし：実機で明るい地面の視認性を確認。
-- GPT（12/16）PR #51 追加作業・混雑時の演出最適化と立体アイテム（game/festival*・bits.js・fx3d.js・main.js・sound.js・data/tune.js・tools/festival*） gpt/roll-festival・PR #51・受けわたし：実機で拾い物と予兆の見やすさを確認。
-- GPT（12/16）突発イベント・オーブ・宝箱・カットイン（game/festival*・game/data/festival*・data/tune.js の FEST・main.js・roll.js・drops.js・player.js・combat.js・tools/festival*） gpt/roll-festival・PR #51・受けわたし：実機でROLL 02の回収と高ロールのテンポを確認。
-- GPT（12/16）ホーム・画面遷移・操作のアニメーション（game/uiMotion.*・base・base3d・main・UI_MOTION・index.html・tools/uiMotion.py） gpt/ui-motion・PR #43・受けわたし：実機でホームの寄りと出撃のテンポを確認。
+マージが 済んだ 持ち場の 行は 消す（12/16 夜に #58 までの 行を 片づけた。受けわたしの メモは 下に 残して ある）。
 
 - GPT（12/16 19:54 JST）組合せの連鎖・装備での確認（game/build.js・base.js・index.html・synergy*・data/synergy*・data/tune.js・tools/synergy*） gpt/build-synergies・PR #64・受けわたし：装備→能力・連携で成立条件を確認。回復特化と3連携同時の火力・小画面表示は合同点検で。
 - GPT（12/16）武器の連携一覧と#69の説明を両立（game/base.jsの#64追加部分） gpt/build-synergies・PR #64・受けわたし：連携とアイテム詳細の分岐を独立
@@ -22,18 +15,15 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 全体進行・連打・iOS復帰回転と表示点検 | game/main.js・base.js・atelier.js・ios*・style.css・sound.js・index.html・tools/ios* | gpt/ios-audit・PR #55・受けわたし：実機でホーム復帰、横向き、音声と発熱を確認 | 12/16 |
-| GPT | 敵・素材図鑑と称号 | game/guide*・game/data/guide*・basepages.js・main.js・hud.js・index.html・tools/guide* | gpt/field-guide・PR #47・受けわたし：実機で図鑑と頭上表示を確認 | 12/16 |
-| GPT | レア個体・希少世界・大型演出と効果音 | game/rare*・guideRecord.js・data/rare*・data/（tune・dims・foes・guide・battleCourse）・roll.js・adventure.js・main.js・signs.js・impact.js・tools/rare* | gpt/rare-encounters・PR #50・受けわたし：実機で出現頻度と界主SEの音量を確認 | 12/16 |
-| GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
-| Claude | （いま）装備と スキルの のこり：射程・連続命中・防具 7・自動スキルと カスタム・武器 4系統（鉄球・投網・雪玉砲・魚型ブーメラン）・必殺技屋の 店主 | game/combat.js・proc.js・dojo.js・describe.js・poses.js・icons.js・enemies.js（slw の 1行だけ）・game/data/（gear・kit・weapons・stats・words・models・volumes・iconmodels） | claude/finish | 12/16 |
-| GPT | 通常敵の描画とメモリの軽量化・計測 | game/enemies.js・game/foeBatch.js・tools/foePerf.py | gpt/battle-perf・PR #44・受けわたし：実機で初出撃と密集戦を確認 | 12/16 |
-| GPT | 開始ロールの難易度・報酬と選択画面 | game/（base・basepages・base.css・main・roll・enemies・drops・adventure・hud・foecast・difficulty*・data/（bosses・tune・words））・tools/difficulty* | gpt/roll-difficulty・PR #42・受けわたし：仮倍率を装備追加後に実機検証 | 12/16 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
-- GPT（12/16）戦闘の手応え・連続撃破・検証（game/impact.js・proc.js の dmgFoe・main.js・sound.js・data/tune.js の IMPACT・tools/impact.py）gpt/combat-impact・PR #46・受けわたし：実機で強打の間と密集時の視認性を確認。
 
 ## 受けわたし（次の人へ）
+- 12/17 Claude 総デバッグ（claude/sou-debug・#72）：セーブの 手当て game/saveFix.js（build.js の loadSave が 呼ぶ。**セーブの 項目を ふやしたら saveFix.js にも 足す**・物の id を 消す／変える ときは node tools/saveCheck.mjs）／ホームの 島と 朝の 飾りの 同じ 面の 重なりを はなす（garden.js の settle）／atmosCheck・atmosAudit の 決め打ちを 直した。#64・#65 は build.js を さわるので、main を 取りこむ とき loadSave の 所を 合わせる
+- 12/16 夜 Claude 見る係 #12・#13 の のこり（claude/miru-nokori・#68 の 上）：一時停止に「今回 すすんだ 数・いまの 救済枠・次の 枠まで」（main.js の quitNote）／お店の 説明は 3行まで・あふれたら「全文を 見る」→ タップで シート（atelier.js の itemInfo）／ボスの 札の 共鳴は「共鳴＋中ボス」／46 の 解放で 店主の turn()（書斎は 本を 1回 めくる・ぴょんは なし）。のこり：一覧の 横送りの 印・書斎の 窓と「素材」ボタンの かさなり
+- 12/16 夜 Claude 武器の 手ざわり（claude/weapon-feel・game/wfeel.js・combat.js・data/weapons.js）：しょーくん「ハンマーが 剣と 同じ 使用感」→ 武器ごとに しくみを 分けた（剣 3回目の 大振り・大剣 ためて まとめ当て・ハンマー 振りかぶって ドーン＋ひるみ・斧 とどめ・槍 先で 強い・双剣 当てるほど 速い・フリッパー 6発目・鉄球 回しつづける・杖 3発目の 大弾・弓 止まると 強い・石弓 かまえて 貫通 3）。重い 武器は かまえの あいだ 足が おそい（P.slowK）。buildLab の 素／汎用で 前と 同じ 帯（囲まれ 150〜270・1体 75〜210）。盾に ひるみは つけない（受けて 反撃する 型が 弱く なる）
+- 12/16 夜 Claude 武器の 持ち方（claude/weapon-hold・game/poses.js・data/tune.js の HOLD）：杖・聖具・投網・魚型ブーメランは 先を 上に 立てて 持つ（ための ときは 高く・放つ ときだけ 先を 前へ）。弓は 立てて 前に かまえる（弦が 体の がわ）。前は 先が 肩の がわを 向いて いて、ためや 攻撃で 柄の 方が 前に 出て いた。ひれの 回転を 打ち消す upright()。GPT の #60〜#62 は main に 入った（持ち場の 行を 消した）。
+- 12/16 夜 Claude しあげ（claude/shiage）：難易度の 表を ゆるく（HP 1・2・3.4・5・8・12.5・18・26／攻撃 1・1.2・1.4・1.65・1.95・2.3・2.7・3.1。ねらい＝ふだんは 0〜30・ロール 50 は そろえた ビルド＋自動スキル 3つ）。毒 psnAtk .8・弓 .86・聖具 .82。希少種の 字は data/words.js の rare。小さい 画面の ふきだしと 装備の 枠。はかり方は python3 tools/soloField.py boss／grow と buildLab.py。tools/difficulty.py の 中の 数も 表に 合わせた。
 - 12/16 Claude 装備の 画面（claude/gear-tiles・game/pagegear.js・base.css）：スキルの 下の「えらんだ 枠」の 行を なくし、四すみの 枠に 枠の 名前・絵・品の 名前・カスタム 2つを 出す。.selrow・.chgb・.dots は 消した。浮き島の 下の 雲（game/base3d.js）は 丸い かたまりを 重ねた 箱に（光は 当てず 色で 立体に）。
 - 12/16 Claude 見た目の 点検（claude/ui-tenken）：防具の タイルが 4px 下がる（調整パネルの .tr と 名前が かぶって いた）・お店の 説明の「あと ○個」が 切れる・板が すけて うしろの 字が うつる・せまい 画面の 折り返し・鉄のよろい／衛士の甲冑の 房が 浮く・盾と 杖が 体に めりこむ、を 直した。道具 tools/uiAudit.py・tools/wearSheet.py。石弓と 雪玉砲は 先を 前へ（penguin.js の wg の 向き）・ツリーの 説明の 同じ 字を 1回に。一時停止の「冒険を終了」の 幅は わざと。class 名 .tr は style.css の 調整パネルの 行と かぶるので 新しく 使わない。
 - GPT（12/16）PR #53 追加：目の4箱を表情ごとに切替。称号・難易度・リロールの行と小画面のボタンを調整。Chromiumで検証。

@@ -2,6 +2,7 @@
 import { ctx } from './state.js';
 import { audio } from './sound.js';
 import { RARE as R } from './data/tune.js';
+import { WORDS } from './data/words.js';
 import { T } from '../engine/core.js';
 
 const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -29,8 +30,7 @@ export function clearShow() {
 export function reveal(e) {
   if (banner?.e.big?.boss && !e.big?.boss) return;
   const rank=e.d.rareRank;
-  const title=rank ? ['','希 少 種','境 界 種','宵 灯 の 庭 ・ 主'][rank] :
-    e.big.boss ? '界 主 降 臨' : '共 鳴 ・ 中 ボ ス';
+  const title=rank ? WORDS.rareTitle[rank] : e.big.boss ? WORDS.bossTitle : WORDS.resoTitle;
   banner={e,title,age:0,duration:e.big?.boss || rank===3 ? R.intro : R.boundary};
   cue(rank ? 'rare':'rise',e.big?.boss || rank ? 1:.68);
 }
