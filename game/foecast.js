@@ -1,5 +1,6 @@
 // 通常敵の編成と詠唱。群れ全体が術師になるのを防ぐため、混ぜるのは1枠だけ。
-import { RAID as R, TUNE } from './data/tune.js';
+import { difficulty } from './difficulty.js';
+import { RAID as R, TUNE, DIFFICULTY as D } from './data/tune.js';
 import { GUEST } from './data/foes3.js';
 import { free, sideState, sideOf, sideDim } from './field.js';
 import { warnFx, ring } from './fx3d.js';
@@ -7,10 +8,13 @@ import { slamAt, close, snd } from './foeact.js';
 
 const living = o => o.hp > 0 && !o.fall;
 export function guest(dim, roll, side, list, rnd) {
-  if (!GUEST[dim] || roll < R.first || rnd() >= R.chance) return null;
+  if (!GUEST[dim] || roll < R.first || rnd() >= R.chance * difficulty(roll).guest) return null;
   if (roll >= R.necroRoll && rnd() < R.necroChance &&
       !list.some(o => o.k === 'necro' && living(o) && sideOf(o.x,o.z) === side)) return 'necro';
-  const key = roll >= R.batRoll && rnd() < R.batChance ? 'bat' : GUEST[dim];
+  // 左右の組み合わせを編成にも反映。召喚者の上限・枠数とドロップ元の世界は維持。
+  const other = GUEST[sideDim(1-side)];
+  let key = roll >= R.batRoll && rnd() < R.batChance ? 'bat' : GUEST[dim];
+  if (roll >= D.mixFrom && key !== 'bat' && other && other !== key && rnd() < D.mixChance) key = other;
   let count = 0;
   for (const o of list) if (o.k === key && living(o) && ++count >= R.perKind) return null;
   return key;
