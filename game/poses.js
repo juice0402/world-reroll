@@ -73,11 +73,18 @@ export function posePenguin(pg, s) {
   let tw = 0;   // 体の ひねり
   if (kind === 'arc') {
     // 剣：次の 一撃の 少し 前に 剣を うしろへ ひいて ため（ch）→ ひねりながら 横に ふりぬく → 余韻
-    const a = !atk && ch > .78 ? (ch - .78) / .22 : 0;
+    const w0 = W.wind && W.wind.f < 1 ? Math.min(.78, 1 - W.wind.f) : .78;   // 重い 武器は 早くから かまえる（data/weapons.js の wind）
+    const a = !atk && ch > w0 ? (ch - w0) / (1 - w0) : 0;
     const f = atk ? (p < .7 ? 1 : (1 - p) / .3) : 0, q = ease(Math.min(1, p / .32)), sweep = -1.45 + 2.25 * q;
     const ix = s.hold ? -1.15 : -.75 + w * .15, iz = s.hold ? -.25 : -.7;
-    fr.rotation.set(lerp(lerp(ix, -1.35, a), -1.5, f), atk ? sweep * f : -1.1 * a, lerp(lerp(iz, -.2, a), 0, f));
-    tw = (atk ? lerp(.3, -.3, q) * f : .22 * a) * heavy;
+    if (W.quake) {   // ハンマー：頭の 上まで 振りかぶって、前の 地面へ たたきつける
+      const up = ease(Math.min(1, a * 1.4)), dn = ease(Math.min(1, p / .28));
+      fr.rotation.set(atk ? lerp(lerp(-2.95, -1.3, dn), ix, p < .75 ? 0 : (p - .75) / .25) : lerp(ix, -2.95, up), 0, atk ? 0 : lerp(iz, 0, up));
+      tw = 0; body.rotation.x += atk ? -.14 * f : -.2 * up;   // 前かがみ（踏みこみの e）を 少し もどす：顔が かくれない
+    } else {
+      fr.rotation.set(lerp(lerp(ix, -1.35, a), -1.5, f), atk ? sweep * f : -1.1 * a, lerp(lerp(iz, -.2, a), 0, f));
+      tw = (atk ? lerp(.3, -.3, q) * f : .22 * a) * heavy;
+    }
   } else if (kind === 'bash') {
     // 盾：ためで 盾を 胸へ ひく → 強く 前へ 押し出す。受けた ときは 前に かまえて ふんばる
     const a = !atk && ch > .72 ? (ch - .72) / .28 : 0;
