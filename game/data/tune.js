@@ -91,6 +91,16 @@ export const IMPACT = {
 };
 
 // ペンギンの道具。入荷は通常の操作を覚えてから1系統ずつ。
+// ひれの先・道具の支点（胴の座標）と動作のタイミング
+export const ROOK_HOLD = {
+  tip:.385, front:.43, out:.24, round:.12, seam:.012, side:.62, bob:.018, start:.44, ready:.93, recover:.64,
+  loop:.315, bellY:.52, bellZ:.21, raise:.27, forward:.12, ring:.84, sway:5, cheer:.54, hop:.05,
+  lower:.26, putDown:.18, wall:7.5, boxY:.334, boxZ:.576, back:.12, drop:.09, squat:.055, bend:.14, hide:.42, show:.55,
+  open:1.4, wide:.32, high:.2, lip:.24, jaw:.68, gap:.047, chest:.08, breath:.055, inhale:.12, recoil:.17,
+  gemY:.32, gemZ:.23, core:.13, stone:.12, arc:.135, edge:.10, swallow:.78, flare:.65,
+  voiceY:.34, voiceZ:.2, inletY:.107, inletZ:.25, grip:.064, handleY:.061, join:.42, liftSpeed:16,
+  refill:.4, boxScale:.83, tilt:.17,
+};
 export const ROOK = {
   weapons:{
     gemspit:{kind:'bolt',model:'gemspit',links:['glacier','flare','thunder'],rate:1.35,mult:1.05,range:7,speed:16,knock:.25},

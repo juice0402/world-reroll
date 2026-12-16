@@ -45,13 +45,18 @@ for(const weapon of ['shortBow','oakStaff','bellRelic','fisherNet','woodFish']){
   posePenguin(pg,state);
   pg.wg.updateMatrix();
   const held=pg.wg.matrix.clone();
-  for(const id of ['snowVoice',weapon,'lavaGem',weapon]){
+  const wings=[...pg.fr.children,...pg.fl.children].filter(m=>m.userData.skin);
+  const rest=wings.map(m=>{m.updateMatrix();return m.matrix.clone();});
+  for(const id of ['snowVoice',weapon,'lavaGem',weapon,'guardChime',weapon,'boltNest',weapon]){
     dress(pg,{weapon:id,armor:'cloth',acc:[null,null]});
     posePenguin(pg,state);
     pg.g.updateMatrixWorld(true);
     assert(pg.wg.matrixWorld.elements.every(Number.isFinite),id);
     if(id==='lavaGem')assert(pg.eyes.beak.children[1].rotation.x>0);
-    if(id===weapon)assert(pg.wg.matrix.equals(held),weapon);
+    if(id===weapon){
+      assert(pg.wg.matrix.equals(held),weapon);
+      wings.forEach((m,i)=>assert(m.matrix.equals(rest[i]),weapon));
+    }
   }
   assert.equal(pg.eyes.beak.children[1].rotation.x,0,weapon);
   assert.deepEqual(pg.eyes.beak.scale.toArray(),[1,1,1],weapon);
@@ -62,16 +67,48 @@ for(const [id,d] of Object.entries(ROOK_ITEMS)){
   assert(art.cells.length>100 && art.cells.every(row=>row.every(Number.isFinite)),id);
   let vertices=0;iconModel(id,d.fx).traverse(m=>{vertices+=m.geometry?.attributes.position.count||0});assert(vertices>0);
   dress(pg,s.gear);
-  for(const sw of [1,.65,.2,0]){
-    posePenguin(pg,{t:1,dt:.02,sw,ch:.8,spd:1});
+  const pose=(ch,sw=0,dt=0,mv=0)=>{
+    posePenguin(pg,{t:1,dt,sw,ch,spd:1,mv});
     pg.g.updateMatrixWorld(true);
     pg.g.traverse(o=>assert(o.matrixWorld.elements.every(Number.isFinite),id));
-    if(d.kind==='voice'){
+    return pg.body.worldToLocal(pg.wg.getWorldPosition(new T.Vector3()));
+  };
+  const home=pose(0);
+  assert(pg.wg.visible);
+  if(d.kind==='voice')assert(home.x<-.5 && home.y<.4);
+  if(d.kind==='nestbox')assert(home.distanceTo(pose(1))<.001);
+  let last=home;
+  for(let frame=1;frame<=60;frame++){
+    const pos=pose(frame/60,0,1/60,1);
+    assert(last.distanceTo(pos)<.1,id+' ため中の移動');
+    last=pos;
+  }
+  for(const [ch,sw] of [[1,0],[0,1],[.1,.65],[.2,.2],[0,0]]){
+    const pos=pose(ch,sw);
+    if(d.kind==='voice' && (ch===1||sw>=.65)){
       const lip=pg.eyes.beak.localToWorld(new T.Vector3(0,0,.09));
-      const inlet=pg.wg.localToWorld(new T.Vector3(0,.11,-.16));
+      const inlet=pg.wg.localToWorld(new T.Vector3(0,.107,-.16));
       assert(lip.distanceTo(inlet)<.05);
+      for(const arm of [pg.fr,pg.fl]){
+        const tip=arm.children.filter(o=>o.userData.skin).at(-1);
+        const hand=pg.wg.worldToLocal(tip.localToWorld(new T.Vector3(0,-.5,0)));
+        assert(Math.abs(hand.x)<.08&&hand.y<0&&Math.abs(hand.z)<.04,id);
+      }
     }
-    if(d.kind==='gemspit'&&sw===.65) assert(pg.eyes.beak.children[1].rotation.x>0);
+    if(d.kind==='gemspit'&&sw===.65){
+      assert(!pg.wg.visible && pg.eyes.beak.children[1].rotation.x>0);
+    }
+    if(d.kind==='choir' && !sw){
+      assert(new T.Vector3(0,1,0).transformDirection(pg.wg.matrixWorld).y>.95);
+    }
+    if(d.kind==='nestbox'&&sw===.65)assert(!pg.wg.visible && pos.y<home.y-.06);
+  }
+  assert(pg.wg.visible);
+  if(d.kind==='voice'){
+    const first=pose(0,1,1/60);
+    assert(first.distanceTo(home)<.3);
+    for(let f=1;f<=4;f++)pose(0,1-f/12,1/60);
+    assert(pg.wg.getWorldPosition(new T.Vector3()).distanceTo(pg.eyes.beak.getWorldPosition(new T.Vector3()))<.31);
   }
   run(10);
   assert(c.REP.dmg[id]>0&&e.hp<e.max,id);

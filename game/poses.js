@@ -5,6 +5,8 @@
 //      down たおれた 0〜1, hold 拠点で 武器を 前に, pose 'sit' すわる（冒険終了）／'cheer' 帰還／'getup' 起きる（k 0→1）,
 //      side フリッパーの どちらで なぐるか, mom ソリの 勢い 0〜1 }
 // 待機の まばたき・首かしげ・持ち直しは 1羽ごとに ばらばらの 間（pg.L）。同じ ときに 同じ 動きを しない
+import {carry,releaseGrip} from './rookPose.js';
+const grips = new Set(['gemspit','voice','choir','nestbox']);
 const ease = x => 1 - (1 - x) ** 3;
 const lerp = (a, b, k) => a + (b - a) * k;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -22,7 +24,8 @@ export function posePenguin(pg, s) {
   const kind = W.bash ? 'bash' : W.twin ? 'flip' : W.sled ? 'sled' : W.kind === 'arc' ? 'arc' : W.model === 'bow' || W.pose === 'bow' ? 'bow' : 'staff', heavy = W.model === 'greatsword' || W.model === 'hammer' || W.model === 'axe' || W.model === 'ironball' ? 1.35 : 1;
   const sw = s.sw || 0, p = 1 - sw, atk = sw > 0, ch = s.ch || 0;
   const beak=pg.eyes.beak;
-  if(W.model==='voice') wg.rotation.set(0,0,0);
+  if (pg.rookGrip!==W.model) L.gripModel=null;
+  releaseGrip(pg);
   if(beak){beak.scale.setScalar(1);beak.children[1].rotation.x=0;beak.children[1].position.y=-.035;}
   // まばたき（ときどき 2回つづけて）・首かしげ・持ち直し（待機が つづいた とき）
   L.idle = s.mv || atk || ch > .05 ? 0 : L.idle + dt;
@@ -68,25 +71,9 @@ export function posePenguin(pg, s) {
   fl.rotation.set(s.mv ? -w * .35 : e * .7, 0, .3 + bob * .04 + aw * .25 + e * .35);
   wg.position.z = .02;
   let tw = 0;   // 体の ひねり
-  if(W.model==='gemspit'||W.model==='voice'){
-    // 膨らませる → 下くちばしを開く → 小さくのけぞる
-    const spit=W.model==='gemspit', puff=atk?0:ch*ch, open=atk?Math.sin(Math.PI*Math.min(1,p*1.4)):0;
-    if(beak){
-      beak.scale.set(1+.32*puff,1+.2*puff,1+.24*open);
-      beak.children[1].rotation.x=open*.68;
-      beak.children[1].position.y-=open*.047;
-    }
-    body.scale.x+=.08*puff;body.scale.z+=.055*puff;
-    body.rotation.x+=.12*puff-.17*open;
-    fr.rotation.set(spit?-.6-puff*.5:-1.53,spit?0:.62,spit?-.66:-.05);
-    fl.rotation.z+=.65*open;
-
-  } else if(W.model==='choir'){
-    fr.rotation.set(-.65-ch*.9-sw*.85,0,-.67-.38*sw);
-    fl.rotation.z+=sw*.54;body.position.y+=.085*sw;
-  } else if(W.model==='nestbox'){
-    fr.rotation.set(-1.15+.94*sw,0,-.4);body.rotation.x+=.24*sw;
-    wg.visible=!pg.noWeapon&&sw<.66;
+  const specialGrip = grips.has(W.model);
+  if (specialGrip) {
+    fr.rotation.set(-.7,0,-.6);
   } else if (kind === 'arc') {
     // 剣：次の 一撃の 少し 前に 剣を うしろへ ひいて ため（ch）→ ひねりながら 横に ふりぬく → 余韻
     const a = !atk && ch > .78 ? (ch - .78) / .22 : 0;
@@ -133,13 +120,7 @@ export function posePenguin(pg, s) {
     fr.rotation.set(lerp(fr.rotation.x, -1.6, k), 0, lerp(fr.rotation.z, -1.9, k)); fl.rotation.set(lerp(fl.rotation.x, -1.6, k), 0, lerp(fl.rotation.z, 1.9, k));
     body.position.y += j * .14; body.scale.y += k * .08 - (sR > .4 && sR < .55 ? .06 : 0);
   }
-  if(W.model==='voice' && beak && (atk||ch>.01) && !sW && !(sR>0 && sR<1)){
-    // 右ひれを動かしても吹き口はくちばしの先。両方とも胴のローカル座標で合わせる。
-    wg.quaternion.copy(fr.quaternion).invert();
-    wg.position.copy(beak.position);
-    wg.position.y-=.11;wg.position.z+=.25;
-    wg.position.sub(fr.position).applyQuaternion(wg.quaternion);
-  }
+  if (specialGrip && !sW && !(sR>0 && sR<1)) carry(pg,W.model,ch,sw,s.mv?w:0,dt);
   // マフラーの 尾：たれて 軽く 流れる → 歩くと うしろへ → 攻撃・解放で 強く なびく。曲がると 外へ おくれて ついてくる
   const wind = Math.max(s.mv ? .55 : 0, atk && kind !== 'staff' && kind !== 'bow' ? 1 : 0, sR > 0 && sR < .6 ? 1 : 0, s.mom || 0);
   pg.wind = lerp(pg.wind || 0, wind, Math.min(1, dt * 7));
