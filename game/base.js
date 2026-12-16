@@ -2,6 +2,8 @@
 // ページ：home ホーム／gear 装備／chg 変更の 一覧／det くわしく／cus カスタム／tree スキルツリー／shop お店／go 出撃／set 設定
 // 素材で 解放するのは お店だけ（12/15 しょーくん）。装備の 画面は つけるだけ。カスタムは 枠に おぼえる
 import { SAVE, save, calc, unlock, canPay, setCustom, pointsLeft, HOLE_OWNER } from './build.js';
+import { STARTERS } from './data/starter.js';
+import { starterPage, previewWeapon } from './starter.js';
 import { pageMotion, leaveBase } from './uiMotion.js';
 import { TUNE } from './data/tune.js';
 import { GEAR, GEAR_IDS } from './data/gear.js';
@@ -139,7 +141,8 @@ export function nav(p, patch) { hist.push(UI.page); UI.page = p; Object.assign(U
 function back() { UI.page = hist.pop() || 'home'; sfx('back'); closeSheet(); render(); }
 
 const TITLE = { diff: () => U.diffT, gear: () => U.gear, chg: () => fill(U.chgT, { s: WORDS.tab[famOf(UI.slot)] }), det: () => fill(U.detT, { s: WORDS.tab[famOf(UI.slot)] }), cus: () => U.cusT, tree: () => U.treeT, shop: () => WORDS.shop[UI.shop], go: () => U.goT, set: () => U.setT };
-const PAGES = { diff: diffPage, res: resPage, home: homePage, gear: gearPage, chg: chgPage, det: detPage, cus: cusPage, tree: treePage, shop: shopPage, go: goPage, set: setPage };
+let starter = STARTERS[0], previewGear;
+const PAGES = { starter: starterPage, diff: diffPage, res: resPage, home: homePage, gear: gearPage, chg: chgPage, det: detPage, cus: cusPage, tree: treePage, shop: shopPage, go: goPage, set: setPage };
 let action = null, lastShop;
 export function render() {
   if (lastPage === 'shop' && (UI.page !== 'shop' || lastShop !== UI.shop)) leaveAtelier();
@@ -157,6 +160,10 @@ export function render() {
   const pg = $('bpage'), SC = '.scroll,.pnl,.arow,#sList', key = [p, UI.shop, UI.tab, UI.wk, UI.slot, UI.hole].join(':');
   const keep = key === lastKey ? [...pg.querySelectorAll(SC)].map(e => [e.scrollTop, e.scrollLeft]) : null, top = b.scrollTop;
   pg.innerHTML = PAGES[p]();
+  if (p === 'starter') {
+    previewGear = { ...SAVE.gear, weapon: starter.id };
+    previewWeapon(pg, starter);
+  }
   if (keep) { pg.querySelectorAll(SC).forEach((e, i) => { if (keep[i]) [e.scrollTop, e.scrollLeft] = keep[i]; }); b.scrollTop = top; } else if (p !== lastPage) b.scrollTop = 0;
   if (p === 'diff') {
     const row = pg.querySelector('.tierRows'), active = row.querySelector('.sel');
@@ -176,8 +183,8 @@ export function stageInfo() {
   const mode = p === 'shop' ? 'shop:' + UI.shop : el && el.dataset.m === 'pen' ? 'pen' : 'none';
   // お店は 工房を くっきり・まわりの 景色は うすく やわらかく（全体を 強く ぼかさない・指南書 43）
   const won = p === 'res' && SAVE.last && SAVE.last.ok;   // 帰還成功は 晴れて ぴょん・冒険終了は 夕方で すわる
-  const blur = p === 'res' ? (won ? 'soft' : 'dusk') : p === 'home' || p === 'go' || p === 'diff' || p === 'set' || p === 'shop' ? 'soft' : 'deep', pose = p === 'res' ? (won ? 'cheer' : 'tired') : '';
-  let gear = SAVE.gear;
+  const blur = p === 'res' ? (won ? 'soft' : 'dusk') : p === 'starter' || p === 'home' || p === 'go' || p === 'diff' || p === 'set' || p === 'shop' ? 'soft' : 'deep', pose = p === 'res' ? (won ? 'cheer' : 'tired') : '';
+  let gear = p === 'starter' ? previewGear : SAVE.gear;
   if (p === 'det' && UI.pick && GEAR[UI.pick]) { const k = UI.slot; gear = JSON.parse(JSON.stringify(SAVE.gear)); if (k.startsWith('acc')) gear.acc[+k[3]] = UI.pick; else gear[k] = UI.pick; }
   if (!el || mode === 'none') return { mode: 'none', blur, cy: h * .4, hh: h * .5, cw: 300, gear, pose };
   const r = el.getBoundingClientRect();
@@ -219,6 +226,15 @@ function onClick(e) {
   action = { ...b.dataset };
   queueMicrotask(() => { action = null; });
   const a = b.dataset.a, id = b.dataset.id, k = b.dataset.k;
+  if (UI.page === 'starter' && e.currentTarget === $('base')) {
+    if (a === 'tryWeapon') {
+      const w = STARTERS.find(o => o.id === id);
+      if (w && w !== starter) { starter = w; previewGear.weapon = w.id; previewWeapon($('bpage'), w); sfx('tap'); }
+    } else if (a === 'firstGo') {
+      put('weapon', starter.id); sfx('equip'); O.onGo(0);
+    }
+    return;
+  }
   if (a === 'back') back();
   else if (a === 'nav') nav(b.dataset.p, b.dataset.p === 'shop' ? { shop: id, tab: 0, spick: null, said: '', sayKey: '' } : b.dataset.p === 'chg' ? { slot: k, pick: cur(k), wk: 'all' } : null);
   else if (a === 'sel') { UI.slot = k; nav('chg', { pick: cur(k), wk: 'all' }); }
