@@ -97,3 +97,19 @@ export const TUNE_UI = [
   ['spEasy', 'ツリー はじめの 点の 数', 0, 12, 1],
   ['spMax', 'ツリーの ポイント 何点まで', 4, 25, 1],
 ];
+
+// 通常世界の増援。ロールは開始地点を含む絶対値。各群れで通常枠を最大1つ置換。
+export const RAID = {
+  first: 3, chance: .65, batRoll: 5, batChance: .28, perKind: 5,
+  necroRoll: 7, necroChance: .32, bones: 2, lifetimeBones: 4, radius: 1.65, safe: 1.25,
+  retreat: .48, recovery: .45, minimumWind: .55,
+  necro: { hp: 38, spd: 1.25, dmg: 5, area: .95, r: .45, range: 6, cd: 6, windup: 1.35 },
+  bone: { hp: 9, spd: 2.6, dmg: 4, r: .29,
+    atk: { kind: 'pinch', reach: .75, arc: 95, wind: .45, hitT: .16, rec: .45, cd: 1.3 } },
+  bud: { hp: 26, spd: 1.75, dmg: 6, r: .43,
+    atk: { kind: 'leap', reach: 2.6, wind: .58, hitT: .42, lunge: 6, hop: .85, rec: .65, cd: 2 } },
+  kiln: { hp: 22, spd: 1.3, dmg: 7, r: .39, range: 6, cd: 3.8, windup: 1.12, area: 1.2 },
+  prism: { hp: 16, spd: 1.6, dmg: 4, r: .36, range: 6, cd: 3.4, windup: .85, fan: 3, fanA: .36, shotSpd: 4.6 },
+  bat: { hp: 13, spd: 2.4, dmg: 5, r: .31,
+    atk: { kind: 'dive', reach: 2.7, wind: .5, hitT: .36, lunge: 10, rec: .55, cd: 1.8 } },
+};
