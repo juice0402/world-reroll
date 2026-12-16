@@ -7,6 +7,8 @@
 //   wind 予備動作の 秒（TUNE.foeWind 倍）・reach とどく・arc 角度・hitT 攻撃の 秒・lunge 前へ 出る 速さ・hop 高さ・rec もどりの 秒・cd 次まで・area まわりの 半径・alt 1回おきの 2つめ
 // quirk：待機の しぐさ（sniff くんくん・click カチカチ・ear 耳ぴく）・die：たおれ方（roll ころん・pop ぽん・flip ひっくりかえる・crumble くずれる）
 import { FOES2 } from './foes2.js';   // 火山・森林・結晶洞窟と 特別な 世界の 敵
+import { owl } from './foes2.js';
+import { mushroom, bee, dressBoss } from './foeArt.js';
 const legs4 = (w, h, x, zf, zb, s, c = 'b') => [[w, h, w, -x, h / 2, zf + s, c], [w, h, w, x, h / 2, zf - s, c], [w, h, w, -x, h / 2, zb - s, c], [w, h, w, x, h / 2, zb + s, c]];
 const pair = (b) => [b, [b[0], b[1], b[2], -b[3], b[4], b[5], b[6]]];
 const mv = (ps, dx, dy, dz) => ps.map(b => [b[0], b[1], b[2], b[3] + dx, b[4] + dy, b[5] + dz, b[6]]);
@@ -24,15 +26,6 @@ const BOAR_HEAD = [
 ];
 const bLegs = s => legs4(.13, .24, .19, .3, -.3, s);
 const bStomp = [[.13, .17, .13, -.19, .2, .38, 'b'], ...bLegs(0).slice(1)];   // 左の 前足を 上げる（踏み鳴らす）
-// ハチ（草原・飛んで 追う）：黄色い 四角い 頭に 水色の 目・黒と 黄の しまの 胴・うすい 羽
-const BEE = [
-  [.32, .28, .22, 0, .28, -.08, 'a'], [.33, .29, .06, 0, .28, -.06, 'k'], [.28, .24, .06, 0, .28, -.17, 'k'], [.2, .18, .1, 0, .27, -.25, 'a'], [.06, .06, .08, 0, .27, -.33, 'k'],
-  [.34, .32, .28, 0, .33, .17, 'a'], ...pair([.08, .1, .03, -.08, .35, .315, 'g']),
-  ...pair([.03, .12, .03, -.08, .54, .2, 'k']), ...pair([.06, .06, .06, -.08, .61, .2, 'k']),
-  ...pair([.04, .1, .04, -.08, .1, .02, 'k']),
-];
-const BEE_A = [...BEE, ...pair([.05, .3, .2, -.2, .58, -.06, 'v'])];            // 羽 上
-const BEE_B = [...BEE, ...pair([.32, .04, .2, -.3, .44, -.06, 'v'])];           // 羽 横
 // 砂サソリ（砂漠・かたい）：平たい 胴を 3ふし・高く 曲がる 尾に 黄の 針・大きな 黄の はさみ
 const SC_BODY = [
   [.44, .2, .26, 0, .2, .22, 'a'], [.5, .22, .22, 0, .21, 0, 'a'], [.44, .2, .2, 0, .2, -.2, 'a'], [.52, .05, .05, 0, .33, .02, 'c'], [.46, .05, .05, 0, .31, -.18, 'c'],
@@ -82,7 +75,7 @@ export const FOES = {
     name: 'ハチ', act: 'chase', hp: 7, spd: 2.4, dmg: 3, r: .3, size: .75, look: { fps: 16, fly: .45 }, die: 'pop',
     atk: { kind: 'dive', wind: .35, reach: 2.4, hitT: .3, lunge: 9, rec: .35, cd: 1.4 },
     pal: { a: 0xe6a82e, k: 0x2a2018, g: 0x6fe6ff, v: 0xeef6fb },
-    model: BEE_A, model2: BEE_B,
+    model: bee(true), model2: bee(false),
   },
   scorpion: {
     name: '砂サソリ', act: 'chase', hp: 34, spd: 1.35, dmg: 6, r: .45, size: .9, look: { fps: 8, sway: .03 }, quirk: 'click', die: 'flip',
@@ -122,11 +115,9 @@ export const FOES = {
   // 遠くから 撃つ（火山・森・結晶の 敵が 来るまで 3つの 世界で 少しだけ。色は data/dims.js）。撃つ 前に ぷくっと ふくらむ
   shooter: {
     name: 'きのこ', act: 'shoot', hp: 16, spd: 1.6, dmg: 5, r: .4, range: 6.5, shotCd: 2.4, shotSpd: 5.5, size: 1, look: { fps: 3, bob: .03 }, die: 'roll',
-    model: [
-      [.42, .55, .42, 0, .28, 0, 'a'], [.82, .3, .82, 0, .7, 0, 'b'], [.5, .16, .5, 0, .93, 0, 'b'],
-      [.14, .06, .14, .2, .88, .14, 'w'], [.12, .06, .12, -.22, .87, -.1, 'w'],
-      [.08, .1, .04, -.1, .4, .22, 'e'], [.08, .1, .04, .1, .4, .22, 'e'],
-    ],
+    pal: { a: 0xd8c39a, b: 0xc74b42, e: 0x2a2420, w: 0xffefcf },
+    model: mushroom(.045), model2: mushroom(-.045), quirk: 'blink',
+    poses: { wind: mushroom(0,false,true), quirk: mushroom(0,true) },
   },
 };
 Object.assign(FOES, FOES2);
@@ -134,8 +125,8 @@ Object.assign(FOES, FOES2);
 // slamEnd：突進の おわりに まわりへ 衝撃（半径）・atk.area：とびかかり／はねるの 着地に まわりへ 衝撃
 const big = (ps, s) => ps && ps.map(b => [b[0] * s, b[1] * s, b[2] * s, b[3] * s, b[4] * s, b[5] * s, b[6]]);
 function boss(k, s, o) {
-  const d = FOES[k], P = {}; for (const n in d.poses || {}) P[n] = big(d.poses[n], s);
-  return Object.assign({}, d, { model: big(d.model, s), model2: big(d.model2, s), poses: P, size: (d.size || 1) * s, r: d.r * s * .8, boss: 1, cap: 3 }, o);
+  const d = k === 'owlMage' ? { ...FOES[k], ...owl(true) } : FOES[k], P = {}; for (const n in d.poses || {}) P[n] = big(d.poses[n], s);
+  return Object.assign({}, d, { artScale: s, model: big(d.model, s), model2: big(d.model2, s), poses: P, size: (d.size || 1) * s, r: d.r * s * .8, boss: 1, cap: 3 }, o);
 }
 Object.assign(FOES, {
   bossBoar: boss('boar', 2.3, { name: '大角イノシシ', hp: 1100, dmg: 14, spd: 1.7, near: 9, windup: 1.1, dash: 12, dashT: .75, cd: 2.4, slamEnd: 2.4, rearT: .6, sniffT: .7,
@@ -178,6 +169,7 @@ Object.assign(FOES, {
   const H = (dy, dz) => big(mv(CROWN, 0, dy, dz), 3.2), B = FOES.bossSprout, P = B.poses;
   B.model = [...B.model, ...H(0, 0)]; B.model2 = [...B.model2, ...H(0, 0)];
   B.poses = Object.assign({}, P, { wind: [...P.wind, ...H(-.04, 0)], hit: [...P.hit, ...H(0, .06)], quirk: [...P.quirk, ...H(0, 0)] }); }
+for (const [key,d] of Object.entries(FOES)) if (d.boss) dressBoss(key,d,d.artScale);
 export const FOE_IDS = Object.keys(FOES);
 
 // こまの 並び：0 歩き A・1 歩き B・2 予備動作・3 攻撃・4 しぐさ・5 予備動作 2・6 攻撃 2（ない こまは 近い こまで うめる）
