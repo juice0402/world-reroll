@@ -1,12 +1,12 @@
 // 敵：わく・考える（data/foes.js の act）・ぶつかる・たおれる。通常敵を まとめて むれ描き 1つ（敵が ふえても 描く回数は ふえない）
 // ならびの 表（マスごとの つながり）で となりの 敵だけを 見る＝300体でも 軽い
 import { beginRigs, endRigs, clearRigs, drawRig } from './foeRig.js';
-import { makeFoeBatch } from './foeBatch.js';
 import { createSwarm } from '../engine/swarm.js';
 import { guest, cast } from './foecast.js';
 import { TUNE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
 import { FOES } from './data/foes.js';
+import { makeFoeBatch } from './foeBatch.js';
 import { foePal, foeMotion, DIE_SEC } from './foelook.js';
 import { tryAttack, stepAttack, stomp, snd, close, slamAt } from './foeact.js';
 import { SHOT } from './data/models.js';
