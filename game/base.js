@@ -24,7 +24,7 @@ import { GY } from './glyphs.js';
 import { homePage, goPage, diffPage, setPage, resPage } from './basepages.js';
 import { gearPage, chgPage, detPage, cusPage } from './pagegear.js';
 import { shopPage, treePage } from './pageshop.js';
-import { ATELIER, forgeAt, forging, leaveAtelier, matInfo } from './atelier.js';
+import { ATELIER, forgeAt, forging, leaveAtelier, matInfo, itemInfo } from './atelier.js';
 
 export const $ = id => document.getElementById(id), U = WORDS.ui;
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -210,7 +210,7 @@ function doUnlock(id, btn) {
 // 素材を はらって 解放（1回だけ）。quiet：展示が 回るので 店主の ぴょんと きらきらは なし
 export function finishUnlock(id, btn, quiet) {
   if (!unlock(id)) { sfx('hurt'); toast(U.short); render(); return false; }
-  chime(); if (!quiet) { O.react && O.react(); burst(btn); } UI.said = 1; UI.saidT = performance.now();
+  chime(); if (!quiet) { O.react && O.react(); burst(btn); } else O.turn && O.turn(); UI.said = 1; UI.saidT = performance.now();
   toast(fill(U.gotIt, { n: nameOf(id) })); render(); return true;
 }
 export function toast(s) { const t = $('btoast'); t.textContent = s; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); }
@@ -266,6 +266,7 @@ function onClick(e) {
   else if (a === 'stats') openSheet('stats');
   else if (a === 'mats') openSheet('mats');
   else if (a === 'matinfo') openSheet('mat', id);
+  else if (a === 'iteminfo') openSheet('item', id);
   else if (a === 'last') openSheet('last');
   else if (a === 'close') closeSheet();
   else if (a === 'body') { SAVE.body = id; save(); sfx('tap'); O.onOpt && O.onOpt(); render(); }
@@ -317,8 +318,8 @@ function toggleNode(id, btn) {
 // 下から 出る 板（ステータス・素材・前回の 成績）
 function openSheet(k, id) {
   $('sheet').hidden = false; sfx('tap');
-  const T = { stats: U.stats, mats: U.matsT, last: U.lastT, presets: U.presetT, mat: id && nameOf(id) }[k]; $('sTitle').textContent = T;
-  $('sList').innerHTML = k === 'mat' ? matInfo(id) : k === 'stats' ? statsHtml() : k === 'mats' ? `<div class="mgrid">${MAT_IDS.map(m => matCard(m)).join('')}</div>` : k === 'presets' ? presetHtml() : SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`;
+  const T = { stats: U.stats, mats: U.matsT, last: U.lastT, presets: U.presetT, mat: id && nameOf(id), item: id && nameOf(id) }[k]; $('sTitle').textContent = T;
+  $('sList').innerHTML = k === 'mat' ? matInfo(id) : k === 'item' ? itemInfo(id) : k === 'stats' ? statsHtml() : k === 'mats' ? `<div class="mgrid">${MAT_IDS.map(m => matCard(m)).join('')}</div>` : k === 'presets' ? presetHtml() : SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`;
 }
 function closeSheet() { $('sheet').hidden = true; }
 function presetHtml() {

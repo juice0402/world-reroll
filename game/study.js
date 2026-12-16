@@ -87,5 +87,5 @@ export function study() {
       edge.visible = u > .82 && flip < 1.25; if (flip >= 1.25) { flip = -1; spine.rotation.z = .22; next = t + 3.2 + rng() * 1.6; } }   // めくり終わりに 一瞬 光る → 新しい 紙が 右に もどる
     for (const m of dust) { const d = m.userData, s = Math.sin(t * .4 + d.a); m.position.set(d.x + s * .08 + (d.y - 1.4) * .45, d.y + Math.sin(t * .25 + d.a * 2) * .12, d.z); }
   }
-  return { g, pg, fx: {}, update, react() { pg.hop = .6; next = 0; } };   // 解放：ぴょん・すぐ めくる
+  return { g, pg, fx: {}, update, react() { pg.hop = .6; next = 0; }, turn() { next = 0; } };   // 解放：ぴょん・すぐ めくる
 }

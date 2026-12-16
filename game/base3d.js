@@ -135,6 +135,6 @@ export function makeBase3d() {
       if (!active || pg.reply>0) return false;
       pg.reply=1; return true;
     },
-    react() { shops.react(); },
+    react() { shops.react(); }, turn() { shops.turn(); },
   };
 }
