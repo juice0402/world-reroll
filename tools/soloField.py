@@ -31,6 +31,10 @@ def cases(group):
     if group=='smoke':
         yield job(initial)
         yield job(kit(1),start=9,boss=1,seconds=100,render=5)
+    if group=='idle-boss':
+        # 近接後は移動・必殺技を止める。到達していない試行は区別する。
+        for boss in range(1,7):
+            yield job(kit(9),11,49,150,boss=boss,navigate=True,paired=True,idleBoss=True)
     if group=='sustain':
         # 回復型で武器だけを変更。星4種は共鳴3段と回復を両立した型も別に測る。
         heal=kits[9][1]
@@ -154,7 +158,7 @@ def run(args):
             pg.goto(f'http://127.0.0.1:{server.server_port}/index.html?dev=1',timeout=90000)
             pg.wait_for_function('window.__ctx && window.__boot',timeout=90000)
             pg.evaluate(Path(__file__).with_suffix('.js').read_text())
-            if args.group in ('sustain','report','soak','cycles','rate','detour'):
+            if args.group in ('idle-boss','sustain','report','soak','cycles','rate','detour'):
                 pg.evaluate('window.requestAnimationFrame=()=>0')
             client=None if args.web else pg.context.new_cdp_session(pg)
             begin=time.monotonic()
@@ -180,7 +184,7 @@ def run(args):
 
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
-    ap.add_argument('group',choices=('sustain','report','smoke','grow','pairs','matrix','route','boss','gate','full',
+    ap.add_argument('group',choices=('idle-boss','sustain','report','smoke','grow','pairs','matrix','route','boss','gate','full',
                     'cycles','soak','high','heal','rate','detour','extended','legal-matrix','legal-route','legal-boss'))
     ap.add_argument('--web',action='store_true')
     ap.add_argument('--part',type=int,default=0)

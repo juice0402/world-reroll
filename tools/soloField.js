@@ -42,6 +42,10 @@ async () => {
     const live=c.foesList.filter(e=>e.hp>0&&!e.fall&&e.drop<=0);
     const near=e=>Math.hypot(e.x-x,e.z-z);
     const e=live.find(e=>e.big?.boss)||live.sort((u,v)=>near(u)-near(v))[0];
+    if(a.idleBoss && r.phase==='boss' && e?.big?.boss && near(e)<2){
+      a.idleBoss='stopped';
+    }
+    if(a.idleBoss==='stopped' && r.phase==='boss'){stick.sim(null);return}
     if(a.style!=='flee'&&e&&near(e)<5&&!p.spT&&!p.spW)__special();
     if(a.style==='still')return;
     const gate=c.portalAt(), warn=r.phase==='warn';

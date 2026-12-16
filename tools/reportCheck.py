@@ -53,7 +53,7 @@ def check(page, tag):
         page.locator(sel).first.evaluate('e=>e.click()')
     def snap(name):
         page.wait_for_timeout(650)
-        page.screenshot(path=str(OUT/f'report-{tag}-{name}.png'),timeout=90000)
+        page.screenshot(path=str(OUT/f'report-{tag}-{name}.png'),animations='disabled',timeout=90000)
         assert page.evaluate('noClip()'),name
     page.evaluate(SETUP)
     page.wait_for_timeout(600)
@@ -98,17 +98,18 @@ def check(page, tag):
     }""")
     snap('practice')
     assert page.locator('.strawHits b:visible').count()==9
-    page.evaluate("window.requestAnimationFrame=()=>0;__ctx.paused=false")
     assert page.evaluate('''()=>{
         const all=[...document.querySelectorAll('.strawHits b')].map(e=>e.getBoundingClientRect());
         return all.every((a,i)=>all.slice(i+1).every(b=>
           a.bottom<=b.top || b.bottom<=a.top || a.right<=b.left || b.right<=a.left));
     }''')
-    click('[data-test=reset]')
-    page.evaluate('__ctx.paused=true')
-    assert not page.locator('.strawHits b:visible').count()
-    page.evaluate('__ctx.paused=false')
-    click('[data-test=exit]')
+    # 自動攻撃が次のフレームで始まる前にリセット直後を検査する。
+    page.evaluate('''()=>{
+        __ctx.paused=false;
+        document.querySelector('[data-test=reset]').click();
+        verify(!document.querySelector('.strawHits b:not([hidden])'),'reset');
+        document.querySelector('[data-test=exit]').click();
+    }''')
     assert not page.locator('.strawHits b').count()
     print(tag,'OK',flush=True)
 
