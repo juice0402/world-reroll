@@ -1,17 +1,20 @@
 // カード提示時に抽選したIDを、そのまま出現・図鑑・報酬に使う。
 import { RARE as R } from './tune.js';
+import { WORDS } from './words.js';
 
+// 名前と 図鑑の ひとことは data/words.js の rare（[名前, ひとこと]）。ここは 世界・もとの 敵・色だけ
+const row = (id, dims, base, a, g) => [WORDS.rare[id][0], dims, base, a, g, WORDS.rare[id][1]];
 export const RARITIES = {
-  dawnBoar: ['朝露の金猪',['grass'],'boar',0xe09a39,0x69f7ba,'朝露を全部集めてから走る。一歩目で半分こぼす。'],
-  duskFox: ['夕映えの砂狐',['desert'],'fennec',0xd45e47,0xffca60,'夕焼けに紛れて昼寝をする。朝焼けでも、もう一度寝る。'],
-  moonHare: ['月白うさぎ',['snow'],'bunny',0x9ee5fa,0x779aff,'月まで跳べた夜も、足あとだけは雪の上に残った。'],
-  sunShell: ['日輪甲虫',['volcano'],'lavaBeetle',0x962b46,0xff983c,'背中に日が昇る。寝返りを打つと近所の朝がやり直しになる。'],
-  mossOwl: ['苔むす賢者',['forest'],'owlMage',0x38736c,0xaff564,'考え込んでいたら苔が生えた。何を考えていたかは、苔に聞いてほしい。'],
-  roseCrab: ['薔薇水晶ガニ',['crystal'],'crystalCrab',0xea779e,0xffcfec,'片方のハサミで花束を作り、もう片方で丁寧に切りそろえる。残るのは茎。'],
-  groveWing: ['花冠のミツバチ',['grass','forest'],'bee',0xf59e36,0xff81bc,'草原で花粉を集め、森で花を届ける。送り主も受取人も本人。'],
-  kilnFox: ['蜃気楼の双尾',['desert','volcano'],'fennec',0x5e3d97,0xff663b,'尾がふたつ見えるのは暑さのせい。数えてみたら本当にふたつあった。'],
-  iceLuna: ['氷鏡の夜蝶',['snow','crystal'],null,0x588eea,0x82fbff,'羽の模様は夜空の地図。裏返すと帰り道になる。'],
-  lantern: ['宵灯の女帝',['garden'],null,0x843989,0xffb244,'消灯の見回り中。最後の一灯を探して、朝まで自分の光を追っている。'],
+  dawnBoar: row('dawnBoar', ['grass'], 'boar', 0xe09a39, 0x69f7ba),
+  duskFox: row('duskFox', ['desert'], 'fennec', 0xd45e47, 0xffca60),
+  moonHare: row('moonHare', ['snow'], 'bunny', 0x9ee5fa, 0x779aff),
+  sunShell: row('sunShell', ['volcano'], 'lavaBeetle', 0x962b46, 0xff983c),
+  mossOwl: row('mossOwl', ['forest'], 'owlMage', 0x38736c, 0xaff564),
+  roseCrab: row('roseCrab', ['crystal'], 'crystalCrab', 0xea779e, 0xffcfec),
+  groveWing: row('groveWing', ['grass','forest'], 'bee', 0xf59e36, 0xff81bc),
+  kilnFox: row('kilnFox', ['desert','volcano'], 'fennec', 0x5e3d97, 0xff663b),
+  iceLuna: row('iceLuna', ['snow','crystal'], null, 0x588eea, 0x82fbff),
+  lantern: row('lantern', ['garden'], null, 0x843989, 0xffb244),
 };
 export const tier = id => id==='lantern' ? 3 : RARITIES[id]?.[1].length || 0;
 export function rarePick(dim, other, roll, rnd) {

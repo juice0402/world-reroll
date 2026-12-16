@@ -48,6 +48,8 @@ export const IVAR2 = {
   frostRing(b) { for (const [x, y] of [[-5, -11], [0, -12], [5, -11]]) b.crystal(x, y, 0, 2, 2, 'c', 'i', 'a'); },   // つらら
   thunderRing(b) { P.cutTop(b, 6); P.bolt(b, [[3, 14, 0], [-3, 10, 0], [2, 10, 0], [-3, 5, 0]]); },   // いなずまの 石
   emberRing(b) { P.cutTop(b, 7); P.fire(b, 0, 8, 0, 1); },   // 炎の 石
+  venomRing(b) { P.cutTop(b, 6); P.drip(b, 0, 8, 0, 'v'); b.orb(-5, 13, 1, 1, 1, 1, 'l'); b.orb(5, 11, 1, 1, 1, 1, 'l'); },   // 毒の しずくの 石と 泡
+  stormCharm(b) { b.orb(-5, 11, 0, 4, 3, 3, 'w'); b.orb(1, 13, 0, 4, 3, 3, 'w'); b.orb(6, 11, 0, 3, 2, 3, 0xc9d4e2); b.box(-8, 8, -2, 8, 9, 2, 0xb4c0d2); },   // 上に 雷雲
   plainRing(b) { P.cutTop(b, 6); },   // 石の ない 輪だけ
   lifeRing(b) { P.cutTop(b, 7); P.heart(b, 0, 10, 0, 4, 'C', 2); },   // ハートの 石
   ironHeart(b) { P.cutTop(b, 6); for (let y = 6; y <= 13; y++) { const w = y < 9 ? y - 5 : 4; b.box(-w, y, -2, w, y, 2, y === 13 ? 'w' : 's'); } b.box(-1, 8, 3, 1, 11, 3, 'C'); },   // 鉄の 盾の 石
