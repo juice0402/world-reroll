@@ -14,6 +14,8 @@
 | GPT | 4系統の持ち方・動作修正 | game/poses.js（#66追加部）・rookPose.js・data/tune.js・tools/rookCheck.mjs | gpt/penguin-arsenal・PR #66・受けわたし：魔石の口運び、鈴の振り子、メガホンと巣箱の両ひれ。模型を斜め・側面から確認。実機で初撃と設置の見え方を確認希望 | 12/16 |
 | GPT | #67との接続・専用武器の姿勢検査 | game/poses.js（#66自分の追加箇所）・tools/rookCheck.mjs | gpt/penguin-arsenal・PR #66・受けわたし：くちばし初期化を移動。#67の構えを保持し、5種の持ち替えと#64・#65合同点検OK | 12/16 |
 
+- GPT | #68との接続と新武器の手応え | game/combat.js・data/weapons.js・rook.js・data/tune.js・tools/rookCheck.mjs（#66の追加部分） | gpt/penguin-arsenal | 12/16
+
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
