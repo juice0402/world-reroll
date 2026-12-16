@@ -163,22 +163,27 @@ canvas.ic{display:block}
 .whole{margin:0;text-align:center;font-size:12px;letter-spacing:.14em;color:var(--iv2)}
 
 /* スキルツリー：縦 5本・ひし形 */
-.tcols{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding-top:6px}
-.tcol{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;min-height:0}
-.tnodes{position:relative;flex:1;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:6px 0}
-.tnodes::before,.tnodes::after{content:'';position:absolute;left:50%;width:3px;margin-left:-1.5px;bottom:37px;border-radius:2px}
-.tnodes::before{top:37px;background:rgba(242,235,218,.12)}
-.tnodes::after{height:calc((100% - 74px) * var(--lit));background:var(--c);box-shadow:0 0 8px var(--c)}
+/* スキルツリー（12/16 作り直し）：5本の 道を 同じ はばの 列に・点は 列の まん中に そろえる・道の 名前の 札は 同じ はば。えらんだ 点は 金の 二重の ひし形（鍛冶屋の えらんだ 枠と 同じ 色） */
+.tcols{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--gx);padding-top:6px}
+.tcol{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:10px;min-height:0;border-radius:var(--r);background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--c) 9%,transparent) 55%,color-mix(in srgb,var(--c) 16%,transparent))}
+.tcol.cur{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 6%,transparent),color-mix(in srgb,var(--c) 16%,transparent) 55%,color-mix(in srgb,var(--c) 26%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent)}
+.tnodes{position:relative;flex:1;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:8px 0 4px}
+.tnodes::before,.tnodes::after{content:'';position:absolute;left:50%;width:4px;margin-left:-2px;bottom:35px;border-radius:2px}
+.tnodes::before{top:39px;background:repeating-linear-gradient(180deg,rgba(242,235,218,.2) 0 6px,rgba(242,235,218,.07) 6px 12px)}
+.tnodes::after{height:calc((100% - 74px) * var(--lit));background:linear-gradient(0deg,var(--c),color-mix(in srgb,var(--c) 60%,#fff));box-shadow:0 0 10px var(--c)}
 .nd{position:relative;z-index:1;display:grid;place-items:center;width:62px;height:62px;padding:0;background:none;border:0}
-.dia{display:grid;place-items:center;width:46px;height:46px;transform:rotate(45deg);background:linear-gradient(135deg,#3b404a,#22262d);border:2px solid rgba(242,235,218,.16);border-radius:12px}
+#base .nd.sel{border:0!important;background:none!important;box-shadow:none!important}
+.dia{display:grid;place-items:center;width:44px;height:44px;transform:rotate(45deg);background:linear-gradient(145deg,#49464e,#292a35);border:2px solid var(--bd);border-radius:9px;box-shadow:inset 0 0 10px #0005}
 .dia>.ic,.dia>canvas{transform:rotate(-45deg);width:34px;height:34px}
-.nd.can .dia{border-color:var(--c);box-shadow:inset 0 0 12px rgba(0,0,0,.35)}
-.nd.on .dia{border-color:#fff8e0;background:radial-gradient(circle,var(--c),#2a2e36 90%);box-shadow:0 0 18px var(--c),inset 0 0 10px rgba(255,255,255,.25)}
+.nd.open .dia{border-color:var(--c);animation:ndcan 1.8s ease-in-out infinite}
+@keyframes ndcan{50%{box-shadow:inset 0 0 10px #0005,0 0 12px var(--c)}}
+.nd.on .dia{border-color:#fff3cf;background:radial-gradient(circle,color-mix(in srgb,var(--c) 85%,#fff 15%),#2a2b36 92%);box-shadow:0 0 14px var(--c),inset 0 0 9px rgba(255,255,255,.3)}
+.nd.lock .dia{opacity:.75}
 .nd.lock .dia>.ic{opacity:.35;filter:grayscale(1)}
-.nd.sel .dia{box-shadow:0 0 0 3px #1c1f25,0 0 0 5px #fff6d8,0 0 14px rgba(255,246,216,.4)}
-.nd.on.sel .dia{box-shadow:0 0 0 3px #1c1f25,0 0 0 5px #fff6d8,0 0 20px var(--c)}
-.nd em{position:absolute;right:2px;bottom:4px;font-style:normal;font-size:10px;font-weight:800;color:#2a2216;background:var(--gd2);padding:0 4px;border-radius:6px}
-.tpath{font-size:14px;letter-spacing:.06em;padding:5px 12px;color:#fff;border:1px solid var(--c);border-radius:10px;background:rgba(20,22,27,.6);box-shadow:inset 0 0 10px rgba(0,0,0,.3),0 0 10px color-mix(in srgb,var(--c) 30%,transparent);white-space:nowrap}
+.nd.sel .dia,.nd.on.sel .dia{border-color:#ffedbd;box-shadow:0 0 0 3px #1f1d24,0 0 0 5px #ffedbd,0 0 6px 5px #ffab3466,0 0 18px 6px #ffae4844;animation:none}
+.nd em{position:absolute;right:3px;bottom:3px;min-width:16px;text-align:center;font-style:normal;font-size:10px;font-weight:800;color:#301f13;background:linear-gradient(110deg,#d1a564,#fff2cb 48%,#d7ae71);border:1px solid #ffefc4;padding:0 3px;border-radius:5px}
+.tpath{display:block;margin:0 3px 5px;padding:6px 0;text-align:center;font-size:14px;letter-spacing:.06em;color:#fff;border:1px solid color-mix(in srgb,var(--c) 70%,#d3c7b0);border-radius:var(--r);background:linear-gradient(145deg,#ffffff0d,#0003);box-shadow:inset 0 -3px 0 var(--c);white-space:nowrap}
+.tcol.cur .tpath{color:#301f13;font-weight:800;background:linear-gradient(110deg,#d1a564,#fff2cb 48%,#d7ae71);border-color:#ffefc4;box-shadow:inset 0 1px 3px #fff,0 0 12px #ffc26733}
 .tnext{margin:0;text-align:center;font-size:12px;color:var(--iv2)}
 .dia.big{width:58px;height:58px;margin:4px 8px;flex:none}
 .dia.big>canvas{width:44px;height:44px}
