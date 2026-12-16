@@ -151,6 +151,15 @@ Object.assign(FOES, {
     pal: { a: 0x5a3a2c, b: 0x3a2620, c: 0xf0c040, g: 0xffe070 } }),
   snowHare: boss('bunny', 2.4, { name: '雪の大うさぎ', hp: 560, dmg: 11, spd: 2.4, atk: { kind: 'leap', wind: .55, reach: 4.2, hitT: .5, lunge: 8, hop: 1.4, rec: .5, cd: 1.4, area: 1.7 },
     pal: { a: 0xfcfdff, c: 0x5fb0e8, p: 0xf0a8b8 } }),
+  // 火山・森林・結晶洞窟の ボス（12/16・指南書 39）：攻め方を 1体ずつ かえる
+  //   炎の大精霊：扇に 3発（fan）＋ 3回に 1回 まわりへ ゆっくりの 火の 輪（nova・すきまを ぬける）
+  //   森の主：はねて 着地の 衝撃 ＋ 若葉の精を 呼ぶ（call・いっしょに 6体まで）
+  //   水晶の女王：はなれて 速い 1発 ＋ 2回に 1回 こまかい 結晶の 輪
+  bossFlame: boss('fireSpirit', 2.6, { name: '炎の大精霊', hp: 1000, dmg: 11, spd: 1.5, range: 7.5, shotCd: 1.7, shotSpd: 6.5, fan: 3, fanA: .32, nova: { every: 3, n: 12, spd: 3.6, col: 0xff9a50 } }),
+  bossSprout: boss('leafSprite', 3.2, { name: '森の主', hp: 1250, dmg: 13, spd: 1.9, look: { fps: 6, bob: .05 },
+    atk: { kind: 'leap', wind: .7, reach: 4.4, hitT: .5, lunge: 8, hop: 1.5, rec: .7, cd: 1.8, area: 2.3 }, call: { id: 'leafSprite', n: 3, cd: 7, max: 6 },
+    pal: { a: 0x5f9a48, w: 0xe4f2c8, b: 0x3f6a2c, c: 0xa8e070, e: 0x203018, r: 0x6a4a30, p: 0xf2a8c8, m: 0x4a7a38 } }),
+  bossPrism: boss('crystalSprite', 2.6, { name: '水晶の女王', hp: 900, dmg: 12, spd: 2.1, range: 8.5, shotCd: 1.2, shotSpd: 9, nova: { every: 2, n: 16, spd: 3, col: 0xd8c8ff } }),
   // 火山・森林・結晶洞窟の 共鳴（12/16）
   magmaBeetle: boss('lavaBeetle', 2.4, { name: '溶岩の大甲虫', hp: 640, dmg: 12, spd: 1.6, atk: { kind: 'bite', wind: .6, reach: 1.4, arc: 100, hitT: .2, lunge: 6, rec: .5, cd: 1.3 },
     pal: { a: 0x3a2c28, b: 0x2a201c, c: 0x7a5a48, g: 0xff6a20, e: 0xffd060 } }),
@@ -163,6 +172,12 @@ Object.assign(FOES, {
   const H = (dy, dz) => big(mv(HORNS, 0, dy, dz), 2.3), B = FOES.bossBoar, P = B.poses;
   B.model = [...B.model, ...H(0, 0)]; B.model2 = [...B.model2, ...H(0, 0)];
   B.poses = Object.assign({}, P, { wind: [...P.wind, ...H(-.07, .02)], hit: [...P.hit, ...H(-.07, .02)], quirk: [...P.quirk, ...H(-.1, .04)] }); }
+// 森の主：苔の 肩・枝の 角・花の かんむり（若葉の精と 見分ける・体と いっしょに 動く）
+{ const CROWN = [...pair([.06, .2, .06, -.14, .5, -.02, 'r']), ...pair([.14, .05, .05, -.22, .6, -.02, 'r']), ...pair([.05, .12, .05, -.27, .66, -.02, 'r']), ...pair([.12, .05, .12, -.27, .74, -.02, 'c']),
+    ...pair([.16, .1, .3, -.2, .38, -.02, 'm']), [.3, .08, .12, 0, .44, -.16, 'm'], [.07, .05, .07, .1, .45, .14, 'p'], [.06, .05, .06, -.06, .46, .16, 'p'], [.06, .05, .06, .16, .44, -.1, 'p']];
+  const H = (dy, dz) => big(mv(CROWN, 0, dy, dz), 3.2), B = FOES.bossSprout, P = B.poses;
+  B.model = [...B.model, ...H(0, 0)]; B.model2 = [...B.model2, ...H(0, 0)];
+  B.poses = Object.assign({}, P, { wind: [...P.wind, ...H(-.04, 0)], hit: [...P.hit, ...H(0, .06)], quirk: [...P.quirk, ...H(0, 0)] }); }
 export const FOE_IDS = Object.keys(FOES);
 
 // こまの 並び：0 歩き A・1 歩き B・2 予備動作・3 攻撃・4 しぐさ・5 予備動作 2・6 攻撃 2（ない こまは 近い こまで うめる）

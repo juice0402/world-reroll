@@ -27,14 +27,14 @@ export const WORDS = {
     ember: '熱鉱石', magma: '溶岩のしん', wood: '森の木材', spiritLeaf: '精霊の葉', gemShard: '結晶片', prism: '虹のプリズム', starShard: '星のかけら',
     lifeDrop: '生命の雫', crystalEye: '晶眼の耳飾り', amberFang: '琥珀の牙章', ripplePin: '波紋のブローチ', thankBell: '返礼の鈴', magnetStone: '拾い上げの磁石', starGuard: '星晶の守り',
     killShock: '撃破衝撃', killBreath: '撃破の息吹', chest: '宝箱',
-    horn: '大角のかけら', stormTail: '砂嵐の尾毛', giantCore: '巨人の氷核', royalJelly: '女王のみつ', scorpShell: '大蠍の甲殻', snowFur: '大うさぎの雪毛', magmaPlate: '大甲虫の溶岩殻', owlPlume: '大ふくろうの風切羽', prismClaw: '大がにの水晶爪',   // ボスと 中ボスの 素材
-    hornCrest: '大角の紋章', stormBand: '砂嵐の腕輪', giantHeart: '巨人の心臓石', queenNectar: '女王のしずく', shellGuard: '大蠍の盾章', snowCharm: '雪毛のお守り', magmaShell: '溶岩殻の胸当て', owlQuill: '風切羽の髪飾り', clawWard: '水晶爪の守り',   // 固有の 素材で 解放
+    horn: '大角のかけら', stormTail: '砂嵐の尾毛', giantCore: '巨人の氷核', royalJelly: '女王のみつ', scorpShell: '大蠍の甲殻', snowFur: '大うさぎの雪毛', magmaPlate: '大甲虫の溶岩殻', owlPlume: '大ふくろうの風切羽', prismClaw: '大がにの水晶爪', emberHeart: '大精霊の火種', elderSeed: '森の主の種', queenShard: '女王の結晶',   // ボスと 中ボスの 素材
+    hornCrest: '大角の紋章', stormBand: '砂嵐の腕輪', giantHeart: '巨人の心臓石', queenNectar: '女王のしずく', shellGuard: '大蠍の盾章', snowCharm: '雪毛のお守り', magmaShell: '溶岩殻の胸当て', owlQuill: '風切羽の髪飾り', clawWard: '水晶爪の守り', emberCrown: '火種の冠', elderRing: '芽吹きの指輪', queenTiara: '女王のティアラ',   // 固有の 素材で 解放
   },
   // 素材の 入手先（お店で たりない 素材の 下に 出す・指南書 39）
   from: {
     leaf: '草原', gleaf: '草原（めずらしい）', sand: '砂漠', amber: '砂漠（めずらしい）', frost: '氷原', core: '氷原（めずらしい）',
     ember: '火山', magma: '火山（めずらしい）', wood: '森林', spiritLeaf: '森林（めずらしい）', gemShard: '結晶洞窟', prism: '結晶洞窟（めずらしい）', starShard: '星降る世界',
-    horn: '10ロールごとのボス・大角イノシシ', stormTail: '10ロールごとのボス・砂嵐の大フェネック', giantCore: '10ロールごとのボス・雪山の巨人',
+    horn: '10ロールごとのボス・大角イノシシ', stormTail: '10ロールごとのボス・砂嵐の大フェネック', giantCore: '10ロールごとのボス・雪山の巨人', emberHeart: '10ロールごとのボス・炎の大精霊', elderSeed: '10ロールごとのボス・森の主', queenShard: '10ロールごとのボス・水晶の女王',
     royalJelly: '草原×草原の共鳴', scorpShell: '砂漠×砂漠の共鳴', snowFur: '氷原×氷原の共鳴', magmaPlate: '火山×火山の共鳴', owlPlume: '森林×森林の共鳴', prismClaw: '結晶洞窟×結晶洞窟の共鳴',
   },
   fromT: '入手：{w}',

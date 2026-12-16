@@ -10,7 +10,7 @@ import { SHOT } from './data/models.js';
 import { F, free, flyAt, sideOf, sideState, sideDim, randomSpot } from './field.js';
 import { hurt } from './player.js';
 import { burst } from './bits.js';
-import { warnFx } from './fx3d.js';
+import { warnFx, ring } from './fx3d.js';
 import { sfx } from './sound.js';
 import { ctx } from './state.js';
 
@@ -134,6 +134,7 @@ function think(e, dt, P) {
     const k = Math.min(1, dt * 4); e.vx += (tx - e.vx) * k; e.vz += (tz - e.vz) * k;
     return;
   }
+  if (d.call && alive && e.mode === 'walk') callMates(e, d, dt);
   if (d.act === 'chase') {
     if (d.atk && e.mode !== 'walk') { const v = stepAttack(e, d, dt, P); tx = v.x; tz = v.z; }   // 予備動作 → 攻撃 → もどり（game/foeact.js）
     else if (alive) { tx = ux * sp; tz = uz * sp; if (d.atk) { e.cd -= dt; if (tryAttack(e, d, P, dist, ux, uz)) { tx = tz = 0; } } }
@@ -144,7 +145,7 @@ function think(e, dt, P) {
       else if (dist < d.range * .55) { tx = -ux * sp; tz = -uz * sp; }
       else { tx = -uz * sp * .4; tz = ux * sp * .4; }
       e.cd -= dt;
-      if (e.cd <= 0 && dist < d.range + 1.5) { e.cd = d.shotCd * (.8 + Math.random() * .4); SH.push({ x: e.x, z: e.z, vx: ux * d.shotSpd, vz: uz * d.shotSpd, t: 0, dmg: d.dmg * e.pow }); e.fl = .6; sfx('shot'); }
+      if (e.cd <= 0 && dist < d.range + 1.5) { e.cd = d.shotCd * (.8 + Math.random() * .4); volley(e, d, ux, uz); e.fl = .6; sfx('shot'); }
     }
   } else if (d.act === 'charge') {
     e.mt -= dt; e.cd -= dt;
@@ -162,6 +163,21 @@ function think(e, dt, P) {
   if (alive && dist < d.r + .35 && (e.mode === 'dash' || (!d.atk && d.act === 'chase'))) hurt(d.dmg * e.pow * TUNE.enemyDmg);
 }
 
+// 撃つ：ふつうは 1発。fan：扇に 何発（ボス）・nova：every 回に 1回 まわり ぜんぶへ ゆっくりの 輪（n 発・spd 速さ）＝すきまを ぬける
+function volley(e, d, ux, uz) {
+  const n = d.fan || 1, a0 = Math.atan2(ux, uz), dmg = d.dmg * e.pow;
+  for (let k = 0; k < n; k++) { const a = a0 + (k - (n - 1) / 2) * (d.fanA || .3); SH.push({ x: e.x, z: e.z, vx: Math.sin(a) * d.shotSpd, vz: Math.cos(a) * d.shotSpd, t: 0, dmg }); }
+  const N = d.nova; if (!N || (e.sn = (e.sn || 0) + 1) % N.every) return;
+  const o = Math.random() * 6.28; for (let k = 0; k < N.n; k++) { const a = o + k / N.n * 6.28; SH.push({ x: e.x, z: e.z, vx: Math.sin(a) * N.spd, vz: Math.cos(a) * N.spd, t: 0, dmg }); }
+  ring(e.x, e.z, .3, 2.2, .45, N.col || 0xffd0a0, .7); if (close(e)) snd('slam', .2);
+}
+// なかまを 呼ぶ（call：id を n 体・cd 秒ごと・いっしょに いるのは max 体まで）。呼ぶ 前に 光って 知らせる
+function callMates(e, d, dt) {
+  const C = d.call; if ((e.callT = (e.callT ?? C.cd * .5) - dt) > 0) { if (e.callT < .6) e.fl = .5; return; }
+  e.callT = C.cd; let live = 0; for (const o of L) if (o.by === e && o.hp > 0) live++;
+  for (let k = 0; k < C.n && live < C.max; k++, live++) { const a = Math.random() * 6.28, x = e.x + Math.cos(a) * 1.6, z = e.z + Math.sin(a) * 1.6; if (!free(x, z, .2)) continue; const m = spawnFoe(C.id, e.dim, x, z, null, k * .08, true); if (m) m.by = e; }
+  ring(e.x, e.z, .3, 2, .5, 0xb8e88a, .7); if (close(e)) snd('poof', .1);
+}
 // ぶつからないように 少し はなす
 function spread(e, i) {
   if (e.d.act === 'idle') return;
