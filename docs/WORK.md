@@ -6,19 +6,18 @@
 - **Claude（Fable）**（12/16〜）← しょーくんが決める。リーダーが根幹（設計・中心のコード）を持つ。もう片方は持ち場をもらった所だけ作るか、見る係
 
 ## 持ち場（さわっている所）
-- GPT | gpt/foe-art・PR #34 | 通常敵6種とボス・中ボス12体の造形・しぐさ（game/data/foeArt.js・foes.js・foes2.js・game/foelook.js・gallery.js・tools/foeart.mjs）| 12/16 | 受けわたし：実機で輪郭と予告を確認
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 | GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
-| Claude | （いま）装備と スキルの 作りこみ：必殺技を 13こに | game/data/（kit・words・iconmodels）・game/proc.js・game/spfx.js・game/summon.js・game/combat.js の 必殺技 | claude/specials・PR #35 | 12/16 |
+| Claude | （いま）装備と スキルの 見た目：指南書 47 の 立体（武器 13・必殺技 12）。つぎは 防具と 自動スキル | game/volume.js・game/data/volumes.js・game/icons.js・game/penguin.js の 武器の 所・game/atelier.js の 回し方 | claude/volume47 | 12/16 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
 - 12/16 GPT PR #32 通常敵6種を マージ。見本 ?scene=foe4・ロール7以降の召喚頻度と火つぼの予告の見やすさを実機で確認。調整は game/data/tune.js の RAID。
 - 12/16 #27 ボス 6体・#28 武器 13系統・#29 この 作業場・#30 防具 6／装飾品 11／自動スキル 10・#31 ホームの ちらつき・#33 全画面の UI を 鍛冶屋の 部品に（game/ui46.css）を マージ
-- 指南書（ドライブ 20〜48）とくらべた 未実装の のこり：必殺技（5／16）・宝石屋と必殺技屋の 45 の舞台・47 の アイコンの 立体・48 の 大角イノシシの 関節の 動き。BGM と ペア通信（Phase 4）は まだ 手を つけない
+- 12/16 #35 必殺技 13こ・#34 敵の 造形（GPT）を マージ。指南書の のこり：宝石屋と 必殺技屋の 45 の 舞台・47 の 立体の のこり（防具・自動スキル・装飾品）・48 の イノシシの 関節。BGM と ペア通信は あと
 - 12/16 GPT PR #34 通常敵6種・ボスと中ボス全12体の造形。見本 ?scene=friends／lords／elites。#32 併用の戦闘点検済み。
 
 ## しょーくんに聞くこと
