@@ -1,6 +1,7 @@
 // 敵の 見た目の 動き（戦いと 見本で 同じ・指南書 38）：歩き・待機の しぐさ・予備動作・攻撃・もどり・よろめき・たおれ方
 // data/foes.js の look：{ fps こまの 速さ, bob はずむ 高さ, fly 浮く 高さ, hop はねる 高さ, sway 左右に かたむく }・atk・quirk・die
 // 形は こま 7つ（data/foes.js の foeFrames）を 1つの むれに（同じ 部品は 1つ・ちがう 部品に こまの ビット）
+import { rigModel } from './foeRig.js';
 import { T, bx } from '../engine/core.js';
 import { FOES, foeFrames } from './data/foes.js';
 import { DIMS } from './data/dims.js';
@@ -75,6 +76,7 @@ export function foeMotion(d, s) {
 // 見本用：箱で 組んだ 1体（こま 7つを 切りかえる）。cyc：歩く → しぐさ → 予備動作 → 攻撃 → もどる を くりかえす
 // fixed：'wind'／'hit'／'wind2'／'hit2'／'quirk'／'dead' で その 形に 止める（予備動作の 見本）
 export function foeModel(k, fixed = '') {
+  if (FOES[k].boss) return rigModel(k, FOES[k], fixed);
   const d = FOES[k], pal = foePal(k), g = new T.Group(), body = new T.Group(); body.rotation.order = 'YXZ'; g.add(body);
   const frames = foeFrames(d).map(m => { const f = new T.Group(); for (const b of m) bx(f, b[0], b[1], b[2], b[3], b[4], b[5], typeof b[6] === 'string' ? pal[b[6]] ?? 0xff00ff : b[6], null, true); body.add(f); return f; });
   const s = Math.min(1.4, 1.15 / (d.size || 1)); g.scale.setScalar(s); g.rotation.y = -.55;
