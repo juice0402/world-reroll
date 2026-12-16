@@ -14,7 +14,6 @@
 - GPT（12/16）PR #51 追加作業・混雑時の演出最適化と立体アイテム（game/festival*・bits.js・fx3d.js・main.js・sound.js・data/tune.js・tools/festival*） gpt/roll-festival・PR #51・受けわたし：実機で拾い物と予兆の見やすさを確認。
 - GPT（12/16）突発イベント・オーブ・宝箱・カットイン（game/festival*・game/data/festival*・data/tune.js の FEST・main.js・roll.js・drops.js・player.js・combat.js・tools/festival*） gpt/roll-festival・PR #51・受けわたし：実機でROLL 02の回収と高ロールのテンポを確認。
 - GPT（12/16）ホーム・画面遷移・操作のアニメーション（game/uiMotion.*・base・base3d・main・UI_MOTION・index.html・tools/uiMotion.py） gpt/ui-motion・PR #43・受けわたし：実機でホームの寄りと出撃のテンポを確認。
-- GPT（12/16 21:31 JST）最高到達ロールで段階入荷（game/catalog*・data/catalog*・data/tune.js・base.js・build.js・pagegear.js・pageshop.js・atelier.js・guideRecord.js・results.js・main.js・tools/catalog*） gpt/roll-catalog
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
@@ -25,6 +24,8 @@
 | Claude | （いま）装備と スキルの のこり：射程・連続命中・防具 7・自動スキルと カスタム・武器 4系統（鉄球・投網・雪玉砲・魚型ブーメラン）・必殺技屋の 店主 | game/combat.js・proc.js・dojo.js・describe.js・poses.js・icons.js・enemies.js（slw の 1行だけ）・game/data/（gear・kit・weapons・stats・words・models・volumes・iconmodels） | claude/finish | 12/16 |
 | GPT | 通常敵の描画とメモリの軽量化・計測 | game/enemies.js・game/foeBatch.js・tools/foePerf.py | gpt/battle-perf・PR #44・受けわたし：実機で初出撃と密集戦を確認 | 12/16 |
 | GPT | 開始ロールの難易度・報酬と選択画面 | game/（base・basepages・base.css・main・roll・enemies・drops・adventure・hud・foecast・difficulty*・data/（bosses・tune・words））・tools/difficulty* | gpt/roll-difficulty・PR #42・受けわたし：仮倍率を装備追加後に実機検証 | 12/16 |
+
+- GPT（12/16 21:31 JST）最高到達ロールで段階入荷（game/catalog*・data/catalog*・data/tune.js・base.js・build.js・pagegear.js・pageshop.js・atelier.js・guideRecord.js・results.js・main.js・tools/catalog*） gpt/roll-catalog
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 - GPT（12/16）戦闘の手応え・連続撃破・検証（game/impact.js・proc.js の dmgFoe・main.js・sound.js・data/tune.js の IMPACT・tools/impact.py）gpt/combat-impact・PR #46・受けわたし：実機で強打の間と密集時の視認性を確認。

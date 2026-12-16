@@ -22,6 +22,7 @@ import { STATS, STAT_IDS } from './data/stats.js';
 import { GEAR } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS } from './data/kit.js';
 import { NODES } from './data/tree.js';
+import { stocked } from './catalog.js';
 import { BUILDS } from './data/builds.js';
 import { WEAPONS } from './data/weapons.js';
 import { TUNE } from './data/tune.js';
@@ -53,7 +54,8 @@ export function save() { if (MEMO) return; try { localStorage.setItem(KEY, JSON.
 
 // どの 表の 物か
 export const kitOf = id => GEAR[id] ? 'gear' : CUSTOMS[id] ? 'custom' : SKILLS[id] ? 'skill' : SPECIALS[id] ? 'special' : null;
-export const dataOf = id => GEAR[id] || CUSTOMS[id] || SKILLS[id] || SPECIALS[id] || NODES[id];
+// 解放処理と連携の候補には、いま手に入る品だけを渡す。
+export const dataOf = id => stocked(id,SAVE) ? GEAR[id] || CUSTOMS[id] || SKILLS[id] || SPECIALS[id] || NODES[id] : undefined;
 
 // 素材
 export const canPay = cost => !cost || Object.keys(cost).every(k => (SAVE.mats[k] || 0) >= cost[k]);

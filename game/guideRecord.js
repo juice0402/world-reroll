@@ -15,6 +15,13 @@ function write() {
 }
 export const notSaved = () => transient;
 export function resetGuide() { if (!demo) localStorage.removeItem(key); }
+// 戦闘セーブの形式を変えず、図鑑の最長距離とは別に絶対ロールを記録する。
+export const catalogRoll = () => demo ? Infinity : count(book.roll);
+export function reachRoll(roll) {
+  if (count(roll)<=catalogRoll()) return;
+  book.roll=roll;
+  write();
+}
 export function loadGuide(save) {
   let data;
   if (!demo) try { data = JSON.parse(localStorage.getItem(key)); } catch { transient=true; }
@@ -27,10 +34,11 @@ export function loadGuide(save) {
   book.returns = Math.max(count(data?.returns),save.last?.ok ? 1 : 0);
   book.distance = Math.max(count(data?.distance),count(save.last?.went));
   book.best = count(data?.best);
+  book.roll = Math.max(count(data?.roll),book.distance,count(save.unlock),count(save.last?.roll));
   const ready = titles().filter(t=>t.open);
   book.equipped = ready.find(t=>t.id===data?.equipped)?.id || '';
   book.fresh = ready.filter(t=>Array.isArray(data?.fresh) && data.fresh.includes(t.id)).map(t=>t.id);
-  if (!data && !transient) write();
+  if ((!data || data.roll!==book.roll) && !transient) write();
 }
 export const recorded = (group,id) => book[group][id] || 0;
 export const progress = group => GUIDE[group].filter(e=>recorded(group,e.id)).length;
