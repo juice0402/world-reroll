@@ -83,8 +83,8 @@ export function makeBase3d() {
     pen: [0xe4eef8, 0x8c8068, 1.2, 0xffe8c8, 2.6, [-3, 6, 4]],
     smith: [0xfff5ee, 0xb48f88, 1.55, 0xd7ecff, 2.05, [3, 4, 3]],
     scholar: [0xfff3e4, 0x9a7b66, 1.35, 0xffe4b8, 2.3, [4, 4.6, 1.2]],   // 右の 窓から 朝日（study.js）
-    jeweler: [0xeaeef4, 0x6c6672, 1.05, 0xf6f4f0, 2.2, [-2, 6, 4]],
-    master: [0xe8f2fb, 0x8c8068, 1.25, 0xfff0d6, 2.7, [-3, 7, 3]],
+    jeweler: [0xf2f4f8, 0x7a7680, 1.5, 0xffffff, 2.4, [-3, 5, 5]],   // 左手前の 入口から 白い 昼の 光（gemshop.js）
+    master: [0xe8f2fb, 0x9a8a68, 1.4, 0xfff0d6, 2.7, [-3, 7, 3]],   // 左上からの 朝日（dojo.js）
   };
   function light(id) {
     if (lit === id) return; lit = id; const L = LIGHT[id] || LIGHT.pen;
