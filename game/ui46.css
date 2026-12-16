@@ -43,9 +43,9 @@
 #base[data-p=home] .gold{min-height:56px}
 #base .mini{white-space:nowrap;padding:0 10px}
 
-/* よこに 広い 画面（iPad の よこ・分けた 画面）：お店の 列の 左右を 幕で おおう（建物が とちゅうで 切れて、うしろの 島が 見えるのを かくす）。列の はしに 金の 細い 線 */
+/* よこに 広い 画面（iPad の よこ・分けた 画面）：お店の 列の 左右は お店の 壁と 床が つづく（game/shop3d.js の shell）。ここでは はしを 少し 暗く して 列に 目が いく ように するだけ */
 @media(min-width:600px){
-#base[data-p=shop]::before,#base[data-p=shop]::after{content:"";position:fixed;top:0;bottom:0;width:calc((100% - 560px) / 2);z-index:-1;pointer-events:none;background:linear-gradient(90deg,#141923f7,#1d2431f2);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-#base[data-p=shop]::before{left:0;border-right:1px solid #f1d39355;box-shadow:inset -18px 0 26px -18px #000a}
-#base[data-p=shop]::after{right:0;border-left:1px solid #f1d39355;box-shadow:inset 18px 0 26px -18px #000a}
+#base[data-p=shop]::before,#base[data-p=shop]::after{content:"";position:fixed;top:0;bottom:0;width:calc((100% - 560px) / 2);z-index:-1;pointer-events:none}
+#base[data-p=shop]::before{left:0;background:linear-gradient(90deg,#0b0e16b8,#0b0e1640)}
+#base[data-p=shop]::after{right:0;background:linear-gradient(270deg,#0b0e16b8,#0b0e1640)}
 }

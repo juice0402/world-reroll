@@ -10,7 +10,7 @@
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 | GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
-| Claude | （いま）装備と スキルの 見た目：ワンポイントの かざり・防具の もようと かざり・よこに 広い 画面の お店の 左右 | game/volume.js・game/data/（volumes・volshapes・volarmor・models の ARMOR_LOOK）・game/icons.js・game/penguin.js・game/ui46.css の さいごの 段 | claude/deco | 12/16 |
+| Claude | （いま）装備と スキルの 見た目：ワンポイントの かざり・防具の もようと かざり・よこに 広い 画面の お店の 壁と 床（shop3d.js の shell）| game/volume.js・game/data/（volumes・volshapes・volarmor・models の ARMOR_LOOK）・game/icons.js・game/penguin.js・game/ui46.css の さいごの 段 | claude/deco | 12/16 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
