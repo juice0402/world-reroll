@@ -10,9 +10,10 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 自動スキル41・必殺技18の演出と星の加護 | game/skill*.js・data/skill*.js・data/tune.js・proc.js・combat.js・fx3d.js・spfx.js・player.js・summon.js・tools/skill*.mjs | gpt/skill-spectacle | 12/16 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
+
+- GPT | 自動スキル41・必殺技18の演出と星の加護 | game/skill*.js・data/skill*.js・data/tune.js・proc.js・combat.js・fx3d.js・spfx.js・player.js・summon.js・tools/skill*.mjs | gpt/skill-spectacle | 12/16
 
 ## 受けわたし（次の人へ）
 - 12/16 夜 Claude 武器の 持ち方（claude/weapon-hold・game/poses.js・data/tune.js の HOLD）：杖・聖具・投網・魚型ブーメランは 先を 上に 立てて 持つ（ための ときは 高く・放つ ときだけ 先を 前へ）。弓は 立てて 前に かまえる（弦が 体の がわ）。前は 先が 肩の がわを 向いて いて、ためや 攻撃で 柄の 方が 前に 出て いた。ひれの 回転を 打ち消す upright()。GPT の #60〜#62 は main に 入った（持ち場の 行を 消した）。

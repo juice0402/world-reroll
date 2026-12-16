@@ -3,6 +3,7 @@
 // 必殺技で たおした 敵は 必殺技の 待ちを ちぢめない（main の onKill）
 import { createSwarm } from '../engine/swarm.js';
 import { TUNE } from './data/tune.js';
+import { flourish, releaseSound } from './skillStage.js';
 import { SPECIALS } from './data/kit.js';
 import { BOLT, ARROW, WAVE, NETM, BALL, FISH } from './data/models.js';
 import { foesNear } from './enemies.js';
@@ -162,13 +163,19 @@ function release(P, B) {
   P.spW = 0; if (P.down) return;
   P.spR = 0;
   const R = ctx.REP; R.fires[B.special] = (R.fires[B.special] || 0) + 1;
-  doAct(SPECIALS[B.special].act, {}, 1, B.special, 'sp');
+  const act=SPECIALS[B.special].act;
+  releaseSound(B.special);
+  // 対象・着弾ごとの4技は判定側で描く。
+  if (!['chain','strike','smite','multi'].includes(act.do)) {
+    flourish(B.special,(act.r||0)*(act.do==='pull'?1:1+B.S.area/100));
+  }
+  doAct(act, {}, 1, B.special, 'sp');
   emit('ultimate', { sp: B.special, origin: 'sp' }, 1);   // 必殺技を 使った（指南書 42 の UltimateActivated）
   const x = P.pos.x, z = P.pos.z, c = SP_COL[B.special] || 0xfff1d0;
   if (B.special === 'blast' || B.special === 'quake') {   // 外へ 向かう 波：地面の かけらが 外へ とぶ
-    for (let k = 0; k < (ctx.lite ? 10 : 22); k++) { const a = k / 22 * Math.PI * 2, v = 6 + Math.random() * 3; bit(x + Math.sin(a) * .5, .2, z + Math.cos(a) * .5, Math.sin(a) * v, 1.5 + Math.random() * 2, Math.cos(a) * v, Math.random() < .5 ? 0xffe2a0 : 0xc9a46a, .16, .55, 10); }
+    for (let k = 0; k < (ctx.lite ? 10 : 22); k++) { const a = k / (ctx.lite ? 10 : 22) * Math.PI * 2, v = 6 + Math.random() * 3; bit(x + Math.sin(a) * .5, .2, z + Math.cos(a) * .5, Math.sin(a) * v, 1.5 + Math.random() * 2, Math.cos(a) * v, Math.random() < .5 ? 0xffe2a0 : 0xc9a46a, .16, .55, 10); }
   } else {
-    ctx.shake = .15; sfx('ready'); ring(x, z, .2, 1.6, .35, c, .7);
+    ctx.shake = Math.max(ctx.shake||0,.15); ring(x, z, .2, 1.6, .35, c, .7);
     if (B.special === 'heal') for (let k = 0; k < (ctx.lite ? 6 : 12); k++) { const a = Math.random() * 6.28, r = Math.random() * .7; bit(x + Math.sin(a) * r, .3, z + Math.cos(a) * r, 0, 1.6 + Math.random() * 1.2, 0, Math.random() < .5 ? 0xd8ffd8 : c, .1, .9, -.5); }   // 上る 光
   }
 }

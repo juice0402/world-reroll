@@ -7,6 +7,7 @@ import { nearest } from './enemies.js';
 import { free } from './field.js';
 import { burst } from './bits.js';
 import { dmgFoe } from './proc.js';
+import { giantPose } from './skillStage.js';
 import { ctx } from './state.js';
 
 const L = []; let sw = null;
@@ -44,6 +45,7 @@ export function updSummons(dt) {
     }
     s.peck = Math.max(0, (s.peck || 0) - dt);
     const k = s.big ? 2.3 : big ? 1.55 : 1, hop = go ? Math.abs(Math.sin(s.hop * 14)) * .12 : 0, fade = s.life < 1 ? s.life : 1;
+    if(s.big)giantPose(s.x,s.y+hop,s.z,s.ry,k*fade,s.t);
     sw.put(s.x, s.y + hop, s.z, s.ry, k * fade, k * fade, k * fade, null, s.peck > 0 ? .5 : 0, s.peck * 2, 0);
   }
   sw.end();
