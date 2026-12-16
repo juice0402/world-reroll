@@ -16,7 +16,7 @@
 - GPT（12/16）ホーム・画面遷移・操作のアニメーション（game/uiMotion.*・base・base3d・main・UI_MOTION・index.html・tools/uiMotion.py） gpt/ui-motion・PR #43・受けわたし：実機でホームの寄りと出撃のテンポを確認。
 
 - GPT（12/16 19:54 JST）組合せの連鎖・装備での確認（game/build.js・base.js・index.html・synergy*・data/synergy*・data/tune.js・tools/synergy*） gpt/build-synergies・PR #64・受けわたし：装備→能力・連携で成立条件を確認。回復特化と3連携同時の火力・小画面表示は合同点検で。
-- GPT（12/16）新武器4系統の接続（game/data/synergy.js・tools/synergyCheck.mjs） gpt/build-synergies
+- GPT（12/16）新武器4系統の接続（game/data/synergy.js・tools/synergyCheck.mjs） gpt/build-synergies・PR #64・受けわたし：武器種側のlinksで強化先を追加。
 - GPT（12/16 21:35 JST）段階入荷に合わせて連携一覧を絞る（game/synergy.js・tools/synergyCheck.mjs） gpt/build-synergies・PR #64・受けわたし：入荷済みの品だけで成立できる連携とヒントを確認。
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |

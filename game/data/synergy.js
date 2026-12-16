@@ -23,3 +23,9 @@ export const LINKS = [
   row('shell','雫の繭','回復時にバリアをまとう','lifeStrike spillGuard healFlash','leech smite','lifeRing sproutBell','twinblade relic','sproutCloak'),
   row('thunder','嵐の前触れ','状態異常を与えると最大3体に雷が走る','chainBolt elemEcho','frostEdge venomEdge','stormCharm thunderRing','boomerang bow','galeGarb'),
 ];
+
+// 追加系統が持つ強化先。系統の追加前の版でも同じ表で動く。
+import { WEAPONS } from './weapons.js';
+for(const [kind,w] of Object.entries(WEAPONS)) {
+  for(const id of w.links||[]) LINKS.find(link=>link.id===id).kinds.push(kind);
+}
