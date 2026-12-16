@@ -1,5 +1,6 @@
 // 画面の 表示：上に ゲージと 3つの 世界・くずれる 側の 赤み・にげる 向き・方向の ガイド・小さな 体力・めずらしい 素材の 1行・たおれた
 // 戦いの 画面を おおわない（数字や ボタンを ふやさない）
+import { equipped, placeTitle } from './guideRecord.js';
 import { T } from '../engine/core.js';
 import { TUNE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
@@ -17,6 +18,9 @@ let noteT = 0, tipT = 0, cache = {}, hadPortal = false, spTold = false;
 const set = (el, k, v) => { if (cache[k] !== v) { cache[k] = v; el.textContent = v; } };
 
 export function mountHud(onAgain) {
+  const label = document.createElement('span');
+  label.id = 'battleTitle'; label.className = 'guideTitle'; label.hidden = true;
+  $('app').appendChild(label);
   mountSigns(); $('flee').textContent = U.flee;
   const bb = document.createElement('div'); bb.id = 'bossBar'; bb.hidden = true; bb.innerHTML = '<b></b><i><em></em></i>'; $('app').appendChild(bb);   // ボスの 名前と 細い 体力（30〜32）
   const g = $('guide'); for (let i = 0; i < 8; i++) { const s = document.createElement('i'); g.appendChild(s); }
@@ -70,6 +74,7 @@ export function updHud(dt) {
   const hb = $('hpb'), [hx, hy] = scr(P.pos.x, 1.75, P.pos.z);   // 頭の 上（へっているときだけ）
   hb.hidden = P.down || P.hp >= P.max - .01;
   if (!hb.hidden) { hb.style.transform = `translate(${hx.toFixed(0)}px,${(hy - 6).toFixed(0)}px)`; hb.firstChild.style.transform = `scaleX(${(P.hp / P.max).toFixed(3)})`; hb.classList.toggle('low', P.hp < P.max * .3); }
+  placeTitle($('battleTitle'), equipped(), hx, hy-13, P.down || onDoom);
   guide(w, h, P); $('stick').classList.toggle('off', P.down);
   // めずらしい 素材の 1行・はじめの ヒント
   if (noteT > 0 && (noteT -= dt) <= 0) $('note').classList.remove('on');
