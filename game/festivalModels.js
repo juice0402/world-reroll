@@ -1,7 +1,8 @@
 // 箱を積んだ拾い物。磁石は白い極、薬瓶はコルク栓、砂時計は金の枠。
 import { createSwarm } from '../engine/swarm.js';
 import { ctx } from './state.js';
-import { FEST,CLARITY as C } from './data/tune.js';
+import { tex,decals } from './fx3d.js';
+import { FEST,CLARITY as C,LOOT_LIGHT as L } from './data/tune.js';
 import { budget } from './festivalBudget.js';
 const gold=0xffbd43,light=0xfff3bf,iron=0x434052;
 const models={
@@ -29,29 +30,58 @@ const parts=ids.flatMap((id,i)=>models[id].map(b=>[...b,1<<i]));
 const stone=[[.23,.32,.22,0,0,0,'a'],[.32,.21,.26,0,0,0,'b'],[.11,.1,.1,-.05,.12,.08,light]];
 const palettes=[[0x388fd7,0x7bcfff],[0x209b73,0x69e8a0],[0x9959d5,0xde96ff],[0xef8a2d,0xffda5f]].map(([a,b])=>({a,b}));
 const batches=[];
-let jewels;
+let jewels,halo,sparks;
+// 光はまとめて描画。個別のライト・タイマー・ゲーム乱数は使わない。
+function prepareLight() {
+  const fade=tex(g=>{
+    const fill=g.createRadialGradient(64,64,0,64,64,64);
+    for (const [p,a] of [[0,1],[.36,.72],[.72,.18],[1,0]]) fill.addColorStop(p,'rgba(255,255,255,'+a+')');
+    g.fillStyle=fill;g.fillRect(0,0,128,128);
+  });
+  halo=decals(fade,FEST.orbMax,true,true,L.fade);
+  sparks=createSwarm(ctx.scene,[[1,1,1,0,0,0,light]],L.sparks,{shadow:false,mat:{emissive:0xffda80}});
+}
+function gleam(o,t,quiet,dim) {
+  const phase=o.x*.73+o.z*1.39;
+  const pulse=quiet?0:Math.sin(t*2*Math.PI/L.cycle+phase);
+  const gain=o.id==='core'?L.core:1;
+  halo.put(o.x,.16,o.z,0,L.size,L.size,L.color[o.id],L.opacity*gain*dim*(1+pulse*.16));
+  if (!quiet) {
+    const u=((t+Math.abs(phase))%L.interval)/L.rise;
+    if (u<1) {
+      const k=.092*Math.sin(Math.PI*u);
+      sparks.put(o.x+.5*Math.cos(phase+u),.55+u*1.15,o.z+.42*Math.sin(phase+u),t,k,k,k);
+    }
+  }
+  return .07+gain*L.pulse*(1+pulse)*dim;
+}
 function batch(i) {
   return batches[i] ||= createSwarm(ctx.scene,parts,C.tokenCap,{shadow:false,mask:true,mat:{emissive:0x372720}});
 }
 const groups=[];
 export function hideModels() {
   for(const b of batches) b.im.visible=false;
-  if(jewels) jewels.im.visible=false;
+  if(jewels) {
+    jewels.im.visible=sparks.im.visible=false;
+    halo.begin();halo.end();
+  }
 }
 export function drawModels(ground,still) {
   if (!ground.length) { hideModels();budget.orbs=0;return; }
   if (!jewels) {
     const opts={shadow:false,mat:{emissive:0x29211d}};
 
+    prepareLight();
     jewels=createSwarm(ctx.scene,stone,FEST.orbMax,opts);
   }
   for(const b of batches) b.begin();
-  jewels.begin();
+  jewels.begin();halo.begin();sparks.begin();
+  const quiet=still||budget.busy||budget.warnings>0,dim=quiet?L.dim:1;
   const r=C.join[+budget.busy],t=still?0:ctx.t;
   let n=0,token=0;
   for (const o of ground) {
     if (o.id) {
-      batch(Math.floor(token++/C.tokenCap)).put(o.x,.89+.09*Math.sin(t*3),o.z,.35*Math.sin(t*2),1.24,1.24,1.24,null,.07,-.76,-.13,ids.indexOf(o.id));
+      batch(Math.floor(token++/C.tokenCap)).put(o.x,.89+.09*Math.sin(t*3),o.z,.35*Math.sin(t*2),1.24,1.24,1.24,null,gleam(o,t,quiet,dim),-.76,-.13,ids.indexOf(o.id));
       continue;
     }
     // 表示だけ近くの石にまとめる。判定・速度・取得時刻・秒数は一粒ずつ独立。
@@ -67,8 +97,10 @@ export function drawModels(ground,still) {
   }
   for(let i=0;i<n;i++){
     const a=groups[i],s=1+.15*a.rank+Math.min(.8,.23*Math.log2(a.count));
+    const size=L.orbSize*s;
+    halo.put(a.x,.15,a.z,0,size,size,palettes[a.rank].b,L.orbLight[a.rank]*dim);
     jewels.put(a.x,.45+.055*Math.sin(3*t+a.z),a.z,t*1.2,s,s,s,palettes[a.rank],.12,.18,.35);
   }
   for(const b of batches) b.end();
-  jewels.end();budget.orbs=n;
+  jewels.end();halo.end();sparks.end();budget.orbs=n;
 }
