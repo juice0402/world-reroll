@@ -8,6 +8,8 @@ import { createStick } from '../engine/stick.js';
 import { mountTunePanel, isDev, sceneName } from '../engine/tunepanel.js';
 import { TUNE, TUNE_UI } from './data/tune.js';
 import { initField, updField, F, free } from './field.js';
+import { beginGuideRun, finishGuideRun, loadGuide, recordFoe, resetGuide } from './guideRecord.js';
+import { mountGuide, guideFrame } from './guide.js';
 import { makeSky, updSky } from './sky.js';
 import { makeBits, updBits, clearBits, bitCount } from './bits.js';
 import { makePlayer, updPlayer, resetPlayer, applyLook, setDown } from './player.js';
@@ -59,7 +61,7 @@ const cam = createCamera(stage.cam), vox = createVoxBatch(stage.scene);
 Object.assign(ctx, { stage, scene: stage.scene, cam, stageEl, rnd: makeRnd(fixedScene ? 7 : (Date.now() % 100000) + 1), shake: 0 });
 
 makeSky(ctx.rnd); makeBits(); makeFoes(); makeDrops(); makeCombat(); makePlayer(); makeFx3d(); makeFx16(); makeSummons(); makeGrass(); makeSeam();
-loadSave(); ctx.B = calc(); applyLook(); ctx.mode = 'base';
+loadSave(); loadGuide(SAVE); ctx.B = calc(); applyLook(); ctx.mode = 'base';
 const base3d = makeBase3d(), gal = makeGallery(stage.scene.background); ctx.gal = gal;
 const v3 = new T.Vector3(), focus = new T.Vector3();
 // あるく：下の まん中に 固定の スティック（TUNE.stick 1）か、長押し（0・キャラ → 指の 向き）
@@ -74,6 +76,7 @@ ctx.onKill = (e, src, meta) => {
   if (e.big) onBigKill(e);   // ボス・中ボス：固有の 素材と 加点（game/adventure.js）
   if (e.d.loot) for (let k = 0; k < e.d.loot; k++) spawnDrop(e.x, e.z, e.dim, k ? 'drop' : 'rare');   // 宝箱
   const P = ctx.P; if (src !== 'sp' && P.spT > 0 && P.spCut > 0) { const c = Math.min(TUNE.spPerKill, P.spCut, P.spT); P.spT -= c; P.spCut -= c; }
+  recordFoe(e.k);
   onKilled(e, meta);
 };
 ctx.onDot = dot; ctx.onBurn = burnDot;
@@ -90,6 +93,7 @@ let runN = 0, runDone = false;
 function startRun(start = 0) {
   if (SAVE.pend && !fixedScene) { goBase('res'); return; }   // 救済を えらぶ 前は 出撃しない（前の 素材を 消さない）
   runN++; runDone = false; clearAdventure(); clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d(); clearFx16(); clearSummons(); clearGrass();
+  beginGuideRun();
   ctx.B = calc(); applyLook(); ctx.mode = 'battle'; hideBase(); $('app').classList.remove('inbase');
   const seed = fixedScene ? 1 : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
   initField('grass', 'desert', seed);
@@ -124,6 +128,7 @@ function finishRun(kind = 'lost') {
   if (runDone) return; runDone = true;
   const ok = kind === 'ok', R = ctx.R, went = R.roll - R.start, slots = ok ? 0 : rescueSlots(went), bag = Object.assign({}, ctx.bag);
   let got = 0; if (ok) for (const k in bag) { SAVE.mats[k] = (SAVE.mats[k] || 0) + bag[k]; got += bag[k]; }
+  finishGuideRun(bag, ok, went);
   SAVE.pend = !ok && slots > 0 && Object.keys(bag).length ? { bag, slots } : null;
   const p0 = pointsAll(); SAVE.exp += ctx.kills + (ctx.bonus || 0);
   SAVE.last = summarize(ctx.REP, { roll: R.roll, got, bag: ok ? bag : {}, lost: ok ? {} : bag, pts: pointsAll() - p0, ok, slots, went }); save();
@@ -149,6 +154,7 @@ function rebuild() {
   ctx.B = calc(); applyLook(); initProc(); ctx.P.spT = Math.min(ctx.P.spT, ctx.B.spCd);
 }
 
+mountGuide();
 mountHud(startRun);
 mountBase({ onGo: startRun, react: () => base3d.react(), onOpt: applyOpt, onPauseBack: () => pauseView('menu') });
 // 設定（音・スティックの 玉）を うつす
@@ -188,7 +194,7 @@ mountTunePanel({
     ['全部 解放', () => { for (const id of [...GEAR_IDS, ...CUSTOM_IDS, ...SKILL_IDS, ...SPECIAL_IDS]) SAVE.own[id] = 1; save(); rebuild(); }],
     ['素材 +50', () => { const A = {}; for (const k in DIMS) { const D = DIMS[k]; A[D.drop.id] = 50; A[D.rare.id] = 3; } for (const m in A) SAVE.mats[m] = (SAVE.mats[m] || 0) + A[m]; save(); rebuild(); }],   // 同じ 素材は 1回だけ
     ['ポイント たっぷり', () => { SAVE.exp = Math.max(SAVE.exp, expFor(TUNE.spMax)); save(); rebuild(); }],
-    ['セーブを 消す', () => { try { localStorage.removeItem('world-reroll.save.v1'); } catch (_) { } location.reload(); }],
+    ['セーブを 消す', () => { try { localStorage.removeItem('world-reroll.save.v1'); resetGuide(); } catch (_) { } location.reload(); }],
     [WORDS.ui.home, () => goBase('home')], ['見本（ポーズ・敵・武器）', () => openGal('pose')], ['必殺技 すぐ', fb(() => { ctx.P.spT = 0; })],
     ['めずらしい 素材', fb(() => spawnDrop(ctx.P.pos.x + 1.5, ctx.P.pos.z, ctx.R.side === 0 ? 'grass' : 'desert', 'rare'))],
     ['たおれる', fb(() => setDown('hp'))], ['作りなおす', startRun],
@@ -219,7 +225,7 @@ let errN = 0, fpsN = 0, fpsT = 0, fps = 60;
 // ctx.paused：確かめ用（止めて 撮る・描くのは つづける）
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = pace.step(now); if (dt < 0) return;
+  const dt = pace.step(now); if (dt < 0 || guideFrame(dt)) return;
   if (ctx.mode === 'gal') { const w = stageEl.clientWidth, h = stageEl.clientHeight; gal.view(w, h, 56, 70); gal.upd(dt); stage.renderer.render(gal.scene, gal.cam); return; }
   if (ctx.mode === 'base') {   // 拠点：見本の ペンギンだけ 描く
     const w = stageEl.clientWidth, h = stageEl.clientHeight, v = stageInfo();
