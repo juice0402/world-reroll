@@ -10,6 +10,7 @@
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 | GPT | 敵の初期配置・増援の密度と難易度の計測 | game/enemies.js・game/data/tune.js の出現設定・tools/foeBalance.py | gpt/encounter-spacing・PR #40・受けわたし：初動の間と後半の追撃を実機確認 | 12/16 |
+| GPT | 戦闘の手応え・連続撃破・検証 | game/impact.js・proc.js・main.js・sound.js・data/tune.js の IMPACT・tools/impact* | gpt/combat-impact | 12/16 |
 | GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
 | Claude | （いま）装備と スキルの 見た目：ワンポイントの かざり・防具の もようと かざり・よこに 広い 画面の お店の 壁と 床（shop3d.js の shell）| game/volume.js・game/data/（volumes・volshapes・volarmor・models の ARMOR_LOOK）・game/icons.js・game/penguin.js・game/ui46.css の さいごの 段 | claude/deco | 12/16 |
 
