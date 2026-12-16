@@ -11,7 +11,7 @@
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 | GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
-| Claude | （いま）武器の 2本目・3本目（26本）・炎の 属性と 燃焼（proc.js の burn／blaze・enemies.js は 燃焼の 1行と 色だけ）・炎の 装飾品／カスタム／スキル／必殺技。宝石屋と 必殺技屋の 45 の 舞台は Opus の お手伝いが 枝 claude/stages45 で | game/data/（gear・kit・words・volumes・iconmodels・stats）・game/proc.js・game/volume.js・game/icons.js・game/penguin.js | claude/weapons3 | 12/16 |
+| Claude | （いま）宝石屋と 必殺技屋の 45 の 舞台（Opus の お手伝いが 作り、Claude が 点検）。つぎ：雷の 属性・武器の 形の 作り分け | game/gemshop.js・game/dojo.js・game/shop3d.js・game/data/shops.js・game/base3d.js の LIGHT | claude/stages45 | 12/16 |
 | GPT | 通常敵の描画とメモリの軽量化・計測 | game/enemies.js・game/foeBatch.js・tools/foePerf.py | gpt/battle-perf・PR #44・受けわたし：実機で初出撃と密集戦を確認 | 12/16 |
 | GPT | 開始ロールの難易度・報酬と選択画面 | game/（base・basepages・base.css・main・roll・enemies・drops・adventure・hud・foecast・difficulty*・data/（bosses・tune・words））・tools/difficulty* | gpt/roll-difficulty・PR #42・受けわたし：仮倍率を装備追加後に実機検証 | 12/16 |
 
