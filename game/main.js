@@ -7,6 +7,7 @@ import { createHold } from '../engine/hold.js';
 import { createStick } from '../engine/stick.js';
 import { mountTunePanel, isDev, sceneName } from '../engine/tunepanel.js';
 import { TUNE, TUNE_UI } from './data/tune.js';
+import { rareLoot, clearRare } from './rare.js';
 import { clearImpact, updateImpact, holdPicture } from './impact.js';
 import { initField, updField, F, free } from './field.js';
 import { beginGuideRun, finishGuideRun, loadGuide, recordFoe, resetGuide } from './guideRecord.js';
@@ -78,6 +79,7 @@ ctx.onKill = (e, src, meta) => {
   // 倒した数は成績用の整数のまま。経験値は個体が湧いた時点の難易度で加点
   ctx.bonus += e.level.xp - 1;
   spawnDrop(e.x, e.z, e.dim, null, e.level);
+  if (e.d.rareRank) rareLoot(e);
   if (e.big) onBigKill(e);   // ボス・中ボス：固有の 素材と 加点（game/adventure.js）
   if (e.d.loot) for (let k = 0; k < e.d.loot; k++) spawnDrop(e.x, e.z, e.dim, k ? 'drop' : 'rare', e.level);   // 宝箱
   const P = ctx.P; if (src !== 'sp' && P.spT > 0 && P.spCut > 0) { const c = Math.min(TUNE.spPerKill, P.spCut, P.spT); P.spT -= c; P.spCut -= c; }
@@ -147,10 +149,11 @@ ctx.onBossDown = roll => {
   if (fresh) { SAVE.unlock = roll; save(); }
   note(fresh ? fill(U.rollOpen, { n: roll }) : U.bossDown);
 };   // 開始難易度の 解放
-ctx.onBigNote = (name, boss) => note(fill(boss ? U.bossCome : U.resoCome, { n: name }));
+
 // 冒険の おわり（たおれた・一時停止から 終了）→ 冒険の あとの 画面
 function endRun() { finishRun(); goBase('res'); }
 function goBase(p) {
+  clearRare();
   clearImpact();
   if (ctx.mode === 'battle') finishRun();
   setPause(false); ctx.mode = 'base'; $('app').classList.add('inbase'); $('app').classList.remove('ingal'); $('gal').hidden = true; ctx.hold.clear(); showBase(p);
