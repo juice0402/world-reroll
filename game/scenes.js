@@ -7,7 +7,8 @@ import { fillGauge, choose } from './roll.js';
 import { wave, foes } from './enemies.js';
 import { setDown } from './player.js';
 import { applyBuild, SAVE } from './build.js';
-import { spawnDrop } from './drops.js';
+import { DIMS } from './data/dims.js';
+import { spawnDrop, spawnItem } from './drops.js';
 import { healFx, burnFx, scorch } from './fx16.js';
 import { addBarrier, poison } from './proc.js';
 import { ctx } from './state.js';
@@ -46,6 +47,12 @@ export function applyScene(name, step, toBase) {
   else if (name === 'build') { P.pos.set(3, 0, 5); wave(0, 6); fillGauge(); run(.1); choose(0); run(ctx.R.warn + 1.8 + .9); }
   else if (name === 'walk') { wave(0, 8); wave(1, 8); ctx.hold.stick.sim(.45, -.89); run(1.4); }
   else if (name === 'horde') { wave(0, 100); wave(1, 100); run(1.5); }
+  else if (name === 'loot') {
+    for (const [i, id] of ['grass','desert','snow','forest','volcano','crystal'].entries()) {
+      spawnItem(P.pos.x + (i - 2.5) * 1.1, P.pos.z - 4.5, i % 2 ? DIMS[id].rare : DIMS[id].drop, !!(i % 2));
+    }
+    spawnItem(P.pos.x, P.pos.z, DIMS.grass.rare); run(1.2);
+  }
   else if (name === 'drops') { for (let i = 0; i < 18; i++) spawnDrop(-1 + (i % 6) * .9 - 2, 3 + (i / 6 | 0) * .9, 'grass', i === 4 ? 'rare' : 'yes'); P.pos.set(4, 0, 8); run(1); }
   else if (name === 'fx') {   // エフェクト：バリア・回復・燃える 敵・こげ跡・毒の もや・弧
     P.pos.set(-3, 0, 4); wave(0, 18); for (const e of foes) if (e.pk) e.pk.aggro = true; run(1.4); addBarrier(60);

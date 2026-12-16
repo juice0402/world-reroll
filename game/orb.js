@@ -15,8 +15,29 @@ export function drawOrb(dt, st, R, A = .55) {
   ang = turn(ang, st.on && k > .05 ? Math.atan2(st.y, st.x) : Math.PI / 2, f(9));
   off += ((st.on ? .1 + .4 * k : .12) - off) * f(6); amp += (.05 + .14 * k - amp) * f(6); glow += ((st.on ? .4 + .6 * k : 0) - glow) * f(8);
   ph += dt * (1.1 + 6 * k);
-  lx += ((st.on ? st.x * k * R * .1 : 0) - lx) * f(10); ly += ((st.on ? st.y * k * R * .1 : 0) - ly) * f(10);
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, S, S); g.translate(S / 2 + lx, S / 2 + ly);
+  lx += ((st.on ? st.x * R * .58 : 0) - lx) * f(10); ly += ((st.on ? st.y * R * .58 : 0) - ly) * f(10);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, S, S); g.translate(S / 2, S / 2);
+  // 外周は 固定。内側の 真珠だけが 指を 追う
+  g.save();
+  g.lineCap = 'round';
+  const arc = (r, a, b, w, color) => {
+    g.beginPath(); g.arc(0, 0, r, a, b); g.lineWidth = w; g.strokeStyle = color; g.stroke();
+  };
+  arc(R, 0, 2 * Math.PI, 3, '#33283075');
+  g.fillStyle = '#38323c4a'; g.fill();
+  for (let i = 0; i < 4; i++) {
+    g.rotate(Math.PI / 2);
+    arc(R, .09, Math.PI / 2 - .09, 1.6, '#ffedbfcf');
+    g.save(); g.translate(R - 3, 0); g.rotate(Math.PI / 4);
+    g.fillStyle = '#fff1ce'; g.fillRect(-3, -3, 6, 6); g.restore();
+  }
+  if (k > .05) {
+    g.rotate(Math.atan2(st.y, st.x));
+    arc(R, -.42, .42, 5, '#ffdb86');
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(R + 12, 0); g.lineTo(R + 5, -7); g.lineTo(R + 5, 7); g.fill();
+  }
+  g.restore();
+  g.translate(lx, ly); R *= .45;
   g.save(); g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.clip();
   // 中身：銀色の 側を 指の 向きへ（ふだんは 下）
   g.save(); g.rotate(ang - Math.PI / 2);
@@ -45,8 +66,12 @@ export function drawOrb(dt, st, R, A = .55) {
   if (glow > .02) { gr = g.createRadialGradient(0, 0, 0, 0, 0, R); gr.addColorStop(0, `rgba(220,238,255,${(.22 * glow).toFixed(2)})`); gr.addColorStop(1, 'rgba(220,238,255,0)'); g.fillStyle = gr; g.fillRect(-R, -R, R * 2, R * 2); }
   g.restore();
   // ふちを ぼかす：まん中は そのまま・外へ なめらかに 消える（線は 描かない）
+  g.save(); g.beginPath(); g.arc(0, 0, R + 1, 0, Math.PI * 2); g.clip();
   g.globalCompositeOperation = 'destination-in';
   gr = g.createRadialGradient(0, 0, 0, 0, 0, R); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.62, 'rgba(0,0,0,.95)'); gr.addColorStop(.86, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = gr; g.fillRect(-R - 2, -R - 2, R * 2 + 4, R * 2 + 4);
-  g.globalCompositeOperation = 'source-over';
+  g.restore();
+  arc(R * .91, 0, Math.PI * 2, 4, '#44334288');
+  arc(R * .91, 0, Math.PI * 2, 2, '#ffebbc');
+  arc(R * .73, 3.7, 4.7, 3, '#ffffff');
 }

@@ -6,6 +6,7 @@
 import { makeRnd } from '../engine/core.js';
 import { TUNE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
+import { COURSES, landmark } from './data/battleCourse.js';
 import { DECOR } from './data/models.js';
 import { noise, dark, mix } from './noise.js';
 
@@ -47,6 +48,24 @@ export function buildSide(i, dim, seed, W, H, split, res = TUNE.res) {
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (at(x + a, z + b)) return false;
     return true;
   };
+  // 道沿いの目印も岩山と同じ判定。境界の避難路・水辺・島の縁を空ける
+  const [tint, width, pattern] = COURSES[dim], marks = [], dir = i ? 1 : -1;
+  const roll = makeRnd(seed ^ 0x796a), phase = roll() * 6.28;
+  const track = z => 4.1 + 1.4 * Math.sin(z * .38 + phase) + .6 * Math.sin(z * .7);
+  for (const [j,offset] of TUNE.courseRows.entries()) {
+    const row = Math.floor(H * offset) + Math.floor(roll() * 3) - 1;
+    const bend = j % 2 ? 2 + Math.floor(roll()*3) : 0;
+    const col = HW - (i ? 0 : 1) + dir * Math.max(Math.floor(track(cz(row))) + bend, dir*(split[row]-HW) + 3);
+    const flip = roll() < .5 ? -1 : 1, cluster = [];
+    for (const [a,b] of pattern) {
+      const x = col + dir*a, z = row+b*flip;
+      if (near3(x,z) || !okCell(x,z)) continue;
+      if ((a || b) && roll() < .32) continue;
+      cluster.push([x,z,a===0 && b===0,roll()]);
+    }
+    for (const [x,z] of cluster) kind[z*hw+x] = K.MOUNT;
+    marks.push(...cluster);
+  }
   const mounts = [];
   for (let tries = 0; mounts.length < TUNE.mounts && tries < 80; tries++) {
     const sx = (i === 0 ? 0 : HW - 3) + (rnd() * (HW + 3) | 0), sz = rnd() * H | 0; if (!okCell(sx, sz)) continue;
@@ -125,6 +144,10 @@ export function buildSide(i, dim, seed, W, H, split, res = TUNE.res) {
         const rel = r > 1 ? noise(x * .7, z * .7, sd + 3) * .07 + rnd() * .035 : rnd() * .08;
         let c = pal(D.top, x, z, 1), rl = rel; c = dark(c, shadeAt(lx, lz, x, z)); const wt = wetAt(lx, lz, x, z); if (wt > 0) c = mix(c, D.bank, wt * .75);
         if (D.ripple) { const q = (x * .8 + z * .45) * D.ripple.k + noise(x * .3, z * .3, sd + 51) * 1.4; const fq = q - Math.floor(q); if (fq < .22) c = mix(c, D.ripple.c, D.ripple.a); else if (fq < .36) c = mix(c, 0xfff4dc, D.ripple.a * .3); }   // 砂の ななめの さざ波（うすい かげの すじと 日の あたる すじ・見やすさ優先で うすく）
+        // 歩ける道。火山・星空・結晶には枝分かれする細い鉱脈
+        const dist = Math.abs(dir*x - track(z)), wear = noise(x*.91,z*.91,sd+71);
+        const vein = width < .5 && Math.abs(dir*x - 7 + 2*Math.sin(z*.63 + phase)) < width*.8;
+        if (dist < width + (wear-.5)*.78 || vein) c = mix(c,tint,(width < .5 ? .68 : .43) * (.5 + wear*.66));
         push(x, (rl - .5) / 2, z, s, .5 + rl, s, 0, c, 1);
       }
       if (edge || r === 1) { const dp = depthAt(x, z); if (RM && rimAt(x, z)) wall(x, z, dp); else { push(x, -.75, z, s, .5, s, 0, pal(D.soil, x, z, 2), 0); push(x, -1 - (dp - .5) / 2, z, s, Math.max(.2, dp - .5), s, 0, D.deep, 0); } }
@@ -204,6 +227,7 @@ export function buildSide(i, dim, seed, W, H, split, res = TUNE.res) {
     { side: (x, z) => pal(HL.side, x, z, 8), top: (x, z) => pal(HL.top || D.top, x, z, 1) });
   for (const [x, z, h] of htops) if (rnd() < HL.deco[1] * s * s) model(HL.deco[0], x, z, h);
 
+  for (const [x,z,main,v] of marks) landmark(push, dim, cx(x), cz(z), main, v);
   const blocked = new Uint8Array(hw * H);   // 0 歩ける・1 通れない・2 地面なし・3 水（弾は 通る）
   for (let k = 0; k < hw * H; k++) blocked[k] = kind[k] === K.GROUND ? 0 : kind[k] === K.OUT ? 2 : kind[k] === K.WATER ? 3 : 1;
   return { blocked, B, feats: { falls, ponds, water: W8 } };

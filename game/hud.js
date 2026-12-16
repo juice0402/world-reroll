@@ -23,7 +23,19 @@ export function mountHud(onAgain) {
   const pa = document.createElement('div'); pa.id = 'portalArrow'; pa.hidden = true; pa.innerHTML = `<i></i><b>${U.portalGo}</b>`; $('app').appendChild(pa);   // 帰還の 門の 向き（門が 画面の 外の とき）
 }
 // 下の まん中の 帯（icon：画像の URL があれば 左に）
-export function note(text, icon) { const n = $('note'); n.textContent = ''; if (icon) { const im = document.createElement('img'); im.src = icon; im.alt = ''; n.appendChild(im); } n.appendChild(document.createTextNode(text)); n.classList.add('on'); noteT = 2.6; }
+let lastLoot = '', count = 0;
+export function note(text, icon) {
+  const n = $('note');
+  count = icon && noteT > 0 && lastLoot === text ? count + 1 : 1;
+  lastLoot = icon ? text : '';
+  n.textContent = '';
+  if (icon) {
+    const im = document.createElement('img'); im.src = icon; im.alt = ''; n.appendChild(im);
+    text = text.replace('×1', '×' + count);
+  }
+  n.appendChild(document.createTextNode(text)); n.classList.add('on'); noteT = 2.6;
+}
+
 export function tip(text, sec = 6) { const t = $('tip'); t.textContent = text; t.hidden = false; tipT = sec; }
 
 const scr = (x, y, z) => ctx.cam.project(v3.set(x, y, z));

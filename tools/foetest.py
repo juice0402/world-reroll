@@ -24,7 +24,10 @@ CHECK = """async () => {
   TUNE.spawnPerSec = 0; c.R.roll = RAID.necroRoll; clearFoes();
   wave(0,100); check(foes.some(o=>FOES3[o.k]), 'wave');
   check(foes.filter(o=>o.k==='necro').length <= 1, 'one caster per side');
-  const x = -5, z = 0, side = sideOf(x,z);
+  // 道沿いの目印（#37）に ふさがれない 列を さがす（敵と 4マス先の 自分の あいだが 全部 歩ける・召喚の 場所も あく）
+  const open = x => [-2,-1,0,1,2].every(a => [-2,-1,0,1,2,3,4].every(d => free(x+a,d,.3)));
+  let x = -5; while (x > -14 && !open(x)) x--;
+  const z = 0, side = sideOf(x,z);
   const step = n => { for(let i=0;i<n;i++) updFoes(.05); };
   function start(k='necro',dist=4) {
     clearFoes(); p.pos.set(x,0,z+dist); p.iT=0; p.hp=100;
