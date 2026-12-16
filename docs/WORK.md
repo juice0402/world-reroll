@@ -9,6 +9,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | ホーム・画面遷移・操作のアニメーション | game/uiMotion.*・game/base.js・game/base3d.js・game/main.js・index.html・game/data/tune.js の UI_MOTION・tools/uiMotion* | gpt/ui-motion | 12/16 |
 | GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
 | Claude | （いま）装備と スキルの 見た目：指南書 47 の 立体（武器 13・必殺技 12・共有の 形 26）。つぎは 防具の 着た 形 | game/volume.js・game/data/（volumes・volshapes）・game/icons.js・game/penguin.js の 武器と 防具の 所 | claude/shapes47 | 12/16 |
 
