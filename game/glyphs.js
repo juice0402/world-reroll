@@ -1,4 +1,4 @@
-// 画面の 小さな しるし（線の SVG）：もどる・設定・一時停止・振り直し・かぎ・チェック・たす・矢印・剣・ツリー
+// 画面の 小さな しるし（線の SVG）：もどる・設定・一時停止・振り直し・かぎ・チェック・たす・矢印・剣・ツリー・きらめき
 // 物の 絵は ボクセルの アイコン（icons.js）。ここは ボタンの しるし だけ
 const sv = (p, vb = 24) => `<svg class="gy" viewBox="0 0 ${vb} ${vb}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 export const GY = {
@@ -8,6 +8,7 @@ export const GY = {
   gear: sv('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/>'),
   pause: sv('<path d="M9 6v12M15 6v12" stroke-width="2.6"/>'),
   play: sv('<path d="M8 5.5v13l10-6.5z" fill="currentColor"/>'),
+  burst: sv('<path d="M12 2.5l2.3 7.2 7.2 2.3-7.2 2.3-2.3 7.2-2.3-7.2-7.2-2.3 7.2-2.3z"/><path d="M19 3.5v3M17.5 5h3"/>'),   // 必殺技（きらめき）
   redo: sv('<path d="M19 8a8 8 0 1 0 1.2 6"/><path d="M19.5 3.5V8H15"/>'),
   lock: sv('<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>'),
   check: sv('<path d="M5 12.5l4.2 4.2L19 7"/>'),

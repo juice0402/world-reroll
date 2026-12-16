@@ -12,6 +12,7 @@ const B = (g, w, h, d, x, y, z, c, o) => bx(g, w, h, d, x, y, z, c, o || null, t
 // 衣装は 装着点（指南書 44・game/penguin.js の attach）に つける：帽子は head_top・前掛けは torso_front・めがね／まゆ／ひげは face・えりは neck・道具は wing_R_grip
 // 形は 装着原点を 0,0,0 に（帽子は 下の 面・前掛けは 上の はし・道具は 握り）。大きな 服（ローブ・はかま）は torso の 座標
 const on = (pg, k, fn) => attach(pg, k, fn, 'outfit');
+const GI = { wear: [[.36, .43, GOLD, .06], [.12, .58, 0x2c2836, .05, 'cloth']] };   // 師範の 黒い 道着と 金の 帯（防具と 同じ 着せ方・箱を のせない）
 const LOOK = {
   smith(pg) {
     on(pg, 'head_top', g => {   // 革の 帽子（ふちは 頭の まわりに 少し 下がる）
@@ -62,9 +63,10 @@ const LOOK = {
   },
   master(pg) {
     const D = 0x3a3446, D2 = 0x2c2836;
-    on(pg, 'torso', g => {   // 黒い 道着と 金の 帯
-      B(g, .9, .34, .8, 0, .2, 0, D2); B(g, .86, .08, .78, 0, .42, 0, GOLD); B(g, .1, .1, .05, 0, .42, .4, 0xf2d27a);
-      for (const sg of [-1, 1]) { B(g, .26, .1, .34, sg * .38, .64, 0, D); B(g, .27, .025, .35, sg * .38, .69, 0, GOLD); const p = surf(sg * .28, .45, .03); const m = B(g, .14, .34, .04, p.x, p.y, p.z, D); m.rotation.y = p.ry; }
+    on(pg, 'torso', g => {   // 道着は 体の 丸みに そって 着せる（下の GI）。ここは 前の えり（V の 字）と 帯の 結び目だけ
+      for (const sg of [-1, 1]) { const p = surf(sg * .42, .42, .06); const m = B(g, .07, .22, .04, p.x, p.y, p.z, 0x5b5570); m.rotation.set(0, p.ry, sg * .36); }
+      const k = surf(0, .3, .07); B(g, .13, .09, .06, k.x, k.y, k.z, 0xf2d27a);
+      for (const sg of [-1, 1]) { const m = B(g, .05, .15, .04, k.x + sg * .06, k.y - .1, k.z - .01, GOLD); m.rotation.z = sg * .22; }
     });
     on(pg, 'face', g => {   // 白い まゆ・ひげ（くちばしの 下から）・口ひげ
       for (const sg of [-1, 1]) { const m = B(g, .17, .055, .07, sg * .2, .065, -.01, WHITE); m.rotation.z = -sg * .25; B(g, .08, .1, .06, sg * .31, .025, -.06, WHITE); }
@@ -77,7 +79,7 @@ const LOOK = {
 };
 
 export function buildKeeper(id, shadow = true) {
-  const pg = buildPenguin(shadow); dress(pg, { weapon: 'ironSword', armor: 'none', acc: [] }, id === 'master' ? 'hai' : 'kuro');
+  const pg = buildPenguin(shadow); dress(pg, id === 'master' ? { weapon: 'ironSword', armor: 'keeperGi', acc: [], look: GI } : { weapon: 'ironSword', armor: 'none', acc: [] }, id === 'master' ? 'hai' : 'kuro');
   LOOK[id](pg); pg.id = id; pg.hop = 0; return pg;
 }
 
