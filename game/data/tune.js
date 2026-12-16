@@ -51,6 +51,8 @@ export const TUNE = {
   // 必殺技の ため（タップから 解放までの 秒・0 で すぐ）・敵の 予備動作の 長さ（倍・data/foes.js の atk.wind に かける）
   spWind: .22, foeWind: 1,
 };
+// 環境だけに使用。島ごとの上限と主人公の視認範囲。
+export const AIR={butterflies:2,cap:88,low:8,pools:5,tint:.26,samples:490,width:10,depth:15,clear:1.85,life:4.6};
 // 拾い物の光。足元はぼかし、予兆の輪と区別する。
 export const LOOT_LIGHT={
   color:{magnet:0xff7057,rain:0x75ff93,rapid:0x6ed8ff,power:0xff983c,thunder:0xffe163,core:0xd391ff},
