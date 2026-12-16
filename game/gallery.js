@@ -7,6 +7,7 @@ import { posePenguin } from './poses.js';
 import { FOES, foeFrames } from './data/foes.js';
 import { foeModel } from './foelook.js';
 import { WEAPON_MODEL } from './data/models.js';
+import { weaponParts } from './volume.js';
 
 const TRAVELER = { weapon: 'ironSword', armor: 'cloth', acc: [] };
 const GT = (() => { const v = new URLSearchParams(location.search).get('gt'); return v == null ? null : +v; })();
@@ -72,7 +73,7 @@ const PAGES = {
 };
 export const GAL_PAGES = Object.keys(PAGES);
 function weapon(m) {
-  const g = new T.Group(), inner = new T.Group(); g.add(inner); for (const b of WEAPON_MODEL[m]) bx(inner, ...b, null, true);
+  const g = new T.Group(), inner = new T.Group(); g.add(inner); for (const b of weaponParts(m, inner, true) || []) bx(inner, ...b, null, true);
   let y0 = 9, y1 = -9; for (const b of WEAPON_MODEL[m]) { y0 = Math.min(y0, b[4] - b[1] / 2); y1 = Math.max(y1, b[4] + b[1] / 2); }
   const k = Math.min(1.6, 1.25 / (y1 - y0)); inner.scale.setScalar(k); inner.position.y = .25 - y0 * k; if (m !== 'shield') inner.rotation.z = -.35;
   return { g };

@@ -11,6 +11,8 @@ import { posePenguin } from './poses.js';
 import { keeperPortrait } from './keepers.js';
 import { foeModel } from './foelook.js';
 import { BOSSES } from './data/bosses.js';
+import { volMesh } from './volume.js';
+import { WICON, VOL_OF } from './data/volumes.js';
 
 const S = 160, BIG = 288;   // 1まいの 大きさ（点）・店主の 似顔絵は 大きく（iPad で ぼやけない ように）
 let R = null, scene = null, cam = null, hold = null;
@@ -26,8 +28,22 @@ function init() {
   hold = new T.Group(); scene.add(hold);
 }
 
+// こまかい 立体（指南書 47・data/volumes.js）：むき＝左右・上下・かたむき。回すのは いちばん 内がわの 左右（spinIcon）
+function volIcon(name, pose, o, glow) {
+  const m = volMesh(name, o, glow), yaw = new T.Group(), tilt = new T.Group(), g = new T.Group();
+  yaw.add(m); yaw.rotation.y = pose[0]; yaw.userData.base = pose[0];
+  tilt.add(yaw); tilt.rotation.order = 'ZXY'; tilt.rotation.set(pose[1] - .3, 0, pose[2]);   // −.3：カメラの 見下ろしの ぶん
+  g.add(tilt); g.scale.setScalar(.95 / m.userData.radius); g.userData.yaw = yaw; return g;
+}
+// 横に 回す（a ラジアン・箱の アイコンは 見ばえの 角度 off を 足す）
+export function spinIcon(g, a, off = 0) {
+  const y = g.userData.yaw || (g.children[0] && g.children[0].userData.yaw);
+  if (y) y.rotation.y = y.userData.base + a; else g.rotation.y = a + off;
+}
+
 // 模型を 作る（まん中に・大きさを そろえる）
 function build(id, tint) {
+  if (VOL_OF[id]) return volIcon(VOL_OF[id][0], VOL_OF[id][1], VOL_OF[id][2], true);
   if (id.startsWith('world:')) return diorama(id.slice(6));
   if (id.startsWith('foe:')) {   // ボスの カード：その 世界の 小さな 島に 予備動作の 形で
     const k = id.slice(4), g = diorama(BOSSES[k] ? BOSSES[k].dim : 'grass'), f = foeModel(k, 'wind'); f.anim(0);
@@ -38,6 +54,7 @@ function build(id, tint) {
   let span = 1;
   if (kind === 'weapon' || kind.startsWith('weaponOf:')) {
     const w = kind === 'weapon' ? WEAPONS[GEAR[id].kind].model : kind.slice(9), list = WEAPON_MODEL[w];
+    if (WICON[w]) return volIcon(...WICON[w], false);
     const inner = new T.Group(); for (const b of list) bx(inner, ...b, null, false);
     let y0 = 9, y1 = -9; for (const b of list) { y0 = Math.min(y0, b[4] - b[1] / 2); y1 = Math.max(y1, b[4] + b[1] / 2); }
     inner.position.y = -(y0 + y1) / 2; if (!WIDE[w]) inner.scale.set(1.9, 1, 1.9);   // アイコンでは 少し 太く
@@ -80,7 +97,7 @@ function shoot(id, tint, frames) {
   const g = build(id, tint); hold.add(g);
   const cv = document.createElement('canvas'); cv.width = n * frames; cv.height = n; const c2 = cv.getContext('2d');
   for (let i = 0; i < frames; i++) {
-    g.rotation.y = (frames === 1 ? -.55 : 0) + i / frames * Math.PI * 2;
+    spinIcon(g, i / frames * Math.PI * 2, frames === 1 ? -.55 : 0);
     R.render(scene, cam); c2.drawImage(R.domElement, i * n, 0);
   }
   hold.remove(g);
@@ -118,7 +135,7 @@ export function updLiveIcons(dt, root = document) {
     if (!cv.offsetParent) continue;
     const id = cv.dataset.icon, tint = cv.dataset.tint === '' ? null : +cv.dataset.tint, key = id + ':' + tint;
     let g = LIVE.get(key); if (!g) { g = build(id, tint); LIVE.set(key, g); }
-    hold.add(g); g.rotation.y = liveT * 1.3;
+    hold.add(g); spinIcon(g, g.userData.yaw ? Math.sin(liveT * .9) * .7 : liveT * 1.3);
     R.render(scene, cam); hold.remove(g);
     const c2 = cv.getContext('2d'); c2.clearRect(0, 0, S, S); c2.drawImage(R.domElement, 0, 0);
   }
