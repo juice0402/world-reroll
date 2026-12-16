@@ -18,7 +18,7 @@ function tile(k, pos) {
 }
 export function gearPage() {
   const sk = [0, 1, 2].map(i => { const k = 'skill' + i, id = SAVE.skills[i]; return `<button type="button" class="card sk" data-a="sel" data-k="${k}">${id ? iconImg(id, null, 'ic') : GY.plus}</button>`; }).join('');
-  return `<div class="gwrap">${tile('weapon', 'tl')}${tile('armor', 'tr')}${tile('acc0', 'bl')}${tile('acc1', 'br')}<div id="st3d" data-m="pen" data-cw=".64"></div></div>
+  return `<div class="gwrap"><button type="button" class="glass practiceLink" data-a="practice">試し斬り</button>${tile('weapon', 'tl')}${tile('armor', 'tr')}${tile('acc0', 'bl')}${tile('acc1', 'br')}<div id="st3d" data-m="pen" data-cw=".64"></div></div>
     <div class="pnl">
       <div class="lb"><b>${U.skills}</b><i></i><b class="gt">${WORDS.slot.special}</b></div>
       <div class="skrow">${sk}<span class="vl"></span><button type="button" class="card sk sp" data-a="sel" data-k="special">${iconImg(SAVE.special, null, 'ic')}</button></div>

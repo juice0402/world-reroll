@@ -1,3 +1,4 @@
+import { battleGesture } from './gesture.js';
 // 主人公の ペンギン：あるく（スティックか 長押しの 向き）・体力と バリア・たおれる・必殺技が 使えるときの 光
 // ステータスは ctx.B.S（game/build.js）。見た目は game/penguin.js
 import { T } from '../engine/core.js';
@@ -49,6 +50,7 @@ export function resetPlayer(x, z) {
   const P = ctx.P, B = ctx.B;
   Object.assign(P, { hp: B.S.hp, max: B.S.hp, bar: 0, iT: 0, hurtT: 9, down: false, downT: 0, why: '', vy: 0, atkT: 0, aimT: 9, swing: 0,
     spT: B.spCd, spCut: B.spCd * TUNE.spCutMax, galeT: 0, ready: false, ch: 0, turnV: 0, guardT: 0, spW: 0, spR: 9, side: 0, mom: 0, ramT: 0, sx: null, sz: null });
+  P.cheerUntil=P.lootUntil=0;
   P.pos.set(x, 0, z); P.g.rotation.set(0, 0, 0); P.face = 0; P.g.visible = true;
 }
 
@@ -102,6 +104,7 @@ export function updPlayer(dt) {
   const spW = P.spW > 0 ? 1 - P.spW / Math.max(.01, TUNE.spWind) : 0;
   posePenguin(P, { t: ctx.t, dt, mv: v.m, spd, turn: P.turnV, sw: P.swing, ch: P.ch, ready: ready && !(P.spW > 0), spW, spR: P.spR / .6,
     hurt: Math.max(0, 1 - P.hurtT / .35), guard: P.guardT / .3, side: P.side, mom: P.mom });   // ポーズ（game/poses.js）
+  battleGesture(P,ctx.t,ctx.lite);
 }
 
 // 受ける：ガード → 防御 → バリア → 体力

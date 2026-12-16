@@ -5,7 +5,7 @@ import { DIMS } from '../game/data/dims.js';
 import { BOSSES, RESO } from '../game/data/bosses.js';
 
 const big = [...Object.keys(BOSSES), ...Object.values(RESO).map(o => o.foe)];
-assert.equal(new Set(big).size, 12);
+assert.equal(new Set(big).size, 13);
 for (const [key,d] of Object.entries(FOES)) {
   for (const frame of foeFrames(d)) {
     assert(frame.length, key);
@@ -28,4 +28,4 @@ for (const k of ['shooter','slime','bee','owlMage','fireSpirit','crystalSprite']
   const [a,b] = foeFrames(FOES[k]);
   assert.notDeepEqual(a,b,k);
 }
-console.log('通常敵の動き・ボスと中ボス12体・全こまの形と色 OK');
+console.log('通常敵の動き・裏ボスを含む大型13体・全こまの形と色 OK');
