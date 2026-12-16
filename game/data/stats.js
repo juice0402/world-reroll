@@ -25,6 +25,7 @@ export const STATS = {
   dmgNone: { base: 0, u: '%' },   // 無属性 ダメージ
   dmgIce: { base: 0, u: '%' },    // 氷 ダメージ
   dmgPoison: { base: 0, u: '%' }, // 毒 ダメージ
+  dmgFire: { base: 0, u: '%' },   // 炎 ダメージ
 };
 export const STAT_IDS = Object.keys(STATS);
-export const ELEMS = ['none', 'ice', 'poison'];
+export const ELEMS = ['none', 'ice', 'poison', 'fire'];
