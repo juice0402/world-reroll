@@ -57,8 +57,9 @@ export function updCombat(dt) {
   const P = ctx.P, B = ctx.B, S = B.S, W = B.W;
   if (!P.down) {
     const zb = zoneBuff();   // 覚醒領域：攻撃と 攻撃速度が 上がる
-    P.atkT -= dt * TUNE.atkRate * S.aspd / 100 * (zb && zb.aspd ? 1 + zb.aspd / 100 : 1) * (P.tempoT > ctx.t ? 1 + P.tempoV / 100 : 1);   // tempo：疾風の歩み など
-    const area = 1 + S.area / 100, far = W.kind === 'arc' ? W.reach * area * (1 + S.range / 200) : W.range * (1 + S.range / 100), x = P.pos.x, z = P.pos.z;   // 射程：弾は その まま・近接は 半分
+    const size = ctx.fest?.scale || 1;   // 突発イベント（game/festival.js）：大きさ・速さ・強さ
+    P.atkT -= dt * (ctx.fest?.speed || 1) * TUNE.atkRate * S.aspd / 100 * (zb && zb.aspd ? 1 + zb.aspd / 100 : 1) * (P.tempoT > ctx.t ? 1 + P.tempoV / 100 : 1);   // tempo：疾風の歩み など
+    const area = (1 + S.area / 100) * size, far = W.kind === 'arc' ? W.reach * area * (1 + S.range / 200) : W.range * size * (1 + S.range / 100), x = P.pos.x, z = P.pos.z;   // 射程：弾は その まま・近接は 半分
     const tg = pick(x, z, W.kind === 'arc' ? far + .4 : far, far);
     if (tg) { P.aim = Math.atan2(tg.x - x, tg.z - z); P.aimT = 0; }
     // 次の 一撃までの ため（剣を ひく・盾を 胸へ・杖の 先に 光・弓を ひく〔game/poses.js〕）。ねらう 敵が いない ときは ほどく
@@ -69,7 +70,7 @@ export function updCombat(dt) {
     if (tg && P.atkT <= 0 && (W.kind !== 'arc' || Math.hypot(tg.x - x, tg.z - z) <= far + tg.d.r)) {
       P.atkT = 1 / W.rate; P.swing = 1; P.ch = 0; if (W.twin) P.side = 1 - (P.side || 0);   // フリッパーは 左右 かわりばんこ
       const aid = ctx.aid = (ctx.aid || 0) + 1;   // 攻撃ID（1回の 攻撃で 何回まで・指南書 42）
-      const dmg = S.atk * W.mult * sledBonus() * (zb && zb.atk ? 1 + zb.atk / 100 : 1), o = { src: B.weapon, depth: 0, origin: 'atk', elem: B.elem, aid, proj: W.kind === 'bolt' ? 1 : 0 };
+      const dmg = S.atk * (ctx.fest?.power || 1) * W.mult * sledBonus() * (zb && zb.atk ? 1 + zb.atk / 100 : 1), o = { src: B.weapon, depth: 0, origin: 'atk', elem: B.elem, aid, proj: W.kind === 'bolt' ? 1 : 0 };
       if (W.kind === 'arc') slash(P, W, dmg, far / W.reach, o);
       else if (W.lob) {   // 投網・雪玉砲：ねらった 敵の 所へ 落とす（分裂は 落ちる 所が ふえる）
         const n = 1 + S.split, d0 = Math.min(far, Math.hypot(tg.x - x, tg.z - z));

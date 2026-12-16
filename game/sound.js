@@ -36,7 +36,16 @@ const S = {
   equip: [{ f: 520, f2: 1040, d: .09, type: 'triangle' }, .09, .05],
   c1: [{ f: 784, f2: 784, d: .12, type: 'triangle' }, .09, .01], c2: [{ f: 988, f2: 988, d: .12, type: 'triangle' }, .09, .01], c3: [{ f: 1319, f2: 1568, d: .28, type: 'triangle' }, .1, .01],
 };
-export function sfx(n) { const s = S[n]; if (!s) return; if (n === 'crack') s[0].f = 200 + Math.random() * 420; A.tone(n, s[0], s[1], s[2]); }
+// 撃破音は同じ戦闘フレームで一声。多いほど低い余韻を足す。
+let kills=0;
+export function flushKills() {
+  if (!kills) return;
+  const [tone,v,gap]=S.kill;
+  A.tone('kill',tone,v,gap);
+  if (kills>=3) A.tone('kill-bass',{f:196,f2:64,d:.22,type:'triangle'},Math.min(.15,.065+.006*kills),.15);
+  kills=0;
+}
+export function sfx(n) { if(n==='kill'){kills++;return;} const s = S[n]; if (!s) return; if (n === 'crack') s[0].f = 200 + Math.random() * 420; A.tone(n, s[0], s[1], s[2]); }
 export const audio = A;
 // 解放・取得の ちいさな ファンファーレ（3つの 音）
 export function chime() { sfx('c1'); setTimeout(() => sfx('c2'), 90); setTimeout(() => sfx('c3'), 180); }
