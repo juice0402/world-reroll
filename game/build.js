@@ -9,7 +9,7 @@
 //   { t:'flag', v:'solo' }                    とくべつな ルール
 //   { t:'on', ev, every?, p?, cd?, need?, tags?, notTags?, perAtk?, gen?, act }  きっかけで 動く（game/proc.js・指南書 42 の 共通イベント）
 //      ev：tick 時間（every 秒ごと）・move 歩いた（every マスごと）・attack 攻撃を はじめた（every 回ごと）・hit 当てた・crit 会心・sumHit 召喚獣が 当てた
-//          kill たおした・hurt HP に ダメージ・blocked ガード／バリアで 受けた・barrierBreak バリアが 割れた・heal 回復した（へった HP が ふえた ときだけ）
+//          kill たおした・hurt HP に ダメージ・blocked ガード／バリアで 受けた・barrierBreak バリアが 割れた・heal 回復した（あふれた 回復でも）
 //          overheal 回復が あふれた・status 状態異常に した・lowhp HP 3割より 下の あいだ every 秒ごと・hpCross HP 3割を 下まわった しゅんかん・ultimate 必殺技
 //      hit の タグ（d.tags）：direct 武器の 直接・secondary 効果や 斬撃・summon 召喚獣・none／ice／poison 属性・crit・projectile 弾・movement ソリの 体あたり
 //      tags：この タグが ぜんぶ ある ときだけ（hit は 書かなければ direct）・notTags：この タグが あれば うごかない

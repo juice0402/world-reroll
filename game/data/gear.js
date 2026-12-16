@@ -67,7 +67,7 @@ export const GEAR = {
   furCoat: { slot: 'armor', cost: { frost: 25 }, fx: [{ t: 'add', s: 'hp', v: 60 }, { t: 'mul', s: 'hp', v: 10 }] },
   // 指南書 41 の 防具（12/16・1つずつ ちがう 向き）
   windCape: { slot: 'armor', cost: { leaf: 22 }, fx: [{ t: 'add', s: 'mspd', v: 15 }] },                                              // 風見のケープ：移動速度
-  guardPlate: { slot: 'armor', cost: { sand: 28 }, fx: [{ t: 'add', s: 'barrier', v: 45 }, { t: 'add', s: 'mspd', v: -5 }] },         // 衛士の甲冑：バリア強化（少し 重い）
+  guardPlate: { slot: 'armor', cost: { sand: 28 }, fx: [{ t: 'add', s: 'barrier', v: 45 }, { t: 'add', s: 'mspd', v: -5 }, { t: 'conv', from: 'barrier', to: 'atk', v: 10, cap: 12 }] },   // 衛士の甲冑：バリア強化を 攻撃にも（少し 重い）
   sproutCloak: { slot: 'armor', cost: { wood: 22, leaf: 8 }, fx: [{ t: 'add', s: 'heal', v: 10 }] },                                  // 若葉の外套：回復力
   crystalGarb: { slot: 'armor', cost: { gemShard: 22, prism: 1 }, fx: [{ t: 'mul', s: 'atk', v: 10 }, { t: 'add', s: 'area', v: 15 }, { t: 'add', s: 'hp', v: -20 }] },   // 晶術師の衣：攻めと 範囲（もろい）
   thornShell: { slot: 'armor', cost: { wood: 24 }, fx: [{ t: 'add', s: 'def', v: 8 }, { t: 'on', ev: 'hurt', cd: 2.5, act: { do: 'nova', of: 'def', pow: 150, r: 1.8 } }] },   // 棘殻の甲：HP に とどいたら 小さな 反撃
@@ -88,10 +88,10 @@ export const GEAR = {
   frostRing: { slot: 'acc', cost: { frost: 20, core: 1 }, fx: [{ t: 'elem', v: 'ice' }, { t: 'add', s: 'dmgIce', v: 15 }] },
   venomFang: { slot: 'acc', cost: { leaf: 20, gleaf: 1 }, fx: [{ t: 'on', ev: 'hit', p: .3, cd: .2, act: { do: 'poison', sec: 4 } }] },
   // 変換の 装飾（指南書 41 の D22〜D28・変換の 前の 値から 別枠に 足す・上限つき）
-  ironCrest: { slot: 'acc', cost: { sand: 20 }, fx: [{ t: 'conv', from: 'def', to: 'atk', v: 30, cap: 40 }] },              // D22 防御 → 攻撃
+  ironCrest: { slot: 'acc', cost: { sand: 20 }, fx: [{ t: 'conv', from: 'def', to: 'atk', v: 12, cap: 12 }] },              // D22 防御 → 攻撃
   wallPrism: { slot: 'acc', cost: { frost: 20 }, fx: [{ t: 'conv', from: 'atk', to: 'barrier', v: 150, cap: 60 }] },        // D23 攻撃 → バリア
   lifeChorus: { slot: 'acc', cost: { leaf: 15, frost: 10 }, fx: [{ t: 'conv', from: 'hp', to: 'sumPow', v: 20, cap: 60 }] }, // D24 最大HP → 召喚獣
-  mendEdge: { slot: 'acc', cost: { leaf: 20 }, fx: [{ t: 'conv', from: 'heal', to: 'atk', v: 60, cap: 40 }] },               // D25 回復 → 攻撃
+  mendEdge: { slot: 'acc', cost: { leaf: 20 }, fx: [{ t: 'conv', from: 'heal', to: 'atk', v: 20, cap: 10 }] },               // D25 回復 → 攻撃
   ironSpring: { slot: 'acc', cost: { sand: 15, leaf: 10 }, fx: [{ t: 'conv', from: 'def', to: 'heal', v: 30, cap: 25 }] },   // D28 防御 → 回復
   // 指南書 41 の 装飾品（12/16・1つの 強みだけ）
   plainRing: { slot: 'acc', cost: { sand: 12, leaf: 8 }, fx: [{ t: 'add', s: 'dmgNone', v: 20 }] },                                   // 無彩の環
