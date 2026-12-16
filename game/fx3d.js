@@ -3,7 +3,7 @@
 // ・剣の 三日月の すじ・必殺技の 衝撃の 輪・たおした ときの 小さな 輪・めずらしい 素材の 光の 柱
 // ・世界ごとの 空気の つぶ（草原 花粉・砂漠 砂・氷原 雪）・歩く 土けむり・くずれる／組み上がる ときの ほこり
 import { T } from '../engine/core.js';
-import { createSwarm } from '../engine/swarm.js';
+import { makeAir,airFrame } from './atmos.js';
 import { DIMS } from './data/dims.js';
 import { budget } from './festivalBudget.js';
 import { CLARITY as C } from './data/tune.js';
@@ -47,16 +47,15 @@ export function decals(map, cap, add, flat, opacity = 1) {
   };
 }
 
-let SH, RG, SL, BM, MO, PR;
-const fx = [], motes = [], prints = [];
+let SH, RG, SL, BM, PR;
+const fx = [], prints = [];
 export function makeFx3d() {
   SH = decals(TEX.shadow(), 640, false, true, .58);
   RG = decals(TEX.ring(), 80, true, true);
   SL = decals(TEX.slash(), 24, true, true);
   BM = decals(TEX.beam(), 24, true, false);
   PR = decals(TEX.shadow(), 100, false, true, .26);   // 足あと（砂・雪）
-  MO = createSwarm(ctx.scene, [[1, 1, 1, 0, 0, 0, 'a']], 120, { shadow: false, mat: { emissive: 0x444444 } });
-  for (let i = 0; i < 110; i++) motes.push({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, t: Math.random() * 9, life: 0 });
+  makeAir(tex,decals);
 }
 export function clearFx3d() { fx.length = 0; prints.length = 0; }
 
@@ -131,7 +130,7 @@ export function updFx3d(dt) {
   }
   PR.end();
   updWater(dt); updCrumble();
-  updMotes(dt);
+  airFrame();
 }
 
 // 滝の しぶき・池の きらめき（あそべる 側だけ）
@@ -161,25 +160,4 @@ function updCrumble() {
       else bit(x, .2, z, (Math.random() - .5) * 2.5, Math.random() * 2.5, (Math.random() - .5) * 2.5, D.top[0], .14 + Math.random() * .12, 1.2, 14);
     }
   }
-}
-
-// 空気の つぶ：見ている あたりに ふわふわ。種類は その 場所の 世界で きまる
-const MOTE = { grass: [0xf3e7a6, .06, .35, .25], desert: [0xe2c99a, .07, 2.2, .05], snow: [0xffffff, .09, .2, -.7] };   // 色・大きさ・横の 速さ・上下の 速さ
-function updMotes(dt) {
-  const P = ctx.P, pal = {}; MO.begin();
-  for (const o of motes) {
-    if (ctx.lite) break;   // エフェクト軽減（設定）
-    o.t += dt;
-    if (o.t >= o.life) {   // 生まれかわる
-      o.x = P.pos.x + (Math.random() - .5) * 18; o.z = P.pos.z - 4 + (Math.random() - .5) * 26; o.y = .4 + Math.random() * 3;
-      const d = walkAt(o.x, o.z) ? sideDim(sideOf(o.x, o.z)) : null; o.kind = d && MOTE[d] ? d : null;
-      o.t = 0; o.life = 3 + Math.random() * 4; o.ph = Math.random() * 6;
-    }
-    if (!o.kind) continue;
-    const [col, sz, vx, vy] = MOTE[o.kind], k = o.t / o.life, fade = Math.min(1, k * 4, (1 - k) * 4);
-    o.x += (vx + Math.sin(o.t * 1.7 + o.ph) * .25) * dt; o.y += (vy + Math.cos(o.t * 1.3 + o.ph) * .12) * dt; o.z += Math.sin(o.t + o.ph) * .15 * dt;
-    if (o.y < .1) o.t = o.life;
-    pal.a = col; const z = sz * fade; MO.put(o.x, o.y, o.z, o.t, z, z, z, pal);
-  }
-  MO.end();
 }
