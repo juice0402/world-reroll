@@ -41,7 +41,7 @@ export const ICON_OF = {
   luckyCharm: ['gem', 0x7fd0ff], featherPin: ['feather', 0xf1efe8], heartLocket: ['heart', 0xd8644a], bellCharm: ['bell', 0xe8c25a], frostRing: ['ring', 0x9fe4ff], venomFang: ['fang', 0x8fd06a],
   shock: ['wave', 0xffd98a], trail: ['foot', 0xd9b47a], frostBreath: ['flake', 0x9fd8f4], miasma: ['drop', 0x8fd06a], shell: ['bubble', 0x8fc8f4], counter: ['star', 0xe8836a],
   mend: ['cross', 0x7fc76a], callPen: ['mini'], lastStand: ['heart', 0xf09a7a],
-  blast: ['boom', 0xe8836a], heal: ['cross', 0x7fc76a], barrier: ['bubble', 0x9fd8ff], gale: ['wind', 0xd8f0ff], vortex: ['spiral', 0xb9a0f4],
+  blast: ['boom', 0xe8836a], heal: ['cross', 0x7fc76a], barrier: ['bubble', 0x9fd8ff], gale: ['wind', 0xd8f0ff], vortex: ['spiral', 0xb9a0f4], quake: ['mountain', 0xd8c08a], silverBreath: ['flake', 0xbfe8ff], starfall: ['star', 0xffe28a], bloom: ['leafIc', 0xb48ad8], march: ['mini'], lance: ['arrow', 0xffffff], torrent: ['wave', 0xf4f0e6], aurora: ['bell', 0x9fe8a8],
   atk: ['weaponOf:sword'], def: ['weaponOf:shield'], spd: ['feather', 0xa8e0b0], odd: ['star', 0xc9b3ff],
   // カスタム（設定画 15・25：中身が わかる 形）
   sharp: ['swordIc', 0xe8836a], quick: ['wind', 0xffd27a], keen: ['star', 0xffe28a], heavy: ['boom', 0xf2b05a], plain: ['swordIc', 0xf4f0e6], echo: ['wave', 0x7fc8ff],

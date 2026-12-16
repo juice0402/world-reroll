@@ -21,7 +21,7 @@ export const WORDS = {
     pierce: 'つらぬき', split: 'わかれ弾', leech: '吸いとり', focus: '集中', linger: '長もち',
     shock: '衝撃波', trail: '足あとの衝撃', frostBreath: '氷の息', miasma: '毒の霧', shell: '魔法の殻', counter: 'しっぺ返し', mend: '癒やしの光',
     callPen: 'こぺん呼び', lastStand: 'ふんばり',
-    blast: '大爆発', heal: 'ヒール', barrier: 'バリア', gale: '疾風', vortex: '吸引',
+    blast: '大爆発', heal: 'ヒール', barrier: 'バリア', gale: '疾風', vortex: '吸引', quake: '大地の衝撃', silverBreath: '白銀の息吹', starfall: '星降り', bloom: '毒花開花', march: '精霊大行進', lance: '一点突破', torrent: '無彩の奔流', aurora: '極光の調べ',
     summonPen: 'こぺん', wave: '斬撃', poisonDot: '毒',
     leaf: '草のせんい', sand: '砂岩のかけら', frost: '氷のかけら', gleaf: 'こがねの葉', amber: '太陽のこはく', core: '雪結晶のしん',   // 素材
     ember: '熱鉱石', magma: '溶岩のしん', wood: '森の木材', spiritLeaf: '精霊の葉', gemShard: '結晶片', prism: '虹のプリズム', starShard: '星のかけら',
@@ -70,6 +70,8 @@ export const WORDS = {
     barrier: 'バリア（{of}の{pow}%）', boom: '爆発して毒をまく（攻撃力の{pow}%・半径{r}）', summon: 'こぺんを1体よぶ（{sec}秒・召喚数まで）',
     wave: '前へ斬撃を飛ばす（攻撃力の{pow}%・つらぬく）', gale: '{sec}秒 風になって速く走り、通った所に衝撃', pull: '半径{r}の敵を吸いよせて爆発（攻撃力の{pow}%）',
     cdr: '必殺技の待ち −{sec}秒',
+    frost: 'まわり{r}マスの敵を{sec}秒こおらせる（氷・攻撃力の{pow}%）', strike: '近くの敵{n}体に星を落とす（1体に攻撃力の{pow}%）', smite: 'ねらった敵1体に強い一撃（攻撃力の{pow}%）',
+    multi: '衝撃波を{n}回つづけて放つ（1回 攻撃力の{pow}%・半径{r}〜）', march: 'こぺんを召喚数いっぱいまでよぶ（少なくとも{n}体・{sec}秒）', aurora: 'HPを回復（最大HPの{pow}%）＋バリア（最大HPの{bar}%）',
   },
   atTarget: 'その敵の', atTargetO: 'その敵を', atArea: 'まわり{r}マスの敵を', atSelf: '',
   chance: '{p}%で', cd: '{cd}秒に1回まで', perAtk: '1回の攻撃で{n}回まで', gen: '{n}段めまで', maxT: '・{n}体まで', capT: '（{n}まで）',

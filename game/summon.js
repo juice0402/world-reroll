@@ -14,8 +14,9 @@ export function makeSummons() { sw = createSwarm(ctx.scene, MINI, 16); }
 export function clearSummons() { L.length = 0; }
 export const summonCount = () => L.length;
 
-export function spawnSummon(sec, origin) {
-  const P = ctx.P; if (L.length >= ctx.B.S.summon) { const o = L.reduce((a, b) => a.life < b.life ? a : b, L[0]); if (o) o.life = Math.max(o.life, sec); return false; }
+// cap：この 数までは 召喚数が 足りなくても 出す（必殺技の 精霊大行進）
+export function spawnSummon(sec, origin, cap = 0) {
+  const P = ctx.P; if (L.length >= Math.max(cap, ctx.B.S.summon)) { const o = L.reduce((a, b) => a.life < b.life ? a : b, L[0]); if (o) o.life = Math.max(o.life, sec); return false; }
   const a = Math.random() * Math.PI * 2, x = P.pos.x + Math.cos(a) * .9, z = P.pos.z + Math.sin(a) * .9;
   L.push({ x: free(x, z, .2) ? x : P.pos.x, z: free(x, z, .2) ? z : P.pos.z, y: 2, vy: 0, life: sec, cd: .3, ry: a, t: Math.random() * 9, hop: 0, origin });
   burst(x, .5, z, 0xe8f4ff, 6, 2.5, .1, .3);

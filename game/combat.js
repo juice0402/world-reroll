@@ -110,7 +110,7 @@ function slash(P, W, dmg, area, o) {
 
 // 必殺技（使えるときだけ）。タップ → 短い ため（TUNE.spWind 秒・光が 集まる・動ける）→ 解放 → 余韻。待ちは ビルドの spCd
 // ためは 見た目と 同じ 時間（解放の しゅんかんに 効果が 出る）。たおれたら 取り消し（待ちは もどさない）
-const SP_COL = { blast: 0xffd27a, heal: 0x9fe8a8, barrier: 0xbfe4ff, gale: 0xe8f6ff, pull: 0xd6c2ff };
+const SP_COL = { blast: 0xffd27a, heal: 0x9fe8a8, barrier: 0xbfe4ff, gale: 0xe8f6ff, vortex: 0xd6c2ff, quake: 0xd8c08a, silverBreath: 0xbfe8ff, starfall: 0xffe28a, bloom: 0xb48ad8, march: 0xc9b3ff, lance: 0xffffff, torrent: 0xf4f0e6, aurora: 0x9fe8a8 };
 export function special() {
   const P = ctx.P, B = ctx.B; if (P.down || P.spT > 0 || P.spW > 0 || ctx.mode !== 'battle') return false;
   P.spT = B.spCd; P.spCut = B.spCd * TUNE.spCutMax;
@@ -130,7 +130,7 @@ function release(P, B) {
   doAct(SPECIALS[B.special].act, {}, 1, B.special, 'sp');
   emit('ultimate', { sp: B.special, origin: 'sp' }, 1);   // 必殺技を 使った（指南書 42 の UltimateActivated）
   const x = P.pos.x, z = P.pos.z, c = SP_COL[B.special] || 0xfff1d0;
-  if (B.special === 'blast') {   // 外へ 向かう 波：地面の かけらが 外へ とぶ
+  if (B.special === 'blast' || B.special === 'quake') {   // 外へ 向かう 波：地面の かけらが 外へ とぶ
     for (let k = 0; k < (ctx.lite ? 10 : 22); k++) { const a = k / 22 * Math.PI * 2, v = 6 + Math.random() * 3; bit(x + Math.sin(a) * .5, .2, z + Math.cos(a) * .5, Math.sin(a) * v, 1.5 + Math.random() * 2, Math.cos(a) * v, Math.random() < .5 ? 0xffe2a0 : 0xc9a46a, .16, .55, 10); }
   } else {
     ctx.shake = .15; sfx('ready'); ring(x, z, .2, 1.6, .35, c, .7);

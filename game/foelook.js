@@ -30,7 +30,8 @@ export function foeMotion(d, s) {
   if (L.sway) rz = Math.sin(ph * Math.PI) * L.sway;
   if (mode === 'walk' && s.q > 0) {   // 待機の しぐさ
     const u = 1 - s.q;
-    if (d.quirk === 'sniff') { f = (t * 9 | 0) & 1 ? 4 : 0; rx = .05; }                  // 鼻を くんくん
+    if (d.quirk === 'blink') { if (u > .36 && u < .64) f = 4; }
+    else if (d.quirk === 'sniff') { f = (t * 9 | 0) & 1 ? 4 : 0; rx = .05; }                  // 鼻を くんくん
     else if (d.quirk === 'click') f = (t * 7 | 0) & 1 ? 4 : 0;                          // はさみを カチカチ
     else if (d.quirk === 'ear') f = u < .25 || (u > .45 && u < .6) ? 4 : 0;             // 耳を ぴくっ（2回）
     else if (d.quirk === 'tilt') rz += Math.sin(u * Math.PI) * .25;                    // 首を かしげる
@@ -45,7 +46,7 @@ export function foeMotion(d, s) {
     else if (kind === 'pounce') { f = 2; sy = 1 - .2 * e; sx = 1 + .08 * e; oz = -.08 * e; }            // 低く かまえる
     else if (kind === 'leap') { f = 2; sy = 1 - .3 * e; sx = 1 + .15 * e; y = 0; }                    // ちぢむ
     else if (kind === 'slam') { f = 2; rx = -.18 * e; sy = 1 + .05 * e; rz += Math.sin(t * 30) * .015 * e; }   // 腕を ふり上げる
-    else if (kind === 'aim') { sx = 1 + .14 * e; sy = 1 - .1 * e; }                                    // ぷくっ
+    else if (kind === 'aim') { if (d.poses?.wind) f = 2; sx = 1 + .14 * e; sy = 1 - .1 * e; }                                    // ぷくっ
   } else if (mode === 'hit') {
     const j = Math.sin(Math.min(1, k) * Math.PI);
     if (d.act === 'cast') { f = 3; rx = .2 * (1 - k); }

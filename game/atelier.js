@@ -8,7 +8,7 @@ import { lines, wnote, actLine } from './describe.js';
 import { GEAR } from './data/gear.js';
 import { SPECIALS } from './data/kit.js';
 import { SHOP_LOOK } from './data/shops.js';
-import { iconImg, iconModel } from './icons.js';
+import { iconImg, iconModel, spinIcon } from './icons.js';
 import { GY } from './glyphs.js';
 import { CLOCK } from './forge.js';
 import { U, UI, esc, dataOf, SHOP_TABS, canBuy, render, finishUnlock } from './base.js';
@@ -102,7 +102,7 @@ export function updAtelier(dt) {
   Object.assign(cam, { left: -cw / 2, right: cw / 2, top: cw / a / 2, bottom: -cw / a / 2, near: .1, far: 50 }); cam.position.set(0, y + 2.12, 10); cam.lookAt(0, y, 0); cam.updateProjectionMatrix();
   const id = cv.dataset.id; if (FX.cur !== id) { hold.clear(); hold.add(modelOf(id)); FX.cur = id; FX.turn = 0; if (!FX.pend) FX.shine = -9; }
   const m = hold.children[0], age = FX.t - FX.shine, burst = Math.max(0, 1 - age / .78);
-  m.rotation.y = FX.turn - .32 + .34 * Math.sin(FX.t * 1.24) + Math.PI * 2 * (1 - burst * burst);
+  spinIcon(m, FX.turn + .34 * Math.sin(FX.t * 1.24) + Math.PI * 2 * (1 - burst * burst), -.32);
   m.position.y = .065 + .027 * Math.sin(2 * FX.t) + .125 * Math.sin(burst * Math.PI);
   flash.intensity = burst * burst * 15;
   bits.forEach((b, i) => { b.visible = burst > 0; if (!b.visible) return; const an = i * 2.4, r = .22 + age * (1 + i % 5 * .22); b.position.set(Math.sin(an) * r, -.36 + age * (2 + i % 7 * .5) - age * age * 4, Math.cos(an) * r); b.scale.setScalar(burst * 1.6); });
