@@ -6,6 +6,7 @@
 - **Claude（Fable）**（12/16〜）← しょーくんが決める。リーダーが根幹（設計・中心のコード）を持つ。もう片方は持ち場をもらった所だけ作るか、見る係
 
 ## 持ち場（さわっている所）
+- GPT | 帰還・店舗案内、戦績と敗因、藁人形の数値、終盤再検証 | game/{results*,report*,base*,catalog,combat,player,practice,dojo,main,enemies,proc,rook,summon,legendLink,data/tune}・tools/点検 | gpt/run-report | 12/17 朝
 
 - GPT | ペンギン星武器・界主装備・撃破と宝箱・帰還演出・総点検 | game/{data/*,rook,summon,legend*,guideRecord,build,base*,atelier,pagegear,combat,impact,enemies,drops,festival*,results*,penguin,main,crown*,proc}・tools/*点検 | gpt/crown-finale・PR #75・受けわたし：#73・#74反映済み。Node16本、両ブラウザの初回・復帰・界主・17画面×7サイズ、全4店舗と新装備16点の展示を確認。実機で合体時の予兆、同時射撃の討伐速度と連続開箱音を確認希望 | 12/17
 - GPT | 強化アイコンと秒数・連続拾得の浮き表示 | game/festival*.js・data/tune.js・tools/legendSets.mjs | gpt/legend-sets・PR #73・受けわたし：24種のアイコンと残り秒数、連続拾得20件の表示を点検。実機でボス体力欄と頭上通知の距離を確認希望 | 12/17
