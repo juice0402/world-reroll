@@ -194,7 +194,7 @@ export function dress(pg, gear, bodyId = SAVE.body) {
   const bc = P.bodies[bodyId] || P.bodies.kuro, B = { body: bc, cap: dark(bc, .78) };
   const key = [gear.weapon, gear.armor, ...(gear.acc || []), bc].join();
   if (pg.look === key) return; pg.look = key;
-  const lk = ARMOR_LOOK[gear.armor] || ARMOR_LOOK.none, sh = pg.shadow;
+  const lk = gear.look || ARMOR_LOOK[gear.armor] || ARMOR_LOOK.none, sh = pg.shadow;   // look：表に ない 着物（店主の 道着）
   for (const c of [...pg.skin.children]) if (c.isInstancedMesh || c.userData.dress) { pg.skin.remove(c); if (c.isInstancedMesh) c.dispose(); }
   const im = voxMesh(voxels(lk, B), sh); pg.skin.add(im);
   for (const a of [pg.fr, pg.fl]) for (const c of a.children) if (c.userData.skin) c.material = mat(bc);   // ひれも 体の 色
