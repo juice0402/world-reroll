@@ -15,6 +15,8 @@ import { volMesh } from './volume.js';
 import { WICON, VOL_OF, WLOOK } from './data/volumes.js';
 import { SHAPES, SPOSE, SDEF, decoOf } from './data/volshapes.js';
 import { CUSTOMS, SKILLS } from './data/kit.js';
+import { IVAR } from './data/voliconvars.js';
+import { MINI_VAR } from './data/iconmodels.js';
 
 const S = 160, BIG = 288;   // 1まいの 大きさ（点）・店主の 似顔絵は 大きく（iPad で ぼやけない ように）
 let R = null, scene = null, cam = null, hold = null;
@@ -66,10 +68,11 @@ function build(id, tint) {
   } else if (kind === 'armor') {
     const pg = buildPenguin(false); dress(pg, { weapon: 'ironSword', armor: id, acc: [] }); pg.noWeapon = true; posePenguin(pg, { t: 0 }); pg.g.position.y = -.74; g.add(pg.g); span = 1.42;   // 帽子や 房まで 入る 大きさ
   } else if (kind === 'mini') {
-    for (const b of MINI) bx(g, b[0], b[1], b[2], b[3], b[4] - .3, b[5], b[6], null, false); span = .7;
+    for (const b of [...MINI, ...(MINI_VAR[id] || [])]) bx(g, b[0], b[1], b[2], b[3], b[4] - .3, b[5], b[6], null, false); span = .7;
   } else if (SHAPES[kind]) {
     const it = GEAR[id] || CUSTOMS[id] || SKILLS[id], d = it && decoOf(it.cost);   // 素材や ツリーの 点には つけない
-    return volIcon(kind, SPOSE[kind] || SDEF, d ? { c: c ?? 0xe2bf6a, d } : { c: c ?? 0xe2bf6a }, false);
+    const o = d ? { c: c ?? 0xe2bf6a, d } : { c: c ?? 0xe2bf6a }; if (IVAR[id]) o.iv = id;   // iv：品ごとの 部品（data/voliconvars.js）
+    return volIcon(kind, SPOSE[kind] || SDEF, o, false);
   } else {
     for (const b of ICON_MODEL[kind]) { const m = bx(g, b[0], b[1], b[2], b[3], b[4], b[5], b[6] === 'c' ? (c ?? 0xe2bf6a) : b[6], null, false); if (b[7]) m.rotation.z = b[7]; }
     span = 1.05;
