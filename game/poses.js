@@ -1,3 +1,4 @@
+import { HOLD } from './data/tune.js';
 // ペンギンの ポーズ（設定画 17・指南書 38）。部品の 回転と 大きさだけ（形は game/penguin.js）。主人公・拠点・店主・アイコン・見本で 同じ
 // 下半身（足と 体の かたむき）と 上半身（ひれと 武器と ひねり）を べつに 重ねる＝歩きながら 攻撃できる。ダウン・すわる・帰還は 全身
 // s：{ t 時間, dt, mv 歩いている, spd 速さの 倍（1 ふつう）, turn 向きの 変わる 速さ, sw 攻撃の のこり 1→0, ch 次の 攻撃までの ため 0→1,
@@ -17,6 +18,11 @@ function life(pg) {
 // 目：open ひらく／blink まばたき（ー）／squint きゅっ（＞＜）／shut にっこり・たおれた（へ）
 function eyes(pg, w) { const E = pg.eyes; E.open.visible = w === 'open'; E.shut.visible = w === 'shut'; E.blink.visible = w === 'blink'; E.squint.visible = w === 'squint'; }
 
+// 立てて 持つ 武器：ひれの 回転を 打ち消して、前へ lean だけ かたむける（杖・弓）
+const UP = { staff: 1, relic: 1, net: 1, boomerang: 1 };
+function upright(fr, wg, lean) {
+  wg.rotation.order = 'ZYX'; wg.rotation.set(lean - fr.rotation.x, -fr.rotation.y, -fr.rotation.z);
+}
 export function posePenguin(pg, s) {
   const { body, fr, fl, ft, tail, wg } = pg, t = s.t, W = pg.W || {}, L = life(pg), dt = Math.min(.05, s.dt || 0);
   const kind = W.bash ? 'bash' : W.twin ? 'flip' : W.sled ? 'sled' : W.kind === 'arc' ? 'arc' : W.model === 'bow' || W.pose === 'bow' ? 'bow' : 'staff', heavy = W.model === 'greatsword' || W.model === 'hammer' || W.model === 'axe' || W.model === 'ironball' ? 1.35 : 1;
@@ -32,7 +38,7 @@ export function posePenguin(pg, s) {
     L.gr = Math.max(0, L.gr - dt);
   }
   pg.hullG.visible = false; for (const m of pg.sparks) m.visible = false; pg.stars.visible = false;
-  body.scale.set(1, 1, 1); wg.rotation.y = 0; wg.position.set(0, -.4, .02); if (pg.tip) pg.tip.visible = false;
+  body.scale.set(1, 1, 1); wg.rotation.y = 0; wg.rotation.order = 'XYZ'; wg.position.set(0, -.4, .02); if (pg.tip) pg.tip.visible = false;
   if (s.down > 0) { pose_down(pg, s, ease(Math.min(1, s.down))); return; }
   wg.visible = !pg.noWeapon;
   if (s.pose === 'sit') { pose_sit(pg, s, L); return; }
@@ -92,12 +98,15 @@ export function posePenguin(pg, s) {
     fr.rotation.set(atk ? lerp(-1.3, x0, ease(Math.min(1, p / .7))) : x0, 0, -.6 + up * .1);
     if (pg.tip) { pg.tip.visible = !pg.noWeapon; const k = atk ? Math.max(0, 1 - p * 3) : ch; pg.tip.scale.setScalar(.3 + k * .6 + (atk && p < .3 ? .4 : 0)); pg.tip.material.opacity = .35 + k * .65; }
     tw = atk ? -.15 * sw : .08 * ch;
+    // 杖・聖具・投網・魚型ブーメランは 先を 上に 立てて 持つ（ひれの かたむきを 打ち消す）：ためは 少し 後ろへ・放つ ときだけ 先を 前へ たおす
+    if (UP[W.model]) upright(fr, wg, atk ? HOLD.staffAim * (1 - ease(Math.min(1, p / .7))) : -HOLD.staffBack * ease(ch));
   } else {
     // 弓：前に かまえて 左の ひれで 弦を ひく → 放つ しゅんかんに ひれが 前へ・弓が はねる
     const d = atk ? 0 : ease(ch);
     fr.rotation.set(-1.3 + (atk ? .18 * sw : 0) + w * .06, .25, -.1);
     if (!s.mv || ch > .1 || atk) fl.rotation.set(atk ? -1.25 + .4 * p : lerp(-1.25, -.35, d), atk ? .3 * sw : -.4 * d, .25 + d * .2);
     tw = .22 * d - (atk ? .12 * sw : 0);
+    if (W.model === 'bow') { upright(fr, wg, HOLD.bowLean); wg.position.y -= HOLD.bowOut; }   // 弓は 立てて 前に かまえる（弦が 体の がわ）
   }
   // 持ち直し（待機の とき・ときどき）：ひれを 少し 上げて 武器を くるっ
   if (L.gr > 0) { const u = 1 - L.gr / .7, b = Math.sin(Math.PI * u); fr.rotation.x -= b * .45; wg.position.y += b * .07; wg.rotation.y = Math.sin(Math.PI * 2 * u) * .5; body.position.y += b * .015; }
