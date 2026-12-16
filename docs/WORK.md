@@ -10,7 +10,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | ペンギン武器4系統と戦闘・造形・連携 | game/rook*・combat.js・summon.js・poses.js・penguin.js・describe.js・icons.js・sound.js・base.js・data/（rook*・gear・weapons・words・tune・iconmodels・vol*）・tools/rook*・tools/check.mjs | gpt/penguin-arsenal | 12/16 |
+| GPT | ペンギン武器4系統と戦闘・造形・連携 | game/rook*・combat.js・summon.js・poses.js・penguin.js・describe.js・icons.js・sound.js・base.js・data/（rook*・gear・weapons・words・tune・iconmodels・models・vol*）・tools/rook*・tools/check.mjs | gpt/penguin-arsenal | 12/16 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
