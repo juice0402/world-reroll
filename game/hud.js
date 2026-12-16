@@ -24,9 +24,9 @@ export function mountHud(onAgain) {
 }
 // 下の まん中の 帯（icon：画像の URL があれば 左に）
 let lastLoot = '', count = 0;
-export function note(text, icon) {
+export function note(text, icon, amount = 1) {
   const n = $('note');
-  count = icon && noteT > 0 && lastLoot === text ? count + 1 : 1;
+  count = icon && noteT > 0 && lastLoot === text ? count + amount : amount;
   lastLoot = icon ? text : '';
   n.textContent = '';
   if (icon) {
