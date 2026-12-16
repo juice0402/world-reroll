@@ -99,7 +99,7 @@ export const WORDS = {
     matsT: '持っている素材', kind: '種類', rate: '攻撃の速さ', mult: '威力', reachT: 'とどく', rateV: '1秒に{n}回', multV: '攻撃力の{n}%', reachV: '{n}マス', pierceT: 'つらぬく',
     loading: 'よみこみ中…',
     soloSub: '1人で冒険', pairSub: '2人で冒険', diffT: '開始難易度', fromStart: '最初から', rollEq: '{n}ロール相当', nextBoss: '次のボス：{n}ロール目', lockT: '未解放',
-    sndT: 'サウンド', se: '効果音', bgmSoon: '曲は このあと', ctrlT: '操作・表示', stickA: 'スティックの濃さ', lite: 'エフェクト軽減', liteSub: '画面のゆれ・空気のつぶを へらす', charT: 'キャラクター',
+    sndT: 'サウンド', se: '効果音', bgmSoon: '曲は このあと', ctrlT: '操作・表示', stickA: 'スティックの濃さ', lite: 'エフェクト軽減', liteSub: '画面のゆれ・空気のつぶを へらす\n地面を 少し あらく（次の 冒険から）', charT: 'キャラクター',
     resT: '冒険終了', reachR: '到達ロール', killsT: '撃破', ptsGot: '獲得ポイント', matsGot: '持ち帰った素材', noMatsGot: '今回は 素材なし', detailT: '戦闘詳細', backHome: '拠点へ戻る',
     resNote: 'いまの試作では、たおれても 素材は ぜんぶ 持ちかえるよ（帰還ポータルと 救済枠は このあと）',
     bossDown: 'ボスをたおした！ 次の3つに「帰還の地」があるよ', bossCome: '{n} があらわれた！', resoCome: '共鳴！ {n} があらわれた！', bossLock2: 'ボスをたおすと えらべるよ',

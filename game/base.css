@@ -280,8 +280,8 @@ canvas.ic{display:block}
 .sec{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .sec>b{font-size:17px;letter-spacing:.1em}
 .srow{display:flex;align-items:center;gap:10px;min-height:44px}
-.srow>span{flex:none;min-width:96px;display:flex;flex-direction:column;font-size:14px}
-.srow>span small{font-size:11px;color:var(--iv2)}
+.srow>span{flex:0 1 auto;min-width:96px;display:flex;flex-direction:column;font-size:14px}
+.srow>span small{font-size:11px;color:var(--iv2);white-space:pre-line}
 .srow .gy{width:20px;height:20px;color:var(--iv2)}
 .rng{flex:1;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--gd) var(--p,50%),rgba(255,255,255,.16) var(--p,50%));outline:none}
 .rng::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:linear-gradient(180deg,#fff2cd,#e3c27f);border:1px solid #f6deaa;box-shadow:0 2px 6px rgba(0,0,0,.35)}

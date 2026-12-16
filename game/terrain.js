@@ -13,9 +13,9 @@ const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // マスの 種類：0 地面（歩ける） 1 岩山 2 島の 外 3 池 4 山（北） 5 相手側の 地面。歩けるのは 0 だけ
 export const K = { GROUND: 0, MOUNT: 1, OUT: 2, WATER: 3, HILL: 4, OTHER: 5 };
 
-export function buildSide(i, dim, seed, W, H, split) {
+export function buildSide(i, dim, seed, W, H, split, res = TUNE.res) {
   const D = DIMS[dim], HW = W / 2, hw = W, rnd = makeRnd(seed), kind = new Uint8Array(W * H);   // hw：並びの はば（= W）
-  const r = Math.max(1, TUNE.res | 0), s = 1 / r, sd = seed % 9973;
+  const r = Math.max(1, res | 0), s = 1 / r, sd = seed % 9973;
   const own = (lx, lz) => i === 0 ? lx < split[lz] : lx >= split[lz];
   const nearC = (lx, lz) => i === 0 ? lx >= split[lz] - 2 : lx <= split[lz] + 1;   // さかいの 2列は 地面のまま（左右を 行き来できる）
   const near3 = (lx, lz) => i === 0 ? lx >= split[lz] - 3 : lx <= split[lz] + 2;
