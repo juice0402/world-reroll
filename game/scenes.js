@@ -37,11 +37,11 @@ export function applyScene(name, step, toBase) {
     if (name === 'chg') Object.assign(UI, { slot: 'weapon', pick: 'roundShield', wk: 'all' });
     if (name === 'det') { Object.assign(UI, { slot: 'weapon', pick: 'roundShield' }); SAVE.own.roundShield = 1; }
     if (name === 'cus') Object.assign(UI, { slot: 'weapon', hole: 1, cpick: null });
-    if (name === 'res') SAVE.last = { roll: 7, kills: 236, got: 31, pts: 3, bag: { leaf: 14, gleaf: 1, sand: 12, amber: 1, frost: 3 }, dmg: [['ironSword', 5320], ['shock', 1210]], fires: [['shock', 88]], healed: 40, barrier: 0, capped: 0 };
+    if (name === 'res') SAVE.last = { roll: 7, kills: 236, got: 31, pts: 3, bag: { leaf: 14, gleaf: 1, sand: 12, amber: 1, frost: 3 }, dmg: [['ironSword', 5320], ['shock', 1210]], fires: [['shock', 88]], healed: 40, barrier: 0, capped: 0, ok: 1 };
     if (['smith', 'scholar', 'jeweler', 'master'].includes(name)) Object.assign(UI, { shop: name, tab: 0, spick: null });
     toBase();
     const click = sel => { const el = document.querySelector(sel); if (el) el.click(); };
-    if (name === 'stats') click('[data-a="stats"]');
+    if (name === 'stats') setTimeout(() => click('[data-a="stats"]'), 400);
     return;
   }
   if (name === 'icons') return iconSheet();

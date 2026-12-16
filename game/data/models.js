@@ -111,12 +111,12 @@ export const ARMOR_LOOK = {
   none: {},
   cloth: { scarf: 0xc0392b, belt: true },
   // wear：[下, 上, 色, あつさ, もよう]（先に 書いた 帯が 上に なる＝細い ふちを 先に）。vol：[かざりの レシピ, 作り分け, x, y, z, 高さ, よこ回し, たて回し]（data/volarmor.js・volshapes.js）
-  ironMail: { scarf: 0x6d7680, wear: [[.2, .25, 0xc9a24e, .055], [.2, .5, 0x7d8690, .05, 'plate'], [.93, .99, 0xc9a24e, .045], [.93, 1.3, 0x9aa3ac, .04, 'plate']], vol: [['plume', { c: 0xc0392b }, 0, 1.43, -.04, .3]] },   // 胸当てと かぶと・金の ふち・赤い 房
+  ironMail: { scarf: 0x6d7680, wear: [[.2, .25, 0xc9a24e, .055], [.2, .5, 0x7d8690, .05, 'plate'], [.93, .99, 0xc9a24e, .045], [.93, 1.3, 0x9aa3ac, .04, 'plate']], vol: [['plume', { c: 0xc0392b }, 0, 1.3, -.04, .3]] },   // 胸当てと かぶと・金の ふち・赤い 房
   mageRobe: { scarf: 0x41508a, wear: [[.12, .17, 0xe8c25a, .05], [.12, .5, 0x41508a, .045, 'robe']], vol: [['wizhat', { c: 0x4a5c9e }, 0, 1.4, -.03, .52]] },   // 星の ローブと とんがり帽子
   furCoat: { scarf: 0xd9cbb0, wear: [[.455, .53, 0xe8dcc4, .085, 'fur'], [.14, .2, 0xe8dcc4, .075, 'fur'], [.14, .46, 0xb89a74, .06, 'coat']] },   // 毛皮の コート・白い えりと すそ・留め木
   // 指南書 41（12/16）：顔は おおわない（首より 下と 背中・頭の てっぺんだけ）
   windCape: { scarf: 0x5fae6a, wear: [[.97, 1.02, 0xe8c25a, .04], [.97, 1.3, 0x6fbf7a, .035, 'cloth']], vol: [['feather', { c: 0xf4f1e6 }, .2, 1.3, -.1, .34, .6], ['cape', { c: 0x4f9a5c }, 0, .56, -.46, .62]] },   // 羽の ついた 帽子と 背中の ケープ
-  guardPlate: { scarf: 0xb8925a, wear: [[.2, .25, 0xfff0b8, .06], [.2, .5, 0xc9a468, .055, 'plate'], [.93, .99, 0xfff0b8, .045], [.93, 1.3, 0xd8b878, .04, 'plate']], vol: [['plume', { c: 0xf4f1e6 }, 0, 1.43, -.04, .3], ['pauldron', { c: 0xe8c25a }, -.5, .6, .02, .2], ['pauldron', { c: 0xe8c25a }, .5, .6, .02, .2]] },   // 金の 甲冑・白い 房・肩当て
+  guardPlate: { scarf: 0xb8925a, wear: [[.2, .25, 0xfff0b8, .06], [.2, .5, 0xc9a468, .055, 'plate'], [.93, .99, 0xfff0b8, .045], [.93, 1.3, 0xd8b878, .04, 'plate']], vol: [['plume', { c: 0xf4f1e6 }, 0, 1.3, -.04, .3], ['pauldron', { c: 0xe8c25a }, -.5, .6, .02, .2], ['pauldron', { c: 0xe8c25a }, .5, .6, .02, .2]] },   // 金の 甲冑・白い 房・肩当て
   sproutCloak: { scarf: 0x8fd06a, wear: [[.16, .21, 0xc8f08a, .055], [.16, .5, 0x5a9a4c, .05, 'leaf']], vol: [['sprout', null, 0, 1.2, -.03, .24]] },   // 葉の 外套と 頭の 芽
   crystalGarb: { scarf: 0x8a6ad8, wear: [[.14, .19, 0xd8b8ff, .055], [.14, .5, 0x6a52b8, .05, 'robe']], vol: [['shard', { c: 0xc9a0f0 }, -.46, .64, -.04, .3], ['shard', { c: 0xc9a0f0 }, .46, .64, -.04, .3, 3.1], ['gem', { c: 0xd8b8ff }, 0, 1.22, -.02, .26]] },   // 紫の 衣・肩の 結晶・頭の 結晶
   thornShell: { scarf: 0x6a5a3a, wear: [[.22, .27, 0xd8cfb8, .065], [.22, .5, 0x6f7a44, .06, 'scale']], vol: [['spike', null, -.3, .68, -.4, .2, 0, -1.1], ['spike', null, .3, .68, -.4, .2, 0, -1.1], ['spike', null, 0, .8, -.48, .24, 0, -1.2], ['spike', null, -.2, .42, -.5, .18, 0, -1.4], ['spike', null, .2, .42, -.5, .18, 0, -1.4]] },   // 甲らと 背中の とげ
