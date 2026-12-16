@@ -37,6 +37,10 @@ export const GEAR = {
   giantHeart: { slot: 'acc', cost: { giantCore: 2, frost: 20 }, fx: [{ t: 'add', s: 'def', v: 15 }, { t: 'on', ev: 'hurt', cd: 3, act: { do: 'freeze', r: 2.5, sec: 1.5 } }] },   // 雪山の巨人
   queenNectar: { slot: 'acc', cost: { royalJelly: 1, leaf: 15 }, fx: [{ t: 'add', s: 'summon', v: 1 }, { t: 'on', ev: 'hit', cd: 2, act: { do: 'summon', sec: 12 } }] },         // ハチの女王
   shellGuard: { slot: 'acc', cost: { scorpShell: 1, sand: 15 }, fx: [{ t: 'add', s: 'guard', v: 10 }, { t: 'add', s: 'def', v: 10 }] },                                         // 巨大砂蠍
+  // 火山・森林・結晶洞窟の ボス（12/16）：たおすと 爆発／回復すると なかま／会心で 氷の 輪
+  emberCrown: { slot: 'acc', cost: { emberHeart: 2, ember: 20 }, fx: [{ t: 'add', s: 'area', v: 10 }, { t: 'on', ev: 'kill', cd: 1.2, act: { do: 'nova', pow: 160, r: 2.6, at: 'target', big: 1 } }] },   // 炎の大精霊
+  elderRing: { slot: 'acc', cost: { elderSeed: 2, wood: 20 }, fx: [{ t: 'add', s: 'heal', v: 8 }, { t: 'add', s: 'summon', v: 1 }, { t: 'on', ev: 'kill', cd: 6, act: { do: 'summon', sec: 10 } }] },   // 森の主
+  queenTiara: { slot: 'acc', cost: { queenShard: 2, gemShard: 20 }, fx: [{ t: 'add', s: 'crit', v: 8 }, { t: 'on', ev: 'crit', cd: 2.5, act: { do: 'freeze', r: 2.4, sec: 1.2 } }] },   // 水晶の女王
   // 火山・森林・結晶洞窟・星降る世界の 素材で（指南書 41 の D04・D06・D07・D09・D20・D27・A16 に 近い 物）
   lifeDrop: { slot: 'acc', cost: { wood: 15 }, fx: [{ t: 'add', s: 'hp', v: 45 }] },                                        // D04 生命の雫
   crystalEye: { slot: 'acc', cost: { prism: 1, gemShard: 10 }, fx: [{ t: 'add', s: 'crit', v: 9 }] },                      // D06 晶眼の耳飾り

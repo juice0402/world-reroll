@@ -5,6 +5,10 @@ export const BOSSES = {
   bossBoar: { dim: 'grass', mat: 'horn', n: 2, exp: 40 },
   bossFennec: { dim: 'desert', mat: 'stormTail', n: 2, exp: 40 },
   bossGolem: { dim: 'snow', mat: 'giantCore', n: 2, exp: 40 },
+  // 火山・森林・結晶洞窟（12/16・指南書 39 の ボス 6体）
+  bossFlame: { dim: 'volcano', mat: 'emberHeart', n: 2, exp: 40 },
+  bossSprout: { dim: 'forest', mat: 'elderSeed', n: 2, exp: 40 },
+  bossPrism: { dim: 'crystal', mat: 'queenShard', n: 2, exp: 40 },
 };
 export const BOSS_IDS = Object.keys(BOSSES);
 export const RESO = {
@@ -17,7 +21,7 @@ export const RESO = {
 };
 // 固有の 素材（落とし物の 色）
 export const BOSS_MATS = {
-  horn: 0xf2ead8, stormTail: 0xf0c27a, giantCore: 0x6fd8ff,
+  horn: 0xf2ead8, stormTail: 0xf0c27a, giantCore: 0x6fd8ff, emberHeart: 0xff7a3a, elderSeed: 0xa8d86a, queenShard: 0xd8c8ff,
   royalJelly: 0xffd25a, scorpShell: 0x8a5a3c, snowFur: 0xf4f8fb,
   magmaPlate: 0xff6a30, owlPlume: 0xd8b080, prismClaw: 0xb8d8ff,
 };
