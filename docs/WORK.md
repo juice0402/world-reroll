@@ -8,6 +8,7 @@
 ## 持ち場（さわっている所）
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | 通常敵の追加・造形・攻撃・召喚と検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune）・game/gallery.js・tools/foe*・docs/MAP.md | gpt/foes | 12/16 |
 | Claude | ホームの つたと レンガの ちらつき（同じ 面の 重なり） | game/garden.js・game/base3d.js・tools/zfight.mjs | claude/flicker・PR #31 | 12/16 |
 
 ## 受けわたし（次の人へ）
