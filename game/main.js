@@ -1,4 +1,6 @@
 // WORLD REROLL（仮）：つなぐ・1こまの 動き・画面合わせ・拠点 ⇔ 出撃（ctx.mode：'base' 拠点／'battle' 戦い）
+import { budget,assess,resetBudget } from './festivalBudget.js';
+import { CLARITY as C } from './data/tune.js';
 import { clearFestival, festivalKill, updFestival } from './festival.js';
 import { drawFestival } from './festivalView.js';
 import { T, createStage, makeRnd } from '../engine/core.js';
@@ -17,7 +19,7 @@ import { makeSky, updSky } from './sky.js';
 import { makeBits, updBits, clearBits, bitCount } from './bits.js';
 import { makePlayer, updPlayer, resetPlayer, applyLook, setDown } from './player.js';
 import { makeFoes, updFoes, clearFoes, wave, foeCount, foes } from './enemies.js';
-import { makeDrops, updDrops, clearDrops, spawnDrop, dropCount } from './drops.js';
+import { makeDrops, updDrops, clearDrops, spawnDrop, drops, dropCount } from './drops.js';
 import { makeCombat, updCombat, clearCombat, special } from './combat.js';
 import { initRoll, updRoll, addKill, fillGauge } from './roll.js';
 import { clearAdventure, updAdventure, onBigKill, portalAt } from './adventure.js';
@@ -31,7 +33,7 @@ import { BUILD_IDS } from './data/builds.js';
 import { GEAR_IDS } from './data/gear.js';
 import { CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
 import { WORDS, fill } from './data/words.js';
-import { audio, sfx } from './sound.js';
+import { audio, sfx, flushKills } from './sound.js';
 import { loadSave, save, calc, applyBuild, SAVE, pointsAll, expFor } from './build.js';
 import { initProc, updProc, onKilled, dot , burnDot } from './proc.js';
 import { makeSummons, updSummons, clearSummons } from './summon.js';
@@ -103,6 +105,7 @@ function startRun(start = 0) {
   const depart = ctx.mode === 'base' && !$('base').hidden;
   runN++; runDone = false; clearAdventure(); clearFoes(); clearDrops(); clearBits(); clearCombat(); clearFx3d(); clearFx16(); clearSummons(); clearGrass();
   clearFestival();
+  resetBudget();
   beginGuideRun();
   ctx.B = calc(); applyLook(); ctx.mode = 'battle'; hideBase(); $('app').classList.remove('inbase');
   const seed = fixedScene ? 1 : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
@@ -223,15 +226,17 @@ mountTunePanel({
 
 // 1こま
 function tick(dt) {
+  assess(dt,foes,drops,bitCount(),pace.level());
   ctx.t += dt;
   if (!ctx.P.down) updRoll(dt);
   updField(dt); updPlayer(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updSeam(); updDrops(dt); updFx3d(dt); updFx16(dt); updBits(dt); updSky(dt);
   updAdventure(dt);
   updFestival(dt);
+  flushKills();
   if (ctx.P.down && ctx.P.downT > 1.8 && !runDone) endRun();
   cam.follow(target(), Math.min(1, dt * TUNE.camK));
   if (ctx.lite) ctx.shake = 0;   // エフェクト軽減（設定）：画面の ゆれ なし
-  if (ctx.shake > 0) { ctx.shake = Math.max(0, ctx.shake - dt); const k = ctx.shake * .6; cam.frust(cam.cx + (Math.random() - .5) * k, cam.cy + (Math.random() - .5) * k); }
+  if (ctx.shake > 0) { ctx.shake = Math.max(0, ctx.shake - dt); const k = ctx.shake * .6 * (budget.busy ? C.shake : 1); cam.frust(cam.cx + (Math.random() - .5) * k, cam.cy + (Math.random() - .5) * k); }
   const f = ctx.P.pos;   // 影は 主人公の まわり
   stage.sun.position.set(f.x - 7, 16, f.z + 9); stage.sun.target.position.set(f.x, 0, f.z);
   // もやは 見ている 所の 少し 奥から（カメラは 動かず 映す 範囲だけ ずれるので、見ている 所の 深さに 合わせる）
