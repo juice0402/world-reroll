@@ -3,7 +3,8 @@
 import { createSwarm } from '../engine/swarm.js';
 import { TUNE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
-import { GEM } from './data/models.js';
+import { LOOT, SHAPE } from './data/battleLoot.js';
+import { ring } from './fx3d.js';
 import { sideOf } from './field.js';
 import { burst } from './bits.js';
 import { sfx } from './sound.js';
@@ -11,8 +12,14 @@ import { ctx } from './state.js';
 
 const CAP = 360, L = [];
 export const drops = L;
-let sw = null;
-export function makeDrops() { sw = createSwarm(ctx.scene, GEM, CAP, { mat: { emissive: 0x1c1c1c } }); }
+const sw = {};
+let groups;
+export function makeDrops() {
+  for (const [key, parts] of Object.entries(LOOT)) {
+    sw[key] = createSwarm(ctx.scene, parts, CAP, { shadow: false, mat: { emissive: key === 'glint' ? 0xffcb71 : 0x191919 } });
+  }
+  groups = Object.values(sw);
+}
 export function clearDrops() { L.length = 0; }
 
 // 数の 上限：ふつうの 落とし物は あきらめる・決まった 物（ボスの 素材・宝箱）は いちばん 古い ふつうの 物を 拾った ことに して 場所を あける
@@ -40,27 +47,33 @@ export function spawnItem(x, z, it, rare = true) {
 export function fallDrops(i) { for (const d of L) if (sideOf(d.x, d.z) === i) d.fall = true; }
 
 export function updDrops(dt) {
-  const P = ctx.P; sw.begin();
+  const P = ctx.P; for (const group of groups) group.begin();
   for (let i = L.length - 1; i >= 0; i--) {
     const d = L[i]; d.t += dt;
     if (d.fall) { d.vy -= 22 * dt; d.y += d.vy * dt; if (d.y < -30) { L[i] = L[L.length - 1]; L.pop(); continue; } }
     else if (d.mag) {
-      const dx = P.pos.x - d.x, dz = P.pos.z - d.z, dist = Math.hypot(dx, dz), v = 6 + d.t * 10;
-      d.x += dx / dist * Math.min(dist, v * dt); d.z += dz / dist * Math.min(dist, v * dt); d.y += (.6 - d.y) * Math.min(1, dt * 10);
+      const dx = P.pos.x - d.x, dz = P.pos.z - d.z, dist = Math.max(.001, Math.hypot(dx, dz)), v = 6 + d.t * 10;
+      d.x += dx / dist * Math.min(dist, v * dt); d.z += dz / dist * Math.min(dist, v * dt); d.y += (.6 + Math.sin(Math.min(1, d.t * 4) * Math.PI) * .55 - d.y) * Math.min(1, dt * 10);
       if (dist < .45) { take(d); L[i] = L[L.length - 1]; L.pop(); continue; }
     } else {
       if (d.vy !== 0 || d.y > .3) { d.vy -= 18 * dt; d.y += d.vy * dt; d.x += d.vx * dt; d.z += d.vz * dt; if (d.y <= .3 && d.vy < 0) { d.y = .3; d.vy = 0; } }
       if (!P.down && Math.hypot(P.pos.x - d.x, P.pos.z - d.z) < TUNE.magnet + ctx.B.S.magnet && d.t > .25) { d.mag = true; d.t = 0; }
     }
-    const s = d.rare ? 1.5 : 1, bob = d.vy === 0 && !d.mag ? Math.sin(ctx.t * 3 + i) * .06 : 0;
-    sw.put(d.x, d.y + bob, d.z, ctx.t * 2 + i, s, s, s, d.pal, d.rare ? .25 + .25 * Math.sin(ctx.t * 8) : 0, .62, .62);
+    const rest = !d.fall && !d.mag && !d.vy, phase = ctx.t * 3 + d.vx * 5;
+    const s = d.rare ? 1.38 : 1, y = d.y + (rest ? .12 + Math.sin(phase) * .055 : 0);
+    const shape = SHAPE[d.it.id] || 'relic';
+    sw[shape].put(d.x, y, d.z, phase * .36, s, s, s, d.pal, d.rare ? .13 + .1 * Math.sin(phase) : 0, .22, .31);
+    if (rest && d.rare) {
+      const sparkle = .72 + .36 * Math.cos(phase * 2);
+      sw.glint.put(d.x + .14, y + .57, d.z, 0, sparkle, sparkle, sparkle);
+    }
   }
-  sw.end();
+  for (const group of groups) group.end();
 }
 
 function take(d) {
   ctx.bag[d.it.id] = (ctx.bag[d.it.id] || 0) + 1;
-  if (d.rare) { sfx('rare'); burst(d.x, .7, d.z, d.it.c, 10, 3, .12, .6); ctx.onRare && ctx.onRare(d.it); }
+  if (d.rare) { sfx('rare'); ring(d.x, d.z, .22, 1.15, .32, 0xffe7a0, .8); burst(d.x, .7, d.z, d.it.c, 10, 3, .12, .6); ctx.onRare && ctx.onRare(d.it); }
   else sfx('pick');
 }
 export const dropCount = () => L.length;
