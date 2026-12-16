@@ -6,7 +6,7 @@
 - **Claude（Fable）**（12/16〜）← しょーくんが決める。リーダーが根幹（設計・中心のコード）を持つ。もう片方は持ち場をもらった所だけ作るか、見る係
 
 ## 持ち場（さわっている所）
-- GPT（12/16）突発イベント・オーブ・宝箱・カットイン（game/festival*・game/data/festival*・data/tune.js の FEST・main.js・roll.js・drops.js・player.js・combat.js・tools/festival*） gpt/roll-festival
+- GPT（12/16）突発イベント・オーブ・宝箱・カットイン（game/festival*・game/data/festival*・data/tune.js の FEST・main.js・roll.js・drops.js・player.js・combat.js・tools/festival*） gpt/roll-festival・PR #51・受けわたし：実機でROLL 02の回収と高ロールのテンポを確認。
 - GPT（12/16）ホーム・画面遷移・操作のアニメーション（game/uiMotion.*・base・base3d・main・UI_MOTION・index.html・tools/uiMotion.py） gpt/ui-motion・PR #43・受けわたし：実機でホームの寄りと出撃のテンポを確認。
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
@@ -22,6 +22,7 @@
 
 ## 受けわたし（次の人へ）
 - 12/16 GPT PR #40 通常敵の出現・索敵を小隊化。python3 tools/foeBalance.py で配置と30秒の装備別戦闘を確認。調整は game/data/tune.js の squads・spawnGap。初期装備と育成後の撃破ペース、ボス前後の難易度を実機確認。
+- 12/16 GPT PR #51 突発イベント24種・オーブ・次元の核。発生率と時間は game/data/tune.js の FEST。#50併用の作業用コピーでも両方のブラウザ検証OK。ペアでは抽選・撃破・拾得・ゲージを同期する。
 - 12/16 GPT PR #32 通常敵6種を マージ。見本 ?scene=foe4・ロール7以降の召喚頻度と火つぼの予告の見やすさを実機で確認。調整は game/data/tune.js の RAID。
 - GPT PR #36 指南書48の大型12体。?scene=titan と ?scene=guardian。#34 併用時も大型は #36 を優先。直進の接地と戦闘生成・凍結・消去を点検。
 - 12/16 GPT PR #43 ホーム・タップ・出撃と帰還。時間は game/data/tune.js の UI_MOTION。python3 tools/uiMotion.py で連続操作とOS・ゲーム内の動き軽減を確認。
