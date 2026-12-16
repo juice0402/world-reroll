@@ -11,22 +11,17 @@ import { KEEPER_IDS } from './keepers.js';
 import { U, UI, esc, cur, famOf, slotWord, holesOf, listFor, where, removable, dataOf, tagOf, wpnRows, diffOf, diffHtml, shopOf } from './base.js';
 
 const ic = (id, big) => id ? iconImg(id, dataOf(id) && dataOf(id).fx, big ? 'ic big' : 'ic') : `<span class="ic${big ? ' big' : ''} none"></span>`;
-const dots = k => holesOf(k).map(h => `<i class="${SAVE.custom[h] ? 'on' : ''}"></i>`).join('');
-
-// 装備：四すみの 枠（右下に カスタムの 点）・まん中に 浮き島の ペンギン・下の 板に スキルと 必殺技・えらんだ 枠・お店
+// 装備：四すみの 枠（枠の 名前・絵・品の 名前・カスタム 2つ）・まん中に 浮き島の ペンギン・下の 板に スキルと 必殺技・お店。枠を 押すと 変更へ
 function tile(k, pos) {
-  const id = cur(k);
-  return `<button type="button" class="glass tile ${pos}" data-a="sel" data-k="${k}">${ic(id, 1)}<b>${slotWord(k)}</b><span class="dots">${dots(k)}</span></button>`;
+  const id = cur(k), cus = holesOf(k).map(h => SAVE.custom[h] ? iconImg(SAVE.custom[h]) : '<i></i>').join('');
+  return `<button type="button" class="glass tile ${pos}" data-a="sel" data-k="${k}"><small>${slotWord(k)}</small>${ic(id, 1)}<b>${id ? esc(nameOf(id)) : U.empty}</b><span class="cmini">${cus}</span></button>`;
 }
 export function gearPage() {
   const sk = [0, 1, 2].map(i => { const k = 'skill' + i, id = SAVE.skills[i]; return `<button type="button" class="card sk" data-a="sel" data-k="${k}">${id ? iconImg(id, null, 'ic') : GY.plus}</button>`; }).join('');
-  const k = UI.slot && !UI.slot.startsWith('hole') ? UI.slot : 'weapon', id = cur(k);
-  const hs = holesOf(k), cus = hs.length ? `<span class="cmini">${hs.map(h => SAVE.custom[h] ? iconImg(SAVE.custom[h]) : '<i></i>').join('')}</span>` : '';
   return `<div class="gwrap">${tile('weapon', 'tl')}${tile('armor', 'tr')}${tile('acc0', 'bl')}${tile('acc1', 'br')}<div id="st3d" data-m="pen" data-cw=".64"></div></div>
     <div class="pnl">
       <div class="lb"><b>${U.skills}</b><i></i><b class="gt">${WORDS.slot.special}</b></div>
       <div class="skrow">${sk}<span class="vl"></span><button type="button" class="card sk sp" data-a="sel" data-k="special">${iconImg(SAVE.special, null, 'ic')}</button></div>
-      <div class="selrow"><span class="ibox">${ic(id, 1)}</span><span class="nt"><b>${id ? esc(nameOf(id)) : U.empty}</b><small>${id ? esc(tagOf(id)) : slotWord(k)}</small></span>${cus}<button type="button" class="glass chgb" data-a="nav" data-p="chg" data-k="${k}">${U.change}${GY.next}</button></div>
       <div class="shops">${KEEPER_IDS.map(s => `<button type="button" class="kp" data-a="nav" data-p="shop" data-id="${s}"><span class="face">${iconImg('keeper:' + s, null, 'ic')}</span><b>${WORDS.shop[s]}</b></button>`).join('')}</div>
     </div>`;
 }

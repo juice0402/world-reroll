@@ -80,30 +80,22 @@ canvas.ic{display:block}
 .go span{margin-right:-.42em}
 
 /* 装備：四すみの 枠・まん中の 浮き島 */
-.gwrap{flex:1;min-height:270px;position:relative}
+.gwrap{flex:1;min-height:296px;position:relative}
 .gwrap #st3d{position:absolute;inset:0}
-.tile{position:absolute;z-index:1;width:min(27vw,104px);height:min(27vw,104px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px}
-.tile b{font-size:13px;letter-spacing:.08em}
-.tile .ic.big{width:58px;height:58px}
+.tile{position:absolute;z-index:1;width:min(31vw,122px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 6px}
+.tile small{font-size:11px;letter-spacing:.14em;color:var(--iv2)}
+.tile b{max-width:100%;font-size:min(3.3vw,13px);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .ic.big{width:min(14.5vw,56px);height:min(14.5vw,56px)}
 .tile.tl{left:0;top:0}.tile.tr{right:0;top:0;margin:0;display:flex}.tile.bl{left:0;bottom:6px}.tile.br{right:0;bottom:6px}
-.dots{position:absolute;right:7px;top:7px;display:flex;gap:4px}
-.dots i{width:7px;height:7px;border:1px solid rgba(240,210,130,.7);border-radius:50%}
-.dots i.on{background:var(--gd2);box-shadow:0 0 6px rgba(240,210,130,.8)}
+.cmini{display:flex;gap:5px}
+.cmini .ic,.cmini i{width:22px;height:22px}
+.cmini i{border:1px dashed rgba(242,235,218,.3);border-radius:6px}
 .skrow{display:flex;align-items:center;gap:10px}
 .sk{display:grid;place-items:center;width:62px;height:62px;padding:0;color:var(--iv2)}
 .sk .ic{width:46px;height:46px}
 .skrow .vl{width:1px;height:46px;margin:0 2px 0 auto;background:var(--line)}
 .sk.sp{width:72px;height:72px;border-color:rgba(240,210,130,.8);box-shadow:0 0 16px rgba(240,200,110,.35),inset 0 0 18px rgba(240,200,110,.15)}
 .sk.sp .ic{width:56px;height:56px}
-.selrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.selrow .ibox{width:56px;height:56px}
-.selrow .ibox .ic.big{width:48px;height:48px}
-.selrow .nt b{font-size:18px}
-.cmini{display:flex;gap:4px}
-.cmini .ic,.cmini i{width:24px;height:24px}
-.cmini i{border:1px dashed rgba(242,235,218,.3);border-radius:6px}
-.chgb{display:flex;align-items:center;gap:4px;min-height:42px;padding:0 10px 0 16px;font-size:15px!important;font-weight:700;letter-spacing:.14em}
-.chgb .gy{width:18px;height:18px}
 .shops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .kp{display:flex;flex-direction:column;align-items:center;gap:5px;padding:0;color:var(--iv);background:none;border:0}
 .kp .face{display:block;width:100%;aspect-ratio:1;overflow:hidden;background:linear-gradient(180deg,#5a6272,#353a44);border:1px solid rgba(242,235,218,.18);border-radius:14px}
