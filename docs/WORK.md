@@ -10,6 +10,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | 敵・素材図鑑と称号 | game/guide*・game/data/guide*・basepages.js・main.js・hud.js・index.html・tools/guide* | gpt/field-guide・PR #47・受けわたし：実機で図鑑と頭上表示を確認 | 12/16 |
 | GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
 | Claude | （いま）宝石屋と 必殺技屋の 45 の 舞台（Opus の お手伝いが 作り、Claude が 点検）。つぎ：雷の 属性・武器の 形の 作り分け | game/gemshop.js・game/dojo.js・game/shop3d.js・game/data/shops.js・game/base3d.js の LIGHT | claude/stages45 | 12/16 |
 | GPT | 通常敵の描画とメモリの軽量化・計測 | game/enemies.js・game/foeBatch.js・tools/foePerf.py | gpt/battle-perf・PR #44・受けわたし：実機で初出撃と密集戦を確認 | 12/16 |
@@ -30,6 +31,7 @@
 - 12/16 #35 必殺技 13こ・#34 敵の 造形（GPT）を マージ。指南書の のこり：宝石屋と 必殺技屋の 45 の 舞台・47 の 立体の のこり（防具・自動スキル・装飾品）・48 の イノシシの 関節。BGM と ペア通信は あと
 - 12/16 GPT PR #46 命中・連続撃破・大型撃破。game/data/tune.js の IMPACT で調整。python3 tools/impact.py で演出上限・軽減・時計・再出撃まで確認。実機で強打の間と敵の予告の見やすさを確認。
 - 12/16 GPT PR #34 通常敵6種・ボスと中ボス全12体の造形。見本 ?scene=friends／lords／elites。#32 併用の戦闘点検済み。
+- 12/16 GPT PR #47 冒険図鑑・称号。ホーム左上から開く。図鑑専用キーに保存。ペア通信対応時は game/guideRecord.js の equipped() のIDを送り、placeTitle(要素, ID, x, y, 非表示) で相手の頭上にも表示。実機で称号と警告の見やすさを確認。
 
 ## しょーくんに聞くこと
 - 

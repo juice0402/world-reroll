@@ -1,0 +1,82 @@
+// 既存セーブとは独立。見本は本番の図鑑を読み書きしない。
+import { GUIDE, TITLES } from './data/guide.js';
+import { BOSSES, RESO } from './data/bosses.js';
+
+const key = 'world-reroll.guide.v1';
+const demo = typeof location !== 'undefined' && new URLSearchParams(location.search).has('scene');
+const count = n => Number.isSafeInteger(n) && n>0 ? n : 0;
+const book = {foes:{},mats:{},returns:0,distance:0,best:0,equipped:'',fresh:[]};
+let run = {}, recent = [], transient = false;
+function write() {
+  if (demo) return;
+  try { localStorage.setItem(key,JSON.stringify(book)); transient=false; }
+  catch { transient=true; }
+}
+export const notSaved = () => transient;
+export function resetGuide() { if (!demo) localStorage.removeItem(key); }
+export function loadGuide(save) {
+  let data;
+  if (!demo) try { data = JSON.parse(localStorage.getItem(key)); } catch { transient=true; }
+  for (const group of ['foes','mats']) for (const {id} of GUIDE[group]) {
+    book[group][id] = count(data?.[group]?.[id]);
+    // 以前に集めた分は所持品・直近の冒険から分かる下限だけ引き継ぐ。
+    if (group==='mats') book.mats[id] = Math.max(book.mats[id],count(save.mats[id]),
+      count(save.last?.bag?.[id]),count(save.last?.lost?.[id]));
+  }
+  book.returns = Math.max(count(data?.returns),save.last?.ok ? 1 : 0);
+  book.distance = Math.max(count(data?.distance),count(save.last?.went));
+  book.best = count(data?.best);
+  const ready = titles().filter(t=>t.open);
+  book.equipped = ready.find(t=>t.id===data?.equipped)?.id || '';
+  book.fresh = ready.filter(t=>Array.isArray(data?.fresh) && data.fresh.includes(t.id)).map(t=>t.id);
+  if (!data && !transient) write();
+}
+export const recorded = (group,id) => book[group][id] || 0;
+export const progress = group => GUIDE[group].filter(e=>recorded(group,e.id)).length;
+export function titles() {
+  const f = book.foes, goods = progress('mats');
+  const stats = {...f, start:1, goods, starShard:book.mats.starShard, returns:book.returns, distance:book.distance,
+    best:book.best, kills:Object.keys(f).reduce((n,k)=>n+(k==='chest' ? 0 : f[k]),0),
+    echoes:Object.values(RESO).filter(b=>f[b.foe]).length, lords:Object.keys(BOSSES).filter(k=>f[k]).length,
+    all:goods+progress('foes')};
+  return TITLES.map(t=>({...t,value:stats[t.key]||0,open:stats[t.key]>=t.need}));
+}
+export function recordFoe(id) { run[id]=(run[id]||0)+1; }
+export function beginGuideRun() { run={}; recent=[]; }
+export function finishGuideRun(bag,ok,went) {
+  const before = titles().filter(t=>!t.open);
+  let kills = 0;
+  for (const {id} of GUIDE.foes) {
+    const n = count(run[id]);
+    book.foes[id] += n;
+    if (id!=='chest') kills+=n;
+  }
+  for (const {id} of GUIDE.mats) book.mats[id]+=count(bag[id]);
+  if (ok) book.returns++;
+  book.best=Math.max(book.best,kills);
+  book.distance=Math.max(book.distance,count(went));
+  recent=titles().filter(t=>t.open && before.some(b=>b.id===t.id));
+  book.fresh.push(...recent.map(t=>t.id));
+  run={}; write();
+}
+export const unlockedNow = () => recent.map(t=>t.name);
+export const newTitles = () => book.fresh;
+export function markRead() { if (book.fresh.length) { book.fresh=[]; write(); } }
+export const equipped = () => book.equipped;
+export function wear(id) {
+  if (id && !titles().some(t=>t.id===id && t.open)) return false;
+  book.equipped = id; write(); return true;
+}
+
+// 表示には端末側の辞書だけを使う。ペア時は相手の称号IDと投影座標を渡せる。
+export const titleName = id => TITLES.find(t=>t.id===id)?.name || '';
+export function placeTitle(el,id,x,y,hide) {
+  el.hidden = hide || !id;
+  if (el.hidden) return;
+  if (el.dataset.title !== id) {
+    el.dataset.title=id;
+    el.textContent=titleName(id);
+  }
+  if (!el.textContent) { el.hidden=true; return; }
+  el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) translate(-50%,-100%)';
+}
