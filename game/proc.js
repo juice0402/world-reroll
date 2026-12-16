@@ -99,7 +99,7 @@ export function doAct(a, d, depth, src, origin) {
       ring(P.pos.x, P.pos.z, a.r, .4, .35, 0xd6c2ff, .8);
       later.push({ t: ctx.t + .35, a: { do: 'nova', pow: a.pow, r: 3, big: 1 }, d: {}, depth, src, origin });
       break;
-    case 'cdr': P.spT = Math.max(0, P.spT - a.sec); break;
+    case 'cdr': if (origin !== 'sp' && P.spT > 0 && P.spCut > 0) { const c = Math.min(a.sec, P.spCut, P.spT); P.spT -= c; P.spCut -= c; } break;   // たおした ときの 短縮と 同じ 上限（TUNE.spCutMax）・必殺技から 始まった 分は ちぢめない
   }
 }
 
