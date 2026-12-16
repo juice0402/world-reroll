@@ -22,6 +22,8 @@ import { STATS, STAT_IDS } from './data/stats.js';
 import { availableGear } from './guideRecord.js';
 import { GEAR } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS } from './data/kit.js';
+import { LINKS } from './data/synergy.js';
+import { SYNERGY } from './data/tune.js';
 import { NODES } from './data/tree.js';
 import { BUILDS } from './data/builds.js';
 import { WEAPONS } from './data/weapons.js';
@@ -102,14 +104,35 @@ export function applyBuild(name) {
   SAVE.exp = Math.max(SAVE.exp, expFor(TUNE.spMax)); save();
 }
 
+// 空の装備枠に残したカスタムは連携にも数えない。
+function activeCustoms(s) {
+  const g=s.gear, slots={weapon:g.weapon,armor:g.armor,acc0:g.acc[0],acc1:g.acc[1]};
+  return s.custom.filter((id,h)=>CUSTOMS[id] && GEAR[slots[HOLE_OWNER[h]]]);
+}
+export function combinations(s=SAVE, customs=activeCustoms(s)) {
+  const kind=GEAR[s.gear.weapon]?.kind;
+  return LINKS.map(link=>{
+    const matches=[link.skills.some(id=>s.skills.includes(id)),link.customs.some(id=>customs.includes(id)),
+      link.acc.some(id=>s.gear.acc.includes(id))];
+    const count=matches.filter(Boolean).length;
+    const bonus=link.kinds.includes(kind)||s.gear.armor===link.armor;
+    return {link,matches,count,active:count===matches.length,bonus};
+  });
+}
+
 // 今の 効果を ぜんぶ 集める（src：どこから）
 export function collect(S0 = SAVE) {
   const out = [], g = S0.gear, push = (src, list) => { for (const fx of list || []) out.push({ fx, src }); };
   for (const id of [g.weapon, g.armor, ...g.acc]) if (id && GEAR[id]) push(id, GEAR[id].fx);
-  const has = { weapon: !!g.weapon, armor: !!g.armor, acc0: !!g.acc[0], acc1: !!g.acc[1] };   // 装備が ない 所の 穴は 効かない
-  S0.custom.forEach((id, h) => { if (id && CUSTOMS[id] && has[HOLE_OWNER[h]]) push(id, CUSTOMS[id].fx); });
+  const customs=activeCustoms(S0);
+  for(const id of customs) push(id,CUSTOMS[id].fx);
   for (const id of S0.skills) if (id && SKILLS[id]) push(id, SKILLS[id].fx);
   for (const id in S0.tree) if (NODES[id]) push(id, NODES[id].fx);
+  for(const {link,active,bonus} of combinations(S0,customs)) {
+    if(!active) continue;
+    const {fx,normal,strong}=SYNERGY[link.id];
+    out.push({src:'link_'+link.id,fx:{...fx,act:{...fx.act,pow:bonus?strong:normal}}});
+  }
   return out;
 }
 

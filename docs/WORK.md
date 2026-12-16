@@ -8,6 +8,11 @@
 ## 持ち場（さわっている所）
 マージが 済んだ 持ち場の 行は 消す（12/16 夜に #58 までの 行を 片づけた。受けわたしの メモは 下に 残して ある）。
 
+- GPT（12/16 19:54 JST）組合せの連鎖・装備での確認（game/build.js・base.js・index.html・synergy*・data/synergy*・data/tune.js・tools/synergy*） gpt/build-synergies・PR #64・受けわたし：装備→能力・連携で成立条件を確認。回復特化と3連携同時の火力・小画面表示は合同点検で。
+- GPT（12/16）武器の連携一覧と#69の説明を両立（game/base.jsの#64追加部分） gpt/build-synergies・PR #64・受けわたし：連携とアイテム詳細の分岐を独立
+- GPT（12/16）新武器4系統の接続（game/data/synergy.js・tools/synergyCheck.mjs） gpt/build-synergies・PR #64・受けわたし：武器種側のlinksで強化先を追加。
+- GPT（12/16 21:35 JST）段階入荷に合わせて連携一覧を絞る（game/synergy.js・tools/synergyCheck.mjs） gpt/build-synergies・PR #64・受けわたし：入荷済みの品だけで成立できる連携とヒントを確認。
+
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 

@@ -1,0 +1,6 @@
+#base .syOpen,.syCard,.syIntro{flex:none;color:var(--iv);font-size:13px;line-height:1.65}
+#base .syOpen,.syCard{border:1px solid var(--bd);border-radius:12px;padding:10px 12px;background:#241f2b99}
+.syCard summary{cursor:pointer;min-height:24px}
+.syCard b,.syOpen b,.syCard .met{color:var(--gd2)}
+.syCard p{margin:6px 0 0}
+.syCard small,.syIntro{display:block;color:var(--iv2);margin-bottom:6px}
