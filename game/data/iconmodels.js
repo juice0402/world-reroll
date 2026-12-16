@@ -55,6 +55,7 @@ export const ICON_OF = {
   killShock: ['boom', 0xff8a40], killBreath: ['cross', 0x9ff0a0],
   // 指南書 41（12/16）
   windCape: ['armor'], guardPlate: ['armor'], sproutCloak: ['armor'], crystalGarb: ['armor'], thornShell: ['armor'], galeGarb: ['armor'],
+  thunderRing: ['ring', 0xffe14a], boltEdge: ['swordIc', 0xffe14a], chainBolt: ['split', 0xffe14a], thunderCall: ['split', 0xffe14a], counterEcho: ['shieldIc', 0xffe2a0], starBless: ['star', 0xfff6b0], guardianSpirit: ['mini', 0xbfe8ff],
   inferno: ['boom', 0xff8a40], emberRing: ['ring', 0xff8a40], cinderCharm: ['drop', 0xff8a40], flameEdge: ['swordIc', 0xff8a40], wildfire: ['boom', 0xff6a30], emberAura: ['wave', 0xff8a40], kindle: ['star', 0xff8a40],
   plainRing: ['ring', 0xf4f0e6], ironHeart: ['shieldIc', 0x7fa6d8], sproutBell: ['bell', 0x9fe07a], compass: ['boot', 0xa8e0b0], frostBloom: ['flake', 0xbfe8ff], herbPin: ['leafIc', 0x8fd06a],
   packFlute: ['mini'], spiritPact: ['heart', 0xc9b3ff], filmNeck: ['bubble', 0xb8d8ff], lifeRing: ['ring', 0xd8644a], killClock: ['hourglass', 0xfff3a0],

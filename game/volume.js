@@ -4,6 +4,7 @@ import { T } from '../engine/core.js';
 import { VOL, VPAL, HAND, WLOOK } from './data/volumes.js';
 import { SHAPES, DECOS } from './data/volshapes.js';
 import { ARM } from './data/volarmor.js';
+import { VARIANT } from './data/volvariants.js';
 import { WEAPON_MODEL } from './data/models.js';
 
 const { cos, sin, round, abs, hypot, min, max, ceil } = Math, TAU = Math.PI * 2;
@@ -50,6 +51,7 @@ export function volCells(name, o) {
   const map = new Map(), base = o && o.pal ? { ...VPAL, ...o.pal } : VPAL;   // pal：色の ぬりかえ（武器ごと）
   const pal = o && o.c != null ? { ...base, C: o.c, L: mix(o.c, 0xffffff, .5), D: mix(o.c, 0x1a1830, .42) } : base;   // c：品の 色（C・明るい L・影 D）
   (VOL[name] || SHAPES[name] || ARM[name])(tools(map, pal), o || {});
+  if (o && o.v && VARIANT[o.v]) VARIANT[o.v](tools(map, pal), o);   // 2本目・3本目の 形の ちがい
   if (o && o.d && DECOS[o.d]) {   // ワンポイントの かざり：右下の 手前の はしに つける
     let best = null, bv = -1e9; for (const c of map.values()) { const v = c[0] * .8 - c[1] * .7 + c[2] * .5; if (v > bv) { bv = v; best = c; } }
     DECOS[o.d](tools(map, VPAL, best[0] + 1, best[1], best[2] + 2));
@@ -91,7 +93,7 @@ export function volMesh(name, o, glow = false, sh = false) {
 
 // 手に 持つ 武器：立体が ある 物は 箱の 模型と 同じ 大きさ・同じ 握りに 合わせる（ない 物は 箱の まま）
 export function weaponParts(model, add, sh, id) {   // id：装備の id（色ちがい＝data/volumes.js の WLOOK）
-  const H0 = HAND[model], list = WEAPON_MODEL[model], H = H0 && WLOOK[id] ? { ...H0, o: { ...H0.o, ...WLOOK[id] } } : H0;
+  const H0 = HAND[model], list = WEAPON_MODEL[model], H = H0 && WLOOK[id] ? { ...H0, vol: WLOOK[id].vol || H0.vol, o: { ...H0.o, ...WLOOK[id], v: id } } : H0;
   if (!H) return list;   // 箱の まま（呼ぶ がわが bx で 置く）
   const ax = 'xyz'.indexOf(H.fit || 'y'), v = volCells(H.vol, H.o), m = volMesh(H.vol, H.o, false, sh), ctr = m.userData.ctr;
   let b0 = 9, b1 = -9; for (const b of list) { b0 = min(b0, b[3 + ax] - b[ax] / 2); b1 = max(b1, b[3 + ax] + b[ax] / 2); }

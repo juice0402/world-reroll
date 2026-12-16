@@ -11,12 +11,12 @@ import { sfx } from './sound.js';
 import { spawnSummon } from './summon.js';
 import { blast, cutCircle } from './grass.js';
 import { spawnWave } from './combat.js';
-import { quakeFx, frostFx, starFx, smiteFx, torrentFx, auroraFx, marchFx } from './spfx.js';
+import { quakeFx, frostFx, starFx, smiteFx, torrentFx, auroraFx, marchFx, boltFx } from './spfx.js';
 import { ctx } from './state.js';
 
 const EVS = ['tick', 'move', 'attack', 'lowhp', 'hpCross', 'hit', 'crit', 'sumHit', 'kill', 'hurt', 'blocked', 'status', 'heal', 'overheal', 'barrierBreak', 'ultimate'];
 const DEF_TAGS = { hit: ['direct'], crit: ['direct'] };   // 書かなければ 武器の 直接だけ（指南書 42 の DirectHit）
-const ELEM_STAT = { none: 'dmgNone', ice: 'dmgIce', poison: 'dmgPoison', fire: 'dmgFire' };
+const ELEM_STAT = { none: 'dmgNone', ice: 'dmgIce', poison: 'dmgPoison', fire: 'dmgFire', bolt: 'dmgBolt' };
 const TIMED = { tick: 1, move: 1, lowhp: 1 };
 let H = {}, budget = 0, lx = 0, lz = 0, galeK = 0, low = false;
 const later = [];
@@ -24,7 +24,7 @@ const later = [];
 export function initProc() {
   H = {}; for (const e of EVS) H[e] = [];
   for (const h of ctx.B.hooks) H[h.fx.ev].push({ fx: h.fx, src: h.src, cdT: 0, acc: 0 });
-  later.length = 0; lx = ctx.P.pos.x; lz = ctx.P.pos.z; low = false;
+  later.length = 0; lx = ctx.P.pos.x; lz = ctx.P.pos.z; low = false; ctx.P.ctr = 0; ctx.P.ctrT = 0; ctx.P.bless = 0;
   ctx.REP = { dmg: {}, fires: {}, kills: 0, healed: 0, barrier: 0, capped: 0, deep: 0 };
 }
 
@@ -38,7 +38,7 @@ function ready(h, d, depth) {
   if (fx.perAtk && d.aid != null) { if (h.aid !== d.aid) { h.aid = d.aid; h.n = 0; } if (h.n >= fx.perAtk) return false; }   // 1回の 攻撃で 何回まで
   if (fx.p && Math.random() >= fx.p) return false;
   if (fx.perAtk && d.aid != null) h.n++;
-  h.cdT = ctx.t + (fx.cd || .05); return true;
+  h.cdT = ctx.t + Math.max(.05, (fx.cd || .05) * (ctx.P.bless > ctx.t ? .5 : 1)); return true;   // 星の加護：待ちが 半分（下は .05）
 }
 function fire(h, d, depth) {
   if (--budget < 0) { ctx.REP.capped++; return; }
@@ -48,7 +48,9 @@ function fire(h, d, depth) {
 
 // きっかけを 知らせる（depth：いまの 段）
 export function emit(ev, d = {}, depth = 0) {
-  const L = H[ev]; if (!L || !L.length || ctx.P.down) return;
+  const P0 = ctx.P; if (P0.down) return;
+  if ((ev === 'hurt' || ev === 'blocked') && P0.ctr > 0 && P0.ctrT > ctx.t && !(P0.ctrCd > ctx.t) && depth < 1) { P0.ctr--; P0.ctrCd = ctx.t + .4; doAct({ do: 'nova', pow: P0.ctrPow, r: 3.2, look: 'quake', at: 'self' }, d, 1, 'counterEcho', 'sp'); }   // 反撃の響き（のこり 回数）
+  const L = H[ev]; if (!L || !L.length) return;
   if (depth >= TUNE.chainMax) { ctx.REP.capped++; return; }
   for (const h of L) {
     if (h.fx.every && ev === 'attack') { if (++h.acc < h.fx.every) continue; h.acc = 0; }
@@ -104,6 +106,20 @@ export function doAct(a, d, depth, src, origin) {
       later.push({ t: ctx.t + .35, a: { do: 'nova', pow: a.pow, r: 3, big: 1 }, d: {}, depth, src, origin });
       break;
     // 必殺技の 足した 分（指南書 41・見た目は game/spfx.js）
+    case 'chain': {   // 雷：当てた 敵（いなければ 近い 敵）から、近い 敵へ n 体まで つながる。1体ごとに 少し 弱く
+      const seen = new Set(), r = (a.r || 4) * (1 + S.area / 100); let cur = tg || null, px = P.pos.x, pz = P.pos.z;
+      if (!cur) { let bd = 1e9; foesNear(px, pz, 7, (e, dd) => { if (e.hp > 0 && dd < bd) { bd = dd; cur = e; } return false; }); }
+      for (let k = 0; cur && k < (a.n || 3); k++) {
+        seen.add(cur); boltFx(px, pz, cur.x, cur.z); px = cur.x; pz = cur.z;
+        dmgFoe(cur, v * Math.max(.4, 1 - k * (a.fall ?? .12)), Object.assign({ elem: 'bolt' }, o));
+        let nx = null, bd = 1e9; foesNear(px, pz, r, (e, dd) => { if (!seen.has(e) && e.hp > 0 && dd < bd) { bd = dd; nx = e; } return false; }); cur = nx;
+      }
+      if (a.big) sfx('boom');
+      break;
+    }
+    case 'guard': P.ctr = a.n; P.ctrPow = a.pow; P.ctrT = ctx.t + a.sec * dur; addBarrier(S.def * (a.bar || 0) / 10 + 1); ring(P.pos.x, P.pos.z, .3, 2.2, .5, 0xffe2a0, .9); break;   // 反撃の響き：受けたら 反撃（n 回）
+    case 'bless': P.bless = ctx.t + a.sec * dur; for (let i = 0; i < 6; i++) starFx(P.pos.x + Math.cos(i) * 1.4, P.pos.z + Math.sin(i) * 1.4, i); break;   // 星の加護
+    case 'guardian': spawnSummon(a.sec * dur, origin, 0, true); marchFx(P.pos.x, P.pos.z); break;   // 守護の大精霊（1体・強い）
     case 'blaze': {   // まわりを 焼きはらう（炎の ダメージ＋燃焼）
       const r = a.r * (1 + S.area / 100);
       foesNear(P.pos.x, P.pos.z, r, e => { dmgFoe(e, v, Object.assign({ elem: 'fire' }, o)); burn(e, a.sec, depth, origin); return false; });

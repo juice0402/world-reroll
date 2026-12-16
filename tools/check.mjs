@@ -14,7 +14,7 @@ import { NODES } from '../game/data/tree.js';
 
 const bad = [], ng = s => bad.push(s);
 const EVS = ['tick', 'move', 'attack', 'lowhp', 'hpCross', 'hit', 'crit', 'sumHit', 'kill', 'hurt', 'blocked', 'status', 'heal', 'overheal', 'barrierBreak', 'ultimate'];
-const ACTS = ['nova', 'freeze', 'poison', 'heal', 'barrier', 'boom', 'summon', 'wave', 'gale', 'pull', 'cdr', 'frost', 'strike', 'smite', 'multi', 'march', 'aurora', 'burn', 'blaze'];
+const ACTS = ['nova', 'freeze', 'poison', 'heal', 'barrier', 'boom', 'summon', 'wave', 'gale', 'pull', 'cdr', 'frost', 'strike', 'smite', 'multi', 'march', 'aurora', 'burn', 'blaze', 'chain', 'guard', 'bless', 'guardian'];
 // 手に はいる 素材（世界の ふつう／めずらしい・ボスと 中ボス・星のかけら）
 const mats = new Set([...Object.values(DIMS).flatMap(D => [D.drop.id, D.rare.id]), ...Object.keys(BOSS_MATS), ...Object.keys(SPECIAL_MATS)]);
 for (const m of mats) { if (!WORDS.name[m]) ng(`素材 ${m}：名前が ない`); if (!ICON_OF[m]) ng(`素材 ${m}：アイコンが ない`); if (!WORDS.from[m]) ng(`素材 ${m}：入手先が ない`); }
