@@ -62,7 +62,7 @@ export const ICON_OF = {
   wallBreak: ['boom', 0x9fd8ff], guardSprite: ['mini', 0xbfe8ff], spiritBreath: ['cross', 0xc9b3ff], spiritEcho: ['wave', 0xc9b3ff], elemEcho: ['wave', 0xb48ad8],
   // 指南書 41（12/16）
   windCape: ['armor'], guardPlate: ['armor'], sproutCloak: ['armor'], crystalGarb: ['armor'], thornShell: ['armor'], galeGarb: ['armor'],
-  thunderRing: ['ring', 0xffe14a], boltEdge: ['swordIc', 0xffe14a], chainBolt: ['boltIc', 0xffe14a], thunderCall: ['split', 0xffe14a], counterEcho: ['shieldIc', 0xffe2a0], starBless: ['star', 0xfff6b0], guardianSpirit: ['mini', 0xbfe8ff],
+  thunderRing: ['ring', 0xffe14a], venomRing: ['ring', 0x8fd06a], stormCharm: ['boltIc', 0xffe14a], boltEdge: ['swordIc', 0xffe14a], chainBolt: ['boltIc', 0xffe14a], thunderCall: ['split', 0xffe14a], counterEcho: ['shieldIc', 0xffe2a0], starBless: ['star', 0xfff6b0], guardianSpirit: ['mini', 0xbfe8ff],
   inferno: ['boom', 0xff8a40], emberRing: ['ring', 0xff8a40], cinderCharm: ['flameIc', 0xff8a40], flameEdge: ['swordIc', 0xff8a40], wildfire: ['flameIc', 0xff6a30], emberAura: ['flameIc', 0xff8a40], kindle: ['flameIc', 0xff8a40],
   plainRing: ['ring', 0xf4f0e6], ironHeart: ['ring', 0x7fa6d8], sproutBell: ['bell', 0x9fe07a], compass: ['compassIc', 0xa8e0b0], frostBloom: ['flake', 0xbfe8ff], herbPin: ['leafIc', 0x8fd06a],
   packFlute: ['mini'], spiritPact: ['heart', 0xc9b3ff], filmNeck: ['neckIc', 0xb8d8ff], lifeRing: ['ring', 0xd8644a], killClock: ['clockIc', 0xfff3a0],
