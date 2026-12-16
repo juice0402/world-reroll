@@ -18,6 +18,7 @@
 - main.js：拠点 ⇔ 出撃（ctx.mode 'base'／'battle'・startRun(開始ロール) で ビルドを 計算 ctx.B・finishRun('ok' 帰還＝ぜんぶ／'lost' たおれた・終えた＝救済枠 SAVE.pend）・goBase）・拠点では base3d の 場面だけ 描く・光（日なた あたたかく・かげ 青み・TUNE.expo）と 見ている 所の 少し 奥からの もや（TUNE.haze）・空の グラデーション・ctx.paused（確かめ用：止めて 撮る）・つなぐ・1こまの 動き tick（ロール → 床 → 主人公 → 敵 → 攻撃 → 落とし物 → かけら → 空 → カメラ → 表示）・あるく 入力（TUNE.stick 1 スティック／0 長押し → ctx.hold.vec）・画面合わせ layout（スティックの 大きさと 高さ・お知らせと ヒントは スティックの 上 --sb）・もう一度 newRun・調整パネルの ボタン・設定を うつす applyOpt（音・スティックの 濃さ・エフェクト軽減 ctx.lite）・一時停止 setPause／pauseView（右上の ボタン・裏に 回ると 自動・戦闘に戻る／設定／冒険を終了は 2回 押す）・冒険の おわり endRun → res・?dev=1 の window.__ctx・__step(こま)
 - state.js：ctx（P 主人公・R ロール・B ビルド〔build.js の calc〕・REP 成績・bag 素材・mode・onKill・onDot・onRare）
 - build.js：セーブ（localStorage world-reroll.save.v1：素材・解放 own・装備 gear・カスタム 8つ・スキル 3つ・必殺技・ツリー・たおした数 exp・前回の 成績）と ステータスの 計算 calc（もと → add → mul → conv → 上限）。**いちばん上に 効果の 書き方**。解放 unlock・カスタムは 1か所だけ setCustom・試しの ビルド applyBuild・ツリーの ポイント（はじめの TUNE.spEasy 点は spExp ずつ・そのあと spExp2 ずつ・TUNE.spMax まで。取った 点が 総数を こえて いたら 読むときに 経験を おぎなう fixPts〔ただで 点は ふやさない〕・印 sp は 点の 数え方の 版）
+- saveFix.js：セーブの 手当て fixSave（読んだ セーブの 形の こわれ・いまは ない 物の id を 直して かならず 開ける 形に・build.js の loadSave が 呼ぶ）。セーブの 項目を ふやしたら ここにも 足す・点検は tools/saveCheck.mjs
 - proc.js：きっかけで 動く 効果（emit・doAct・指南書 42 の 共通イベント〔attack・hit・crit・sumHit・kill・hurt＝HP に とどいた とき・blocked・barrierBreak・heal・overheal・status・move・tick・lowhp・hpCross・ultimate〕・hit の タグ〔direct・secondary・summon・属性・crit・projectile・movement〕・効果の tags／notTags・perAtk〔攻撃ID ごと〕・gen〔世代〕・act.max〔何体まで〕）・当てる dmgFoe（会心・属性・HP吸収）・こおる freeze・毒 poison／dot・回復 healP（あふれは overheal）・バリア addBarrier・毎こま updProc（時間・歩いた・HPが 少ない・疾風・あとで 動く）・成績 ctx.REP。連鎖は TUNE.chainMax 段・1こま TUNE.procBudget まで
 - describe.js：効果の データ → 説明の 文（data/words.js から）・条件が たりない 効果の ひとこと needNotes（弾が ない・召喚が ない）
 - sled.js：ソリ（勢い P.mom・動いている あいだの 体あたり ram〔タグ movement〕・しぶき・ふつうの 攻撃の 勢いボーナス sledBonus）
@@ -39,6 +40,7 @@
 - atelier.css：46 の 見た目（タブと 解放の 金の 面・八角と 内がわの 線・選んだ 枠の 金の 光・高さの 比 10:20:42:24:14・720 以下は 34%）
 - base3d.js：拠点の 3D（場所ごとの 光 LIGHT〔空・地面・環境光・主光源の 色と 強さと 向き。鍛冶屋は 涼しい 昼光を 右から〕・うしろは backdrop.js の ぼかした 景色・浮き島〔草・石レンガの ふちと 刻印・つた・花と ルピナス・段々に 細く なる 石〕と ペンギン・流れる 雲・まばたき・冒険の あとの ポーズ tired／cheer・お店の 舞台は shop3d.js）。view(w, h, cy, hh, cw, mode)・upd(dt, gear, pose)
 - garden.js：ホームの 朝の 島の 飾り（石門・つた・花・木・光の 粒・ホームの ときだけ 見せる）。雲は base3d.js の 不透明な 箱・朝の 遠景は backdrop.js の morning
+  - settle(箱の 並び)：色の ちがう 箱の 同じ 向きの 面が 同じ 平面で 重なって いたら、小さい ほうを 少し ちぢめる（乱数で 置く 物の たまたまの 重なり＝ちらつき）。gardenBlocks と base3d.js の island の 最後に 通す
 - backdrop.js：うしろの 景色（遠くの 雪山・谷と 川・段々の 崖・浮き島と 滝・遺跡・大木と 石の 門・雲の 海を ボクセルで）。べつの 小さな レンダラーで 1回だけ 撮る：遠景／中景／近景の 3層を 遠いほど 強く ぼかして 重ねる（被写界深度・大気遠近）。level soft（ホーム・出撃）／deep（装備・お店）／dusk（冒険の あと）。画面の 大きさ ごとに おぼえる
 - shop3d.js：お店の 舞台（data/shops.js の stage → MORNING の 朝の 舞台〔鍛冶屋 forge.js・スキル屋 study.js・宝石屋 gemshop.js・必殺技屋 dojo.js〕・stage が '' の お店は 店主だけ〔bare〕・shell＝お店の 外がわの 壁と 床を 画面の はしまで）。はじめて 開く ときに 作る。react は 舞台が 持って いれば それ（なければ ぴょん）
 - study.js：スキル屋の 朝の 書斎（指南書 45：右の アーチ窓から 朝日〔base3d の LIGHT.scholar も 右から〕・床と 机に 日だまりを 焼く sunAt・窓辺の 紙は 明るく・左の 本棚は 一段 くらい・目地の 奥は 下地で ふさぐ・透明の 板なし）。店主は 本を めくる（本の 背を 軸に 0.7秒・終わりに 紙の 端が 一瞬 光る・3.2〜4.8秒 ごと）・日だまりの ほこり 14・地球儀。update(dt, t)・react()。カメラの わくは 鍛冶屋と 同じ
@@ -59,6 +61,7 @@
 - adventure.js：黄金郷の 宝箱 spawnChests・星降る世界の 星 updStars・いる 側の 力 zoneBuff（覚醒 攻撃と 速さ・聖域 回復と 軽減）・ボス spawnBoss・共鳴の 中ボス checkReso（左右が 同じ 世界に そろった とき 1回）・たおした onBigKill（固有の 素材・加点）・帰還ポータル placePortal／updAdventure（入ると ctx.onReturn）
 - player.js：主人公（形は penguin.js・ポーズに 渡す：速さの 倍 spd・向きの 変わる 速さ turnV・盾で 受けた guardT〔盾に 光〕・必殺技の ため spW と 解放の あと spR）・ビルドを 体に うつす applyLook・あるく walk（移動速度・疾風）（hold の 向き → カメラで 世界の 向き・壁に そって すべる・正面で つまったら 向きを ずらして すり抜け）・よちよち・ひれの 振り・体力と 回復（回復力）・受ける hurt（ガード → 防御 → バリア → 体力・barrierBreak／hurt を 知らせる）・バリアの 泡・たおれる setDown（'hp' か 'fall'）・必殺技が 使えると 淡く 光る・足もとの 輪
 - combat.js：自動の 攻撃（とどく 相手を 先に・その 中で いちばん 近い 敵〔ボス優先は ボス → かたい 敵〕・とどく 相手が いないときだけ 向きを あわせる pick。arc＝扇の 中を ぜんぶ〔剣・大剣・盾＝前へ 進む 面の 衝撃波 pushFx〕・bolt＝弾〔杖・弓・貫通と 分裂〕・大剣の 斬撃 spawnWave）・次の 一撃までの ため P.ch（ポーズ用）・攻撃 ごとに attack を 知らせる・必殺技 special（タップ → ため TUNE.spWind 秒〔光の つぶが 集まる・動ける〕→ 解放 release〔大爆発は 外へ とぶ かけら・ヒールは 上る 光〕。data/kit.js の 技・必殺技から 始まった たおしは 待ちを ちぢめない・1回の 待ちで ちぢむのは TUNE.spCutMax まで）。12/16：射程（range・弾は その まま・近接は 半分）・投げる 武器 lob（投網・雪玉砲＝山なりに 落ちて まわり ぜんぶ・land）・もどる 弾 back（魚型ブーメラン・comeBack）・効果の 追加の 弾 extraShot・鉄球の 輪 ball・tempo（少しの あいだ 攻撃が 速い）
+- wfeel.js：武器ごとの 手ざわり（data/weapons.js の wind かまえで 足が おそい・stun ひるみ〔敵の e.stg〕・combo 何回目かの 大技・cleave まとめ当て・exec とどめ・tip 先で 強い・ramp 当てつづけると 速い・still 止まって 撃つ・shake）。combat.js の updCombat と slash から 呼ぶ。ハンマーの 振りかぶりは poses.js の W.quake
 - enemies.js：敵（こおる frz＝止まる・毒 psn＝0.5秒ごとに ctx.onDot・色が かわる）（data/foes.js の act：chase〔atk が あれば foeact.js の 予備動作 → 攻撃〕・shoot〔撃つ 前に ぷくっ〕・shoot は fan〔扇に 何発〕と nova〔何回かに 1回 まわりへ 輪〕volley・call〔なかまを 呼ぶ callMates〕・charge〔踏み鳴らし → 突進・当たるのは 突進だけ・大きな 突進の おわりは その 場で 止まって 予告の 中心 e.ax／e.az に 踏み下ろす〕・見た目の 動きは foelook.js・こま 7つを 1つの むれ〔mask〕）・待機の しぐさ q・当たると よろめく st・たおれると dead 0→1 で たおれる 動き → 淡い つぶで 消える（そのあいだは foesNear に 出ない）・群れで わく pack（trickle は ためて 群れ 1つずつ・波 wave も 群れに わける）・群れは 気づくまで うろうろ（TUNE.aggro の 近さか 当てられたら 群れごと 向かってくる）・ならびの 表（1マス ごと）で 近くだけ 見る foesNear/nearest（敵の 半径も 足すので、マスの はんいは いちばん 大きい 半径 rmax ぶん 広げる）・当てる hitFoe・くずれた 側は 落ちる fallSide・敵の 弾。形ごとに むれ描き 1つ
 - drops.js：落とし物（ぽんと 出る → すいよせ → ひろう・めずらしい 物だけ 1行）・くずれた 側は 落ちる fallDrops
 - fx16.js：戦いの エフェクト（設定画 16）：無属性の 白い 細い 弧と かけら arcFx・炎（橙の 弧・火の粉・燃える 敵 burnFx・こげ跡 scorch。いまは こはくの 大剣と 大爆発）・回復の 緑の 二重の 輪と 十字と 葉 healFx・毒の もや・バリアの 六角の ドームと ひし形の 輪 makeBarrier（半球は 自分で 作る）
@@ -97,6 +100,7 @@
 
 ## tools/
 - check.mjs：マスターデータの 点検（node tools/check.mjs：参照切れ・名前と アイコンと 入手先の ぬけ・負の 重み・手に はいらない 素材・知らない きっかけ・変換の 上限・試しの ビルド）
+- saveCheck.mjs：セーブの 手当ての 点検（node tools/saveCheck.mjs：こわれた セーブ 19とおりが 開ける 形に なる・ふつうの セーブは 変わらない）
 - buildLab.py：ビルドの 実測（17系統 × 16の 型を 本物の 戦闘で 早回し・囲まれ／1体／受けた量の 平均。数を 変えたら 回す・約 5分・--x で 強そうな 組み合わせ）
 - look.mjs：見た目の 点検（node tools/look.mjs：石門が めりこまない・お店の 舞台は 1つだけ 見える・金づちが 金床に 当たる）
 - shopcheck.py：お店の 点検（python3 tools/shopcheck.py・--try <お店> で 表を かえずに 46 の 画面で）。ズームが 鍛冶屋と 同じ・舞台の すきまから うしろが すけない（うしろを 赤紫に）・タブと 一覧と 素材の すきまと はしの そろい・半分 のぞく 品なし・最後の 品も 見える・はみ出し・解放の 字・展示・5段の 並び・連打で 1回・離れたら 使わない。決まりの 本は docs/SHOPS.md

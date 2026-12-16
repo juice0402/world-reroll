@@ -11,7 +11,7 @@ FACE = """async()=>{
  const check=(ok,msg)=>{if(!ok)throw Error(msg)};
  const cells=g=>g.children.filter(m=>m.scale.x===v && m.scale.y===v && m.scale.z===v);
  const ref=cells(pg.eyes.open).map(m=>m.position);
- for(const [name,g] of Object.entries(pg.eyes)){
+ for(const [name,g] of Object.entries(pg.eyes).filter(([n])=>n!=='beak')){   // beak は くちばしの 部品（目では ない）
    const boxes=cells(g);
    check(boxes.length===expected,name+' 目の箱数');
    boxes.forEach((m,i)=>{
@@ -30,7 +30,7 @@ FACE = """async()=>{
  }
  const sample=s=>{
    posePenguin(pg,{t:.55,...s});
-   const visible=Object.keys(pg.eyes).filter(k=>pg.eyes[k].visible);
+   const visible=Object.keys(pg.eyes).filter(k=>k!=='beak' && pg.eyes[k].visible);
    check(visible.length===1,'表情の重複');return visible[0];
  };
  for(const [s,k] of [[{},'open'],[{pose:'cheer'},'shut'],[{hurt:1},'squint'],[{down:1},'shut'],
@@ -120,7 +120,7 @@ with sync_playwright() as p:
             const r=range.getBoundingClientRect();return (r.top+r.bottom)/2;
           };
           const side=document.getElementById('sgSide'),sec=document.getElementById('sgSec');
-          const cards=[...document.querySelectorAll('.sign b,.sign small')];
+          const cards=[...document.querySelectorAll('.sign b,.sign small')].filter(e=>e.textContent);   // 字の ある 行だけ（共鳴の 行は ボスの 札だけ）
           return side.textContent && sec.textContent && Math.abs(mid(side)-mid(sec))<.1 &&
             cards.length===6 && cards.every(e=>e.clientWidth && e.scrollWidth<=e.clientWidth);
         }'''),w

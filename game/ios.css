@@ -98,3 +98,5 @@ button{touch-action:manipulation;-webkit-touch-callout:none}
   }
   #app #tip.low,#app:has(.rareBanner:not([hidden])) #tip{visibility:hidden}
 }
+/* はば 340 まで：8文字の 名前（やまびこメガホン）が 3列の 札で 2行に ならない */
+@media(max-width:340px){#base .g3 .cell b{font-size:10.5px;letter-spacing:-.03em}}

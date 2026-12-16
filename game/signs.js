@@ -38,7 +38,7 @@ function setup(R) {
     s.el.querySelector('small').textContent = rare?.name || h || WORDS.name[mat] || (boss ? '' : world.drop.name);
     const hint = s.el.lastElementChild;
     hint.textContent = BOSSES[s.id]?.hint || ''; hint.hidden = !hint.textContent;
-    s.tags.innerHTML = reso ? `<i class="reso">${WORDS.reso}</i>` : tag ? `<i class="reso">${tag}</i>` : '';
+    s.tags.innerHTML = reso ? `<i class="reso">${boss ? WORDS.resoBoss : WORDS.reso}</i>` : tag ? `<i class="reso">${tag}</i>` : '';
     s.y = -260 - i * 30; s.vy = 0; s.wait = .05 + i * .09; s.out = false; s.landed = false;
   });
   ty = -200; tv = 0; secs = -1; sfx('boing');

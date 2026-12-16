@@ -26,7 +26,7 @@ import { makeDrops, updDrops, clearDrops, spawnDrop, drops, dropCount } from './
 import { makeCombat, updCombat, clearCombat, special } from './combat.js';
 import { initRoll, updRoll, addKill, fillGauge } from './roll.js';
 import { clearAdventure, updAdventure, onBigKill, portalAt } from './adventure.js';
-import { rescueSlots } from './data/bosses.js';
+import { rescueSlots, RESCUE } from './data/bosses.js';
 import { mountHud, updHud, note, tip, devInfo } from './hud.js';
 import { applyScene } from './scenes.js';
 import { makeFx3d, updFx3d, clearFx3d, ring } from './fx3d.js';
@@ -215,7 +215,7 @@ function rebuild() {
 mountGuide();
 mountPractice(n=>startRun(0,n),exitPractice);
 mountHud(startRun);
-mountBase({ greet:()=>base3d.greet(), practice:()=>startRun(0,1), onGo: startRun, react: () => base3d.react(), onOpt: applyOpt, onPauseBack: () => pauseView('menu') });
+mountBase({ greet:()=>base3d.greet(), practice:()=>startRun(0,1), onGo: startRun, react: () => base3d.react(), turn: () => base3d.turn(), onOpt: applyOpt, onPauseBack: () => pauseView('menu') });
 // 設定（音・スティックの 玉）を うつす
 function applyOpt(soft) {
   const o = SAVE.opt || {}; audio.setOn(o.snd !== 0 && (o.se ?? .8) > 0); audio.setVol(.5, (o.se ?? .8)); TUNE.orbA = o.oa ?? .55; ctx.lite = !!o.lite; motionLevel(ctx.lite);
@@ -225,11 +225,16 @@ applyOpt();
 // 一時停止（左上の ボタン・アプリが 裏に 回ったら 自動で）
 // 一時停止（右上の ボタン・アプリが 裏に 回ったら 自動で）：戦闘に戻る／設定／冒険を終了（もう一度 押して 確定）
 let pv = 'menu'; const QA = { q: 0 };
+// 冒険を 終える 前に：今回 すすんだ 数と、いまの 救済枠・次の 枠まで（data/bosses.js の RESCUE）
+function quitNote() {
+  const R = ctx.R, n = R ? Math.max(0, R.roll - R.start) : 0, k = rescueSlots(n), nx = RESCUE.find(([r]) => r > n);
+  return [fill(U.quitWent, { n }), fill(k ? U.quitNow : U.quitNow0, { k }), nx ? fill(U.quitNext, { m: nx[0] - n, k: nx[1] }) : '', U.quitAll].filter(Boolean).join('<br>');
+}
 function pauseView(v) {
   const entering = $('pause').hidden || pv !== v || v === 'menu';
   pv = v; QA.q = 0; const box = $('pbox');
   box.innerHTML = v === 'set' ? `<b class="pt">${U.menuSet}</b>${setPage(true)}`
-    : `<b class="pt">${U.pause}</b><button type="button" class="gold" id="pGo">${U.resume2}</button><button type="button" class="glass" id="pSet">${U.menuSet}</button><button type="button" class="glass quit" id="pQuit">${U.quitT}</button><small id="pNote">${U.quitNote2.replace('（','<br>（')}</small>`;
+    : `<b class="pt">${U.pause}</b><button type="button" class="gold" id="pGo">${U.resume2}</button><button type="button" class="glass" id="pSet">${U.menuSet}</button><button type="button" class="glass quit" id="pQuit">${U.quitT}</button><small id="pNote">${quitNote()}</small>`;
   if (ctx.practice && v === 'menu') { $('pQuit').textContent='装備に戻る'; $('pNote').textContent='試し斬りでは素材・経験値は増えません'; }
   if (entering) pauseMotion(box);
 }

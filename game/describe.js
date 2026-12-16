@@ -38,7 +38,7 @@ export function line(fx) {
 }
 export const lines = list => (list || []).map(line).filter(Boolean);
 // 武器の 遊び方の ひとこと（フリッパー・ソリ）
-export const wnote = (G, id) => (G[id] && W.wnote[G[id].kind]) || '';
+export const wnote = (G, id) => (G[id] && (G[id].note || W.wnote[G[id].kind])) || '';
 
 // 条件が たりない 効果の ひとこと（指南書 42：つけられない ようには しない・研究の 手助け）。B：いまの ビルド（game/build.js の calc）
 // 分裂・貫通は 弾が ないと 効かない・召喚獣の 強さは 召喚が ないと 効かない
@@ -46,7 +46,7 @@ export function needNotes(list, B) {
   const out = [], has = (f) => (list || []).some(f);
   const shots = B.W.kind === 'bolt' || B.hooks.some(h => h.fx.act && (h.fx.act.do === 'wave' || h.fx.act.do === 'shot'));
   if (!shots && has(fx => fx.t === 'add' && (fx.s === 'pierce' || fx.s === 'split'))) out.push(fill(W.notNow, { w: W.needShot }));
-  const sums = B.hooks.some(h => h.fx.act && h.fx.act.do === 'summon');
+  const sums = B.W.kind === 'call' || B.hooks.some(h => h.fx.act && h.fx.act.do === 'summon');
   if (!sums && has(fx => (fx.t === 'add' && fx.s === 'sumPow') || (fx.t === 'conv' && fx.to === 'sumPow') || fx.ev === 'sumHit')) out.push(fill(W.notNow, { w: W.needSum }));
   return out;
 }

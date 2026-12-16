@@ -1,3 +1,4 @@
+import { ROOK_KINDS,rookMap } from './rook.js';
 // ことばの 表（日本語）。あとで 言語ごとの ファイルを 足せる形（コードに 字を 直書きしない）
 // 効果の 説明は game/describe.js が この 表から 組み立てる
 export const WORDS = {
@@ -8,9 +9,10 @@ export const WORDS = {
     summon: '召喚数', sumPow: '召喚獣の強さ', guard: 'ガード', leech: 'HP吸収', dmgNone: '無属性ダメージ', dmgIce: '氷ダメージ', dmgFire: '炎ダメージ', dmgBolt: '雷ダメージ', dmgPoison: '毒ダメージ',
   },
   elem: { none: '無属性', ice: '氷', poison: '毒', fire: '炎', bolt: '雷' },
-  kind: { sword: '剣', greatsword: '大剣', staff: '杖', bow: '弓', shield: '盾', flipper: 'フリッパー', sled: 'ソリ', twinblade: '双剣', relic: '聖具', spear: '槍', axe: '斧', hammer: 'ハンマー', crossbow: '石弓', ironball: '鉄球', net: '投網', snowcannon: '雪玉砲', boomerang: '魚型ブーメラン' },
+  kind: { ...ROOK_KINDS, sword: '剣', greatsword: '大剣', staff: '杖', bow: '弓', shield: '盾', flipper: 'フリッパー', sled: 'ソリ', twinblade: '双剣', relic: '聖具', spear: '槍', axe: '斧', hammer: 'ハンマー', crossbow: '石弓', ironball: '鉄球', net: '投網', snowcannon: '雪玉砲', boomerang: '魚型ブーメラン' },
   slot: { weapon: '武器', armor: '防具', acc: '装飾品', custom: 'カスタム', skill: '自動スキル', special: '必殺技' },
   name: {
+    ...rookMap(d=>d.name),
     steelBall: '鋼の鉄球', blazeBall: '灼熱の鉄球', starChain: '星鎖鉄球', fisherNet: '漁師の投網', thornNet: '棘草の投網', crystalNet: '水晶の投網',
     snowCannon: '手作り雪玉砲', frostCannon: '氷結雪玉砲', coreCannon: '熔核玉砲', woodFish: '木魚ブーメラン', boltFish: '雷魚ブーメラン', starFish: '星魚ブーメラン',
     fireGuard: '火守りの鎧', dawnMail: '夜明けの軽鎧', spiritWeave: '精霊織の衣', gliderCoat: '滑り師の防寒衣', gatherApron: '採集家の前掛け', plainIron: '無彩の鉄衣', starVest: '星晶の守衣',
@@ -53,9 +55,9 @@ export const WORDS = {
   },
   fromT: '入手：{w}',
   // 武器の 遊び方の ひとこと（お店と くわしく）・3択の 札の ひとこと（特別な 世界と 帰還の地）
-  wnote: { flipper: '近くで 左右に 連打', sled: '走ると 体あたり・止まっても なぐる', twinblade: '左右の 速い 斬撃', relic: '光の 弾が 敵を ぬける', spear: '細く 長く とどく', axe: '広く なぎはらう', hammer: 'まわり ぜんぶへ 重い 一打', crossbow: '遠くへ 重い 1発', ironball: '鎖の 輪で まわり ぜんぶ', net: '投げた 所の 敵を まとめて・足を おそく', snowcannon: '玉が 落ちた 所で はじける', boomerang: '行きと 帰りで 2回 当たる' },
+  wnote: { sword: '3回目は ぐるっと 大振り', greatsword: 'ためて なぎはらう・まとめて 当てるほど 強い', staff: '3発目は つらぬく 大きな 弾', bow: '止まって 撃つと 強い', shield: '遠くへ はじきとばす', flipper: '近くで 連打・6発目で ふっとばす', sled: '走ると 体あたり・止まっても なぐる', twinblade: '当てつづけると 速くなる', relic: '光の 弾が 敵を ぬける', spear: '先の ほうで 当てると 強い', axe: '広く なぎはらう・弱った 敵に とどめ', hammer: '振りかぶって ドーン・ふっとばして ひるませる', crossbow: 'かまえて 重い 1発・列ごと つらぬく', ironball: 'ぶんぶん 回しつづける', net: '投げた 所の 敵を まとめて・足を おそく', snowcannon: '玉が 落ちた 所で はじける', boomerang: '行きと 帰りで 2回 当たる' },
   hint: { slime: '敵が いっぱい', awaken: '攻撃と 速さ↑', sanctuary: 'この側で 回復', gold: '宝箱 6こ', gem: 'レア素材↑', star: '星が 降る', home: '全部 持ち帰り' },
-  reso: '共鳴',
+  reso: '共鳴', resoBoss: '共鳴＋中ボス',
   // お店（店主の ひとことは あいさつ・解放した とき）
   shop: { smith: '鍛冶屋', scholar: 'スキル屋', jeweler: '宝石屋', master: '必殺技屋' },
   wait: { smith: ['仕上げの一打…', '鍛造中'], scholar: ['書き写しています…', '書写中'], jeweler: ['みがいています…', '研磨中'], master: ['気をこめています…', '伝授中'] },   // 46 の 画面で 解放を 待つ あいだ（説明の 行・ボタン）
@@ -140,7 +142,7 @@ export const WORDS = {
     resOk: '帰還成功', resNoteOk: '帰還ポータルから もどったので、集めた素材は ぜんぶ 持ちかえり！',
     resNoteLost: '今回は {n}ロール すすんだので、救済枠の 素材だけ 持ちかえったよ', resNoteNone: '3ロールより前に おわったので、今回の素材は 持ちかえれなかったよ（拠点の素材は そのまま）',
     rescueT: '救済枠 {a} / {n}', rescueNote: '持ちかえる素材を えらんでね（1枠＝1種類ぜんぶ）。えらばなかった素材は なくなるよ', rescueKeep: '持ちかえる', rescueAsk: 'もう一度 押すと 決定（のこりは なくなる）', rFull: '救済枠は {n}つまで',
-    resume2: '戦闘に戻る', quitT: '冒険を終了', quitAsk: 'もう一度 押すと 終了', quitNote2: '終了すると 救済枠の 素材だけ 持ちかえるよ（帰還ポータルなら ぜんぶ）', menuSet: '設定', nearT: '近くの敵',
+    resume2: '戦闘に戻る', quitT: '冒険を終了', quitAsk: 'もう一度 押すと 終了', quitWent: '今回は {n}ロール すすんだよ', quitNow0: 'いま 終えると 素材は 持ちかえれない', quitNow: 'いま 終えると {k}種類を ぜんぶ 持ちかえれる', quitNext: 'あと {m}ロールで {k}種類に', quitAll: '（帰還ポータルなら ぜんぶ）', moreT: '全文を 見る ›', quitNote2: '終了すると 救済枠の 素材だけ 持ちかえるよ（帰還ポータルなら ぜんぶ）', menuSet: '設定', nearT: '近くの敵',
   },
 };
 export const nameOf = id => WORDS.name[id] || id;

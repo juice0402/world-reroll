@@ -172,7 +172,7 @@ function think(e, dt, P) {
   const sp = d.spd * TUNE.enemySpd * (e.slw > ctx.t ? .55 : 1), alive = !P.down;   // slw：網に かかった（game/combat.js の lob）
   let tx = 0, tz = 0;
   const pk = e.pk;
-  if (e.frz > 0) { e.vx = e.vz = 0; if (e.mode !== 'walk') { e.mode = 'walk'; e.cd = d.cd || (d.atk && d.atk.cd) || 1; } return; }   // こおった：動かない・当たらない（予備動作も 止まる）
+  if (e.frz > 0 || e.stg > ctx.t) { e.vx = e.vz = 0; if (e.mode !== 'walk') { e.mode = 'walk'; e.cd = d.cd || (d.atk && d.atk.cd) || 1; } return; }   // こおった：動かない・当たらない（予備動作も 止まる）
   if (pk && !pk.aggro && alive && dist < TUNE.aggro) pk.aggro = true;   // 1体が 気づけば 群れごと
   if (pk && !pk.aggro) {   // 気づくまで 各自の持ち場の まわりを うろうろ
     e.mt -= dt;

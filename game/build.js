@@ -22,11 +22,15 @@ import { STATS, STAT_IDS } from './data/stats.js';
 import { availableGear } from './guideRecord.js';
 import { GEAR } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS } from './data/kit.js';
+import { LINKS } from './data/synergy.js';
+import { SYNERGY } from './data/tune.js';
 import { NODES } from './data/tree.js';
+import { stocked } from './catalog.js';
 import { BUILDS } from './data/builds.js';
 import { WEAPONS } from './data/weapons.js';
 import { TUNE } from './data/tune.js';
 import { STARTERS } from './data/starter.js';
+import { fixSave } from './saveFix.js';
 
 const starterOwn = Object.fromEntries(STARTERS.map(w => [w.id, 1]));
 export let firstVisit = true;
@@ -47,9 +51,9 @@ export function loadSave() {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (s && s.v === 1) {
       firstVisit = false;
-      const missing = STARTERS.some(w => !s.own?.[w.id]);
-      SAVE = Object.assign(fresh(), s, { sp: s.sp, own: { ...s.own, ...starterOwn } });
-      if (fixPts() || missing) save();
+      SAVE = fixSave(s, fresh());   // 形の こわれ・いまは ない 物の id を 手当て（game/saveFix.js）。はじめの 武器は いつも 持って いる
+      const fixed = JSON.stringify(SAVE) !== JSON.stringify(s);
+      if (fixPts() || fixed) save();
     }
   } catch (_) { }
   return SAVE;
@@ -65,7 +69,8 @@ export function save() { if (MEMO) return; try { localStorage.setItem(KEY, JSON.
 
 // どの 表の 物か
 export const kitOf = id => GEAR[id] ? 'gear' : CUSTOMS[id] ? 'custom' : SKILLS[id] ? 'skill' : SPECIALS[id] ? 'special' : null;
-export const dataOf = id => GEAR[id] || CUSTOMS[id] || SKILLS[id] || SPECIALS[id] || NODES[id];
+// 解放処理と連携の候補には、いま手に入る品だけを渡す。
+export const dataOf = id => stocked(id,SAVE) ? GEAR[id] || CUSTOMS[id] || SKILLS[id] || SPECIALS[id] || NODES[id] : undefined;
 
 // 素材
 export const canPay = cost => !cost || Object.keys(cost).every(k => (SAVE.mats[k] || 0) >= cost[k]);
@@ -101,14 +106,35 @@ export function applyBuild(name) {
   SAVE.exp = Math.max(SAVE.exp, expFor(TUNE.spMax)); save();
 }
 
+// 空の装備枠に残したカスタムは連携にも数えない。
+function activeCustoms(s) {
+  const g=s.gear, slots={weapon:g.weapon,armor:g.armor,acc0:g.acc[0],acc1:g.acc[1]};
+  return s.custom.filter((id,h)=>CUSTOMS[id] && GEAR[slots[HOLE_OWNER[h]]]);
+}
+export function combinations(s=SAVE, customs=activeCustoms(s)) {
+  const kind=GEAR[s.gear.weapon]?.kind;
+  return LINKS.map(link=>{
+    const matches=[link.skills.some(id=>s.skills.includes(id)),link.customs.some(id=>customs.includes(id)),
+      link.acc.some(id=>s.gear.acc.includes(id))];
+    const count=matches.filter(Boolean).length;
+    const bonus=link.kinds.includes(kind)||s.gear.armor===link.armor;
+    return {link,matches,count,active:count===matches.length,bonus};
+  });
+}
+
 // 今の 効果を ぜんぶ 集める（src：どこから）
 export function collect(S0 = SAVE) {
   const out = [], g = S0.gear, push = (src, list) => { for (const fx of list || []) out.push({ fx, src }); };
   for (const id of [g.weapon, g.armor, ...g.acc]) if (id && GEAR[id]) push(id, GEAR[id].fx);
-  const has = { weapon: !!g.weapon, armor: !!g.armor, acc0: !!g.acc[0], acc1: !!g.acc[1] };   // 装備が ない 所の 穴は 効かない
-  S0.custom.forEach((id, h) => { if (id && CUSTOMS[id] && has[HOLE_OWNER[h]]) push(id, CUSTOMS[id].fx); });
+  const customs=activeCustoms(S0);
+  for(const id of customs) push(id,CUSTOMS[id].fx);
   for (const id of S0.skills) if (id && SKILLS[id]) push(id, SKILLS[id].fx);
   for (const id in S0.tree) if (NODES[id]) push(id, NODES[id].fx);
+  for(const {link,active,bonus} of combinations(S0,customs)) {
+    if(!active) continue;
+    const {fx,normal,strong}=SYNERGY[link.id];
+    out.push({src:'link_'+link.id,fx:{...fx,act:{...fx.act,pow:bonus?strong:normal}}});
+  }
   return out;
 }
 

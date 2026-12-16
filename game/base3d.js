@@ -1,6 +1,6 @@
 import { atHome } from './gesture.js';
 import { islandEntrance } from './uiMotion.js';
-import {garden} from './garden.js';
+import {garden,settle} from './garden.js';
 // 拠点の 3D：うしろは ボクセルの 景色を ぼかした 絵（backdrop.js）・まえに 浮き島と ペンギン（くっきり）・お店の 舞台（shop3d.js）
 // 同じ レンダラーで べつの 場面を 描く。見る 所は base.js の stageRect（画面の どこに 置くか）
 import { T, bx, batch, makeRnd } from '../engine/core.js';
@@ -50,7 +50,7 @@ export function island() {
   for (const [x, z] of [[-1.15, -.7], [-1, -.95], [-1.3, -.5], [1.1, -.9]]) lupine(x, z);
   for (let i = 0; i < 18; i++) { const a = r(0, 6.28), d = r(.7, 1.45); put(.035, r(.08, .18), .035, Math.cos(a) * d, .06, Math.sin(a) * d, rnd() < .5 ? 0x6a9a3e : 0x9cc65a); }
   for (const [x, z, w] of [[.55, .7, .34], [.15, 1.0, .28], [-.5, .9, .3]]) put(w, .05, w * .8, x, .02, z, 0xcfc9bb);
-  return L;
+  return settle(L);   // たまたま 同じ 面に そろった 箱を はなす（ちらつかない）
 }
 
 export function makeBase3d() {
@@ -135,6 +135,6 @@ export function makeBase3d() {
       if (!active || pg.reply>0) return false;
       pg.reply=1; return true;
     },
-    react() { shops.react(); },
+    react() { shops.react(); }, turn() { shops.turn(); },
   };
 }
