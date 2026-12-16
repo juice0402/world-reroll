@@ -37,6 +37,8 @@ function setup(R) {
   ty = -200; tv = 0; secs = -1; sfx('boing');
 }
 
+// 札が 落ちて はずんでいる あいだ（帰還の 矢印を 札に かさねない）
+export const signsMoving = () => S.some(s => !s.out && (Math.abs(s.vy) > 30 || Math.abs(s.y) > 3));
 export function updSigns(dt) {
   if (!tm) return;
   dt = Math.min(dt, .05);

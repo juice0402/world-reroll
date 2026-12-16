@@ -28,6 +28,9 @@ export const TUNE = {
   chainMax: 3, procBudget: 120, sumAtk: .55, sumRate: .7,
   // ツリーの ポイント（はじめの spEasy 点は spExp 体で 1点・そのあとは spExp2 体で 1点・何点まで。12/16 あとの 点は ゆっくり）
   spExp: 60, spExp2: 90, spEasy: 4, spMax: 12,
+  // 2度押しで 決める 所（冒険を終了・持ちかえる）：前の 押下から armGap 秒 あけた 押下だけ 決める（連打の あいだは 待ちが のびる）
+  // 画面が かわって calmSec 秒は 拠点の タップを 受けない・そのあとも 前の タップから mashGap 秒 より 短い 連打は 受けない
+  armGap: .4, calmSec: .45, mashGap: .25,
   // 草むら（風の 強さ・切れてから 生えなおす 秒）
   wind: 1, regrow: 7,
   // 落とし物（すいよせる 半径・落とす わりあい・めずらしい物の わりあい）

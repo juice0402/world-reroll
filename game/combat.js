@@ -5,7 +5,7 @@ import { createSwarm } from '../engine/swarm.js';
 import { TUNE } from './data/tune.js';
 import { SPECIALS } from './data/kit.js';
 import { BOLT, ARROW, WAVE } from './data/models.js';
-import { foesNear, nearest } from './enemies.js';
+import { foesNear } from './enemies.js';
 import { flyAt } from './field.js';
 import { bit, burst } from './bits.js';
 import { pushFx, ring } from './fx3d.js';
@@ -40,7 +40,7 @@ export function updCombat(dt) {
     const zb = zoneBuff();   // 覚醒領域：攻撃と 攻撃速度が 上がる
     P.atkT -= dt * TUNE.atkRate * S.aspd / 100 * (zb && zb.aspd ? 1 + zb.aspd / 100 : 1);
     const area = 1 + S.area / 100, reach = W.kind === 'arc' ? W.reach * area + .4 : W.range, x = P.pos.x, z = P.pos.z;
-    const tg = pick(x, z, reach);
+    const tg = pick(x, z, reach, W.kind === 'arc' ? W.reach * area : W.range);
     if (tg) { P.aim = Math.atan2(tg.x - x, tg.z - z); P.aimT = 0; }
     // 次の 一撃までの ため（剣を ひく・盾を 胸へ・杖の 先に 光・弓を ひく〔game/poses.js〕）。ねらう 敵が いない ときは ほどく
     P.ch = tg ? Math.max(0, Math.min(1, 1 - P.atkT * W.rate)) : Math.max(0, P.ch - dt * 4);
@@ -80,11 +80,11 @@ export function updCombat(dt) {
   for (const k in SW) SW[k].end();
 }
 
-// ねらう 敵：ふつうは いちばん 近い 敵。ボス優先（ctx.tgt 'boss'）なら とどく 中の ボス → いなければ いちばん かたい 敵
-function pick(x, z, r) {
-  if (ctx.tgt !== 'boss') return nearest(x, z, r);
-  let best = null, bv = -1;
-  foesNear(x, z, r, e => { const v = (e.d.boss ? 1e6 : 0) + e.max; if (v > bv) { bv = v; best = e; } return false; });
+// ねらう 敵：攻撃が とどく 相手（hit：武器の とどく 長さ＋相手の 半径）を 先に。その 中で、ふつうは いちばん 近い 敵・
+// ボス優先（ctx.tgt 'boss'）なら ボス → いちばん かたい 敵。とどく 相手が いないときだけ、とどかない 相手へ 向きを あわせる
+function pick(x, z, r, hit) {
+  const boss = ctx.tgt === 'boss'; let best = null, bv = -Infinity;
+  foesNear(x, z, r, (e, dd) => { const v = (dd <= hit + e.d.r ? 1e9 : 0) + (boss ? (e.d.boss ? 1e6 : 0) + e.max : -dd); if (v > bv) { bv = v; best = e; } return false; });
   return best;
 }
 

@@ -28,7 +28,7 @@ import { TUNE } from './data/tune.js';
 
 const KEY = 'world-reroll.save.v1';
 const fresh = () => ({
-  v: 1, mats: {}, exp: 0,
+  v: 1, sp: 2, mats: {}, exp: 0,
   own: { ironSword: 1, cloth: 1, luckyCharm: 1, sharp: 1, quick: 1, shock: 1, blast: 1 },
   gear: { weapon: 'ironSword', armor: 'cloth', acc: ['luckyCharm', null] },
   custom: [null, null, null, null, null, null, null, null], skills: ['shock', null, null], special: 'blast', tree: {},
@@ -39,8 +39,15 @@ export let SAVE = fresh();
 const MEMO = typeof location !== 'undefined' && new URLSearchParams(location.search).has('scene');
 export function loadSave() {
   if (MEMO) return SAVE;
-  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) SAVE = Object.assign(fresh(), s); } catch (_) { }
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) { SAVE = Object.assign(fresh(), s, { sp: s.sp }); if (fixPts()) save(); } } catch (_) { }
   return SAVE;
+}
+// 取った 点が 総数を こえて いたら（12/16 ツリーの 点の 数え方が かわる 前の セーブなど）、こえない 所まで 経験を おぎなう。ただで 点は ふやさない
+// 印 sp：点の 数え方の 版（2＝はじめの spEasy 点は spExp ずつ・そのあと spExp2 ずつ）。これから 数え方を かえる ときは 印で 分ける
+function fixPts() {
+  let ch = SAVE.sp !== 2; SAVE.sp = 2;
+  const used = Math.min(TUNE.spMax, pointsUsed()); if (pointsAll() < used) { SAVE.exp = expFor(used); ch = true; }
+  return ch;
 }
 export function save() { if (MEMO) return; try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (_) { } }
 

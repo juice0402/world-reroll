@@ -120,6 +120,7 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #tune .row.acts button{flex:1 1 30%}
 #tune .row button.sub{background:#e3dfd2;color:#20261f}
 #tip.off{visibility:hidden}
+#tip.low{top:calc(env(safe-area-inset-top,0px) + 92px)}
 #portalArrow{position:absolute;left:0;top:0;z-index:3;width:0;height:0;pointer-events:none}
 #portalArrow i{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,#fff6d8 0 30%,#ffd27a 31% 60%,rgba(255,210,122,0) 62%);box-shadow:0 0 14px rgba(255,214,140,.9)}
 #portalArrow i::after{content:'';position:absolute;left:28px;top:8px;border:7px solid transparent;border-left:11px solid #ffd27a;filter:drop-shadow(0 0 3px rgba(0,0,0,.4))}
