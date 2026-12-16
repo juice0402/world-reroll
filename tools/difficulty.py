@@ -92,6 +92,7 @@ if __name__ == '__main__':
             page.locator('#bX [data-a=diff]').tap(timeout=60000)
             assert page.locator('.drw.sel').get_attribute('data-n') == '30'
             page.wait_for_timeout(500)
+            page.wait_for_function("getComputedStyle(document.querySelector('#btoast')).opacity === '0'")
             page.screenshot(path=str(OUT/'difficulty30.png'),timeout=60000)
             page.locator('[data-a=solo]').tap(timeout=60000)
             print(page.evaluate(CHECK))
