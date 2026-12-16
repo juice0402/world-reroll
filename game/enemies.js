@@ -1,6 +1,7 @@
 // 敵：わく・考える（data/foes.js の act）・ぶつかる・たおれる。通常敵を まとめて むれ描き 1つ（敵が ふえても 描く回数は ふえない）
 // ならびの 表（マスごとの つながり）で となりの 敵だけを 見る＝300体でも 軽い
 import { beginRigs, endRigs, clearRigs, drawRig } from './foeRig.js';
+import { difficulty } from './difficulty.js';
 import { createSwarm } from '../engine/swarm.js';
 import { guest, cast } from './foecast.js';
 import { TUNE } from './data/tune.js';
@@ -34,8 +35,9 @@ const pickW = (o, r) => { let t = 0; for (const k in o) t += o[k]; let v = r() *
 export function spawnFoe(k, dim, x, z, pk = null, delay = 0, force = false) {
   if (L.length >= CAP && !force) return null;
   // すすんだ ロールで 少しずつ 強く（体力だけを ふやさない：強さも 少し・仕様書 7）
-  const d = FOES[k], roll = ctx.R ? ctx.R.roll : 0, hp = d.hp * TUNE.enemyHp * (1 + roll * .07), pow = 1 + roll * .05;
-  const e = { k, d, dim, pal: foePal(k, dim), x, z, y: 6, vx: 0, vz: 0, kx: 0, kz: 0, hp, max: hp, t: Math.random() * 9, fl: 0, ry: Math.random() * 6,
+  const d = FOES[k], level = difficulty(ctx.R?.roll || 0);
+  const hp = d.hp * TUNE.enemyHp * level.hp, pow = level.attack;
+  const e = { k, d, dim, level, pal: foePal(k, dim), x, z, y: 6, vx: 0, vz: 0, kx: 0, kz: 0, hp, max: hp, t: Math.random() * 9, fl: 0, ry: Math.random() * 6,
     drop: .45 + delay, fall: false, vy: 0, mode: 'walk', mt: 0, mw: 1, cd: 1 + Math.random() * 2, dx: x, dz: z, side: sideOf(x, z), pk, frz: 0, psn: 0, psnT: 0,
     alt: false, done: false, st: 0, q: 0, qT: 2 + Math.random() * 5, seed: Math.random(), dead: -1, wx: x, wz: z, pow };
   L.push(e); return e;

@@ -70,15 +70,18 @@ ctx.hold = { vec: () => (TUNE.stick ? stick : hold).vec(), clear: () => { stick.
 mountOrb($('stick'));
 // たおした：ゲージ・落とし物・必殺技の 待ちを ちぢめる（必殺技から 始まった 分は ちぢめない・1回の 待ちで 待ちの TUNE.spCutMax まで）
 ctx.onKill = (e, src, meta) => {
-  ring(e.x, e.z, .25, 1.15, .3, 0xffffff, .55); addKill(); spawnDrop(e.x, e.z, e.dim);
+  ring(e.x, e.z, .25, 1.15, .3, 0xffffff, .55); addKill();
+  // 倒した数は成績用の整数のまま。経験値は個体が湧いた時点の難易度で加点
+  ctx.bonus += e.level.xp - 1;
+  spawnDrop(e.x, e.z, e.dim, null, e.level);
   if (e.big) onBigKill(e);   // ボス・中ボス：固有の 素材と 加点（game/adventure.js）
-  if (e.d.loot) for (let k = 0; k < e.d.loot; k++) spawnDrop(e.x, e.z, e.dim, k ? 'drop' : 'rare');   // 宝箱
+  if (e.d.loot) for (let k = 0; k < e.d.loot; k++) spawnDrop(e.x, e.z, e.dim, k ? 'drop' : 'rare', e.level);   // 宝箱
   const P = ctx.P; if (src !== 'sp' && P.spT > 0 && P.spCut > 0) { const c = Math.min(TUNE.spPerKill, P.spCut, P.spT); P.spT -= c; P.spCut -= c; }
   onKilled(e, meta);
 };
 ctx.onDot = dot; ctx.onBurn = burnDot;
 const U = WORDS.ui;
-ctx.onRare = it => note(fill(U.rare, { n: WORDS.name[it.id] || it.name }), iconURL(it.id || 'gem', it.c));
+ctx.onRare = (it, amount) => note(fill(U.rare, { n: WORDS.name[it.id] || it.name }), iconURL(it.id || 'gem', it.c), amount);
 // ねらいの 切りかえ（近くの 敵 ⇔ ボス優先）
 ctx.tgt = 'near';
 const tgtShow = () => { const b = $('tgtBtn'); b.classList.toggle('boss', ctx.tgt === 'boss'); b.querySelector('b').textContent = ctx.tgt === 'boss' ? U.boss : U.nearT; };
@@ -125,11 +128,15 @@ function finishRun(kind = 'lost') {
   const ok = kind === 'ok', R = ctx.R, went = R.roll - R.start, slots = ok ? 0 : rescueSlots(went), bag = Object.assign({}, ctx.bag);
   let got = 0; if (ok) for (const k in bag) { SAVE.mats[k] = (SAVE.mats[k] || 0) + bag[k]; got += bag[k]; }
   SAVE.pend = !ok && slots > 0 && Object.keys(bag).length ? { bag, slots } : null;
-  const p0 = pointsAll(); SAVE.exp += ctx.kills + (ctx.bonus || 0);
+  const p0 = pointsAll(); SAVE.exp += Math.round(ctx.kills + (ctx.bonus || 0));
   SAVE.last = summarize(ctx.REP, { roll: R.roll, got, bag: ok ? bag : {}, lost: ok ? {} : bag, pts: pointsAll() - p0, ok, slots, went }); save();
 }
 ctx.onReturn = () => { finishRun('ok'); goBase('res'); };   // 帰還ポータルに 入った
-ctx.onBossDown = roll => { SAVE.unlock = Math.max(SAVE.unlock || 0, roll); save(); note(U.bossDown); };   // 開始難易度の 解放
+ctx.onBossDown = roll => {
+  const fresh = roll > (SAVE.unlock || 0);
+  if (fresh) { SAVE.unlock = roll; save(); }
+  note(fresh ? fill(U.rollOpen, { n: roll }) : U.bossDown);
+};   // 開始難易度の 解放
 ctx.onBigNote = (name, boss) => note(fill(boss ? U.bossCome : U.resoCome, { n: name }));
 // 冒険の おわり（たおれた・一時停止から 終了）→ 冒険の あとの 画面
 function endRun() { finishRun(); goBase('res'); }

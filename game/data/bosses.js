@@ -28,5 +28,3 @@ export const BOSS_MATS = {
 // 救済枠（仕様書 6.3 の 試作例）：今回 じっさいに すすんだ ロール数 → 何種類 持ちかえれるか（1枠＝1種類を ぜんぶ）
 export const RESCUE = [[3, 1], [10, 2], [20, 3], [30, 4], [40, 5]];   // 12/16：1枠めは 3ロールから（はじめの 5分で 持ちかえりを 1回 ためせる）
 export const rescueSlots = n => { let s = 0; for (const [r, k] of RESCUE) if (n >= r) s = k; return s; };
-// 開始難易度（ボスを たおした ロールまで 解放）
-export const STARTS = [0, 10, 20, 30];

@@ -6,7 +6,7 @@ import { WORDS, nameOf, fill } from './data/words.js';
 import { iconImg } from './icons.js';
 import { GY } from './glyphs.js';
 import { U, UI, esc, MAT_IDS } from './base.js';
-import { STARTS } from './data/bosses.js';
+import { allowed, difficulty, interval, unlocked } from './difficulty.js';
 
 const LOGO = `<svg viewBox="0 0 40 24" aria-hidden="true"><ellipse cx="20" cy="14" rx="17" ry="5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M13 7l7-4 7 4v8l-7 4-7-4z" fill="currentColor" opacity=".92"/><path d="M13 7l7 4 7-4M20 11v8" fill="none" stroke="#2a3446" stroke-width="1.2"/></svg>`;
 export const logo = big => `<div class="logo${big ? ' big' : ''}">${LOGO}<span>WORLD REROLL</span><i></i></div>`;
@@ -29,16 +29,26 @@ export function goPage() {
     </div>`;
 }
 
-// 開始難易度（27 右）：解放した 所だけ えらべる（いまは 最初から だけ・ボスの あとで ふえる）
+// 解放済みの開始地点と、その先の予告。ボス撃破済みの地点へはいつでも戻れる。
 export function diffPage() {
-  // 開始難易度（仕様書 7）：ボスを たおした ロールまで 解放（SAVE.unlock）・えらんだ 所から 出撃
-  const un = SAVE.unlock || 0, st = STARTS.includes(UI.start) && UI.start <= un ? UI.start : 0;
-  const rows = STARTS.map((n, i) => [n, ['grass', 'desert', 'snow', 'grass'][i]]).map(([n, d]) => {
-    const open = n <= un, on = n === st;
-    return `<div class="card drw${on ? ' sel' : ''}${open ? '' : ' off'}" data-a="diff" data-n="${n}"><span class="th">${iconImg('world:' + d, null, 'ic')}</span><span class="vl"></span>
-      <span class="nt"><b>${n ? fill(U.rollEq, { n }) : U.fromStart}</b>${open ? `<small>${fill(U.nextBoss, { n: n + 10 })}</small>` : ''}</span>${on ? `<span class="okc">${GY.check}</span>` : open ? '' : `<span class="lkc">${GY.lock}<small>${U.lockT}</small></span>`}</div>`;
-  }).join('');
-  return `<div class="dsp"></div><div class="pnl"><div class="lb">${GY.user}<b>${U.solo2}</b><i></i></div>${rows}
+  const max = unlocked(SAVE.unlock);
+  const st = allowed(UI.start,max) ? UI.start : 0;
+  const d = difficulty(st);
+  const worlds = ['grass','desert','snow','forest','volcano','crystal'];
+  const rows = [];
+  for (let n = 0; n <= Math.max(3*interval,max+interval); n += interval) {
+    const i = n / interval, open = n <= max, on = n === st, m = difficulty(n);
+    rows.push(`<button type="button" class="card drw${on ? ' sel' : ''}${open ? '' : ' off'}" data-a="diff" data-n="${n}" aria-pressed="${on}" aria-disabled="${!open}">
+      <span class="th">${iconImg('world:' + worlds[i%worlds.length], null, 'ic')}</span>
+      <span class="nt"><b>ROLL ${String(n).padStart(2,'0')}</b><small>${fill(open ? U.nextBoss : U.rollLock,{n:open?n+interval:n})}</small></span>
+      <span class="yield">${U.normalMat}<strong>×${m.materials}</strong></span>
+      <span class="okc">${on ? GY.check : open ? '' : GY.lock}</span></button>`);
+  }
+  const stats = [[U.foeLife,d.hp],[U.foePower,d.attack],[U.rareOdds,d.rare],[U.bossMat,d.unique],[U.skillExp,d.xp]];
+  return `<div id="st3d" data-m="pen" class="dsp"></div><div class="pnl tiers">
+    <div class="lb">${GY.user}<b>${U.solo2}</b><i></i><span>${U.starting} ROLL ${String(st).padStart(2,'0')}</span></div>
+    <div class="scroll tierRows">${rows.join('')}</div>
+    <div class="tierStats" aria-live="polite">${stats.map(([label,x])=>`<span>${label}<b>×${+x.toFixed(2)}</b></span>`).join('')}</div>
     <button type="button" class="gold go" data-a="solo"><span>${U.go2}</span>${GY.arrow}</button></div>`;
 }
 

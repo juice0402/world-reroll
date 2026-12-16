@@ -9,6 +9,7 @@ import { TREE, NODES } from './data/tree.js';
 import { WEAPONS } from './data/weapons.js';
 import { BASE8, STAT_IDS, STATS } from './data/stats.js';
 import { DIMS, SPECIAL_MATS } from './data/dims.js';
+import { allowed, interval, unlocked } from './difficulty.js';
 import { BOSS_MATS } from './data/bosses.js';
 import { WORDS, nameOf, fill } from './data/words.js';
 import { lines, actLine, statText } from './describe.js';
@@ -143,12 +144,22 @@ export function render() {
   $('bTitle').textContent = TITLE[p] ? TITLE[p]() : '';
   $('bX').innerHTML = p === 'tree' ? `<span class="ptx">${U.pts}<b>${pointsLeft()}</b></span>` : p === 'gear' ? `<button type="button" class="mini" data-a="stats">${GY.stats}<span>${U.stats}</span></button>`
     : p === 'shop' ? `<button type="button" class="mini" data-a="mats">${iconImg('leaf')}<span>${U.mats}</span></button>` : '';
+  if (p === 'diff' && unlocked(SAVE.unlock) >= interval * 3) {
+    const topRoll = unlocked(SAVE.unlock);
+    $('bX').innerHTML = `<button type="button" class="mini glass" data-a="diff" data-n="${topRoll}">${U.highest} ${topRoll}</button>`;
+  }
   if (p === 'gear') $('bX').insertAdjacentHTML('afterbegin', `<button type="button" class="mini" data-a="presets">${GY.redo}<span>${U.presetT}</span></button>`);
   // 同じ ページ・同じ タブで えらび直す ときは 一覧の 送り位置を そのまま（下の 品を えらんでも 先頭に もどらない）
   const pg = $('bpage'), SC = '.scroll,.pnl,.arow,#sList', key = [p, UI.shop, UI.tab, UI.wk, UI.slot, UI.hole].join(':');
   const keep = key === lastKey ? [...pg.querySelectorAll(SC)].map(e => [e.scrollTop, e.scrollLeft]) : null, top = b.scrollTop;
   pg.innerHTML = PAGES[p]();
   if (keep) { pg.querySelectorAll(SC).forEach((e, i) => { if (keep[i]) [e.scrollTop, e.scrollLeft] = keep[i]; }); b.scrollTop = top; } else if (p !== lastPage) b.scrollTop = 0;
+  if (p === 'diff') {
+    const row = pg.querySelector('.tierRows'), active = row.querySelector('.sel');
+    const y = active.offsetTop - row.scrollTop;
+    if (!keep || y < 0 || y + active.offsetHeight > row.clientHeight)
+      row.scrollTop = active.offsetTop - (row.clientHeight - active.offsetHeight) / 2;
+  }
   const sel = pg.querySelector('.arow .sel'); if (sel) { const row = sel.parentNode, l = sel.offsetLeft - row.offsetLeft; if (l < row.scrollLeft || l + sel.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = l - (row.clientWidth - sel.offsetWidth) / 2; }   // えらんだ 品は 一覧の 見える 所に
   lastKey = key;
   if (p !== lastPage) { pg.classList.remove('enter'); void pg.offsetWidth; pg.classList.add('enter'); lastPage = p; }
@@ -223,8 +234,8 @@ function onClick(e) {
   else if (a === 'close') closeSheet();
   else if (a === 'body') { SAVE.body = id; save(); sfx('tap'); O.onOpt && O.onOpt(); render(); }
   else if (a === 'opt') { SAVE.opt = Object.assign({}, SAVE.opt, { [k]: +b.dataset.v }); save(); O.onOpt && O.onOpt(); sfx('tap'); render(); }
-  else if (a === 'solo') { sfx('equip'); O.onGo && O.onGo(UI.start || 0); }
-  else if (a === 'diff') { const n = +b.dataset.n; if (n <= (SAVE.unlock || 0)) { UI.start = n; sfx('tap'); render(); } else { toast(U.bossLock2); sfx('hurt'); } }
+  else if (a === 'solo') { sfx('equip'); O.onGo && O.onGo(allowed(UI.start, SAVE.unlock) ? UI.start : 0); }
+  else if (a === 'diff') { const n = +b.dataset.n; if (allowed(n, SAVE.unlock)) { UI.start = n; sfx('tap'); render(); } else { toast(U.bossLock2); sfx('hurt'); } }
   else if (a === 'rpick') { const s = UI.rsel || (UI.rsel = []), i = s.indexOf(k); if (i >= 0) s.splice(i, 1); else if (s.length < SAVE.pend.slots) s.push(k); else { toast(fill(U.rFull, { n: SAVE.pend.slots })); sfx('hurt'); return; } UI.rArm = 0; sfx('tap'); render(); }
   else if (a === 'rkeep') keepRescue(b);
   else if (a === 'psave' || a === 'pload') preset(a, +b.dataset.i);
