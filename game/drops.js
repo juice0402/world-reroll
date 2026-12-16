@@ -2,7 +2,7 @@
 // ふつうの 素材は お知らせなし。めずらしい 素材だけ 下に 1行
 import { difficulty } from './difficulty.js';
 import { createSwarm } from '../engine/swarm.js';
-import { TUNE } from './data/tune.js';
+import { TUNE, FEST } from './data/tune.js';
 import { DIMS } from './data/dims.js';
 import { LOOT, SHAPE } from './data/battleLoot.js';
 import { ring } from './fx3d.js';
@@ -35,10 +35,10 @@ const units = m => Number.isInteger(m) ? m : Math.floor(m + ctx.rnd());
 export function spawnDrop(x, z, dim, force, level = difficulty(ctx.R?.roll || 0)) {
   const D = DIMS[dim]; if (!D) return;
   if (L.length >= CAP && !force) return;
-  const rare = force === 'rare' || (!force && ctx.rnd() < TUNE.rareRate * (D.rareMul || 1) * level.rare);   // 宝石の楽園は めずらしい 素材が よく 出る
+  const rare = force === 'rare' || (!force && ctx.rnd() < TUNE.rareRate * (ctx.fest?.active.lucky ? FEST.lucky : 1) * (D.rareMul || 1) * level.rare);   // 宝石の楽園は めずらしい 素材が よく 出る
   if (!rare && !force && ctx.rnd() > TUNE.dropRate) return;
   const it = rare ? D.rare : D.drop, a = ctx.rnd() * 6.28, v = 1 + ctx.rnd() * 1.4;
-  const amount = rare ? 1 : units(level.materials);
+  const amount = (rare ? 1 : units(level.materials)) * (!force && ctx.fest?.active.harvest ? FEST.harvest : 1);
   if (!room(force ? it : null, amount)) return;
   L.push({ x, z, y: .5, vy: 4.5, vx: Math.cos(a) * v, vz: Math.sin(a) * v, it, rare, amount, t: 0, mag: false, fall: false, pal: { a: it.c, w: 0xffffff } });
 }
