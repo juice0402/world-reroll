@@ -53,6 +53,13 @@ export const ICON_OF = {
   ember: ['chunk', 0xff8a40], magma: ['gem', 0xff4a20], wood: ['chunk', 0xa07040], spiritLeaf: ['leafIc', 0x9ff0a0], gemShard: ['shard', 0x9fc8ff], prism: ['gem', 0xf0b0ff], starShard: ['star', 0xfff3a0],
   lifeDrop: ['drop', 0xe8836a], crystalEye: ['gem', 0xc9a0f0], amberFang: ['fang', 0xff9f3a], ripplePin: ['wave', 0x9fc8ff], thankBell: ['bell', 0x9ff0a0], magnetStone: ['chunk', 0xd8dde2], starGuard: ['star', 0xfff3a0],
   killShock: ['boom', 0xff8a40], killBreath: ['cross', 0x9ff0a0],
+  // 指南書 40・41 の のこり（12/16）
+  steelBall: ['weapon'], blazeBall: ['weapon'], starChain: ['weapon'], fisherNet: ['weapon'], thornNet: ['weapon'], crystalNet: ['weapon'], snowCannon: ['weapon'], frostCannon: ['weapon'], coreCannon: ['weapon'], woodFish: ['weapon'], boltFish: ['weapon'], starFish: ['weapon'],
+  fireGuard: ['armor'], dawnMail: ['armor'], spiritWeave: ['armor'], gliderCoat: ['armor'], gatherApron: ['armor'], plainIron: ['armor'], starVest: ['armor'],
+  farCrystal: ['gem', 0xbfe8ff], twinClasp: ['split', 0xc9a0f0], pierceShard: ['shard', 0xd8dde2],
+  vital: ['heart', 0xd8644a], mender: ['cross', 0x7fc76a], reach: ['arrow', 0xbfe8ff], venomEdge: ['swordIc', 0x8fd06a], spiritUp: ['mini'], rampart: ['bubble', 0x7fa6d8], recast: ['hourglass', 0xffe28a], pulse: ['hourglass', 0xff8a40], gather: ['chunk', 0xffd27a],
+  venomBurst: ['boom', 0x8fd06a], spillGuard: ['bubble', 0x9ff0a0], windStep: ['wind', 0xffd27a], steadfast: ['shieldIc', 0xd8c08a], aimMark: ['star', 0xc9a0f0], twinShot: ['split', 0x9fe4ff], streamShot: ['arrow', 0x9fe4ff],
+  wallBreak: ['boom', 0x9fd8ff], guardSprite: ['mini', 0xbfe8ff], spiritBreath: ['cross', 0xc9b3ff], spiritEcho: ['wave', 0xc9b3ff], elemEcho: ['wave', 0xb48ad8],
   // 指南書 41（12/16）
   windCape: ['armor'], guardPlate: ['armor'], sproutCloak: ['armor'], crystalGarb: ['armor'], thornShell: ['armor'], galeGarb: ['armor'],
   thunderRing: ['ring', 0xffe14a], boltEdge: ['swordIc', 0xffe14a], chainBolt: ['split', 0xffe14a], thunderCall: ['split', 0xffe14a], counterEcho: ['shieldIc', 0xffe2a0], starBless: ['star', 0xfff6b0], guardianSpirit: ['mini', 0xbfe8ff],
