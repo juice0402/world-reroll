@@ -113,3 +113,14 @@ export const RAID = {
   bat: { hp: 13, spd: 2.4, dmg: 5, r: .31,
     atk: { kind: 'dive', reach: 2.7, wind: .5, hitT: .36, lunge: 10, rec: .55, cd: 1.8 } },
 };
+
+// 大型の敵専用。1ボクセルの幅と見本の縮尺、予備動作を見せる秒数
+export const RIG = {
+  aim: .4, recoil: .32, stride: 18, jointLength: 6.62, elbowLag: .05, tipLag: .1,
+  // 本編、見本の順。攻撃と当たり判定には使わない
+  scale: {
+    bossBoar:[.063,.039], bossFennec:[.062,.038], snowHare:[.05,.031],
+    bossGolem:[.079,.035], bossSprout:[.074,.033], bossFlame:[.062,.031], bossPrism:[.060,.031],
+    greatOwl:[.056,.032], queenBee:[.049,.033], giantScorp:[.054,.038], magmaBeetle:[.058,.042], prismCrab:[.056,.041],
+  },
+};
