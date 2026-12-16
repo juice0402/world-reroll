@@ -1,3 +1,29 @@
+// 連携はスキル枠ごとに最大1つ。全候補を満たしても強化は1段だけ。
+// powは参照値の％。強化時は通常の効果を置き換える。
+const link = (ev, cd, normal, strong, act, cond={}) => ({
+  normal, strong, fx:{t:'on',ev,cd,gen:2,...cond,act},
+});
+export const SYNERGY = {
+  spark: link('crit',1.8,65,105,{do:'chain',n:3,r:4}),
+  glacier: link('hit',2.6,70,115,{do:'chain',n:4,r:4},{need:'frz'}),
+  spore: link('hit',3,50,85,{do:'boom',r:2.5,sec:3},{need:'psn'}),
+  flare: link('hit',2.4,85,135,{do:'nova',r:2.7},{need:'brn'}),
+  tide: link('overheal',2.8,120,185,{do:'smite',of:'heal',r:9}),
+  bastion: link('barrierBreak',4,105,165,{do:'frost',r:3.2,sec:1.3}),
+  flock: link('sumHit',2.7,50,85,{do:'boom',r:2,sec:2.5}),
+  drift: link('move',2,60,95,{do:'strike',r:8,n:3},{every:9}),
+  forge: link('blocked',2.5,85,130,{do:'blaze',r:2.7,sec:2}),
+  orbit: link('attack',1.5,75,125,{do:'shot',pierce:3,range:10},{every:5}),
+  meteor: link('hit',2.8,95,155,{do:'strike',n:2,r:10},{need:'still'}),
+  harvest: link('kill',3,55,90,{do:'pull',r:4.5},{gen:1}),
+  dawn: link('hpCross',18,8,14,{do:'aurora',of:'hp',bar:9}),
+  twin: link('ultimate',5,70,110,{do:'multi',n:2,gap:.38,r:3.5}),
+  thorn: link('hurt',3,80,125,{do:'nova',of:'def',r:3,at:'self'}),
+  nest: link('sumHit',4,30,50,{do:'heal',of:'heal'}),
+  shell: link('heal',3.2,40,70,{do:'barrier',of:'heal'}),
+  thunder: link('status',3.2,55,90,{do:'chain',n:3,r:4}),
+};
+
 // UI演出（ミリ秒）。入力受付・戦闘の時刻には使わない
 export const UI_MOTION = {
   island: 760, logo: 520, row: 340, page: 240, panel: 290,
@@ -52,6 +78,9 @@ export const TUNE = {
   // 必殺技の ため（タップから 解放までの 秒・0 で すぐ）・敵の 予備動作の 長さ（倍・data/foes.js の atk.wind に かける）
   spWind: .22, foeWind: 1,
 };
+// お店の通常入荷。戦闘の開始地点や界主討伐の解放とは独立。
+export const CATALOG_ROLLS = [0,1,3,5,7,10,13,16,20,25,30,35,40];
+
 // 環境だけに使用。島ごとの上限と主人公の視認範囲。
 export const AIR={butterflies:2,cap:88,low:8,pools:5,tint:.26,samples:490,width:10,depth:15,clear:1.85,life:4.6};
 // 拾い物の光。足元はぼかし、予兆の輪と区別する。
