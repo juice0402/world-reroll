@@ -7,10 +7,10 @@ export const WORDS = {
     summon: '召喚数', sumPow: '召喚獣の強さ', guard: 'ガード', leech: 'HP吸収', dmgNone: '無属性ダメージ', dmgIce: '氷ダメージ', dmgPoison: '毒ダメージ',
   },
   elem: { none: '無属性', ice: '氷', poison: '毒' },
-  kind: { sword: '剣', greatsword: '大剣', staff: '杖', bow: '弓', shield: '盾', flipper: 'フリッパー', sled: 'ソリ' },
+  kind: { sword: '剣', greatsword: '大剣', staff: '杖', bow: '弓', shield: '盾', flipper: 'フリッパー', sled: 'ソリ', twinblade: '双剣', relic: '聖具', spear: '槍', axe: '斧', hammer: 'ハンマー', crossbow: '石弓' },
   slot: { weapon: '武器', armor: '防具', acc: '装飾品', custom: 'カスタム', skill: '自動スキル', special: '必殺技' },
   name: {
-    ironSword: '鉄の剣', amberBlade: 'こはくの大剣', oakStaff: '樫の杖', shortBow: '木の弓', roundShield: '鉄の盾', leatherFlipper: '革のフリッパー', woodSled: '木のソリ',
+    ironSword: '鉄の剣', amberBlade: 'こはくの大剣', oakStaff: '樫の杖', shortBow: '木の弓', roundShield: '鉄の盾', leatherFlipper: '革のフリッパー', woodSled: '木のソリ', twinBlades: '旅人の双刃', bellRelic: '旅人の聖鈴', ironSpear: '旅の鉄槍', woodAxe: '木こりの斧', ironHammer: '鉄のハンマー', woodCrossbow: '木の石弓',
     ironCrest: '鐵魂の紋章', wallPrism: '魔壁のプリズム', lifeChorus: '生命の群像', mendEdge: '癒命の刃飾り', ironSpring: '鉄泉のしずく',
     echoHit: '反響撃', frostMark: '氷結の印', autoWall: '自動防壁', healFlash: '癒しの閃光', sprite: '小精霊召喚', move: '体あたり',
     cloth: '布の服', ironMail: '鉄のよろい', mageRobe: '星の衣', furCoat: '毛皮のコート',
@@ -39,7 +39,7 @@ export const WORDS = {
   },
   fromT: '入手：{w}',
   // 武器の 遊び方の ひとこと（お店と くわしく）・3択の 札の ひとこと（特別な 世界と 帰還の地）
-  wnote: { flipper: '近くで 左右に 連打', sled: '走ると 体あたり・止まっても なぐる' },
+  wnote: { flipper: '近くで 左右に 連打', sled: '走ると 体あたり・止まっても なぐる', twinblade: '左右の 速い 斬撃', relic: '光の 弾が 敵を ぬける', spear: '細く 長く とどく', axe: '広く なぎはらう', hammer: 'まわり ぜんぶへ 重い 一打', crossbow: '遠くへ 重い 1発' },
   hint: { slime: '敵が いっぱい', awaken: '攻撃と 速さ↑', sanctuary: 'この側で 回復', gold: '宝箱 6こ', gem: 'レア素材↑', star: '星が 降る', home: '全部 持ち帰り' },
   reso: '共鳴',
   // お店（店主の ひとことは あいさつ・解放した とき）

@@ -14,7 +14,7 @@ import { BOSSES } from './data/bosses.js';
 
 const S = 160, BIG = 288;   // 1まいの 大きさ（点）・店主の 似顔絵は 大きく（iPad で ぼやけない ように）
 let R = null, scene = null, cam = null, hold = null;
-const CACHE = new Map();
+const CACHE = new Map(), WIDE = { shield: 1, sled: 1, flipper: 1, crossbow: 1, twinblade: 1, axe: 1, hammer: 1, relic: 1 };   // アイコンで 太く しない 武器
 
 function init() {
   R = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -40,9 +40,10 @@ function build(id, tint) {
     const w = kind === 'weapon' ? WEAPONS[GEAR[id].kind].model : kind.slice(9), list = WEAPON_MODEL[w];
     const inner = new T.Group(); for (const b of list) bx(inner, ...b, null, false);
     let y0 = 9, y1 = -9; for (const b of list) { y0 = Math.min(y0, b[4] - b[1] / 2); y1 = Math.max(y1, b[4] + b[1] / 2); }
-    inner.position.y = -(y0 + y1) / 2; if (w !== 'shield' && w !== 'sled' && w !== 'flipper') inner.scale.set(1.9, 1, 1.9);   // アイコンでは 少し 太く
+    inner.position.y = -(y0 + y1) / 2; if (!WIDE[w]) inner.scale.set(1.9, 1, 1.9);   // アイコンでは 少し 太く
+    if (w === 'axe' || w === 'hammer' || w === 'relic') y0 -= .12, y1 += .12;   // 頭の 大きい 物は 少し 引いて 撮る
     const tilt = new T.Group(); tilt.add(inner); tilt.rotation.z = w === 'shield' || w === 'sled' || w === 'flipper' ? 0 : -.75; g.add(tilt); span = (y1 - y0) * (w === 'shield' ? 1.1 : .78);
-    if (w === 'sled') { tilt.rotation.set(.55, .7, 0); span = 1.05; } else if (w === 'flipper') { tilt.rotation.set(.3, .6, 0); inner.scale.setScalar(2.2); span = .6; }   // 平たい ソリと 小さな 手甲
+    if (w === 'sled') { tilt.rotation.set(.55, .7, 0); span = 1.05; } else if (w === 'flipper') { tilt.rotation.set(.3, .6, 0); inner.scale.setScalar(2.2); span = .6; } else if (w === 'crossbow') { tilt.rotation.set(.75, .7, 0); span = .78; } else if (w === 'twinblade') tilt.rotation.z = 2.4;   // 平たい ソリと 小さな 手甲
   } else if (kind === 'armor') {
     const pg = buildPenguin(false); dress(pg, { weapon: 'ironSword', armor: id, acc: [] }); pg.noWeapon = true; posePenguin(pg, { t: 0 }); pg.g.position.y = -.62; g.add(pg.g); span = 1.2;
   } else if (kind === 'mini') {

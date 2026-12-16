@@ -12,5 +12,14 @@ export const WEAPONS = {
   flipper: { kind: 'arc', rate: 4.2, mult: .42, reach: 1.35, arc: 110, knock: .25, model: 'flipper', twin: 1 },
   // ソリ（指南書 40 の SL）：腹ばいで すべる。止まって いても 前に 短い 打撃・歩いた 距離で 勢い → 動いて いる あいだ 体あたり（game/sled.js）
   //   glide：full 何マスで 勢い いっぱい・decay 止まって 何秒で 0・ram 体あたりの 間・ramMult 体あたりの 強さ・r 体あたりの 半径・bonus 勢いで ふつうの 攻撃が 何倍まで 強く
+  // 指南書 40 の のこりの 系統（12/16・基本の 1本ずつ）。上位互換に しない：とどき・はば・速さ・1発の 重さで 手ざわりを 分ける
+  // 双剣 DW：左右 かわりばんこの 速い 斬撃（blade：弧を 出す）・槍 SP：ほそく 長い 刺突・斧 AX：はばの 広い 振り・ハンマー HM：まわり ぜんぶへ 重い 一打（rate 低い）
+  twinblade: { kind: 'arc', rate: 3.4, mult: .52, reach: 1.75, arc: 140, knock: .3, model: 'twinblade', twin: 1, blade: 1 },
+  spear: { kind: 'arc', rate: 1.8, mult: 1.1, reach: 3.7, arc: 34, knock: .6, model: 'spear' },
+  axe: { kind: 'arc', rate: 1.45, mult: 1.3, reach: 2.2, arc: 230, knock: .8, model: 'axe' },
+  hammer: { kind: 'arc', rate: 1.0, mult: 2.0, reach: 2.0, arc: 360, knock: 1.3, model: 'hammer', quake: 1 },
+  // 聖具 RL：近めの 光の 弾が 敵を ぬける・石弓 XB：遠くへ 重い 1発（pose：かまえ方）
+  relic: { kind: 'bolt', rate: 2.1, mult: .75, range: 6, speed: 10, knock: .2, pierce: 2, model: 'relic', shot: 'bolt' },
+  crossbow: { kind: 'bolt', rate: 1.1, mult: 2.1, range: 12.5, speed: 30, knock: .5, pierce: 1, model: 'crossbow', shot: 'arrow', pose: 'bow' },
   sled: { kind: 'arc', rate: 1.5, mult: .7, reach: 1.5, arc: 120, knock: .7, model: 'sled', sled: 1, glide: { full: 5, decay: 1.2, ram: .3, ramMult: .55, r: 1.2, bonus: .5 } },
 };
