@@ -7,6 +7,7 @@
 
 ## 持ち場（さわっている所）
 - GPT（12/16 17:39 JST）ソロ実戦・耐久・視認性の検査と記録・退避案内とHPの重なり対策（game/main.js（北端の表示範囲）・game/data/tune.js（北端の余白）・game/hud.js・game/ios.css・tools/soloField*・docs/soloField.md） gpt/solo-field-test・PR #58・受けわたし：docs/soloField.md のボス時間、回復型と横向きの表示を確認。
+- GPT（12/16 19:54 JST）組合せの連鎖・装備での確認（game/build.js・base.js・pagegear.js・base.css・synergy*・data/synergy*・data/tune.js・tools/synergy*） gpt/build-synergies
 - GPT（12/16）PR #53 横断デバッグ（tools/atmosAudit.py・game/base.css・guide.css・ui46.css・results.css） gpt/dimension-results・PR #53・受けわたし：17画面×4幅とリロールの検査は tools/atmosAudit.py。
 - GPT（12/16）PR #53 追加点検・閉じ目の側面と称号行（game/penguin.js・results.css・basepages.js・tools/atmosCheck.py） gpt/dimension-results・PR #53・受けわたし：18防具・4表情を点検済み。実機で喜びとまばたきを確認。
 - GPT（12/16）世界の空気・リザルト・称号ヒント（game/fx3d.js・atmos*・data/atmos*・result*・basepages.js・guide.js・main.js・data/tune.js の AIR・index.html・tools/atmos*） gpt/dimension-results・PR #53・受けわたし：実機で環境演出と帰還時の見やすさを確認。
