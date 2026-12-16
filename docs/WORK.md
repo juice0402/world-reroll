@@ -8,11 +8,10 @@
 ## 持ち場（さわっている所）
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| Claude | ボスを 6体に（指南書 39） | game/enemies.js・game/data/（bosses・foes・gear・words・iconmodels） | feat/boss6・PR #27 | 12/16 |
-| Claude | 武器を 13系統に（指南書 40） | game/data/（weapons・models・gear・words・iconmodels）・game/combat.js・poses.js・icons.js・gallery.js | feat/weapons6・PR #28（#27 の上） | 12/16 |
-| Claude（Opus のお手伝い） | 防具・装飾品・自動スキルを足す（指南書 41） | game/data/（gear・kit・models・words・iconmodels） | feat/parts41（#28 の上・PR は まだ） | 12/16 |
+| Claude | 防具 6・装飾品 11・自動スキル 10 を 足す（指南書 41・表は Opus の お手伝い・見た目と 点検は Claude） | game/data/（gear・kit・models・words・iconmodels）・game/proc.js | claude/parts41・PR #30 | 12/16 |
 
 ## 受けわたし（次の人へ）
+- 12/16 #27 ボス 6体・#28 武器 13系統・#29 この 作業場を マージ（main ba7be61）
 - 指南書（ドライブ 20〜48）とくらべた 未実装の のこり：必殺技（5／16）・宝石屋と必殺技屋の 45 の舞台・47 の アイコンの 立体・48 の 大角イノシシの 関節の 動き。BGM と ペア通信（Phase 4）は まだ 手を つけない
 
 ## しょーくんに聞くこと

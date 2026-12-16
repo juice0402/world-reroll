@@ -46,6 +46,17 @@ export const SKILLS = {
   killShock: { cost: { ember: 15 }, fx: [{ t: 'on', ev: 'kill', cd: .3, gen: 2, act: { do: 'nova', pow: 80, r: 2, at: 'target' } }] },        // S20 撃破衝撃（世代 2 まで）
   killBreath: { cost: { wood: 15 }, fx: [{ t: 'on', ev: 'kill', cd: 1, act: { do: 'heal', of: 'heal', pow: 60 } }] },                           // S13 撃破の息吹
   sprite: { cost: { leaf: 12, sand: 8 }, fx: [{ t: 'add', s: 'summon', v: 1 }, { t: 'on', ev: 'hit', cd: 1.2, act: { do: 'summon', sec: 10 } }] },  // S25 小精霊召喚（直接 当てたら こぺん）
+  // 指南書 41 の 自動スキル（12/16・いまの きっかけと 効果だけで）
+  critWave: { cost: { sand: 14 }, fx: [{ t: 'on', ev: 'crit', cd: 1.2, act: { do: 'nova', pow: 90, r: 2.2, at: 'self' } }] },                    // 会心波（自分の まわり）
+  iceBreak: { cost: { frost: 14 }, fx: [{ t: 'on', ev: 'hit', need: 'frz', cd: .5, act: { do: 'nova', pow: 80, r: 1.6, at: 'target' } }] },      // 氷砕き
+  venomNeedle: { cost: { leaf: 14 }, fx: [{ t: 'on', ev: 'hit', cd: .8, act: { do: 'poison', sec: 3, at: 'target' } }] },                        // 毒針
+  interceptWave: { cost: { sand: 12, frost: 8 }, fx: [{ t: 'on', ev: 'blocked', cd: 1.5, act: { do: 'wave', pow: 100 } }] },                     // 迎撃波（ガードかバリアで 受けたら）
+  healWave: { cost: { leaf: 15 }, fx: [{ t: 'on', ev: 'tick', every: 2, act: { do: 'heal', of: 'heal', pow: 60 } }] },                           // 癒やしの波（小さく こまめに）
+  lifeStrike: { cost: { wood: 12 }, fx: [{ t: 'on', ev: 'hit', cd: 1.5, act: { do: 'heal', of: 'heal', pow: 35 } }] },                           // 命の一撃
+  fleetWind: { cost: { leaf: 12, sand: 6 }, fx: [{ t: 'on', ev: 'hurt', cd: 15, act: { do: 'gale', sec: 1.5 } }] },                             // 逃げ足の風
+  killSummon: { cost: { wood: 14, leaf: 8 }, fx: [{ t: 'add', s: 'summon', v: 1 }, { t: 'on', ev: 'kill', cd: 4, act: { do: 'summon', sec: 8 } }] },   // 撃破召喚
+  huntBeat: { cost: { ember: 12, gemShard: 6 }, fx: [{ t: 'on', ev: 'kill', cd: 2, act: { do: 'cdr', sec: .5 } }] },                              // 狩りの鼓動
+  lifeFlame: { cost: { ember: 12, spiritLeaf: 1 }, fx: [{ t: 'on', ev: 'hpCross', cd: 20, act: { do: 'heal', of: 'hp', pow: 20 } }] },          // 生命のともし火
 };
 
 // 必殺技：cd 待ちの 秒（強い 技ほど 長い）。キャラを タップで act

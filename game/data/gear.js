@@ -25,6 +25,13 @@ export const GEAR = {
   ironMail: { slot: 'armor', cost: { sand: 25 }, fx: [{ t: 'add', s: 'def', v: 18 }, { t: 'add', s: 'mspd', v: -8 }] },
   mageRobe: { slot: 'armor', cost: { leaf: 20, frost: 15 }, fx: [{ t: 'add', s: 'barrier', v: 30 }, { t: 'add', s: 'heal', v: 5 }] },
   furCoat: { slot: 'armor', cost: { frost: 25 }, fx: [{ t: 'add', s: 'hp', v: 60 }, { t: 'mul', s: 'hp', v: 10 }] },
+  // 指南書 41 の 防具（12/16・1つずつ ちがう 向き）
+  windCape: { slot: 'armor', cost: { leaf: 22 }, fx: [{ t: 'add', s: 'mspd', v: 15 }] },                                              // 風見のケープ：移動速度
+  guardPlate: { slot: 'armor', cost: { sand: 28 }, fx: [{ t: 'add', s: 'barrier', v: 45 }, { t: 'add', s: 'mspd', v: -5 }] },         // 衛士の甲冑：バリア強化（少し 重い）
+  sproutCloak: { slot: 'armor', cost: { wood: 22, leaf: 8 }, fx: [{ t: 'add', s: 'heal', v: 10 }] },                                  // 若葉の外套：回復力
+  crystalGarb: { slot: 'armor', cost: { gemShard: 22, prism: 1 }, fx: [{ t: 'mul', s: 'atk', v: 10 }, { t: 'add', s: 'area', v: 15 }, { t: 'add', s: 'hp', v: -20 }] },   // 晶術師の衣：攻めと 範囲（もろい）
+  thornShell: { slot: 'armor', cost: { wood: 24 }, fx: [{ t: 'add', s: 'def', v: 8 }, { t: 'on', ev: 'hurt', cd: 2.5, act: { do: 'nova', of: 'def', pow: 150, r: 1.8 } }] },   // 棘殻の甲：HP に とどいたら 小さな 反撃
+  galeGarb: { slot: 'armor', cost: { leaf: 18, gleaf: 1 }, fx: [{ t: 'add', s: 'aspd', v: 15 }] },                                    // 疾風の旅衣：攻撃速度
   // 装飾品
   luckyCharm: { slot: 'acc', cost: null, fx: [{ t: 'add', s: 'crit', v: 6 }] },
   featherPin: { slot: 'acc', cost: { leaf: 15 }, fx: [{ t: 'add', s: 'aspd', v: 12 }] },
@@ -38,6 +45,18 @@ export const GEAR = {
   lifeChorus: { slot: 'acc', cost: { leaf: 15, frost: 10 }, fx: [{ t: 'conv', from: 'hp', to: 'sumPow', v: 20, cap: 60 }] }, // D24 最大HP → 召喚獣
   mendEdge: { slot: 'acc', cost: { leaf: 20 }, fx: [{ t: 'conv', from: 'heal', to: 'atk', v: 60, cap: 40 }] },               // D25 回復 → 攻撃
   ironSpring: { slot: 'acc', cost: { sand: 15, leaf: 10 }, fx: [{ t: 'conv', from: 'def', to: 'heal', v: 30, cap: 25 }] },   // D28 防御 → 回復
+  // 指南書 41 の 装飾品（12/16・1つの 強みだけ）
+  plainRing: { slot: 'acc', cost: { sand: 12, leaf: 8 }, fx: [{ t: 'add', s: 'dmgNone', v: 20 }] },                                   // 無彩の環
+  ironHeart: { slot: 'acc', cost: { sand: 18 }, fx: [{ t: 'add', s: 'def', v: 10 }] },                                                 // 鉄心の環
+  sproutBell: { slot: 'acc', cost: { wood: 12, leaf: 6 }, fx: [{ t: 'add', s: 'heal', v: 10 }] },                                      // 若葉の鈴
+  compass: { slot: 'acc', cost: { leaf: 14, sand: 6 }, fx: [{ t: 'add', s: 'mspd', v: 12 }] },                                         // 歩みの羅針盤
+  frostBloom: { slot: 'acc', cost: { frost: 18 }, fx: [{ t: 'add', s: 'dmgIce', v: 25 }] },                                            // 霜花の飾り（氷の 攻撃が ある とき）
+  herbPin: { slot: 'acc', cost: { leaf: 14, wood: 6 }, fx: [{ t: 'add', s: 'dmgPoison', v: 25 }] },                                    // 薬草毒のピン（毒が ある とき）
+  packFlute: { slot: 'acc', cost: { wood: 14, leaf: 8 }, fx: [{ t: 'add', s: 'summon', v: 2 }, { t: 'add', s: 'sumPow', v: -15 }] },  // 群れ呼びの笛：数は ふえる・1体は 弱く
+  spiritPact: { slot: 'acc', cost: { spiritLeaf: 1, wood: 10 }, fx: [{ t: 'add', s: 'sumPow', v: 30 }] },                             // 精霊の契り
+  filmNeck: { slot: 'acc', cost: { gemShard: 14, frost: 6 }, fx: [{ t: 'add', s: 'barrier', v: 25 }] },                               // 膜晶の首飾り
+  lifeRing: { slot: 'acc', cost: { ember: 12, wood: 6 }, fx: [{ t: 'on', ev: 'hit', cd: 1.5, act: { do: 'heal', of: 'amt', pow: 10 } }] },   // 吸命の小環：直接 当てた ダメージの 1わり 回復
+  killClock: { slot: 'acc', cost: { gemShard: 10, starShard: 1 }, fx: [{ t: 'on', ev: 'kill', cd: 3, act: { do: 'cdr', sec: .6 } }] },     // 撃破時計
   // ボスと 中ボスの 固有の 素材で だけ 解放（仕様書 3.7・Phase 3。上位互換に しない：くせの ある 1つの 強み）
   hornCrest: { slot: 'acc', cost: { horn: 2, leaf: 20 }, fx: [{ t: 'add', s: 'atk', v: 4 }, { t: 'on', ev: 'kill', cd: .8, act: { do: 'nova', pow: 120, r: 2.2, at: 'target' } }] },   // 大角イノシシ
   stormBand: { slot: 'acc', cost: { stormTail: 2, sand: 20 }, fx: [{ t: 'add', s: 'mspd', v: 12 }, { t: 'add', s: 'aspd', v: 12 }] },                                                 // 砂嵐の大フェネック

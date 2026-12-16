@@ -58,7 +58,7 @@ export function makeBase3d() {
   sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
   const sc = sun.shadow.camera; sc.left = sc.bottom = -3.2; sc.right = sc.top = 3.2; sc.near = 1; sc.far = 20; sc.updateProjectionMatrix();
   scene.add(sun); scene.add(sun.target);
-  const isl = new T.Group(); scene.add(isl); batch(island(), isl);
+  let sunY = 6; const isl = new T.Group(); scene.add(isl); batch(island(), isl);
   const pg = buildPenguin(true); pg.g.scale.setScalar(1.25); isl.add(pg.g);
   const shops = makeShops(scene);
   const gardenFrame = garden(isl);
@@ -88,7 +88,7 @@ export function makeBase3d() {
   };
   function light(id) {
     if (lit === id) return; lit = id; const L = LIGHT[id] || LIGHT.pen;
-    hemi.color.setHex(L[0]); hemi.groundColor.setHex(L[1]); hemi.intensity = L[2]; sun.color.setHex(L[3]); sun.intensity = L[4]; sun.position.set(...L[5]);
+    hemi.color.setHex(L[0]); hemi.groundColor.setHex(L[1]); hemi.intensity = L[2]; sun.color.setHex(L[3]); sun.intensity = L[4]; sun.position.set(...L[5]); sunY = L[5][1];
   }
   return {
     scene, cam, pg,
@@ -118,6 +118,7 @@ export function makeBase3d() {
         pg.g.rotation.y = active ? -.39+.14*Math.sin(t*.6) : pose ? -.2 : Math.sin(t * .45) * .55 - .15; posePenguin(pg, { t, dt, hold: !pose, pose: pose === 'tired' ? 'sit' : pose });
         pg.g.position.y = pose === 'tired' ? -.04 : 0;
         isl.position.y = Math.sin(t * .8) * .05;
+        sun.position.y = sunY + isl.position.y; sun.target.position.y = isl.position.y;   // 光も 島と いっしょに 上下（影の 目が 島の 上で ずれない＝つたや 草の 影が ちらつかない）
       } else if (mode.startsWith('shop:')) shops.upd(dt, t);
     },
     react() { shops.react(); },

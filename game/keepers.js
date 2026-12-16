@@ -105,5 +105,6 @@ export function animKeeper(pg, t, dt) {
 // 似顔絵（アイコン用）：頭と 肩が 枠に 入る ように
 export function keeperPortrait(id) {
   const g = new T.Group(), pg = buildKeeper(id, false); animKeeper(pg, id === 'smith' ? .3 : .5, .016);
-  pg.g.position.y = -.9; pg.g.rotation.y = -.25; g.add(pg.g); return g;
+  // 似顔絵：顔が わくの まん中に 来るよう、向きは 少しだけ ななめ・顔の 向く 方（左）へ よらない ぶん 右へ ずらす（12/16 しょーくん「左に 寄ってる」）
+  pg.g.position.set(.075, -.9, -.045); pg.g.rotation.y = .1; g.add(pg.g); return g;
 }

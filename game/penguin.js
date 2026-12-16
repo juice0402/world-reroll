@@ -47,10 +47,13 @@ function eyeCells() {
   }
   return EYES;
 }
-// 体の ボクセル（look：{ scarf 色, belt }）→ [x, y, z, 色, 大きさ] の 並び。同じ 見た目は おぼえる
+// wear：[下の y, 上の y, 色, 体から 出る あつさ] の 並び＝体の 丸みに そって 着せる（箱を のせない・12/16 しょーくん「正方形すぎて お豆腐みたい」）
+// 体の ボクセル（look：{ scarf 色, belt, wear }）→ [x, y, z, 色, 大きさ] の 並び。同じ 見た目は おぼえる
 const VOX = new Map();
 function voxels(look, B) {
-  const key = (look.scarf || 0) + '|' + !!look.belt + '|' + B.body;
+  const key = (look.scarf || 0) + '|' + !!look.belt + '|' + B.body + '|' + JSON.stringify(look.wear || 0);
+  const wearAt = y => { for (const w of look.wear || []) if (y > w[0] && y < w[1]) return w; return null; };
+  const wearC = (w, y) => y < w[0] + v || y > w[1] - v ? dark(w[2], .84) : w[2];   // 上下の ふちは 少し くらく
   if (VOX.has(key)) return VOX.get(key);
   const v = P.v, n = Math.ceil((P.R + .1) / v), top = Math.ceil(P.h * 1.06 / v), L = [];
   const [sy0, sy1, sg] = P.scarf, [by, bk, bw] = P.belt, EY = new Set(eyeCells().map(e => e.i + ',' + e.j + ',' + e.k));
@@ -61,8 +64,10 @@ function voxels(look, B) {
       let c = EY.has(i + ',' + j + ',' + k) ? C.eye : bodyCol(x, y, z, B), s = 1;
       if (look.scarf && y > sy0 && y < sy1) c = y < sy0 + v ? dark(look.scarf, .8) : look.scarf;
       else if (look.belt && Math.abs(y - (by + bk * x)) < bw) { c = Math.abs(y - (by + bk * x)) > bw * .55 ? C.belt2 : C.belt; s = 1.12; }
+      else { const w = wearAt(y); if (w && c !== C.eye) c = wearC(w, y); }
       L.push([x, y, z, shade(c, h), s]);
     } else if (look.scarf && y > sy0 && y < sy1 && inside(x, y, z, sg)) L.push([x, y, z, shade(y < sy0 + v ? dark(look.scarf, .8) : look.scarf, h), 1]);   // マフラーの 輪
+    else { const w = wearAt(y); if (w && inside(x, y, z, w[3])) L.push([x, y, z, shade(wearC(w, y), h), 1]); }
   }
   VOX.set(key, L); return L;
 }
