@@ -23,16 +23,17 @@ export function drawOrb(dt, st, R, A = .55) {
   const arc = (r, a, b, w, color) => {
     g.beginPath(); g.arc(0, 0, r, a, b); g.lineWidth = w; g.strokeStyle = color; g.stroke();
   };
-  arc(R, 0, 2 * Math.PI, 3, '#172b4455');
-  g.fillStyle = '#24374b42'; g.fill();
+  arc(R, 0, 2 * Math.PI, 3, '#33283075');
+  g.fillStyle = '#38323c4a'; g.fill();
   for (let i = 0; i < 4; i++) {
     g.rotate(Math.PI / 2);
-    arc(R, .09, Math.PI / 2 - .09, 1.6, '#ffffffcb');
-    arc(R - 4, -.035, .035, 4, '#ffffff');
+    arc(R, .09, Math.PI / 2 - .09, 1.6, '#ffedbfcf');
+    g.save(); g.translate(R - 3, 0); g.rotate(Math.PI / 4);
+    g.fillStyle = '#fff1ce'; g.fillRect(-3, -3, 6, 6); g.restore();
   }
   if (k > .05) {
     g.rotate(Math.atan2(st.y, st.x));
-    arc(R, -.42, .42, 5, '#fff1a8');
+    arc(R, -.42, .42, 5, '#ffdb86');
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(R + 12, 0); g.lineTo(R + 5, -7); g.lineTo(R + 5, 7); g.fill();
   }
   g.restore();
@@ -70,7 +71,7 @@ export function drawOrb(dt, st, R, A = .55) {
   gr = g.createRadialGradient(0, 0, 0, 0, 0, R); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.62, 'rgba(0,0,0,.95)'); gr.addColorStop(.86, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = gr; g.fillRect(-R - 2, -R - 2, R * 2 + 4, R * 2 + 4);
   g.restore();
-  arc(R * .91, 0, Math.PI * 2, 4, '#162b4266');
-  arc(R * .91, 0, Math.PI * 2, 2, '#ffffffdf');
+  arc(R * .91, 0, Math.PI * 2, 4, '#44334288');
+  arc(R * .91, 0, Math.PI * 2, 2, '#ffebbc');
   arc(R * .73, 3.7, 4.7, 3, '#ffffff');
 }
