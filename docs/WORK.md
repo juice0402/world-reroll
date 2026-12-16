@@ -14,6 +14,7 @@
 - GPT（12/16）PR #51 追加作業・混雑時の演出最適化と立体アイテム（game/festival*・bits.js・fx3d.js・main.js・sound.js・data/tune.js・tools/festival*） gpt/roll-festival・PR #51・受けわたし：実機で拾い物と予兆の見やすさを確認。
 - GPT（12/16）突発イベント・オーブ・宝箱・カットイン（game/festival*・game/data/festival*・data/tune.js の FEST・main.js・roll.js・drops.js・player.js・combat.js・tools/festival*） gpt/roll-festival・PR #51・受けわたし：実機でROLL 02の回収と高ロールのテンポを確認。
 - GPT（12/16）ホーム・画面遷移・操作のアニメーション（game/uiMotion.*・base・base3d・main・UI_MOTION・index.html・tools/uiMotion.py） gpt/ui-motion・PR #43・受けわたし：実機でホームの寄りと出撃のテンポを確認。
+- GPT（12/16 21:31 JST）最高到達ロールで段階入荷（game/catalog*・data/catalog*・data/tune.js・base.js・build.js・pagegear.js・pageshop.js・atelier.js・guideRecord.js・results.js・main.js・tools/catalog*） gpt/roll-catalog
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
