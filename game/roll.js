@@ -5,7 +5,10 @@
 // 安全：警告は いつも 3秒 以上（ゲージが 急に たまっても、えらぶ・にげる 時間を のこす）
 // ロール番号：R.roll は 組み上がった 回数（開始難易度の ぶんから）。ボスの ロールも 1つ・ボスの あとの 3択は 次の ふつうの ロール（二重に 数えない）
 import { interval } from './difficulty.js';
-import { TUNE } from './data/tune.js';
+import { rarePick } from './data/rare.js';
+import { spawnRare } from './rare.js';
+import { sideDim } from './field.js';
+import { TUNE, RARE } from './data/tune.js';
 import { DIMS, DIM_IDS, ADV_IDS, TREASURE_IDS, CHOICE_W } from './data/dims.js';
 import { BOSSES, BOSS_IDS } from './data/bosses.js';
 import { warnSide, collapseSide, rebuildSide, sideState, sideOf } from './field.js';
@@ -36,6 +39,8 @@ function pickWorlds(n, taken = []) {
     const free = pool.filter(id => !out.includes(id) && !taken.includes(id)), list = free.length ? free : DIM_IDS.filter(id => !out.includes(id));
     out.push(list[ctx.rnd() * list.length | 0]);
   }
+  if (R.roll+1>=RARE.first && sideDim(1-R.next)!=='garden' && ctx.rnd()<RARE.garden)
+    out[Math.floor(ctx.rnd()*n)]='garden';
   return out;
 }
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = ctx.rnd() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -46,6 +51,8 @@ function startWarn() {
     : (R.roll + 1) % interval === 0 ? shuffle(BOSS_IDS.slice()).slice(0, 3)   // 10ロールめ：ボスを えらぶ
       : pickWorlds(3);
   Object.assign(R, { phase: 'warn', t: 0, side: R.next, warn: Math.max(3, TUNE.warnSec), cands, pick: null, beep: 0, gauge: 1 });
+  R.rares = {};
+  for (const id of cands) R.rares[id] = rarePick(id,sideDim(1-R.side),R.roll+1,ctx.rnd);
   warnSide(R.side, R.warn); sfx('warn');
 }
 function collapse() {
@@ -75,7 +82,7 @@ export function updRoll(dt) {
       const boss = BOSSES[R.pick]; R.roll++;   // 新しい 側の 敵・ボス・宝箱は 新しい ロールの 強さで
       if (boss) spawnBoss(R.pick, R.side);
       else if (R.pick === 'home') placePortal(R.side);
-      else { const D = DIMS[R.pick] || {}; wave(R.side, Math.round(TUNE.waveBurst * (D.burst || 1))); if (D.chests) spawnChests(R.side, D.chests); }
+      else { const D = DIMS[R.pick] || {}; wave(R.side, Math.round(TUNE.waveBurst * (D.burst || 1))); if (R.rares?.[R.pick]) spawnRare(R.rares[R.pick], R.side); if (D.chests) spawnChests(R.side, D.chests); }
       dust(R.side, 36);
       Object.assign(R, { phase: boss ? 'boss' : 'hunt', t: 0, gauge: boss ? 1 : 0, next: 1 - R.side, cands: [], post: false, pick: boss ? R.pick : null });
       checkReso(R.side);
