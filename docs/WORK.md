@@ -11,6 +11,7 @@
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 | GPT | 敵・素材図鑑と称号 | game/guide*・game/data/guide*・basepages.js・main.js・hud.js・index.html・tools/guide* | gpt/field-guide・PR #47・受けわたし：実機で図鑑と頭上表示を確認 | 12/16 |
+| GPT | レア個体・希少世界・大型演出と効果音 | game/rare*・data/rare*・data/（tune・dims・foes・guide）・roll.js・adventure.js・main.js・signs.js・impact.js・tools/rare* | gpt/rare-encounters | 12/16 |
 | GPT | （いま）敵と 戦闘：通常敵の 追加・造形・攻撃・召喚と 検証 | game/enemies.js・game/foe*.js・game/data/（foes*・tune の RAID）・tools/foe* | gpt/… | 12/16 |
 | Claude | （いま）宝石屋と 必殺技屋の 45 の 舞台（Opus の お手伝いが 作り、Claude が 点検）。つぎ：雷の 属性・武器の 形の 作り分け | game/gemshop.js・game/dojo.js・game/shop3d.js・game/data/shops.js・game/base3d.js の LIGHT | claude/stages45 | 12/16 |
 | GPT | 通常敵の描画とメモリの軽量化・計測 | game/enemies.js・game/foeBatch.js・tools/foePerf.py | gpt/battle-perf・PR #44・受けわたし：実機で初出撃と密集戦を確認 | 12/16 |
