@@ -4,6 +4,7 @@
 // 行の 帯（BAND 行）ごとに 形を 分けて、画面の 外・影の 外の 帯は 描かない。
 // くずれる 警告・落ちる・組み上がる あいだは field.js の InstancedMesh（1つずつ 動く）に もどす。作るのは こまを またいで 少しずつ（makeGround → step）
 import { T, BOX } from '../engine/core.js';
+import { WALK_VIEW } from './data/tune.js';
 
 // 箱と同じ16ビットの索引。帯が大きいときは従来どおり自動選択。
 const Index16 = BOX.index.constructor;
@@ -11,10 +12,33 @@ const EPS = 1e-3, BAND = 12;
 export const GMAT = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .92, metalness: 0, vertexColors: true });
 
 // 帯ごとの 入れ物（のびる 配列）
-function sink() { return { p: new Float32Array(3072), c: new Float32Array(3072), nm: new Float32Array(3072), ix: new Uint32Array(1536), nv: 0, ni: 0 }; }
-function grow(q, nv, ni) {
+function sink() { return { p: new Float32Array(3072), c: new Float32Array(3072), nm: new Float32Array(3072), nv: 0, counts: [0,0,0,0] }; }
+function grow(q, nv) {
   if ((q.nv + nv) * 3 > q.p.length) for (const k of ['p', 'c', 'nm']) { const b = new Float32Array(Math.max(q[k].length * 2, (q.nv + nv) * 3)); b.set(q[k]); q[k] = b; }
-  if (q.ni + ni > q.ix.length) { const b = new Uint32Array(Math.max(q.ix.length * 2, q.ni + ni)); b.set(q.ix); q.ix = b; }
+}
+
+// 戦場のカメラは正面上方、太陽も方向固定。地面が静止中だけ、裏向きの面を
+// GPUに送らない。面の順は「画面だけ／両方／影だけ／どちらにも出ない」。
+// 影を描くときは片面材質の裏面が使われる。崩落時の回転する箱には適用しない。
+const [sx,sy,sz] = WALK_VIEW.sun;
+function pass(x,y,z) {
+  const view = y>0 || z>0;
+  const shadow = x*sx+y*sy+z*sz <= 0;
+  return view ? (shadow ? 1 : 0) : (shadow ? 2 : 3);
+}
+function installRanges(m,q) {
+  const geo=m.geometry, [main,both,shade]=q.counts;
+  const at=[0,main,main+both,main+both+shade];
+  const ix=q.nv<=0xffff ? new Uint16Array(q.nv/4*6) : new Array(q.nv/4*6);
+  for(let b=0;b<q.nv;b+=4) {
+    const k=b*3, p=pass(q.nm[k],q.nm[k+1],q.nm[k+2]), i=at[p];
+    ix[i]=ix[i+3]=b; ix[i+1]=b+1;
+    ix[i+2]=ix[i+4]=b+2; ix[i+5]=b+3;
+    at[p]+=6;
+  }
+  geo.setIndex(Array.isArray(ix) ? ix : new Index16(ix,1));
+  m.onBeforeShadow=()=>geo.setDrawRange(main,both+shade);
+  m.onBeforeRender=()=>geo.setDrawRange(0,main+both);
 }
 
 // 作りはじめ：a 箱の 数字（nb ずつ：x y z はば 高さ おく 回り …）・col 色（3ずつ）・n 箱の 数・s 小さな ボクセルの 大きさ・W H フィールドの はば たて
@@ -44,12 +68,12 @@ export function stepGround(G, ms = 4) {
   const quad = (P, ex, ey, ez, j) => {
     const ux = P[3] - P[0], uy = P[4] - P[1], uz = P[5] - P[2], vx = P[6] - P[0], vy = P[7] - P[1], vz = P[8] - P[2];
     const flip = (uy * vz - uz * vy) * ex + (uz * vx - ux * vz) * ey + (ux * vy - uy * vx) * ez < 0;
-    grow(q, 4, 6); const b = q.nv, r = col[j * 3], g = col[j * 3 + 1], bl = col[j * 3 + 2];
+    grow(q, 4); const b = q.nv, r = col[j * 3], g = col[j * 3 + 1], bl = col[j * 3 + 2];
     for (let k = 0; k < 4; k++) { const m = flip ? 3 - k : k, v = (b + k) * 3; q.p[v] = P[m * 3]; q.p[v + 1] = P[m * 3 + 1]; q.p[v + 2] = P[m * 3 + 2]; q.nm[v] = ex; q.nm[v + 1] = ey; q.nm[v + 2] = ez; q.c[v] = r; q.c[v + 1] = g; q.c[v + 2] = bl; }
-    const ix = q.ix, i = q.ni;
-    ix[i] = ix[i + 3] = b; ix[i + 1] = b + 1;
-    ix[i + 2] = ix[i + 4] = b + 2; ix[i + 5] = b + 3;
-    q.nv += 4; q.ni += 6;
+    // 判定には描画に使う Float32 と同じ値を使う。
+    const v=b*3;
+    q.counts[pass(q.nm[v],q.nm[v+1],q.nm[v+2])]+=6;
+    q.nv+=4;
   };
   const P = new Float32Array(12), lo = new Float32Array(32), hi = new Float32Array(32);
   // 水平面と垂直面は同じ作業配列に直接書く。面ごとの一時配列を作らない。
@@ -106,17 +130,21 @@ export function stepGround(G, ms = 4) {
       const ex = ax === 0 ? sg : 0, ez = ax === 2 ? sg : 0; quad(P, ex * cs + ez * sn, ax === 1 ? sg : 0, -ex * sn + ez * cs, j);
     }
   }
-  const g = new T.Group(); let tris = 0;
-  for (const q of G.bands.values()) {
-    if (!q.ni) continue;
+  // 帯のバッファ確定も複数こまに分ける。一度に全帯をコピーしない。
+  const g = G.group ??= new T.Group();
+  for (const [band,q] of G.bands) {
+    if (performance.now()-t0 > ms) return null;
+    G.bands.delete(band);
+    if (!q.nv) continue;
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(q.p.subarray(0, q.nv * 3), 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(q.nm.subarray(0, q.nv * 3), 3)); geo.setAttribute('color', new T.Float32BufferAttribute(q.c.subarray(0, q.nv * 3), 3));
-    const indices = q.ix.subarray(0, q.ni);
-    geo.setIndex(q.nv <= 0xffff ? new Index16(indices, 1) : Array.from(indices));
-    geo.computeBoundingSphere(); tris += q.ni / 3;   // three.js の 部品を ふやさない（tools/slim-three.mjs）
-    const m = new T.Mesh(geo, GMAT); m.castShadow = m.receiveShadow = true; g.add(m);
+    geo.computeBoundingSphere();
+    const m = new T.Mesh(geo, GMAT);
+    installRanges(m,q);
+    m.castShadow = m.receiveShadow = true; g.add(m);
+    g.userData.tris = (g.userData.tris || 0) + geo.index.count / 3;
   }
-  g.userData.tris = tris; G.group = g; G.bands = null;
+  G.bands = null;
   return g;
 }
 // 一度に 作る（はじめの 島・見本）

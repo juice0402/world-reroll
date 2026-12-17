@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { T } from '../engine/core.js';
 import { ctx } from '../game/state.js';
 import { DIMS } from '../game/data/dims.js';
-import { TUNE } from '../game/data/tune.js';
+import { TUNE, WALK_VIEW } from '../game/data/tune.js';
 import { F, initField, warnSide, collapseSide, rebuildSide, updField, clearField } from '../game/field.js';
 
 ctx.scene = new T.Scene();
@@ -17,6 +17,23 @@ function verify(s) {
     assert.equal(count,geo.attributes.color.count);
     assert.equal(geo.index.count,count/4*6);
     assert.ok(geo.index.array.every(i=>i<count));
+    // 影→画面→画面（影の更新を休むこま）の順で必要な面を落としていないか。
+    mesh.onBeforeShadow();
+    const shadow={...geo.drawRange};
+    mesh.onBeforeRender();
+    const view={...geo.drawRange};
+    mesh.onBeforeRender();
+    assert.deepEqual(geo.drawRange,view);
+    const n=geo.attributes.normal.array,[sx,sy,sz]=WALK_VIEW.sun;
+    const seen=new Uint8Array(count/4);
+    for(let i=0;i<geo.index.count;i+=6){
+      const b=geo.index.array[i],k=b*3;
+      assert.equal(seen[b/4]++,0);
+      const [x,y,z]=[n[k],n[k+1],n[k+2]];
+      const light=x*sx+y*sy+z*sz;
+      if(light<0)assert.ok(i>=shadow.start&&i+6<=shadow.start+shadow.count);
+      if(y+z>0)assert.ok(i>=view.start&&i+6<=view.start+view.count);
+    }
   }
 }
 let sides=0;
@@ -50,6 +67,8 @@ initField('grass','desert',23);
 const want=F.sides.map(s=>s.st.children.map(m=>[m.geometry.attributes.position.array.slice(),m.geometry.index.array.slice()]));
 initField('grass','desert',23,true);
 assert.ok(F.sides.every(s=>s.im.visible&&!s.st&&s.G));
+updField(1/60);
+assert.equal(F.sides[1].G.j,0); // 同じこまに左右両方の作業枠を使わない
 for(let n=0;n<5000&&F.sides.some(s=>!s.st);n++)updField(1/60);
 F.sides.forEach((s,i)=>{
   verify(s);
