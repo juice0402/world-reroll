@@ -338,7 +338,7 @@ function tick(dt) {
 }
 
 const pace = createPace(stage.renderer, { adapt: !fixedScene, max: fixedScene ? 2 : pixelCap(innerWidth, innerHeight), slowFps: THRIFT.slowFps, steps: THRIFT.steps }), shadowTurn = createShadowTurn(stage.renderer, fixedScene);
-const meter = qs.get('perf') === '1' || window.__DEV__ ? motionMeter() : null;   // 試しの ページでは いつも 出す
+const meter = qs.get('perf') === '1' ? motionMeter() : null;   // はかる 札は ?perf=1 の ときだけ
 let errN = 0, fpsN = 0, fpsT = 0, fps = 60;
 // ctx.paused：確かめ用（止めて 撮る・描くのは つづける）
 function frame(now) {
