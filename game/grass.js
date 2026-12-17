@@ -19,7 +19,7 @@ export function makeGrass() {
   swB = createSwarm(ctx.scene, BLADE, 2600, { shadow: false });
   swF = createSwarm(ctx.scene, FLOWER, 320, { shadow: false });
 }
-export function clearGrass() { SIDE[0] = SIDE[1] = null; LIST[0] = []; LIST[1] = []; }
+export function clearGrass() { SIDE[0] = SIDE[1] = null; LIST[0] = []; LIST[1] = []; CELL = null; }
 
 // 片側の 草を 作る（同じ シードなら 同じ 草＝ペアでも そろう）
 function grow(i, s) {

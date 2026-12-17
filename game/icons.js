@@ -19,12 +19,13 @@ import { IVAR } from './data/voliconvars.js';
 import { MINI_VAR } from './data/iconmodels.js';
 
 const S = 160, BIG = 288;   // 1まいの 大きさ（点）・店主の 似顔絵は 大きく（iPad で ぼやけない ように）
-let R = null, scene = null, cam = null, hold = null;
+let R = null, scene = null, cam = null, hold = null, stamp;
 const CACHE = new Map(), WIDE = { shield: 1, sled: 1, flipper: 1, crossbow: 1, twinblade: 1, axe: 1, hammer: 1, relic: 1 };   // アイコンで 太く しない 武器
 
 function init() {
   R = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   R.setPixelRatio(1); R.setSize(S, S, false); R.setClearColor(0x000000, 0);
+  stamp = document.createElement('canvas');
   scene = new T.Scene();
   scene.add(new T.HemisphereLight(0xe8f0f8, 0x8c8068, 1.25));
   const sun = new T.DirectionalLight(0xfff0d8, 2.4); sun.position.set(-2, 4, 3); scene.add(sun);
@@ -98,23 +99,27 @@ function diorama(dim) {
   return g;
 }
 
-// 撮る（frames こま・1こま ごとに 横に 回す）→ 画像の URL
-function shoot(id, tint, frames) {
-  if (!R) init();
-  const n = id.startsWith('keeper:') ? BIG : S; R.setSize(n, n, false);
-  const g = build(id, tint); hold.add(g);
-  const cv = document.createElement('canvas'); cv.width = n * frames; cv.height = n; const c2 = cv.getContext('2d');
-  for (let i = 0; i < frames; i++) {
-    spinIcon(g, i / frames * Math.PI * 2, frames === 1 ? -.55 : 0);
-    R.render(scene, cam); c2.drawImage(R.domElement, i * n, 0);
-  }
-  hold.remove(g);
-  let url = ''; try { url = cv.toDataURL(); } catch (_) { }
-  return url;
+// 同じ寸法で setSize すると描画バッファが初期化される。店主の大判との切替時だけ変更。
+function resize(n) {
+  if (R.domElement.width !== n) R.setSize(n, n, false);
 }
-function get(id, tint, frames) {
-  const key = id + ':' + tint + ':' + frames; if (CACHE.has(key)) return CACHE.get(key);
-  const u = shoot(id, tint, frames); CACHE.set(key, u); return u;
+
+// 静止画の転写先を共有。透過部分にひとつ前の絵を残さない。
+function get(id, tint) {
+  const key = id + ':' + tint;
+  if (CACHE.has(key)) return CACHE.get(key);
+  if (!R) init();
+  const n = id.startsWith('keeper:') ? BIG : S;
+  resize(n);
+  if (stamp.width !== n) stamp.width = stamp.height = n;
+  const g = build(id, tint); hold.add(g);
+  spinIcon(g, 0, -.55);
+  R.render(scene, cam); hold.remove(g);
+  const c = stamp.getContext('2d');
+  c.clearRect(0, 0, n, n); c.drawImage(R.domElement, 0, 0);
+  let url = ''; try { url = stamp.toDataURL(); } catch (_) { }
+  if (url) CACHE.set(key, url);
+  return url;
 }
 
 // カスタムの 色（効果の 中身で）
@@ -125,10 +130,10 @@ function tintOf(id, fx) {
   const s = f.s || f.to || (f.act && ({ chain: 'dmgBolt', burn: 'dmgFire', freeze: 'barrier', poison: 'heal', boom: 'heal', nova: 'atk', barrier: 'barrier', heal: 'heal' }[f.act.do]));
   return CUSTOM_C[s] || (f.t === 'vs' ? 0x9fe4ff : 0xe2bf6a);
 }
-export const iconURL = (id, tint) => get(id, tint, 1);
+export const iconURL = (id, tint) => get(id, tint);
 export const iconModel = (id, fx) => build(id, tintOf(id, fx));   // 展示の 模型（atelier.js）
 // HTML：とまった アイコン（cls に big など）・回る アイコン
-export const iconImg = (id, fx, cls = 'ic') => `<img class="${cls}" alt="" src="${get(id, tintOf(id, fx), 1)}">`;
+export const iconImg = (id, fx, cls = 'ic') => `<img class="${cls}" alt="" src="${get(id, tintOf(id, fx))}">`;
 export const iconSpin = (id, fx, cls = 'ic big') => `<canvas class="${cls} live" width="${S}" height="${S}" data-icon="${id}" data-tint="${tintOf(id, fx) ?? ''}"></canvas>`;
 
 // 回る アイコン：画面に ある canvas.live に 毎こま 模型を 描く（模型は おぼえる・見えている 物だけ）
@@ -138,7 +143,7 @@ export function updLiveIcons(dt, root = document) {
   liveT += dt;
   const list = root.querySelectorAll('canvas.live'); if (!list.length) return;
   if (!R) init();
-  R.setSize(S, S, false);
+  resize(S);
   for (const cv of list) {
     if (!cv.offsetParent) continue;
     const id = cv.dataset.icon, tint = cv.dataset.tint === '' ? null : +cv.dataset.tint, key = id + ':' + tint;

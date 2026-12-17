@@ -112,8 +112,8 @@ function init() {
 }
 
 // ぼかして 描く：自分で 箱ぼかしを 3回（どの ブラウザでも 同じ 見た目・canvas の filter は 使わない）
-function boxBlur(d, w, h, r) {
-  const t = new Uint8ClampedArray(d.length), n = r * 2 + 1, W = w * 4, last = w - 1, bottom = h - 1;
+function boxBlur(d, w, h, r, t, acc) {
+  const n = r * 2 + 1, W = w * 4, last = w - 1, bottom = h - 1;
   // 横：行ごとに（はしは はしの 色を のばす）
   for (let j = 0; j < h; j++) {
     const row = j * W;
@@ -124,7 +124,7 @@ function boxBlur(d, w, h, r) {
     }
   }
   // たて：列ごとの 合計を 持って、行の 順に 進む（たてに とぶと おそい。起動の ときに 100万点を 3回 通る）
-  const acc = new Int32Array(W);
+  acc.fill(0);
   for (let k = -r; k <= r; k++) { const row = Math.min(bottom, Math.max(0, k)) * W; for (let x = 0; x < W; x++) acc[x] += t[row + x]; }
   for (let i = 0; i < h; i++) {
     const row = i * W, add = Math.min(bottom, i + r + 1) * W, sub = Math.max(0, i - r) * W;
@@ -134,23 +134,37 @@ function boxBlur(d, w, h, r) {
     }
   }
 }
-function blurDraw(o, src, bw, bh, px) {
+function blurDraw(o, src, bw, bh, px, scratch) {
   o.drawImage(src, 0, 0, bw, bh);
   const r = Math.round(px); if (r < 1) return;
   const im = o.getImageData(0, 0, bw, bh);
-  for (let k = 0; k < 3; k++) boxBlur(im.data, bw, bh, r);
+  for (let k = 0; k < 3; k++) boxBlur(im.data, bw, bh, r, scratch.rgb, scratch.acc);
   o.putImageData(im, 0, 0);
 }
 
 // 景色を 撮って ぼかした 絵（w・h は 画面の 点）
 // level：soft（ホーム・出撃：遠くほど ぼける 被写界深度）／deep（装備・お店：しっかり ぼかす）／dusk（成績：夕方の 色）
-const BLUR = { morning:[1,0,0], soft: [2, 1, 0], dusk: [2, 1, 0], deep: [3, 3, 4] };
+const BLUR = { morning:[1,0,0], soft: [2, 1, 0], deep: [3, 3, 4] };
 export function backdrop(w, h, level) {
   w = Math.max(64, Math.round(w)); h = Math.max(64, Math.round(h));
-  const key = w + 'x' + h + level; if (CACHE.has(key)) return CACHE.get(key);
+  const key = w + 'x' + h + level;
+  if (CACHE.has(key)) {
+    const hit = CACHE.get(key);
+    CACHE.delete(key); CACHE.set(key, hit);
+    return hit;
+  }
+  // 夕景は通常の遠景と同じ構図・ぼかし。別のキャンバスで色だけを重ねる。
+  if (level === 'dusk') {
+    const src = backdrop(w, h, 'soft').image;
+    const out = document.createElement('canvas'); out.width = src.width; out.height = src.height;
+    const o = out.getContext('2d');
+    o.drawImage(src, 0, 0);
+    dusk(o, out.height);
+    return remember(key, out);
+  }
   if (!R) init();
   const morning=level==='morning'; const sc = morning?Math.min(1.8,1450/h):.5, bw = Math.round(w * sc), bh = Math.round(h * sc), asp = bw / bh;
-  R.setSize(bw, bh, false);
+  if (R.domElement.width !== bw || R.domElement.height !== bh) R.setSize(bw, bh, false);
   cam.aspect = asp; cam.fov = Math.min(68, Math.max(38, 2 * Math.atan(Math.tan(17 * Math.PI / 180) / asp) * 180 / Math.PI)); cam.updateProjectionMatrix();
   cam.position.set(-2, 10, 30); cam.lookAt(0, morning?-14:-2, -90);
   scene.fog.near=morning?25:70; scene.fog.far=morning?370:430;
@@ -161,25 +175,38 @@ export function backdrop(w, h, level) {
   LAYERS[0].position.x=morning?18:0;
   const out = document.createElement('canvas'); out.width = bw; out.height = bh; const o = out.getContext('2d');
   // 遠い 層から 順に 撮る：前の 層を ぼかした 絵を うしろに して 次の 層を 重ね、また ぼかす（遠い 層ほど 何度も ぼける）
-  let back = scene.userData.sky, tmp = null;
-  BLUR[level].forEach((px, k) => {
-    LAYERS.forEach((g, j) => { g.visible = j === k; });
-    scene.background = back; R.render(scene, cam);
-    blurDraw(o, R.domElement, bw, bh, px);
-    if (k < 2) { if (tmp) tmp.dispose(); const c = document.createElement('canvas'); c.width = bw; c.height = bh; c.getContext('2d').drawImage(out, 0, 0); tmp = back = new T.CanvasTexture(c); back.colorSpace = T.SRGBColorSpace; }
-  });
-  if (tmp) tmp.dispose();
-  if (level === 'deep') { o.fillStyle = 'rgba(28,36,50,.2)'; o.fillRect(0, 0, bw, bh); }
-  if (level === 'dusk') {   // 夕方：上は むらさき〜下は だいだいの 光
-    const gr = o.createLinearGradient(0, 0, 0, bh); gr.addColorStop(0, 'rgba(80,70,150,.26)'); gr.addColorStop(.45, 'rgba(255,140,100,.16)'); gr.addColorStop(1, 'rgba(255,190,120,.06)');
-    o.globalCompositeOperation = 'multiply'; o.fillStyle = 'rgb(255,228,204)'; o.fillRect(0, 0, bw, bh); o.globalCompositeOperation = 'source-over'; o.fillStyle = gr; o.fillRect(0, 0, bw, bh);
+  // ぼかしの作業領域は全層で共有。転写専用のキャンバスを作らず、直前の結果を直接背景にする。
+  const scratch = { rgb: new Uint8ClampedArray(bw * bh * 4), acc: new Int32Array(bw * 4) };
+  const back = new T.CanvasTexture(out); back.colorSpace = T.SRGBColorSpace;
+  try {
+    BLUR[level].forEach((px, k) => {
+      LAYERS.forEach((g, j) => { g.visible = j === k; });
+      scene.background = k ? back : scene.userData.sky;
+      if (k) back.needsUpdate = true;
+      R.render(scene, cam);
+      blurDraw(o, R.domElement, bw, bh, px, scratch);
+    });
+  } finally {
+    scene.background = scene.userData.sky;
+    back.dispose();
   }
+  if (level === 'deep') { o.fillStyle = 'rgba(28,36,50,.2)'; o.fillRect(0, 0, bw, bh); }
   if(morning){
     const wash=o.createLinearGradient(0,0,0,bh);
     wash.addColorStop(0,'rgba(16,71,183,.45)');wash.addColorStop(.32,'rgba(87,162,254,0)');
     wash.addColorStop(.58,'rgba(105,152,206,.09)');wash.addColorStop(1,'rgba(28,69,119,.8)');
     o.fillStyle=wash;o.fillRect(0,0,bw,bh);
   }
+  return remember(key, out);
+}
+
+function dusk(o, bh) {
+  const bw = o.canvas.width;
+  const gr = o.createLinearGradient(0, 0, 0, bh); gr.addColorStop(0, 'rgba(80,70,150,.26)'); gr.addColorStop(.45, 'rgba(255,140,100,.16)'); gr.addColorStop(1, 'rgba(255,190,120,.06)');
+  o.globalCompositeOperation = 'multiply'; o.fillStyle = 'rgb(255,228,204)'; o.fillRect(0, 0, bw, bh); o.globalCompositeOperation = 'source-over'; o.fillStyle = gr; o.fillRect(0, 0, bw, bh);
+}
+
+function remember(key, out) {
   const tex = new T.CanvasTexture(out); tex.colorSpace = T.SRGBColorSpace;
   if (CACHE.size > 6) { const k0 = CACHE.keys().next().value; CACHE.get(k0).dispose(); CACHE.delete(k0); }
   CACHE.set(key, tex); return tex;

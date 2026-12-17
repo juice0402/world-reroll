@@ -5,6 +5,7 @@ import { ctx } from './state.js';
 import { F } from './field.js';
 const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 let left,right;
+export function clearSeamBloom(){ left=right=null; }
 export function meeting(a,b){
   const has=k=>a===k||b===k;
   if(has('home'))return;
