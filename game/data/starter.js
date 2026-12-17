@@ -7,3 +7,11 @@ export const STARTERS = [
   { id: 'oakStaff', name: '杖', style: '魔法弾を連射' },
   { id: 'ironHammer', name: 'ハンマー', style: '周囲を吹き飛ばす' },
 ];
+
+// はじめに 1つ えらぶ スキル（12/18 しょーくん）。えらばなかった 物は スキル屋で 買う（値段は data/kit.js）。
+export const STARTER_SKILLS = [
+  { id: 'shock', style: '近くの敵をまとめて攻撃' },
+  { id: 'trail', style: '歩くと足もとで衝撃' },
+  { id: 'mend', style: '少しずつ体力を回復' },
+  { id: 'shell', style: 'バリアで身を守る' },
+];

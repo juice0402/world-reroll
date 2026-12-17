@@ -44,7 +44,7 @@ export const CUSTOMS = {
 };
 
 export const SKILLS = {
-  shock: { cost: null, fx: [{ t: 'on', ev: 'tick', every: 1.6, act: { do: 'nova', pow: B.shock, r: 2.6 } }] },
+  shock: { cost: { leaf: 10, sand: 10 }, fx: [{ t: 'on', ev: 'tick', every: 1.6, act: { do: 'nova', pow: B.shock, r: 2.6 } }] },
   trail: { cost: { sand: 15 }, fx: [{ t: 'on', ev: 'move', every: 3, act: { do: 'nova', pow: 60, r: 1.8 } }] },
   chainBolt: { cost: { gemShard: 18, prism: 1 }, fx: [{ t: 'on', ev: 'hit', cd: .8, act: { do: 'chain', n: 3, pow: 50, at: 'target' } }] },   // 連鎖雷：当てた 敵から 枝分かれ
   emberAura: { cost: { ember: 15, sand: 10 }, fx: [{ t: 'on', ev: 'tick', every: 4, act: { do: 'burn', r: 3, sec: 3 } }] },   // 炎の 輪：4秒ごとに まわりを 燃やす

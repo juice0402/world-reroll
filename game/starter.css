@@ -14,6 +14,12 @@
 .firstGrid small{font-size:clamp(10px,2.8vw,13px);color:#e5e2dc;line-height:1.4}
 .firstGrid .sel:after{content:"✓";position:absolute;right:5px;top:5px;color:#332810;background:var(--gold-face);border-radius:50%;font:bold 12px/18px sans-serif;width:18px}
 .firstGrid .sel b{color:#fff0c7}
+.firstStep{display:grid;gap:inherit}
+.firstPanel[data-step=weapon] [data-s=skill],.firstPanel[data-step=skill] [data-s=weapon],.firstPanel[data-step=weapon] [data-a=firstBack]{display:none}
+.firstGrid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.firstBtns{display:flex;gap:clamp(6px,2vw,12px)}
+.firstBtns .gold{flex:1}
+.firstBtns .glass{font:inherit;padding:0 1.1em;white-space:nowrap}
 @media(max-height:640px){
   .firstPanel{gap:6px;padding:0}
   .firstBrand{padding-block:0}

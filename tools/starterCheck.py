@@ -4,6 +4,7 @@ from shot import serve, OUT
 
 WEAPONS = ['ironSword','amberBlade','shortBow','twinBlades','oakStaff','ironHammer']
 KEY = 'world-reroll.save.v1'
+SKILLS = ['shock','trail','mend','shell']
 
 def check(br,name,url):
     page=br.new_page(viewport={'width':390,'height':844},has_touch=True)
@@ -25,6 +26,7 @@ def check(br,name,url):
         }""",h>w)
         if i<2: page.screenshot(path=str(OUT/f'starter-{name}-{w}.png'))
     page.set_viewport_size(dict(width=390,height=844))
+    assert page.locator('[data-a=trySkill]').count()==4 and not page.locator('[data-a=trySkill]').first.is_visible()
     for wid in WEAPONS:
         page.locator(f'[data-id="{wid}"][data-a=tryWeapon]').tap()
         assert page.locator('[data-a=tryWeapon][aria-pressed=true]').get_attribute('data-id')==wid
@@ -43,7 +45,29 @@ def check(br,name,url):
             page.wait_for_selector('#base[data-p=starter]')
         page.wait_for_timeout(600)
         page.locator(f'[data-a=tryWeapon][data-id="{wid}"]').tap()
-        page.evaluate("""()=>{const b=document.querySelector('[data-a=firstGo]');b.click();b.click();document.querySelector('#pauseBtn').click()}""")
+        sk=SKILLS[i%4]
+        page.evaluate("""()=>{const b=document.querySelector('[data-a=firstGo]');b.click();b.click()}""")   # 2度押しでは 出撃しない
+        assert page.locator('#base[data-p=starter] [data-a=trySkill]').first.is_visible() and not page.evaluate("key=>localStorage.getItem(key)",KEY)
+        if i==0:
+            for (w,h) in [(390,844),(320,568),(768,1024),(844,390)]:
+                page.set_viewport_size(dict(width=w,height=h)); page.wait_for_timeout(400)
+                page.evaluate("""portrait=>{
+                  const b=document.querySelector('#base');
+                  if(b.scrollWidth>b.clientWidth+1 || (portrait&&b.scrollHeight>b.clientHeight+1))throw Error('overflow '+b.scrollHeight+'/'+b.clientHeight);
+                  for(const e of b.querySelectorAll('.firstGrid.two button,.firstGrid.two small,[data-s=skill] h1,[data-s=skill] p,.firstBtns button'))
+                    if(e.scrollWidth>e.clientWidth+1)throw Error(e.textContent);
+                }""",h>w)
+                if w<400: page.screenshot(path=str(OUT/f'starter-skill-{name}-{w}.png'))
+            page.set_viewport_size(dict(width=390,height=844))
+            page.locator('[data-a=firstBack]').tap(); assert page.locator('[data-a=tryWeapon]').first.is_visible()
+            page.wait_for_timeout(500); page.locator('[data-a=firstGo]').tap()
+        page.wait_for_timeout(500)
+        page.locator(f'[data-a=trySkill][data-id="{sk}"]').tap()
+        page.evaluate("""()=>{document.querySelector('[data-a=firstGo]').click();document.querySelector('#pauseBtn').click()}""")
+        assert page.evaluate("""async ([sk,all])=>{
+          const {SAVE:s}=await import('./game/build.js');
+          return s.skills[0]===sk&&!s.skills[1]&&all.every(x=>!!s.own[x]===(x===sk))
+        }""",[sk,SKILLS]),sk
         assert page.evaluate("""async id=>{
           const {ctx:c}=await import('./game/state.js');
           const {SAVE:s}=await import('./game/build.js');
