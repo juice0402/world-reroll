@@ -14,7 +14,7 @@ const key = (x, y, z) => (x + 128) * 65536 + (y + 128) * 256 + (z + 128);
 // レシピの 道具：put 1こ・box 箱・orb 玉（gem＝ひし形）・line 線・hoop 輪・crystal 結晶・handle 柄
 function tools(map, pal, ox = 0, oy = 0, oz = 0) {
   const b = {};
-  b.put = (x, y, z, c) => { x = round(x) + ox; y = round(y) + oy; z = round(z) + oz; map.set(key(x, y, z), [x, y, z, pal[c] ?? c]); };
+  b.put = (x, y, z, c) => { x = round(x) + ox; y = round(y) + oy; z = round(z) + oz; if (b.soft && map.has(key(x, y, z))) return; map.set(key(x, y, z), [x, y, z, pal[c] ?? c]); };   // b.soft＝すでに ある こまは ぬりかえない（つきぬけて 見えない ように）
   b.cut = (x, y, z) => map.delete(key(round(x), round(y), round(z)));
   b.box = (x, y, z, a, e, d, c) => { for (let i = x; i <= a; i++) for (let j = y; j <= e; j++) for (let k = z; k <= d; k++) b.put(i, j, k, c); };
   b.orb = (x, y, z, a, e, d, c, gem = false) => {
