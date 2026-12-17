@@ -45,6 +45,22 @@ for (const lite of [true,false]) {
     });
   }
 }
+// 出撃時の 分割生成（lazy）：はじめは 箱の まま 見せ、こまを またいで 同じ 形に なる
+initField('grass','desert',23);
+const want=F.sides.map(s=>s.st.children.map(m=>[m.geometry.attributes.position.array.slice(),m.geometry.index.array.slice()]));
+initField('grass','desert',23,true);
+assert.ok(F.sides.every(s=>s.im.visible&&!s.st&&s.G));
+for(let n=0;n<5000&&F.sides.some(s=>!s.st);n++)updField(1/60);
+F.sides.forEach((s,i)=>{
+  verify(s);
+  assert.equal(s.st.children.length,want[i].length);
+  s.st.children.forEach((m,k)=>{
+    assert.deepEqual(m.geometry.attributes.position.array,want[i][k][0]);
+    assert.deepEqual(m.geometry.index.array,want[i][k][1]);
+  });
+});
+initField('grass','desert',23,true);warnSide(0,TUNE.warnSec);updField(.1);   // 作る とちゅうで 警告：箱の まま 動く
+assert.ok(F.sides[0].im.visible&&!F.sides[0].lazy);
 rebuildSide(1,'snow',17);
 clearField();clearField();
 assert.ok(F.sides.every(s=>s===null));

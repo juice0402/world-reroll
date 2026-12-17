@@ -93,6 +93,7 @@ const layerOf = z => z < -150 ? 0 : z < -45 ? 1 : 2;
 const LAYERS = [];
 function init() {
   R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });   // すけない 絵だけ（すけた 層を 重ねると iPad で 色の ちりが 出た）
+  R.debug.checkShaderErrors = false;   // シェーダーの 記録を 毎回 読まない（つまりを へらす）
   R.setPixelRatio(1);
   scene = new T.Scene();
   const sky = document.createElement('canvas'); sky.width = 2; sky.height = 256; const g = sky.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 256);
@@ -142,6 +143,17 @@ function blurDraw(o, src, bw, bh, px, scratch) {
   o.putImageData(im, 0, 0);
 }
 
+// 朝の 大きい 絵の うっすら ぼかし：半分に ちぢめて 戻す（点を 読み出さない・100万点の 箱ぼかしを しない）
+let HALF = null;
+function softDraw(o, src, bw, bh) {
+  const hw = Math.ceil(bw / 2), hh = Math.ceil(bh / 2);
+  if (!HALF) HALF = document.createElement('canvas');
+  HALF.width = hw; HALF.height = hh;
+  HALF.getContext('2d').drawImage(src, 0, 0, hw, hh);
+  o.drawImage(HALF, 0, 0, hw, hh, 0, 0, bw, bh);
+  HALF.width = HALF.height = 1;
+}
+
 // 景色を 撮って ぼかした 絵（w・h は 画面の 点）
 // level：soft（ホーム・出撃：遠くほど ぼける 被写界深度）／deep（装備・お店：しっかり ぼかす）／dusk（成績：夕方の 色）
 const BLUR = { morning:[1,0,0], soft: [2, 1, 0], deep: [3, 3, 4] };
@@ -175,21 +187,28 @@ export function backdrop(w, h, level) {
   LAYERS[0].position.x=morning?18:0;
   const out = document.createElement('canvas'); out.width = bw; out.height = bh; const o = out.getContext('2d');
   // 遠い 層から 順に 撮る：前の 層を ぼかした 絵を うしろに して 次の 層を 重ね、また ぼかす（遠い 層ほど 何度も ぼける）
-  // ぼかしの作業領域は全層で共有。転写専用のキャンバスを作らず、直前の結果を直接背景にする。
-  const scratch = { rgb: new Uint8ClampedArray(bw * bh * 4), acc: new Int32Array(bw * 4) };
+  // ぼかさない 層は 次の 層と いっしょに 1回で 撮る（朝は 遠景 → 中景＋近景 の 2回）
+  const px = BLUR[level]; let scratch = null;
   const back = new T.CanvasTexture(out); back.colorSpace = T.SRGBColorSpace;
   try {
-    BLUR[level].forEach((px, k) => {
-      LAYERS.forEach((g, j) => { g.visible = j === k; });
+    for (let k = 0; k < 3; k++) {
+      let e = k; while (e < 2 && px[e] === 0) e++;
+      LAYERS.forEach((g, j) => { g.visible = j >= k && j <= e; });
       scene.background = k ? back : scene.userData.sky;
       if (k) back.needsUpdate = true;
       R.render(scene, cam);
-      blurDraw(o, R.domElement, bw, bh, px, scratch);
-    });
+      if (morning && px[e] === 1) softDraw(o, R.domElement, bw, bh);
+      else {
+        if (px[e] >= 1 && !scratch) scratch = { rgb: new Uint8ClampedArray(bw * bh * 4), acc: new Int32Array(bw * 4) };   // 作業の 入れ物は 全層で 1つ
+        blurDraw(o, R.domElement, bw, bh, px[e], scratch);
+      }
+      k = e;
+    }
   } finally {
     scene.background = scene.userData.sky;
     back.dispose();
   }
+  if (morning) R.setSize(4, 4, false);   // 朝の 絵は 大きい（約 100万点）：撮りおわったら 描く 面を 手放す
   if (level === 'deep') { o.fillStyle = 'rgba(28,36,50,.2)'; o.fillRect(0, 0, bw, bh); }
   if(morning){
     const wash=o.createLinearGradient(0,0,0,bh);

@@ -71,6 +71,7 @@ let R2 = null, scene, cam, hold, flash, bits, size = '';
 const MODELS = new Map();
 function init() {
   R2 = new T.WebGLRenderer({ alpha: true, antialias: true });
+  R2.debug.checkShaderErrors = false;   // シェーダーの 記録を 毎回 読まない（つまりを へらす）
   R2.setPixelRatio(1); R2.setClearColor(0x000000, 0);
   scene = new T.Scene(); cam = new T.OrthographicCamera();
   const key = new T.DirectionalLight(0xffefdb, 2.35); key.position.set(-3, 4, 3);

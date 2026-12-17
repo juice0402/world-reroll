@@ -75,16 +75,17 @@ export function clearField() {
 }
 
 // 両側を 作りなおす（はじめ・もう一度）
-export function initField(dimL, dimR, seed = 1) {
+// lazy：出撃の ときは 箱の まま 見せて、まとめた 形は こまを またいで 作る（出撃を 押した しゅんかんの 止まりを へらす）
+export function initField(dimL, dimR, seed = 1, lazy = false) {
   clearField();
   F.W = TUNE.fieldW; F.H = TUNE.fieldH; F.hw = F.W / 2; F.split = makeSplit(seed);
   F.res = Math.max(1, (ctx.lite ? Math.min(2, TUNE.res) : TUNE.res) | 0);   // エフェクト軽減の ときは こまかさ 2（冒険の はじめに 決めて、とちゅうの 作りかえも 同じ）
   F.sides = [makeSide(0, dimL, seed * 7 + 1), makeSide(1, dimR, seed * 7 + 2)];
-  for (const s of F.sides) { rest(s); still(s, true); }
+  for (const s of F.sides) { rest(s); if (lazy) s.lazy = true; else still(s, true); }
 }
 
 // ロール（roll.js から）
-export function warnSide(i, sec) { const s = F.sides[i]; s.state = 'warn'; s.t = 0; s.warnSec = sec; still(s, false); }
+export function warnSide(i, sec) { const s = F.sides[i]; s.state = 'warn'; s.t = 0; s.warnSec = sec; s.lazy = false; still(s, false); }
 export function collapseSide(i) { const s = F.sides[i]; s.state = 'fall'; s.t = 0; }
 export function rebuildSide(i, dim, seed) {
   drop(F.sides[i]); const s = makeSide(i, dim, seed); s.state = 'build'; s.t = 0; F.sides[i] = s; animate(s, 0);
@@ -141,6 +142,7 @@ function animate(s, dt) {
     }
     s.im.instanceMatrix.needsUpdate = true;
     if (s.t > TUNE.buildSec) { s.state = 'ok'; rest(s); still(s, true); }
+  } else if (s.state === 'ok' && s.lazy) { finishGround(s, 4); if (s.st) { s.lazy = false; still(s, true); }   // 出撃の はじめ：1こま 4ms まで
   } else if (s.state === 'ok' && !(s.st && s.st.visible)) { s.shook = false; rest(s); paint(s); still(s, true); }   // 警告が とちゅうで おわった
   else if (s.shook) { s.shook = false; rest(s); paint(s); }
 }

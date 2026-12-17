@@ -24,6 +24,7 @@ const CACHE = new Map(), WIDE = { shield: 1, sled: 1, flipper: 1, crossbow: 1, t
 
 function init() {
   R = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  R.debug.checkShaderErrors = false;   // シェーダーの 記録を 毎回 読まない（つまりを へらす）
   R.setPixelRatio(1); R.setSize(S, S, false); R.setClearColor(0x000000, 0);
   stamp = document.createElement('canvas');
   scene = new T.Scene();

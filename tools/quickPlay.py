@@ -33,7 +33,10 @@ PROBE = """async () => {
     const start=performance.now();
     __newRun(0);
     const ms=Math.round(performance.now()-start);
-    check(F.sides.every(s=>s.st?.visible)&&__ctx.mode==='battle','field');
+    check(F.sides.every(s=>s.im.visible||s.st?.visible)&&__ctx.mode==='battle','field');
+    // 地形のまとめは出撃後にこまをまたいで作る。
+    for(let n=0;n<3000&&F.sides.some(s=>!s.st?.visible);n++)__step(1);
+    check(F.sides.every(s=>s.st?.visible&&!s.im.visible),'field merged');
     const scratch=F.sides.filter(s=>s.G).length;
     check(!scratch,"ground workspace");
     __step(3);

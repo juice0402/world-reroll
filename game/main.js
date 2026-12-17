@@ -68,6 +68,7 @@ stage.scene.fog = new T.Fog(0xb4d4e8, 60, 120);
 }
 const fwd = new T.Vector3();
 let pDrawn = false;   // 一時停止中に 1回 描いたか
+stage.renderer.debug.checkShaderErrors = isDev;   // ふだんは シェーダーの 記録を 読まない（はじめて 描く ときの つまりを へらす）
 const cam = createCamera(stage.cam), vox = createVoxBatch(stage.scene);
 Object.assign(ctx, { stage, scene: stage.scene, cam, stageEl, rnd: makeRnd(fixedScene ? 7 : (Date.now() % 100000) + 1), shake: 0 });
 
@@ -150,7 +151,7 @@ function startRun(start = 0, training = 0) {
   ctx.B = calc(); applyLook(); ctx.mode = 'battle'; hideBase(); $('app').classList.remove('inbase');
   const seed = training ? PRACTICE.seed : fixedScene ? 1 : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
   clearImpact();
-  if (training) initField('home','home',seed); else initField('grass', 'desert', seed);
+  if (training) initField('home', 'home', seed, !fixedScene); else initField('grass', 'desert', seed, !fixedScene);   // 撮影の 場面は すぐ 作る
   initRoll(0, seed, start || 0);
   if (!training) startDiary(ctx.R.roll,sideDim(0),sideDim(1));
   resetPlayer(...safeStart(-1.5, 6)); initProc(); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
