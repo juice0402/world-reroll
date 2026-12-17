@@ -7,6 +7,7 @@ const turn=.32, size=192, cache=new Map();
 let renderer, scene, cam, focus, clock=0;
 function init() {
   renderer=new T.WebGLRenderer({alpha:true,antialias:true});
+  renderer.debug.checkShaderErrors = false;   // シェーダーの 記録を 毎回 読まない（つまりを へらす）
   renderer.setSize(size,size,false);
   scene=new T.Scene();
   scene.add(new T.HemisphereLight(0xfff5ed,0x9c8b93,1.72));
