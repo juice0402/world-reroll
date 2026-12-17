@@ -1,6 +1,8 @@
 // スティックの 玉：すきとおった 白い ガラスの 玉（上は うすい 白・下は 真珠の 白・あいだに 虹色の 光の 波・全体に うすい 虹の 膜）。ふちは 線なし・まわりへ ぼやけて とける
 // こさは TUNE.orbA（12/15 しょーくん「透明度もっと上げて」「白基調で虹っぽく」）
-// 押している 向きに 光の 波が よって うねる（たおすほど 大きく 速く・玉も 少し そちらへ）。キャンバス 1まい（毎こま 描く）
+// 押している 向きに 光の 波が よって うねる（たおすほど 大きく 速く・玉も 少し そちらへ）。キャンバス 1まい
+import { WALK_VIEW as V } from './data/tune.js';
+let paintT=0, last, ratio=0;
 let cv = null, g = null, size = 0, ang = Math.PI / 2, off = .12, amp = .05, ph = 0, lx = 0, ly = 0, glow = 0;
 const turn = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
 
@@ -8,14 +10,23 @@ export function mountOrb(el) { cv = document.createElement('canvas'); cv.classNa
 
 // st：stick.state()（on・x・y〔-1〜1〕・k たおした 強さ）・R：玉の 半径（点）
 export function drawOrb(dt, st, R, A = .55) {
-  if (!g) return; cv.style.opacity = A;
+  if (!g) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1), S = Math.ceil(R * 2 + 28);
-  if (S !== size) { size = S; cv.width = cv.height = S * dpr; cv.style.width = cv.style.height = S + 'px'; cv.style.margin = `${-S / 2}px 0 0 ${-S / 2}px`; }
+  const resize=S!==size || dpr!==ratio;
+  if (resize) { size = S; ratio = dpr; cv.width = cv.height = S * dpr; cv.style.width = cv.style.height = S + 'px'; cv.style.margin = `${-S / 2}px 0 0 ${-S / 2}px`; }
   const k = st.on ? st.k : 0, f = q => Math.min(1, dt * q);
   ang = turn(ang, st.on && k > .05 ? Math.atan2(st.y, st.x) : Math.PI / 2, f(9));
   off += ((st.on ? .1 + .4 * k : .12) - off) * f(6); amp += (.05 + .14 * k - amp) * f(6); glow += ((st.on ? .4 + .6 * k : 0) - glow) * f(8);
   ph += dt * (1.1 + 6 * k);
   lx += ((st.on ? st.x * R * .58 : 0) - lx) * f(10); ly += ((st.on ? st.y * R * .58 : 0) - ly) * f(10);
+  // 入力・追従は毎こま。押し始め・方向の変更・指を離した時はその場で描き、
+  // 同じ向きの間だけガラスの波の再描画を減らす。
+  paintT+=dt;
+  const changed=resize || !last || last.on!==st.on || last.x!==st.x || last.y!==st.y;
+  if (!changed && paintT < 1/V.orbHz) return;
+  paintT=changed ? 0 : paintT % (1/V.orbHz);
+  last=st;
+  if (cv.style.opacity !== String(A)) cv.style.opacity=A;
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, S, S); g.translate(S / 2, S / 2);
   // 外周は 固定。内側の 真珠だけが 指を 追う
   g.save();
