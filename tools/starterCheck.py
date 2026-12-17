@@ -78,6 +78,8 @@ def check(br,name,url):
     page.wait_for_selector('#base[data-p=home]')
     data=page.evaluate('k=>JSON.parse(localStorage.getItem(k))',KEY)
     assert data['gear']['weapon']==WEAPONS[-1] and all(data['own'][x] for x in WEAPONS)
+    assert data['skills'][0]==SKILLS[1] and [x for x in SKILLS if data['own'].get(x)]==[SKILLS[1]],data['own']   # 読み直しても えらんだ 1つだけ
+    assert all(data['own'].get(x) for x in ['sharp','quick','wall','swift'])
     page.wait_for_timeout(600)
     page.locator('.hb[data-p=gear]').tap()
     page.locator('[data-a=sel][data-k=weapon]').tap()

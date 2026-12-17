@@ -3,10 +3,10 @@ import { GEAR } from './gear.js';
 // 個別の討伐条件がある装備は通常の入荷表に入れない。
 import { CATALOG_ROLLS } from './tune.js';
 const batches = [
-  // はじめの6本、衝撃波・歩き・回復・守り。槍と斧は はじめから 鍛冶屋に 並ぶ（12/17 しょーくん：買える 武器が ゼロだと 目標が なくなる）
-  'ironSword amberBlade shortBow twinBlades oakStaff ironHammer ironSpear woodAxe cloth ironMail luckyCharm featherPin shock trail mend shell sharp quick wall swift blast heal',
+  // はじめの6本、衝撃波・歩き・回復・守り。カスタムは 4つ 持って 始まり、3つ（急所ねらい・生命・ひろがり）が 宝石屋に 並ぶ（12/18）。槍と斧は はじめから 鍛冶屋に 並ぶ（12/17 しょーくん：買える 武器が ゼロだと 目標が なくなる）
+  'ironSword amberBlade shortBow twinBlades oakStaff ironHammer ironSpear woodAxe cloth ironMail luckyCharm featherPin shock trail mend shell sharp quick wall swift keen vital wide blast heal',
   // 最初の帰還前から、攻撃と生存の選択
-  'windCape heartLocket sproutBell counter critWave lifeStrike vital keen wide gale',
+  'windCape heartLocket sproutBell counter critWave lifeStrike gale',
   // 防御と回復
   'roundShield bellRelic furCoat mageRobe ironHeart shellGuard lifeRing autoWall healWave lastStand bulwark mender leech barrier',
   // 氷・毒・火
