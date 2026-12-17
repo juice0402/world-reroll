@@ -31,6 +31,48 @@ def cases(group):
     if group=='smoke':
         yield job(initial)
         yield job(kit(1),start=9,boss=1,seconds=100,render=5)
+    if group=='idle-control':
+        # 比較用。回復ツリーの余剰回復→バリアだけ外し、浮いた2点は振り直さない。
+        for row in cases('idle-boss'):
+            b=row['build']
+            yield dict(row,build=dict(b,tree=[x for x in b['tree'] if x!='h4']))
+    if group=='idle-boss':
+        # 近接後は移動・必殺技を止める。到達していない試行は区別する。
+        for boss in range(1,7):
+            yield job(kit(9),11,49,150,boss=boss,navigate=True,paired=True,idleBoss=True)
+    if group=='sustain':
+        # 回復型で武器だけを変更。星4種は共鳴3段と回復を両立した型も別に測る。
+        heal=kits[9][1]
+        for boss in range(1,7):
+            for w in ('greatsword','bow','twinblade','staff','hammer'):
+                yield job(kit(9,w),11,49,360,boss=boss,navigate=True,paired=True)
+            for w,skill,custom,acc in [
+                    ('prismSeed','chainBolt','frostEdge','stormCharm'),
+                    ('chorusBell','callPen','pack','bellCharm'),
+                    ('choirHorn','echoHit','echo','ripplePin'),
+                    ('binaryNest','streamShot','pierce','pierceShard')]:
+                hybrid=dict(heal,weapon=w,skills=[skill,*heal['skills'][1:]],
+                            custom=[*heal['custom'][:-1],custom],acc=['mendEdge',acc])
+                yield job((w+'回復-3',hybrid),11,49,360,boss=boss,navigate=True,paired=True)
+    if group=='report':
+        # 同じ初期配置・移動方針。初期6種は共通構成、星4種は共鳴3/3と共鳴なしを比較。
+        common=kits[1][1]
+        tuned={
+            'prismSeed':dict(kits[6][1],custom=['frostEdge',*kits[6][1]['custom'][1:]]),
+            'chorusBell':kits[10][1],
+            'choirHorn':dict(common,acc=['ripplePin','amberFang'],custom=['echo',*common['custom'][1:]]),
+            'binaryNest':kits[13][1],
+        }
+        for start in (49,9,29):
+            for boss in range(1,7):
+                builds=[kit(1,w) for w in ('sword','greatsword','bow','twinblade','staff','hammer')]
+                builds.extend([kit(9),EXTREME[7]])
+                for w,b in tuned.items():
+                    # 汎用構成の反響撃だけ外し大声筒も共鳴0に
+                    builds.append((w+'-0',dict(common,weapon=w,skills=['shock','critWave','mend'])))
+                    builds.append((w+'-3',dict(b,weapon=w)))
+                for b in builds:
+                    yield job(b,11,start,360,boss=boss,navigate=True,paired=True)
     if group=='extended':
         for boss in range(1,7):
             for b in (kit(9),EXTREME[7]):
@@ -121,7 +163,7 @@ def run(args):
             pg.goto(f'http://127.0.0.1:{server.server_port}/index.html?dev=1',timeout=90000)
             pg.wait_for_function('window.__ctx && window.__boot',timeout=90000)
             pg.evaluate(Path(__file__).with_suffix('.js').read_text())
-            if args.group in ('soak','cycles','rate','detour'):
+            if args.group in ('idle-control','idle-boss','sustain','report','soak','cycles','rate','detour'):
                 pg.evaluate('window.requestAnimationFrame=()=>0')
             client=None if args.web else pg.context.new_cdp_session(pg)
             begin=time.monotonic()
@@ -147,7 +189,7 @@ def run(args):
 
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
-    ap.add_argument('group',choices=('smoke','grow','pairs','matrix','route','boss','gate','full',
+    ap.add_argument('group',choices=('idle-control','idle-boss','sustain','report','smoke','grow','pairs','matrix','route','boss','gate','full',
                     'cycles','soak','high','heal','rate','detour','extended','legal-matrix','legal-route','legal-boss'))
     ap.add_argument('--web',action='store_true')
     ap.add_argument('--part',type=int,default=0)

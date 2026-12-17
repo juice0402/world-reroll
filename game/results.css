@@ -64,3 +64,19 @@
 @media(prefers-reduced-motion:reduce){.rsSparks,.rsPanel .big3:after,.rsPrizes:after{display:none}.rsPath>div,.rsPanel .mt2{animation:none}}
 .uiQuiet .rsSparks,.uiQuiet .rsPanel .big3:after,.uiQuiet .rsPrizes:after{display:none}
 .uiQuiet .rsPath>div,.uiQuiet .rsPanel .mt2{animation:none}
+
+#base .rsNews{border-color:#eac17888;color:var(--shine);background:linear-gradient(110deg,#634933,#39313b);min-height:44px}
+#sList .rsGood{display:flex;align-items:center;gap:8px;flex:none;padding:9px;text-align:left;min-height:56px;line-height:1.4}
+.rsGood .rsIcon,.rsGood img{flex:none;display:block;width:34px;height:34px}
+.rsGood span{flex:1;min-width:0;white-space:normal;font-weight:700;font-size:14px}
+.rsGood small{display:block;font-size:11px;color:var(--gd2)}
+.rsGood b{font-size:11px;color:#acedd1}
+.rsGood svg{width:14px;height:14px}
+.rsRecap{border-radius:12px;background:linear-gradient(115deg,#594337,#383038);padding:11px;color:#ffe1aa}
+.rsRecap .sr+.sr,.rsReport details .sr{margin-top:7px}
+.rsReport summary{padding:12px 0;font-size:13px;font-weight:700;color:var(--gd2);cursor:pointer}
+.rsReport details{border-top:1px solid var(--line)}
+.rsReport .sr{flex-wrap:wrap;gap:3px}
+.rsReport .sr span{white-space:normal;overflow-wrap:anywhere}
+.rsReport .sr b{margin-left:auto;white-space:normal;text-align:right}
+.rsHit{padding-bottom:7px;background:linear-gradient(90deg,#efc27c var(--share),#ffffff16 var(--share)) left bottom/100% 3px no-repeat}

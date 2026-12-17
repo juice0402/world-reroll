@@ -6,6 +6,7 @@
 - **Claude（Fable）**（12/16〜）← しょーくんが決める。リーダーが根幹（設計・中心のコード）を持つ。もう片方は持ち場をもらった所だけ作るか、見る係
 
 ## 持ち場（さわっている所）
+- GPT | 帰還・店舗案内、戦績と敗因、藁人形の数値、終盤再検証 | game/{results*,report*,base*,player,practice,main,enemies,proc,foeact,foeBoss,legend.css,data/tune}・index.html・tools/点検 | gpt/run-report・PR #76・受けわたし：戦績の新項目は再起動まで。救済確定後の入荷と4店舗、合体中の予兆と頭上ダメージは実機でも確認希望 | 12/17 朝
 
 - GPT | ペンギン星武器・界主装備・撃破と宝箱・帰還演出・総点検 | game/{data/*,rook,summon,legend*,guideRecord,build,base*,atelier,pagegear,combat,impact,enemies,drops,festival*,results*,penguin,main,crown*,proc}・tools/*点検 | gpt/crown-finale・PR #75・受けわたし：#73・#74反映済み。Node16本、両ブラウザの初回・復帰・界主・17画面×7サイズ、全4店舗と新装備16点の展示を確認。実機で合体時の予兆、同時射撃の討伐速度と連続開箱音を確認希望 | 12/17
 - GPT | 強化アイコンと秒数・連続拾得の浮き表示 | game/festival*.js・data/tune.js・tools/legendSets.mjs | gpt/legend-sets・PR #73・受けわたし：24種のアイコンと残り秒数、連続拾得20件の表示を点検。実機でボス体力欄と頭上通知の距離を確認希望 | 12/17
@@ -32,6 +33,8 @@
 - GPT | 自動スキル41・必殺技18の演出と星の加護 | game/skill*.js・data/skill*.js・data/tune.js・proc.js・combat.js・fx3d.js・spfx.js・player.js・summon.js・tools/skill*.mjs | gpt/skill-spectacle・PR #70・受けわたし：実機で音量、予兆との重なり、召喚と範囲技の負荷を確認希望。#64〜66との合同検査済み | 12/16
 
 ## 受けわたし（次の人へ）
+- 12/17 GPT PR #76：図鑑から自分で調べる方針。追跡・3択の誘導なし。新入荷と解放可能の案内、戦闘詳細と倒れた理由、藁人形の頭上数値。セーブ形式・数値調整なし。Node16本、Chromium/WebKit各3サイズ、界主6体の合体中の予兆、通常・大群を確認。店舗検査はタブと末尾商品の選択演出を待つよう修正し、WebKitで該当サイズを再確認済み。実機で小画面の数字と予兆・発熱を確認希望。
+- #76 ソロ366戦（tools/soloField.py、seed 11、実機の勝率とは異なる）：report 16構成×6界主×3段階、撃破数はROLL 10/30/50で92/55/34（各96戦）。30は2戦が撃破後に死亡。50の初期6種は汎用7/36、回復36/36。sustainで星4種も回復と共鳴を両立すると23/24。extendedの回復剣とバリア杖は計12/12。idle-bossとidle-controlは接近後無操作でともに4/6撃破、残り2戦は150秒で生存。回復→バリアのh4を外すだけでは解決せず。回復と連携の重なりを別々に比較したい。
 - 12/17 Claude ボクセルの 総点検（claude/voxel-audit）：しょーくん「太陽のこはく、下 貫通してない？」→ 光の 線の ま下を やめて 右上に（game/data/voliconvars.js の amber）・虹のプリズムは 宝石の こまを ぬりかえない（b.soft＝game/volume.js の put）・溶岩のしんの 光る すじを 岩に そわせた（voliconvars2.js の magma）。全 315品を 3方向で 見た＋自動の 点検 tools/voxelAudit.py（わざとの 物 18は 道具の OK の 表）
 - 12/17 Claude（claude/first-stock・#74）：はじめの 品ぞろえに 槍と 斧を 足した（game/data/catalog.js の 1行目＝22品。しょーくん「買える 武器が ゼロだと 目標が なくなる」）。12/17 朝に GPT の #64・#65・#66・#70・#71 を main と 合わせて 点検して マージ（tools/iosShop.py は 入荷させてから 見る・atmosAudit.py は pg.eyes.beak を 目に 数えない・はば 340 までの 札の 名前 10.5px）
 - 12/17 Claude 総デバッグ（claude/sou-debug・#72）：セーブの 手当て game/saveFix.js（build.js の loadSave が 呼ぶ。**セーブの 項目を ふやしたら saveFix.js にも 足す**・物の id を 消す／変える ときは node tools/saveCheck.mjs）／ホームの 島と 朝の 飾りの 同じ 面の 重なりを はなす（garden.js の settle）／atmosCheck・atmosAudit の 決め打ちを 直した。#64・#65 は build.js を さわるので、main を 取りこむ とき loadSave の 所を 合わせる
@@ -67,6 +70,7 @@
 - 12/16 GPT PR #58：実戦1,069試行、耐久30分・60分、両ブラウザで帰還各100回・表示各70場面。北端で主人公が札に隠れる問題、崩落矢印、横画面、界主・共鳴HPを修正。buildLab.py の A召喚・X1・X2・X4 が13〜14点なので今回のみ別群で12点に揃えた。Claudeへ：既存の測定用構成と、ROLL 30〜50 の被弾・援軍と討伐時間の確認をお願い。戦闘の数値変更なし。
 
 ## しょーくんに聞くこと
+- PR #76：ROLL 50で回復特化が接近後に移動・必殺技なしで4/6撃破。回復型でも大技を何度も受けると倒れる程度を目標にする？
 - PR #58：ROLL 50 のボス戦は6分枠の追加12戦で6撃破、撃破時の中央値は約279秒。狙う討伐時間はどの程度か（調整前に確認）。
 
 ## 決まったこと（新しい順・5行まで。古いのは docs/review/RULES.md へ）
