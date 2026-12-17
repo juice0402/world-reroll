@@ -9,7 +9,7 @@ import { ctx } from './state.js';
 
 const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), P = new T.Vector3(), S = new T.Vector3();
 const C = new T.Color(), WARN = new T.Color(0xd8644a), CRACK = new T.Color(0x3b2e26);
-const MAT = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .92, metalness: 0 });
+const MAT = new T.MeshLambertMaterial({ color: 0xffffff });   // 地面は 画面の 大半：つやの 計算の ない 軽い 材料（熱を へらす）
 const NB = 10;   // 箱 1つの 数字：x y z はば 高さ おく 回り 層 列（中心からの 近さ 0〜1） 乱数
 export const F = { W: 32, H: 48, hw: 16, res: 3, sides: [null, null], split: new Int16Array(48).fill(16) };
 

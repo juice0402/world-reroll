@@ -3,12 +3,13 @@
 // ・adapt のとき：重い 端末で 1こまが ずっと おそい（42こま／秒 より 下）なら、画の こまかさ（pixel ratio）を 1段 下げる。
 //   ずっと 速ければ 1段 もどす。もどして また おそくなった 段へは もう もどさない（行ったり来たりしない）
 const STEP = 1000 / 60;
-const SLOW = 1000 / 42, FAST = 1000 / 57;   // 平均の 1こま（ms）
+const FAST = 1000 / 57;   // 平均の 1こま（ms）。おそいの 線は o.slowFps（なければ 42）
 const SLOW_SEC = 3, FAST_SEC = 20, WARM_SEC = 4;   // おそい／速いが これだけ 続いたら・はじめと もどった あとの この秒は 見ない
 
 export function createPace(renderer, o = {}) {
   const base = Math.min(window.devicePixelRatio || 1, o.max || 2);
-  const levels = [base, base * .8, base * .65].map(v => Math.max(1, Math.round(v * 100) / 100)).filter((v, i, a) => i === 0 || v < a[i - 1]);
+  const SLOW = 1000 / (o.slowFps || 42);
+  const levels = (o.steps || [1, .8, .65]).map(k => base * k).map(v => Math.max(1, Math.round(v * 100) / 100)).filter((v, i, a) => i === 0 || v < a[i - 1]);
   let lv = 0, cap = 0, raised = false, acc = 0, prev = 0, last = 0, avg = STEP, slowT = 0, fastT = 0, warm = WARM_SEC;
   renderer.setPixelRatio(levels[0]);
 

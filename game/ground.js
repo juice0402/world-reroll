@@ -9,7 +9,7 @@ import { WALK_VIEW } from './data/tune.js';
 // 箱と同じ16ビットの索引。帯が大きいときは従来どおり自動選択。
 const Index16 = BOX.index.constructor;
 const EPS = 1e-3, BAND = 12;
-export const GMAT = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .92, metalness: 0, vertexColors: true });
+export const GMAT = new T.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });   // field.js の MAT と 同じ 軽い 材料
 
 // 帯ごとの 入れ物（のびる 配列）
 function sink() { return { p: new Float32Array(3072), c: new Float32Array(3072), nm: new Float32Array(3072), nv: 0, counts: [0,0,0,0] }; }

@@ -14,7 +14,8 @@ const names = new Set();
 for (const f of [...walk(join(ROOT, 'engine')), ...walk(join(ROOT, 'game'))]) {
   for (const m of readFileSync(f, 'utf8').matchAll(/\bT\.([A-Za-z_][A-Za-z0-9_]*)/g)) names.add(m[1]);
 }
-const list = [...names].sort();
+const THREE = await import('three');   // T という 名前の べつの 変数（T.length など）を 拾わない ように、three に ある 名前だけ
+const list = [...names].filter(n => n in THREE).sort();
 const out = await build({
   stdin: { contents: `export { ${list.join(', ')} } from 'three';`, resolveDir: join(ROOT, 'tools'), loader: 'js' },
   bundle: true, format: 'esm', minify: true, treeShaking: true, legalComments: 'inline', target: 'es2020', write: false,
