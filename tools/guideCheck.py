@@ -45,7 +45,7 @@ def run(page, url):
     page.evaluate("""async()=>{
       const {spawnFoe,hitFoe}=await import('/game/enemies.js');
       __newRun(); __step(1);
-      if(document.getElementById('battleTitle').textContent!=='旅のはじまり') throw Error('頭上');
+      if(!document.getElementById('battleTitle').hidden) throw Error('冒険の 間は 称号を 出さない');
       const p=__ctx.P.pos;
       hitFoe(spawnFoe('bossBoar','grass',p.x,p.z-2),1e6,0,0,'atk');
       __ctx.bag.starShard=1; __goBase('res');

@@ -66,7 +66,7 @@ function titlePanel(rows) {
   dialog.querySelector('.gdDetail').innerHTML=`
     <div class="gdMedal"><small>${active?'装着中':t.open?'獲得済み':'未獲得'}</small>
     <h2>${hint?'？？？':t.name}</h2><span>${hint?hint[1]:t.goal}</span>
-    <button type="button" class="${t.open?'gold':''}" data-wear="${t.id}" ${t.open?'':'disabled'}>${active?'称号を外す':t.open?'頭上に表示する':hint?'秘密の称号':Math.min(t.value,t.need)+' / '+t.need}</button></div>`;
+    <button type="button" class="${t.open?'gold':''}" data-wear="${t.id}" ${t.open?'':'disabled'}>${active?'称号を外す':t.open?'称号をつける':hint?'秘密の称号':Math.min(t.value,t.need)+' / '+t.need}</button></div>`;
   for (const b of list.children) {
     const i=+b.dataset.index;
     b.setAttribute('aria-pressed',String(i===selected));

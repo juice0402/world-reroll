@@ -83,7 +83,7 @@ export function updHud(dt) {
     fl.style.transform = `translate(${Math.round(clamp(hx,44,w-44))}px,${Math.round(y)}px) translate(-50%,${below ? '0' : '-100%'})`;
   }
   if (!hb.hidden) { hb.style.transform = `translate(${hx.toFixed(0)}px,${(hy - 6).toFixed(0)}px)`; hb.firstChild.style.transform = `scaleX(${(P.hp / P.max).toFixed(3)})`; hb.classList.toggle('low', P.hp < P.max * .3); }
-  placeTitle($('battleTitle'), equipped(), hx, hy-13, P.down || onDoom);
+  placeTitle($('battleTitle'), equipped(), hx, hy-13, P.down || onDoom || !ctx.practice);   // 冒険の 間は 出さない（12/17 しょーくん「戦闘中は 見えないから 無くして」）。試し斬りと ホームの 札だけ
   guide(w, h, P); $('stick').classList.toggle('off', P.down);
   // めずらしい 素材の 1行・はじめの ヒント
   if (noteT > 0 && (noteT -= dt) <= 0) $('note').classList.remove('on');
