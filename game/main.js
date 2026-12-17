@@ -13,7 +13,7 @@ import { mountSession } from './iosSession.js';
 import { createHold } from '../engine/hold.js';
 import { motionStick, motionMeter } from './motionFrame.js';
 import { mountTunePanel, isDev, sceneName } from '../engine/tunepanel.js';
-import { TUNE, TUNE_UI } from './data/tune.js';
+import { TUNE, TUNE_UI, THRIFT } from './data/tune.js';
 import { rareLoot, clearRare } from './rare.js';
 import { clearImpact, updateImpact, holdPicture } from './impact.js';
 import { startDiary,visit,trophy,bindDiary } from './results.js';
@@ -337,8 +337,8 @@ function tick(dt) {
   if (ctx.mode === 'battle') updateImpact(dt);
 }
 
-const pace = createPace(stage.renderer, { adapt: !fixedScene, max: fixedScene ? 2 : pixelCap(innerWidth, innerHeight) }), shadowTurn = createShadowTurn(stage.renderer, fixedScene);
-const meter = qs.get('perf') === '1' ? motionMeter() : null;
+const pace = createPace(stage.renderer, { adapt: !fixedScene, max: fixedScene ? 2 : pixelCap(innerWidth, innerHeight), slowFps: THRIFT.slowFps, steps: THRIFT.steps }), shadowTurn = createShadowTurn(stage.renderer, fixedScene);
+const meter = qs.get('perf') === '1' || window.__DEV__ ? motionMeter() : null;   // 試しの ページでは いつも 出す
 let errN = 0, fpsN = 0, fpsT = 0, fps = 60;
 // ctx.paused：確かめ用（止めて 撮る・描くのは つづける）
 function frame(now) {
@@ -359,8 +359,8 @@ function frame(now) {
   if (ctx.mode !== 'battle') return;
   // 歩行中は強打でスクロールを止めない。静止時は従来どおり一瞬だけ絵を保つ。
   if (!ctx.paused && !ctx.P.moving && held && holdPicture()) return;
-  vox.sync(); shadowTurn('battle', ctx.paused); stage.renderer.render(stage.scene, stage.cam);
-  if (meter && !ctx.paused) meter.frame(now, ctx.P.moving, pace.ratio());
+  vox.sync(); shadowTurn('battle', ctx.paused || ctx.P.moving); stage.renderer.render(stage.scene, stage.cam);   // 歩いて いる 間は 影を 毎こま（自分の 影が おくれて ちらつかない ように）
+  if (meter && !ctx.paused) meter.frame(now, ctx.P.moving, pace.ratio(), performance.now() - now);
   if (isDev) { fpsN++; fpsT += dt; if (fpsT >= .5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; devInfo(fps, { foes: foeCount(), drops: dropCount(), bits: bitCount() }); } }
 }
 
