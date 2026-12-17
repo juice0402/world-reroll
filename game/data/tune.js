@@ -47,6 +47,8 @@ export const SKILL_SHOW = {
 };
 // 戦場の影。タブレットの標準画角では従来の 2048 / 48 と同じ密度。
 export const WALK_VIEW = { sun:[-7,16,9], map:1536, min:18, max:24, pad:3, followHz:60, orbHz:30 };
+// 熱と 電池の 節約（game/thrift.js）：pixels＝描く 点の 上限（スマホ縦の 2倍 約 130万は その まま・iPad は 約 1.4倍に なる）・shadowEvery＝影を 撮りなおす こまの 間
+export const THRIFT = { pixels: 1.5e6, shadowEvery: 2 };
 export const TUNE = {
   // フィールド（はば fieldW × たて fieldH の 中に 縦長の 楕円・左右に 半分ずつ）・岩山（片側に 何こ・1つ 何マスから 何マス）
   fieldW: 32, fieldH: 48, mounts: 2, mountMin: 3, mountMax: 5,
