@@ -47,10 +47,10 @@ function pickBar(k, id, now) {
     : `<button type="button" class="gold" data-a="equip" data-id="${id}">${U.doEquip}</button>`;
   return `<div class="pnl pick"><div class="dh"><span class="ibox">${iconSpin(id, dataOf(id).fx)}</span><span class="nt"><b>${esc(nameOf(id))}</b><small>${esc(tagOf(id))}</small>
     ${own ? (id !== now && d.length ? `<span class="diff">${diffHtml(d)}</span>` : '') : `<small class="lkm">${GY.lock}${fill(U.lockedAt, { s: WORDS.shop[shopOf(id)] })}</small>`}</span></div>
-    <div class="drow"><button type="button" class="glass" data-a="see" data-id="${id}">${U.see}</button>${btn}</div></div>`;
+    <div class="drow"><button type="button" class="glass" data-a="see" data-id="${id}">${holesOf(UI.slot).length ? U.custom : U.see}</button>${btn}</div></div>`;
 }
 
-// くわしく（24 右）：つけた 姿（装備）か 大きな アイコン・数字の 行・装備時の 比較・カスタム 2つ・装備する
+// くわしく（24 右）：つけた 姿（装備）か 大きな アイコン・カスタム 2つ（12/18 しょーくん：数字より 上に・一覧の ボタンも「カスタム」）・数字の 行・装備時の 比較・装備する
 export function detPage() {
   const k = UI.slot, f = famOf(k), id = UI.pick, d = dataOf(id), own = !!SAVE.own[id], now = cur(k);
   const gearSlot = f === 'weapon' || f === 'armor' || f === 'acc';
@@ -68,9 +68,10 @@ export function detPage() {
   return `<div id="st3d" ${gearSlot ? 'data-m="pen"' : ''} class="dst">${gearSlot ? '' : `<span class="bigic">${iconSpin(id, d.fx, 'ic huge')}</span>`}</div>
     <div class="pnl">
       <div class="dh"><span class="ibox">${iconSpin(id, d.fx)}</span><span class="nt"><b>${esc(nameOf(id))}</b><small>${esc(tagOf(id))}</small></span></div>
+      ${cus}
       <div class="rows">${rows.map(([a, b]) => `<div class="rw">${a ? `<span>${esc(a)}</span><b>${esc(b)}</b>` : `<p>${esc(b)}</p>`}</div>`).join('')}</div>
       ${diff.length ? `<div class="cmp"><span>${U.cmp}</span><span class="diff">${diffHtml(diff)}</span></div>` : ''}
-      ${cus}<div class="drow1">${btn}</div>
+      <div class="drow1">${btn}</div>
     </div>`;
 }
 
