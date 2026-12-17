@@ -20,9 +20,9 @@ export const IVAR = {
   // 宝石
   wallPrism(b) { b.hoop(0, -1, 0, 12, 12, 'i', true, 1); b.hoop(0, 0, 0, 12, 12, 'w', true); },   // まわりを 回る 守りの 輪
   luckyCharm(b) { for (const [dx, dy] of [[-3, 0], [3, 0], [0, 3], [0, -3]]) b.orb(-9 + dx, 9 + dy, 2, 2, 2, 1, dx < 0 || dy > 0 ? 'l' : 'e'); b.orb(-9, 9, 3, 1, 1, 1, 'm'); b.line([-9, 6, 2], [-6, 2, 2], 'e'); },   // よつばの クローバー
-  prism(b) { ['r', 'o', 'f', 'l', 'j', 'u'].forEach((c, k) => b.line([-3, -1 + k * .5, 1], [-13, -9 + k * 1.2, 1], c)); ['r', 'o', 'f', 'l', 'j', 'u'].forEach((c, k) => b.line([-3, -1 + k * .5, 0], [-13, -9 + k * 1.2, 0], c)); b.line([-13, 12, 0], [-4, 3, 0], 'w', 1); },   // 光が 虹に わかれる
+  prism(b) { b.soft = 1; ['r', 'o', 'f', 'l', 'j', 'u'].forEach((c, k) => b.line([-3, -1 + k * .5, 1], [-13, -9 + k * 1.2, 1], c)); ['r', 'o', 'f', 'l', 'j', 'u'].forEach((c, k) => b.line([-3, -1 + k * .5, 0], [-13, -9 + k * 1.2, 0], c)); b.line([-13, 12, 0], [-4, 3, 0], 'w', 1); },   // 光が 虹に わかれる（soft＝宝石の こまは ぬりかえない）
   queenShard(b) { b.hoop(0, 11, 0, 4, 4, 'y', true, 1); for (let j = 0; j < 5; j++) { const a = j * TAU / 5; b.box(4 * cos(a), 12, 4 * sin(a), 4 * cos(a), 14, 4 * sin(a), 'y'); } },   // 小さな 王冠
-  amber(b) { for (let j = 0; j < 7; j++) { const a = (90 + j * 45) * DEG; b.line([10 * cos(a), 10 * sin(a), 0], [13 * cos(a), 13 * sin(a), 0], 'f', 1); } },   // 太陽の 光
+  amber(b) { for (let j = 0; j < 8; j++) { if (j === 4) continue; const a = (90 + j * 45) * DEG; b.line([10 * cos(a), 10 * sin(a), 0], [13 * cos(a), 13 * sin(a), 0], 'f', 1); } },   // 太陽の 光（ま下は 台が あるので 出さない）
   // ハート
   lifeChorus(b) { P.heart(b, -11, 9, 1, 4, 0xff9ab8); P.heart(b, -2, 12, 1, 4, 0xff9ab8); P.heart(b, 8, 11, 1, 3, 0xff9ab8); },   // 3つの 小さな ハート
   heartLocket(b) { b.hoop(0, 12, 0, 3, 2, 'y', false, 1); for (const s of [-1, 1]) for (let k = 0; k < 4; k++) b.orb(s * (4 + k * 2.5), 13 - k * .5, -1, 1, 1, 1, k % 2 ? 'g' : 'y'); },   // 留め金と くさり
