@@ -28,7 +28,7 @@ import { NODES } from './data/tree.js';
 import { stocked } from './catalog.js';
 import { BUILDS } from './data/builds.js';
 import { WEAPONS } from './data/weapons.js';
-import { STARTERS } from './data/starter.js';
+import { STARTERS, STARTER_SKILLS } from './data/starter.js';
 import { starEffects } from './legendLink.js';
 import { stars } from './data/legendSets.js';
 import { fixSave } from './saveFix.js';
@@ -44,6 +44,11 @@ const fresh = () => ({
   last: null, body: 'kuro', opt: { snd: 1, orb: 1 },
 });
 export let SAVE = fresh();
+// はじめての 画面で えらんだ スキルだけを 持って 始める（のこりは スキル屋で 買う）
+export function firstSkill(id) {
+  for (const s of STARTER_SKILLS) delete SAVE.own[s.id];
+  SAVE.own[id] = 1; SAVE.skills = [id, null, null];
+}
 // ?scene=… の 見本は 本当の セーブを 読まず 書かない（見本の 準備で ふだんの セーブを こわさない）
 const MEMO = typeof location !== 'undefined' && new URLSearchParams(location.search).has('scene');
 export function loadSave() {

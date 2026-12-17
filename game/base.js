@@ -4,11 +4,10 @@
 import { SAVE, save, calc, unlock, canPay, setCustom, pointsLeft, HOLE_OWNER } from './build.js';
 import { watchGoods,newsList,repHtml } from './report.js';
 export { repHtml };
-import { STARTERS } from './data/starter.js';
-import { starterPage, previewWeapon } from './starter.js';
+import { starterPage, starterShow, starterTap, FIRST } from './starter.js';
 import { pageMotion, leaveBase } from './uiMotion.js';
 import { slots, snapshot, restorePreset, preview } from './preset.js';
-import { pointsAll } from './build.js';
+import { pointsAll, firstSkill } from './build.js';
 import { relics } from './data/legend.js';
 import { availableGear } from './guideRecord.js';
 import { TUNE } from './data/tune.js';
@@ -168,7 +167,7 @@ export function nav(p, patch) { hist.push(UI.page); UI.page = p; Object.assign(U
 function back() { UI.page = hist.pop() || 'home'; sfx('back'); closeSheet(); render(); }
 
 const TITLE = { diff: () => U.diffT, gear: () => U.gear, chg: () => fill(U.chgT, { s: WORDS.tab[famOf(UI.slot)] }), det: () => fill(U.detT, { s: WORDS.tab[famOf(UI.slot)] }), cus: () => U.cusT, tree: () => U.treeT, shop: () => WORDS.shop[UI.shop], go: () => U.goT, set: () => U.setT };
-let starter = STARTERS[0], previewGear;
+let previewGear;
 const PAGES = { starter: starterPage, diff: diffPage, res: resPage, home: homePage, gear: gearPage, chg: chgPage, det: detPage, cus: cusPage, tree: treePage, shop: shopPage, go: goPage, set: setPage };
 let action = null, lastShop;
 export function render() {
@@ -187,10 +186,7 @@ export function render() {
   const pg = $('bpage'), SC = '.scroll,.pnl,.arow,#sList', key = [p, UI.shop, UI.tab, UI.wk, UI.slot, UI.hole].join(':');
   const keep = key === lastKey ? [...pg.querySelectorAll(SC)].map(e => [e.scrollTop, e.scrollLeft]) : null, top = b.scrollTop;
   pg.innerHTML = PAGES[p]();
-  if (p === 'starter') {
-    previewGear = { ...SAVE.gear, weapon: starter.id };
-    previewWeapon(pg, starter);
-  }
+  if (p === 'starter') previewGear = { ...SAVE.gear, weapon: starterShow(pg) };
   if (keep) { pg.querySelectorAll(SC).forEach((e, i) => { if (keep[i]) [e.scrollTop, e.scrollLeft] = keep[i]; }); b.scrollTop = top; } else if (p !== lastPage) b.scrollTop = 0;
   if (p === 'diff') {
     const row = pg.querySelector('.tierRows'), active = row.querySelector('.sel');
@@ -254,12 +250,9 @@ function onClick(e) {
   queueMicrotask(() => { action = null; });
   const a = b.dataset.a, id = b.dataset.id, k = b.dataset.k;
   if (UI.page === 'starter' && e.currentTarget === $('base')) {
-    if (a === 'tryWeapon') {
-      const w = STARTERS.find(o => o.id === id);
-      if (w && w !== starter) { starter = w; previewGear.weapon = w.id; previewWeapon($('bpage'), w); sfx('tap'); }
-    } else if (a === 'firstGo') {
-      put('weapon', starter.id); sfx('equip'); O.onGo(0);
-    }
+    const r = starterTap($('bpage'), a, id);
+    if (r === 'go') { firstSkill(FIRST.skill); put('weapon', FIRST.weapon); sfx('equip'); O.onGo(0); }
+    else if (r) { previewGear.weapon = FIRST.weapon; sfx('tap'); }
     return;
   }
   if (a === 'back') back();
