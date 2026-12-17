@@ -108,5 +108,6 @@
 - uiAudit.py：UI の 見た目を 数で 点検（はみ出し・切れた 字・思わぬ 改行・中心の ずれ・行の ずれ。場面 × 4つの 画面の 大きさ・--shots で tools/out/ui/ に 2倍の スクショ・--click で 板を 開く）。mid と wrap は 目で 見て 決める（アイコンつきの 札は ひっかかりやすい）
 - voxelAudit.py：ボクセルの アイコンの つきぬけ 点検（品ごとの 部品 IVAR・VARIANT が もとの 形を ぬりかえて 反対がわにも 出ている 所。わざとの 物は 道具の 中の OK の 表・直すときは 線を 短くするか b.soft = 1〔game/volume.js＝もとの こまを ぬりかえない〕）
 - wearSheet.py：こぺんに 防具・武器を 1つずつ 着せて 大きく ならべる（python3 tools/wearSheet.py armor|weapon [--pose idle|atk|run|guard] [--only id,id]・id の 頭に @ で 武器の 側から）→ tools/out/wear_*.png。めりこみ・浮いた 飾りを 目で 見る
+- preload.mjs：読みこみの 先読み（index.html の modulepreload の 行＝game/main.js から たどれる モジュール ぜんぶ。.js を 足した・消した・import を 変えたら `node tools/preload.mjs --write`。書かずに 回すと 点検だけ）
 - perf.py：重さ（描く回数・三角・1こまの 計算）
 - slim-three.mjs：three.js を 小さく（新しい T.〇〇 を 使ったら cd tools && npm i && node slim-three.mjs）
