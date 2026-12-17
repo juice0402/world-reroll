@@ -11,7 +11,7 @@ import { createCamera } from '../engine/camera.js';
 import { createPace } from '../engine/pace.js';
 import { mountSession } from './iosSession.js';
 import { createHold } from '../engine/hold.js';
-import { createStick } from '../engine/stick.js';
+import { motionStick, motionMeter } from './motionFrame.js';
 import { mountTunePanel, isDev, sceneName } from '../engine/tunepanel.js';
 import { TUNE, TUNE_UI } from './data/tune.js';
 import { rareLoot, clearRare } from './rare.js';
@@ -101,7 +101,7 @@ let gal;
 const v3 = new T.Vector3(), focus = new T.Vector3();
 // あるく：下の まん中に 固定の スティック（TUNE.stick 1）か、長押し（0・キャラ → 指の 向き）
 const charAt = () => cam.project(v3.set(ctx.P.pos.x, .5, ctx.P.pos.z)), tapChar = () => { if (!ctx.paused) special(); };   // 止めて いる 間は 受けない
-const stick = createStick({ stage: stageEl, el: $('stick'), charAt, onTapChar: tapChar, dirs: () => TUNE.dirs, dead: () => TUNE.dead, on: () => !!TUNE.stick && ctx.mode === 'battle' && !ctx.paused });
+const stick = motionStick({ stage: stageEl, el: $('stick'), charAt, onTapChar: tapChar, dirs: () => TUNE.dirs, dead: () => TUNE.dead, on: () => !!TUNE.stick && ctx.mode === 'battle' && !ctx.paused });
 const hold = createHold({ stage: stageEl, charAt, onTapChar: tapChar, dirs: () => TUNE.dirs, dead: () => TUNE.dead, on: () => !TUNE.stick && ctx.mode === 'battle' && !ctx.paused });
 ctx.hold = { vec: () => (TUNE.stick ? stick : hold).vec(), clear: () => { stick.clear(); hold.clear(); }, stick };
 mountOrb($('stick'));
@@ -192,6 +192,7 @@ function layout() {
   stickRadius = compact ? Math.min(TUNE.stickR, Math.round(h*.15)) : TUNE.stickR;
   const bottom = compact ? Math.min(TUNE.stickY, 18) : TUNE.stickY;
   const sk = $('stick'); sk.hidden = !TUNE.stick; sk.classList.toggle('noorb', !TUNE.stickOrb); sk.classList.toggle('noaura', !TUNE.stickAura); sk.style.setProperty('--r', stickRadius + 'px'); sk.style.setProperty('--y', bottom + 'px');
+  stick.invalidate();
   $('app').style.setProperty('--sb', (TUNE.stick ? bottom + stickRadius * 2 - 10 : 22) + 'px');   // お知らせと ヒントは スティックの 上
 }
 
@@ -337,11 +338,13 @@ function tick(dt) {
 }
 
 const pace = createPace(stage.renderer, { adapt: !fixedScene, max: fixedScene ? 2 : pixelCap(innerWidth, innerHeight) }), shadowTurn = createShadowTurn(stage.renderer, fixedScene);
+const meter = qs.get('perf') === '1' ? motionMeter() : null;
 let errN = 0, fpsN = 0, fpsT = 0, fps = 60;
 // ctx.paused：確かめ用（止めて 撮る・描くのは つづける）
 function frame(now) {
   requestAnimationFrame(frame);
-  if (suspended()) return;
+  if (suspended()) { meter?.pause(); return; }
+  if (meter && (ctx.mode !== 'battle' || ctx.paused)) meter.pause();
   const dt = pace.step(now); if (dt < 0 || guideFrame(dt)) return;
   if (ctx.mode === 'gal') { const w = stageEl.clientWidth, h = stageEl.clientHeight; gal.view(w, h, 56, 70); gal.upd(dt); shadowTurn('gal'); stage.renderer.render(gal.scene, gal.cam); return; }
   if (ctx.mode === 'base') {   // 拠点：見本の ペンギンだけ 描く
@@ -354,9 +357,10 @@ function frame(now) {
   const held = holdPicture();
   try { if (!ctx.paused) tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) location.reload(); }
   if (ctx.mode !== 'battle') return;
-  // 強打の瞬間を一度描いてから、ごく短時間だけ同じ絵を保つ。入力と戦闘計算は継続。
-  if (!ctx.paused && held && holdPicture()) return;
+  // 歩行中は強打でスクロールを止めない。静止時は従来どおり一瞬だけ絵を保つ。
+  if (!ctx.paused && !ctx.P.moving && held && holdPicture()) return;
   vox.sync(); shadowTurn('battle', ctx.paused); stage.renderer.render(stage.scene, stage.cam);
+  if (meter && !ctx.paused) meter.frame(now, ctx.P.moving, pace.ratio());
   if (isDev) { fpsN++; fpsT += dt; if (fpsT >= .5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; devInfo(fps, { foes: foeCount(), drops: dropCount(), bits: bitCount() }); } }
 }
 

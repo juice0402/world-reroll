@@ -2,7 +2,7 @@
 // 片側の ようす state：ok（あそべる）→ warn（くずれる 警告・まだ 歩ける）→ fall（落ちる・もう 歩けない）→ gone（ない）→ build（組み上がる）→ ok
 // 床の 当たり（歩けるか）は 箱の 動きと べつ（演出の 箱は 落ちても、当たりは state で すぐ 決まる）
 import { T, BOX, bounce, makeRnd } from '../engine/core.js';
-import { TUNE } from './data/tune.js';
+import { TUNE, THRIFT } from './data/tune.js';
 import { buildSide } from './terrain.js';
 import { makeGround, stepGround, dropGround } from './ground.js';
 import { ctx } from './state.js';
@@ -93,7 +93,18 @@ export function rebuildSide(i, dim, seed) {
 
 // 毎こま：警告の 点めつ・落ちる・組み上がる
 export function updField(dt) {
+  // 左右で同じ時間枠を使う。先に完成した側から軽い地面へ切り替える。
+  let built=false;
   for (const s of F.sides) if (s) {
+    if(s.lazy && s.state==='ok') {
+      s.t+=dt;
+      if(!built) {
+        built=true;
+        finishGround(s,THRIFT.groundMs);
+        if(s.st) { s.lazy=false; still(s,true); }
+      }
+      continue;
+    }
     s.t += dt; animate(s, dt);
     if (!s.st && s.state === 'build') finishGround(s, 3);   // 1こま 3ms まで
   }
@@ -142,7 +153,6 @@ function animate(s, dt) {
     }
     s.im.instanceMatrix.needsUpdate = true;
     if (s.t > TUNE.buildSec) { s.state = 'ok'; rest(s); still(s, true); }
-  } else if (s.state === 'ok' && s.lazy) { finishGround(s, 4); if (s.st) { s.lazy = false; still(s, true); }   // 出撃の はじめ：1こま 4ms まで
   } else if (s.state === 'ok' && !(s.st && s.st.visible)) { s.shook = false; rest(s); paint(s); still(s, true); }   // 警告が とちゅうで おわった
   else if (s.shook) { s.shook = false; rest(s); paint(s); }
 }
