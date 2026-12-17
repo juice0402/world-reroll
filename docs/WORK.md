@@ -16,7 +16,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 回復・バリア・攻撃と召喚の最終調整、ソロ比較 | game/data/{tune,kit,gear,tree,stats,synergy}.js・game/{proc,build}.js・tools/点検 | gpt/build-finale | 12/17 9:05 |
+| GPT | 回復・バリア・攻撃と召喚の最終調整、ソロ比較 | game/data/{tune,kit,gear,tree,synergy}.js・game/{proc,build}.js・tools/recoveryCheck.mjs | gpt/build-finale・PR #77・受けわたし：回復型の大技被弾、バリア杖の持久力と遠距離の間合いを実機で確認希望 | 12/17 9:05 |
 | GPT | ペンギン武器4系統と戦闘・造形・連携 | game/rook*・combat.js・summon.js・poses.js・penguin.js・describe.js・icons.js・sound.js・base.js・data/（rook*・gear・weapons・words・tune・iconmodels・models・vol*）・tools/rook*・tools/check.mjs | gpt/penguin-arsenal・PR #66・受けわたし：#64と#65の接続込み。実機でくちばしと吹き口、2台時の火力、ペアでの召喚と巣箱の同期を確認。滞在強化は保留。 | 12/16 |
 | GPT | 4系統の持ち方・動作修正 | game/poses.js（#66追加部）・rookPose.js・data/tune.js・tools/rookCheck.mjs | gpt/penguin-arsenal・PR #66・受けわたし：魔石の口運び、鈴の振り子、メガホンと巣箱の両ひれ。模型を斜め・側面から確認。実機で初撃と設置の見え方を確認希望 | 12/16 |
 | GPT | #67との接続・専用武器の姿勢検査 | game/poses.js（#66自分の追加箇所）・tools/rookCheck.mjs | gpt/penguin-arsenal・PR #66・受けわたし：くちばし初期化を移動。#67の構えを保持し、5種の持ち替えと#64・#65合同点検OK | 12/16 |
@@ -34,6 +34,8 @@
 
 ## 受けわたし（次の人へ）
 - 12/17 Claude（claude/first-stock・#74）：はじめの 品ぞろえに 槍と 斧を 足した（game/data/catalog.js の 1行目＝22品。しょーくん「買える 武器が ゼロだと 目標が なくなる」）。12/17 朝に GPT の #64・#65・#66・#70・#71 を main と 合わせて 点検して マージ（tools/iosShop.py は 入荷させてから 見る・atmosAudit.py は pg.eyes.beak を 目に 数えない・はば 340 までの 札の 名前 10.5px）
+- 12/17 GPT PR #77（gpt/build-finale） #76の回復一強への対応。回復と余りを分離し、吸収は敵の残りHPまで。回復力20・バリア強化60%を超えた分は1/4。癒やしの光は最大HP参照。会心・弾・召喚連携を強め、ボス判定の敵は解凍後2.6秒再凍結しない。セーブ形式・通信の変更なし。#76と別の枝で両方を合わせたWebKitのリザルト・訓練場も確認。
+- #77 ソロROLL 50（seed 11・20Hz・自動入力、実機の勝率とは別）初期6武器の回復36→24/36、汎用7→8/36。両方勝てた8組では汎用が速い。星4種の共鳴＋回復23→13/24。接近後に移動と必殺技を止めた150秒試験では回復剣4→0/6、バリア杖4→1/6。操作ありのバリア杖は6/6・撃破中央値114秒で安定。ペアと実機の体感は未確認。再点検は node tools/recoveryCheck.mjs と #76の tools/soloField.py（report・sustain・idle-boss）。
 - 12/17 Claude 総デバッグ（claude/sou-debug・#72）：セーブの 手当て game/saveFix.js（build.js の loadSave が 呼ぶ。**セーブの 項目を ふやしたら saveFix.js にも 足す**・物の id を 消す／変える ときは node tools/saveCheck.mjs）／ホームの 島と 朝の 飾りの 同じ 面の 重なりを はなす（garden.js の settle）／atmosCheck・atmosAudit の 決め打ちを 直した。#64・#65 は build.js を さわるので、main を 取りこむ とき loadSave の 所を 合わせる
 - 12/16 夜 Claude 見る係 #12・#13 の のこり（claude/miru-nokori・#68 の 上）：一時停止に「今回 すすんだ 数・いまの 救済枠・次の 枠まで」（main.js の quitNote）／お店の 説明は 3行まで・あふれたら「全文を 見る」→ タップで シート（atelier.js の itemInfo）／ボスの 札の 共鳴は「共鳴＋中ボス」／46 の 解放で 店主の turn()（書斎は 本を 1回 めくる・ぴょんは なし）。のこり：一覧の 横送りの 印・書斎の 窓と「素材」ボタンの かさなり
 - 12/16 夜 Claude 武器の 手ざわり（claude/weapon-feel・game/wfeel.js・combat.js・data/weapons.js）：しょーくん「ハンマーが 剣と 同じ 使用感」→ 武器ごとに しくみを 分けた（剣 3回目の 大振り・大剣 ためて まとめ当て・ハンマー 振りかぶって ドーン＋ひるみ・斧 とどめ・槍 先で 強い・双剣 当てるほど 速い・フリッパー 6発目・鉄球 回しつづける・杖 3発目の 大弾・弓 止まると 強い・石弓 かまえて 貫通 3）。重い 武器は かまえの あいだ 足が おそい（P.slowK）。buildLab の 素／汎用で 前と 同じ 帯（囲まれ 150〜270・1体 75〜210）。盾に ひるみは つけない（受けて 反撃する 型が 弱く なる）
