@@ -182,7 +182,10 @@ export function dmgFoe(e, base, o) {
   let foc = 1;   // 連続命中（focus）：同じ 敵に ふつうの 攻撃を 当てるたび 強く（5回ぶんまで・3秒 あくと もどる）
   if (S.focus > 0 && o.depth === 0 && o.origin !== 'sp' && !o.summon) { const n = e.focT > ctx.t ? e.foc : 0; foc = 1 + n * S.focus / 100; e.foc = Math.min(5, n + 1); e.focT = ctx.t + 3; if (n<5 && hasMark) sign('aimMark',e,e.foc); }
   const dmg = base * foc * (1 + (S[ELEM_STAT[elem]] || 0) / 100) * (isCrit ? S.critDmg / 100 : 1) * TUNE.atkDmg;
-  const R = ctx.REP; R.dmg[o.src] = (R.dmg[o.src] || 0) + Math.min(dmg, e.hp);
+  const R = ctx.REP, actual = Math.min(dmg,e.hp);
+  R.dmg[o.src] = (R.dmg[o.src] || 0) + actual;
+  R.best = Math.max(R.best || 0,actual);
+  if (ctx.practice && e.k==='straw') ctx.practice.hit(e,actual,isCrit);
   const meta = { elem,accent:o.accent,depth: o.depth, origin: o.origin, src: o.src };
   // 吸収と吸命の小環は敵の残りHPまで。反響撃には一撃の威力をそのまま渡す。
   const dealt = Math.min(dmg, e.hp);

@@ -1,3 +1,4 @@
+import { shopNews } from './report.js';
 // 拠点の ページ：ホーム・出撃・開始難易度・設定・冒険の あと（ほかは pagegear.js・pageshop.js）。動きは base.js
 // 設定は 一時停止の 中でも 同じ 中身を 使う（inPause）
 import { ceremony,itinerary,specialMat } from './results.js';
@@ -86,7 +87,7 @@ export function resPage() {
       <div class="drow"><button type="button" class="glass" data-a="solo">${U.again}</button><button type="button" class="gold" data-a="home">${U.backHome}</button></div>`;
   return `${ceremony(r,r.ok?U.resOk:U.resT,LOGO)}
     <div class="pnl rsPanel${P?' choosing':''}"><div class="big3 card"><span><small>${U.reachR}</small><b>${r.roll}</b></span><span><small>${U.killsT}</small><b>${r.kills}</b></span><span><small>${U.ptsGot}</small><b>${r.pts || 0}</b></span></div>
-      ${P?'':itinerary(r)}
+      ${P?'':shopNews(r)+itinerary(r)}
       ${unlockedNow().length ? `<button type="button" class="glass rsPrizes" data-prizes><small>✦ 称号獲得</small><b>${unlockedNow().join('・')}</b>${GY.next}</button>` : ''}
       ${body}</div>`;
 }

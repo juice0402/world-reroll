@@ -118,7 +118,7 @@ export function updPlayer(dt) {
 }
 
 // 受ける：ガード → 防御 → バリア → 体力
-export function hurt(d) {
+export function hurt(d, enemy='敵', move='攻撃') {
   const P = ctx.P; if (P.down || P.iT > 0 || d <= 0) return;
   const S = ctx.B.S, zb = zoneBuff(); d = d * (1 - S.guard / 100) * 100 / (100 + S.def * 2) * (zb && zb.guard ? 1 - zb.guard / 100 : 1);
   P.iT = TUNE.iframes; P.hurtT = 0; sfx('hurt');
@@ -132,7 +132,13 @@ export function hurt(d) {
     burst(P.pos.x, .8, P.pos.z, 0xbfe4ff, 5, 3, .1, .3);
     if (P.bar <= .5) { P.bar = 0; emit('barrierBreak', { amt: a }, 0); }
   }
-  if (d > 0) { P.hp -= d; burst(P.pos.x, .6, P.pos.z, 0xd8644a, 6, 3, .12, .35); }
+  if (d > 0) {
+    const loss=ctx.REP.loss ??= {sources:new Map(), total:0};
+    const key=enemy+'・'+move, actual=Math.min(P.hp,d);
+    loss.last=key;
+    loss.total+=actual;
+    loss.sources.set(key,(loss.sources.get(key)||0)+actual);
+    P.hp -= d; burst(P.pos.x, .6, P.pos.z, 0xd8644a, 6, 3, .12, .35); }
   if (d > 0) emit('hurt', { amt: d }, 0);   // HP に とどいた ときだけ（指南書 42 の DamageTaken）
   if (P.hp<=0 && ctx.fest?.active.phoenix) {
     delete ctx.fest.active.phoenix;
@@ -143,5 +149,8 @@ export function hurt(d) {
 }
 export function setDown(why) {
   const P = ctx.P; if (P.down) return;
+  // 倒れた後の余韻中にも弾が届くため、残りHPはここで確定する。
+  const boss=ctx.bigs?.find(e=>e.big?.boss && e.hp>0);
+  ctx.REP.end={why,boss:boss && {name:boss.d.name,left:Math.ceil(100*boss.hp/boss.max)}};
   P.down = true; P.downT = 0; P.why = why; P.vy = 0; P.g.visible = true; P.bar = 0;
 }

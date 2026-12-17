@@ -4,6 +4,7 @@ async () => {
   const {BUILDS}=await import('./game/data/builds.js');
   const {pointsUsed,kitOf}=await import('./game/build.js');
   const {NODES}=await import('./game/data/tree.js');
+  const {resonance}=await import('./game/legendLink.js');
   const {makeRnd}=await import('./engine/core.js');
   const {clearFoes,wave}=await import('./game/enemies.js');
   const {sideOf,free,sideDim,initField}=await import('./game/field.js');
@@ -41,6 +42,10 @@ async () => {
     const live=c.foesList.filter(e=>e.hp>0&&!e.fall&&e.drop<=0);
     const near=e=>Math.hypot(e.x-x,e.z-z);
     const e=live.find(e=>e.big?.boss)||live.sort((u,v)=>near(u)-near(v))[0];
+    if(a.idleBoss && r.phase==='boss' && e?.big?.boss && near(e)<2){
+      a.idleBoss='stopped';
+    }
+    if(a.idleBoss==='stopped' && r.phase==='boss'){stick.sim(null);return}
     if(a.style!=='flee'&&e&&near(e)<5&&!p.spT&&!p.spW)__special();
     if(a.style==='still')return;
     const gate=c.portalAt(), warn=r.phase==='warn';
@@ -71,6 +76,7 @@ async () => {
     for(const k of Object.keys(S))delete S[k];
     Object.assign(S,structuredClone(fresh),{unlock:start});
     if(build){BUILDS.fieldTest=build;__applyBuild('fieldTest')}
+    if (/-[03]$/.test(a.label)) check(resonance(build.weapon,S).count===Number(a.label.at(-1)),a.label+' resonance');
     if(build){
       check([build.weapon,build.armor,...build.acc,...build.custom,...build.skills,build.special]
         .every(id=>!id||kitOf(id)),a.label+' ID');

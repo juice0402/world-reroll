@@ -315,7 +315,7 @@ export const STAR_POWER={
   sunMaul:[[nth(2,fire(175,3.6))],on('blocked',2,nova(115,3.2))],
   royalShield:[[add('guard',12),on('blocked',2,{do:'barrier',pow:68})],on('barrierBreak',1.8,ice(135))],
 };
-export const PRACTICE = { seed:11, hp:1e8, radius:.42, distance:1.6, step:.2 };
+export const PRACTICE = { seed:11, hp:1e8, radius:.42, distance:1.6, floats:3, duration:.74, rise:37, gap:23, above:.45, column:51, digits:4 };
 export const GESTURE = { home:12, smile:.7, victory:1, low:.25, nod:4.8 };
 export const RIG = {
   aim: .4, recoil: .32, stride: 18, jointLength: 6.62, elbowLag: .05, tipLag: .1,

@@ -50,7 +50,7 @@ import { mountOrb, drawOrb } from './orb.js';
 import { iconURL, updLiveIcons } from './icons.js';
 import { updAtelier } from './atelier.js';
 import { makeSeam, updSeam } from './seam.js';
-import { mountPractice, openPractice, closePractice, updatePractice } from './practice.js';
+import { mountPractice, openPractice, closePractice, updatePractice, drawPractice } from './practice.js';
 import { PRACTICE, GESTURE } from './data/tune.js';
 import { KING } from './data/legend.js';
 import { ctx } from './state.js';
@@ -181,7 +181,7 @@ function finishRun(kind = 'lost') {
   SAVE.pend = !ok && slots > 0 && Object.keys(bag).length ? { bag, slots } : null;
   const p0 = pointsAll(); SAVE.exp += Math.round(ctx.kills + (ctx.bonus || 0));
   SAVE.last = summarize(ctx.REP, { roll: R.roll, got, bag: ok ? bag : {}, lost: ok ? {} : bag, pts: pointsAll() - p0, ok, slots, went });
-  bindDiary(SAVE.last); save();
+  bindDiary(SAVE.last,ctx.REP); save();
 }
 ctx.onReturn = () => { finishRun('ok'); goBase('res'); };   // 帰還ポータルに 入った
 ctx.onBossDown = roll => {
@@ -302,6 +302,7 @@ function tick(dt) {
   fwd.copy(stage.cam.position).negate().normalize(); const d0 = focus.clone().sub(stage.cam.position).dot(fwd), fg = stage.scene.fog;
   fg.near = d0 + 4 / Math.max(.05, TUNE.haze); fg.far = d0 + 4 / Math.max(.05, TUNE.haze) + 46 / Math.max(.05, TUNE.haze);
   updHud(dt);
+  if (ctx.practice) drawPractice(dt);
   drawFestival();
   if (ctx.mode === 'battle') updateImpact(dt);
 }
