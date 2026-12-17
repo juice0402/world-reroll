@@ -1,3 +1,4 @@
+import { BALANCE as B } from './tune.js';
 // カスタム（8つの 穴に はめる・全部の 装備で 共通・同じ 物は 1か所だけ）・自動スキル（3枠）・必殺技（1枠）
 // 名前は data/words.js・効果の 書き方は game/build.js の いちばん上・cost：解放に いる 素材（null は はじめから）
 export const CUSTOMS = {
@@ -11,10 +12,10 @@ export const CUSTOMS = {
   swift: { cost: { leaf: 8 }, fx: [{ t: 'add', s: 'mspd', v: 12 }] },
   wall: { cost: { sand: 10 }, fx: [{ t: 'add', s: 'def', v: 12 }] },
   bulwark: { cost: { sand: 20, frost: 10 }, fx: [{ t: 'conv', from: 'def', to: 'atk', v: 15, cap: 15 }] },
-  arcane: { cost: { frost: 20 }, fx: [{ t: 'conv', from: 'atk', to: 'barrier', v: 300, cap: 120 }] },
-  overflow: { cost: { leaf: 15, frost: 10 }, fx: [{ t: 'on', ev: 'overheal', cd: .3, act: { do: 'barrier', of: 'amt', pow: 100 } }] },
+  arcane: { cost: { frost: 20 }, fx: [{ t: 'conv', from: 'atk', to: 'barrier', v: B.arcane, cap: 120 }] },
+  overflow: { cost: { leaf: 15, frost: 10 }, fx: [{ t: 'on', ev: 'overheal', cd: B.excessCd, act: { do: 'barrier', of: 'amt', pow: B.overflow } }] },
   backlash: { cost: { frost: 15, sand: 10 }, fx: [{ t: 'on', ev: 'barrierBreak', cd: 1, act: { do: 'nova', pow: 300, r: 3 } }, { t: 'on', ev: 'blocked', cd: 1.2, act: { do: 'nova', of: 'bar', pow: 30, r: 3, at: 'self' } }] },
-  smite: { cost: { leaf: 15, gleaf: 1 }, fx: [{ t: 'conv', from: 'heal', to: 'atk', v: 15, cap: 8 }, { t: 'on', ev: 'heal', cd: .5, act: { do: 'nova', of: 'amt', pow: 150, r: 2.2 } }] },
+  smite: { cost: { leaf: 15, gleaf: 1 }, fx: [{ t: 'conv', from: 'heal', to: 'atk', v: B.smite, cap: 8 }, { t: 'on', ev: 'heal', cd: .5, act: { do: 'nova', of: 'amt', pow: 150, r: 2.2 } }] },
   lifebond: { cost: { leaf: 20, gleaf: 1 }, fx: [{ t: 'conv', from: 'hp', to: 'sumPow', v: 25, cap: 80 }] },
   pack: { cost: { leaf: 12, sand: 8 }, fx: [{ t: 'add', s: 'summon', v: 1 }] },
   partner: { cost: { frost: 15, core: 1 }, fx: [{ t: 'flag', v: 'solo' }] },
@@ -36,23 +37,23 @@ export const CUSTOMS = {
   reach: { cost: { sand: 10, leaf: 6 }, fx: [{ t: 'add', s: 'range', v: 15 }] },
   venomEdge: { cost: { leaf: 12 }, fx: [{ t: 'on', ev: 'hit', p: .2, cd: .15, act: { do: 'poison', sec: 4, at: 'target' } }] },
   spiritUp: { cost: { wood: 12 }, fx: [{ t: 'add', s: 'sumPow', v: 25 }] },
-  rampart: { cost: { frost: 12 }, fx: [{ t: 'add', s: 'barrier', v: 30 }, { t: 'conv', from: 'barrier', to: 'atk', v: 8, cap: 10 }] },
+  rampart: { cost: { frost: 12 }, fx: [{ t: 'add', s: 'barrier', v: 30 }, { t: 'conv', from: 'barrier', to: 'atk', v: B.rampart, cap: 10 }] },
   recast: { cost: { gemShard: 12 }, fx: [{ t: 'add', s: 'haste', v: 15 }] },
   pulse: { cost: { ember: 12 }, fx: [{ t: 'on', ev: 'kill', cd: 2.5, act: { do: 'cdr', sec: .4 } }] },
   gather: { cost: { leaf: 8, sand: 6 }, fx: [{ t: 'add', s: 'magnet', v: 1.5 }] },
 };
 
 export const SKILLS = {
-  shock: { cost: null, fx: [{ t: 'on', ev: 'tick', every: 1.6, act: { do: 'nova', pow: 70, r: 2.6 } }] },
+  shock: { cost: null, fx: [{ t: 'on', ev: 'tick', every: 1.6, act: { do: 'nova', pow: B.shock, r: 2.6 } }] },
   trail: { cost: { sand: 15 }, fx: [{ t: 'on', ev: 'move', every: 3, act: { do: 'nova', pow: 60, r: 1.8 } }] },
   chainBolt: { cost: { gemShard: 18, prism: 1 }, fx: [{ t: 'on', ev: 'hit', cd: .8, act: { do: 'chain', n: 3, pow: 50, at: 'target' } }] },   // 連鎖雷：当てた 敵から 枝分かれ
   emberAura: { cost: { ember: 15, sand: 10 }, fx: [{ t: 'on', ev: 'tick', every: 4, act: { do: 'burn', r: 3, sec: 3 } }] },   // 炎の 輪：4秒ごとに まわりを 燃やす
   kindle: { cost: { ember: 14, wood: 8 }, fx: [{ t: 'on', ev: 'hit', need: 'brn', cd: .5, act: { do: 'nova', pow: 60, r: 1.6, at: 'target' } }] },   // 火種：燃えて いる 敵に 当てると はじける
   frostBreath: { cost: { frost: 20 }, fx: [{ t: 'on', ev: 'tick', every: 4, act: { do: 'freeze', r: 3, sec: 1.5 } }] },
   miasma: { cost: { leaf: 20 }, fx: [{ t: 'on', ev: 'tick', every: 3, act: { do: 'poison', r: 3, sec: 4 } }] },
-  shell: { cost: { frost: 15, sand: 10 }, fx: [{ t: 'on', ev: 'tick', every: 4, act: { do: 'barrier', of: 'atk', pow: 150 } }] },
+  shell: { cost: { frost: 15, sand: 10 }, fx: [{ t: 'on', ev: 'tick', every: 4, act: { do: 'barrier', of: 'atk', pow: B.shell } }] },
   counter: { cost: { sand: 20 }, fx: [{ t: 'on', ev: 'hurt', cd: .5, act: { do: 'nova', of: 'def', pow: 200, r: 2.5 } }] },
-  mend: { cost: { leaf: 15 }, fx: [{ t: 'on', ev: 'tick', every: 4, act: { do: 'heal', of: 'heal', pow: 150 } }] },
+  mend: { cost: { leaf: 15 }, fx: [{ t: 'on', ev: 'tick', every: 4, act: { do: 'heal', of: 'hp', pow: B.mend } }] },
   callPen: { cost: { leaf: 15, sand: 15 }, fx: [{ t: 'add', s: 'summon', v: 2 }, { t: 'on', ev: 'tick', every: 2.5, act: { do: 'summon', sec: 14 } }] },
   lastStand: { cost: { frost: 12, leaf: 8 }, fx: [{ t: 'on', ev: 'lowhp', every: 1, act: { do: 'heal', of: 'hp', pow: 4 } }] },
   // 指南書 41 の 代表（武器に しばらない・共通の きっかけで）
@@ -68,8 +69,8 @@ export const SKILLS = {
   iceBreak: { cost: { frost: 14 }, fx: [{ t: 'on', ev: 'hit', need: 'frz', cd: .5, act: { do: 'nova', pow: 80, r: 1.6, at: 'target' } }] },      // 氷砕き
   venomNeedle: { cost: { leaf: 14 }, fx: [{ t: 'on', ev: 'hit', cd: .8, act: { do: 'poison', sec: 3, at: 'target' } }] },                        // 毒針
   interceptWave: { cost: { sand: 12, frost: 8 }, fx: [{ t: 'on', ev: 'blocked', cd: 1.5, act: { do: 'wave', pow: 100 } }] },                     // 迎撃波（ガードかバリアで 受けたら）
-  healWave: { cost: { leaf: 15 }, fx: [{ t: 'on', ev: 'tick', every: 2, act: { do: 'heal', of: 'heal', pow: 60 } }] },                           // 癒やしの波（小さく こまめに）
-  lifeStrike: { cost: { wood: 12 }, fx: [{ t: 'on', ev: 'hit', cd: 1.5, act: { do: 'heal', of: 'heal', pow: 35 } }] },                           // 命の一撃
+  healWave: { cost: { leaf: 15 }, fx: [{ t: 'on', ev: 'tick', every: 2, act: { do: 'heal', of: 'heal', pow: B.wave } }] },                           // 癒やしの波（小さく こまめに）
+  lifeStrike: { cost: { wood: 12 }, fx: [{ t: 'on', ev: 'hit', cd: B.strikeCd, act: { do: 'heal', of: 'heal', pow: B.strike } }] },                           // 命の一撃
   fleetWind: { cost: { leaf: 12, sand: 6 }, fx: [{ t: 'on', ev: 'hurt', cd: 15, act: { do: 'gale', sec: 1.5 } }] },                             // 逃げ足の風
   killSummon: { cost: { wood: 14, leaf: 8 }, fx: [{ t: 'add', s: 'summon', v: 1 }, { t: 'on', ev: 'kill', cd: 4, act: { do: 'summon', sec: 8 } }] },   // 撃破召喚
   huntBeat: { cost: { ember: 12, gemShard: 6 }, fx: [{ t: 'on', ev: 'kill', cd: 2, act: { do: 'cdr', sec: .5 } }] },                              // 狩りの鼓動
@@ -78,10 +79,10 @@ export const SKILLS = {
   venomBurst: { cost: { leaf: 16, wood: 8 }, fx: [{ t: 'on', ev: 'kill', need: 'psn', cd: .2, gen: 2, act: { do: 'boom', pow: 50, r: 2, sec: 3, at: 'target' } }] },        // 毒の連爆（世代 2 まで）
   spillGuard: { cost: { leaf: 12, frost: 8 }, fx: [{ t: 'on', ev: 'overheal', cd: 1, act: { do: 'barrier', of: 'amt', pow: 60 } }] },                                    // 溢れる守り
   windStep: { cost: { leaf: 14 }, fx: [{ t: 'on', ev: 'move', every: 6, act: { do: 'tempo', sec: 2.5, v: 20 } }] },                                                    // 疾風の歩み
-  steadfast: { cost: { sand: 16 }, fx: [{ t: 'on', ev: 'hit', need: 'still', cd: 2.5, act: { do: 'barrier', of: 'atk', pow: 60 } }] },                                 // 不動の構え
+  steadfast: { cost: { sand: 16 }, fx: [{ t: 'on', ev: 'hit', need: 'still', cd: 2.5, act: { do: 'barrier', of: 'atk', pow: B.steadfast } }] },                                 // 不動の構え
   aimMark: { cost: { gemShard: 12, sand: 8 }, fx: [{ t: 'add', s: 'focus', v: 10 }] },                                                                                 // 狙いの印
-  twinShot: { cost: { sand: 14, leaf: 8 }, fx: [{ t: 'on', ev: 'hit', cd: .9, perAtk: 1, act: { do: 'shot', pow: 55, at: 'target' } }] },                              // 双影の弾（どの 武器でも 弾が 出る）
-  streamShot: { cost: { sand: 16 }, fx: [{ t: 'on', ev: 'tick', every: 2.2, act: { do: 'shot', pow: 80, pierce: 3, range: 10, at: 'self' } }] },                       // 貫流弾（向いた 方へ つらぬく 弾）
+  twinShot: { cost: { sand: 14, leaf: 8 }, fx: [{ t: 'on', ev: 'hit', cd: .9, perAtk: 1, act: { do: 'shot', pow: B.twinShot, at: 'target' } }] },                              // 双影の弾（どの 武器でも 弾が 出る）
+  streamShot: { cost: { sand: 16 }, fx: [{ t: 'on', ev: 'tick', every: 2.2, act: { do: 'shot', pow: B.stream, pierce: 3, range: 10, at: 'self' } }] },                       // 貫流弾（向いた 方へ つらぬく 弾）
   wallBreak: { cost: { frost: 14, sand: 8 }, fx: [{ t: 'on', ev: 'barrierBreak', cd: 1.5, act: { do: 'nova', pow: 220, r: 2.8 } }, { t: 'on', ev: 'blocked', cd: 1.5, act: { do: 'nova', of: 'bar', pow: 40, r: 2.8, at: 'self' } }] },                                  // 破壁の衝撃
   guardSprite: { cost: { wood: 14, frost: 8 }, fx: [{ t: 'add', s: 'summon', v: 1 }, { t: 'on', ev: 'hurt', cd: 8, act: { do: 'summon', sec: 10 } }, { t: 'on', ev: 'hurt', cd: 8, act: { do: 'barrier', of: 'hp', pow: 8 } }] },   // 守護精霊
   spiritBreath: { cost: { wood: 12, leaf: 8 }, fx: [{ t: 'on', ev: 'tick', every: 3, need: 'sum', act: { do: 'heal', of: 'heal', pow: 70 } }] },                       // 精霊の息吹（召喚獣が いる あいだ）

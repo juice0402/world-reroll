@@ -4,7 +4,7 @@ const row = (id,name,text,skill,custom,acc,weapon,armor) => ({
   kinds:weapon.split(' '),armor,
 });
 export const LINKS = [
-  row('spark','雷の切っ先','直接攻撃の会心から最大3体に雷が走る','shock critWave','sharp keen','luckyCharm thunderRing','sword twinblade','cloth'),
+  row('spark','雷の切っ先','直接攻撃の会心から最大3体に雷が走る','shock critWave','sharp keen','luckyCharm thunderRing crystalEye','sword twinblade','cloth'),
   row('glacier','氷晶放電','凍った敵に直接当てると最大4体に雷が走る','frostMark frostBreath iceBreak','chill frostEdge','frostRing frostBloom','hammer snowcannon','furCoat'),
   row('spore','胞子の花','毒の敵に直接当てると周囲を巻き込む毒の爆発','venomNeedle miasma venomBurst','venomEdge plague','venomFang venomRing','net spear','sproutCloak'),
   row('flare','火花散らし','燃える敵に直接当てるとその場に衝撃波','kindle emberAura','flameEdge wildfire','emberRing cinderCharm','axe greatsword','fireGuard'),

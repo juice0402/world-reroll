@@ -1,26 +1,35 @@
+// ビルドの調整。回復力とバリア強化は、基準を超えた分だけ伸びを緩める。
+export const BALANCE = {
+  thaw:2.6, healKnee:20, barrierKnee:60, excessRate:.25,
+  smite:10, mendEdge:15, mend:12, wave:32, strike:20, strikeCd:2,
+  h4:30, overflow:50, excessCd:1, thankBell:35, thankCd:6,
+  twinShot:75, stream:115, shock:85, eye:12, fang:45, dawnHp:-10,
+  shell:35, steadfast:10, tome:12,
+  guardPlate:6, rampart:4, arcane:160, prism:100,
+};
 // 連携はスキル枠ごとに最大1つ。全候補を満たしても強化は1段だけ。
 // powは参照値の％。強化時は通常の効果を置き換える。
 const link = (ev, cd, normal, strong, act, cond={}) => ({
   normal, strong, fx:{t:'on',ev,cd,gen:2,...cond,act},
 });
 export const SYNERGY = {
-  spark: link('crit',1.8,65,105,{do:'chain',n:3,r:4}),
+  spark: link('crit',1.8,80,125,{do:'chain',n:3,r:4}),
   glacier: link('hit',2.6,70,115,{do:'chain',n:4,r:4},{need:'frz'}),
   spore: link('hit',3,50,85,{do:'boom',r:2.5,sec:3},{need:'psn'}),
   flare: link('hit',2.4,85,135,{do:'nova',r:2.7},{need:'brn'}),
-  tide: link('overheal',2.8,120,185,{do:'smite',of:'heal',r:9}),
-  bastion: link('barrierBreak',4,105,165,{do:'frost',r:3.2,sec:1.3}),
-  flock: link('sumHit',2.7,50,85,{do:'boom',r:2,sec:2.5}),
+  tide: link('overheal',3,92,140,{do:'smite',of:'heal',r:9}),
+  bastion: link('barrierBreak',6,105,165,{do:'frost',r:3.2,sec:1.3}),
+  flock: link('sumHit',2.4,65,105,{do:'boom',r:2,sec:2.5}),
   drift: link('move',2,60,95,{do:'strike',r:8,n:3},{every:9}),
   forge: link('blocked',2.5,85,130,{do:'blaze',r:2.7,sec:2}),
-  orbit: link('attack',1.5,75,125,{do:'shot',pierce:3,range:10},{every:5}),
+  orbit: link('attack',1.5,95,155,{do:'shot',pierce:3,range:10},{every:5}),
   meteor: link('hit',2.8,95,155,{do:'strike',n:2,r:10},{need:'still'}),
   harvest: link('kill',3,55,90,{do:'pull',r:4.5},{gen:1}),
   dawn: link('hpCross',18,8,14,{do:'aurora',of:'hp',bar:9}),
   twin: link('ultimate',5,70,110,{do:'multi',n:2,gap:.38,r:3.5}),
   thorn: link('hurt',3,80,125,{do:'nova',of:'def',r:3,at:'self'}),
-  nest: link('sumHit',4,30,50,{do:'heal',of:'heal'}),
-  shell: link('heal',3.2,40,70,{do:'barrier',of:'heal'}),
+  nest: link('sumHit',3,6,11,{do:'heal',of:'hp'}),
+  shell: link('heal',4,24,40,{do:'barrier',of:'heal'}),
   thunder: link('status',3.2,55,90,{do:'chain',n:3,r:4}),
 };
 

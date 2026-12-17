@@ -2,7 +2,7 @@
 // 連鎖は TUNE.chainMax 段まで（ふつうの 攻撃が 0 段・そこから 動いた 効果が 1 段…）。1こまに 動く 数も TUNE.procBudget まで
 // origin：'atk' ふつう／'sp' 必殺技から 始まった（必殺技の 待ちを ちぢめない）
 import { sign, flourish } from './skillStage.js';
-import { TUNE, SKILL_SHOW } from './data/tune.js';
+import { BALANCE, TUNE, SKILL_SHOW } from './data/tune.js';
 import { SAVE } from './build.js';
 import { impact } from './impact.js';
 import { foesNear, hitFoe } from './enemies.js';
@@ -77,7 +77,8 @@ export function emit(ev, d = {}, depth = 0) {
 export function doAct(a, d, depth, src, origin) {
   const P = ctx.P, S = ctx.B.S, tg = (a.at === 'target' || (!a.at && d.e)) && d.e;
   const x = tg ? d.e.x : P.pos.x, z = tg ? d.e.z : P.pos.z;
-  const base = a.of === 'amt' ? (d.amt || 0) : a.of === 'bar' ? P.bar : S[a.of || 'atk'] || 0, v = base * (a.pow || 0) / 100;
+  const amount = a.do === 'heal' ? d.dealt ?? d.amt : d.amt;
+  const base = a.of === 'amt' ? (amount || 0) : a.of === 'bar' ? P.bar : S[a.of || 'atk'] || 0, v = base * (a.pow || 0) / 100;
   const o = { src, depth, origin, aid: d.aid }, dur = 1 + S.dur / 100;
   switch (a.do) {
     case 'nova': {
@@ -183,14 +184,16 @@ export function dmgFoe(e, base, o) {
   const dmg = base * foc * (1 + (S[ELEM_STAT[elem]] || 0) / 100) * (isCrit ? S.critDmg / 100 : 1) * TUNE.atkDmg;
   const R = ctx.REP; R.dmg[o.src] = (R.dmg[o.src] || 0) + Math.min(dmg, e.hp);
   const meta = { elem,accent:o.accent,depth: o.depth, origin: o.origin, src: o.src };
+  // 吸収と吸命の小環は敵の残りHPまで。反響撃には一撃の威力をそのまま渡す。
+  const dealt = Math.min(dmg, e.hp);
   const killed = hitFoe(e, dmg, o.kx || 0, o.kz || 0, o.origin === 'sp' ? 'sp' : 'atk', meta);
   impact(e, o, isCrit, killed);
   if (isCrit) bit(e.x, .9, e.z, 0, 3, 0, 0xffe08a, .16, .3, 6);
-  if (o.depth === 0 && S.leech > 0) healP(dmg * S.leech / 100, 0, o.origin);
+  if (o.depth === 0 && S.leech > 0) healP(dealt * S.leech / 100, 0, o.origin);
   if (!o.noHit) {
     const tags = [o.summon ? 'summon' : o.depth === 0 && o.origin !== 'sp' ? 'direct' : 'secondary', elem];
     if (isCrit) tags.push('crit'); if (o.proj) tags.push('projectile'); if (o.move) tags.push('movement');
-    const d = { e, amt: dmg, crit: isCrit, origin: o.origin, aid: o.aid, tags };
+    const d = { e, amt: dmg, dealt, crit: isCrit, origin: o.origin, aid: o.aid, tags };
     emit('hit', d, o.depth); if (isCrit) emit('crit', d, o.depth); if (o.summon) emit('sumHit', d, o.depth);
   }
   return killed;
@@ -200,7 +203,10 @@ export function onKilled(e, meta) { ctx.REP.kills++; if (meta) emit('kill', { e,
 
 // 状態異常（こおる：動けない・毒：0.5秒ごとに ダメージ）
 export function freeze(e, sec, depth, origin) {
-  if (e.hp <= 0) return; e.frz = Math.max(e.frz || 0, sec * (1 + ctx.B.S.dur / 100));
+  // ボスは解凍後に行動できる間を確保。通常の敵は凍結を延長できる。
+  if (e.hp <= 0 || e.thawUntil > ctx.t) return;
+  e.frz = Math.max(e.frz || 0, sec * (1 + ctx.B.S.dur / 100));
+  if (e.d?.boss) e.thawUntil = ctx.t + e.frz + BALANCE.thaw;
   emit('status', { e, kind: 'frz', origin }, depth);
 }
 export function poison(e, sec, depth, origin) {
@@ -220,7 +226,8 @@ export function healP(amt, depth = 0, origin) {
   const P = ctx.P; if (P.down || amt <= 0) return;
   const got = Math.min(P.max - P.hp, amt), over = amt - got;
   P.hp += got; ctx.REP.healed += got;
-  if (amt > .5) { emit('heal', { amt, origin }, depth); if (got > 4) healFx(P.pos.x, P.pos.z, got > P.max * .2); }   // 緑の 二重の 輪・十字と 葉（game/fx16.js）
+  // HPに入った量と余剰分を分ける。全快時は余剰用の効果だけを呼ぶ。
+  if (got > .5) { emit('heal', { amt: got, origin }, depth); if (got > 4) healFx(P.pos.x, P.pos.z, got > P.max * .2); }   // 緑の 二重の 輪・十字と 葉（game/fx16.js）
   if (over > .5) emit('overheal', { amt: over, origin }, depth);
 }
 export function addBarrier(amt) {

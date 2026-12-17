@@ -1,3 +1,4 @@
+import { BALANCE as B } from './tune.js';
 import { ROOK_ITEMS } from './rook.js';
 // 装備（武器・防具・装飾品）。名前は data/words.js・効果の 書き方は game/build.js の いちばん上
 // slot：weapon／armor／acc  kind：武器の 種類（data/weapons.js）  cost：解放に いる 素材（null は はじめから）
@@ -31,7 +32,7 @@ export const GEAR = {
   mistStaff: { slot: 'weapon', kind: 'staff', cost: { frost: 24, core: 1 }, fx: [{ t: 'elem', v: 'ice' }, { t: 'on', ev: 'hit', p: .2, cd: .3, act: { do: 'freeze', sec: 1.2, at: 'target' } }] },   // ST02 当たった 敵を こおらせる
   prismStaff: { slot: 'weapon', kind: 'staff', cost: { queenShard: 1, gemShard: 20 }, fx: [{ t: 'add', s: 'split', v: 2 }] },   // ST03 弾が 分かれる
   leafSeal: { slot: 'weapon', kind: 'relic', cost: { wood: 18, spiritLeaf: 1 }, fx: [{ t: 'add', s: 'heal', v: 6 }, { t: 'on', ev: 'hit', cd: 1, act: { do: 'heal', of: 'heal', pow: 60 } }] },   // RL02 当てると 少し 回復
-  starTome: { slot: 'weapon', kind: 'relic', cost: { starShard: 2, frost: 12 }, fx: [{ t: 'on', ev: 'attack', every: 6, act: { do: 'barrier', of: 'atk', pow: 60 } }] },   // RL03 6回ごとに 小さな バリア
+  starTome: { slot: 'weapon', kind: 'relic', cost: { starShard: 2, frost: 12 }, fx: [{ t: 'on', ev: 'attack', every: 6, act: { do: 'barrier', of: 'atk', pow: B.tome } }] },   // RL03 6回ごとに 小さな バリア
   crimsonBlade: { slot: 'weapon', kind: 'greatsword', cost: { ember: 30, magma: 2 }, fx: [{ t: 'elem', v: 'fire' }, { t: 'on', ev: 'hit', p: .5, cd: .2, act: { do: 'burn', sec: 3, at: 'target' } }] },   // GS02 横なぎに 炎
   hornBlade: { slot: 'weapon', kind: 'greatsword', cost: { horn: 2, sand: 25 }, fx: [{ t: 'on', ev: 'attack', every: 4, act: { do: 'wave', pow: 260 } }] },   // GS03 4回ごとに 強い 一振り
   scorpSpear: { slot: 'weapon', kind: 'spear', cost: { scorpShell: 1, sand: 22 }, fx: [{ t: 'elem', v: 'poison' }, { t: 'on', ev: 'hit', p: .4, cd: .2, act: { do: 'poison', sec: 4, at: 'target' } }] },   // SP02 刺して 毒
@@ -68,14 +69,14 @@ export const GEAR = {
   furCoat: { slot: 'armor', cost: { frost: 25 }, fx: [{ t: 'add', s: 'hp', v: 60 }, { t: 'mul', s: 'hp', v: 10 }] },
   // 指南書 41 の 防具（12/16・1つずつ ちがう 向き）
   windCape: { slot: 'armor', cost: { leaf: 22 }, fx: [{ t: 'add', s: 'mspd', v: 15 }] },                                              // 風見のケープ：移動速度
-  guardPlate: { slot: 'armor', cost: { sand: 28 }, fx: [{ t: 'add', s: 'barrier', v: 45 }, { t: 'add', s: 'mspd', v: -5 }, { t: 'conv', from: 'barrier', to: 'atk', v: 10, cap: 12 }] },   // 衛士の甲冑：バリア強化を 攻撃にも（少し 重い）
+  guardPlate: { slot: 'armor', cost: { sand: 28 }, fx: [{ t: 'add', s: 'barrier', v: 45 }, { t: 'add', s: 'mspd', v: -5 }, { t: 'conv', from: 'barrier', to: 'atk', v: B.guardPlate, cap: 12 }] },   // 衛士の甲冑：バリア強化を 攻撃にも（少し 重い）
   sproutCloak: { slot: 'armor', cost: { wood: 22, leaf: 8 }, fx: [{ t: 'add', s: 'heal', v: 10 }] },                                  // 若葉の外套：回復力
   crystalGarb: { slot: 'armor', cost: { gemShard: 22, prism: 1 }, fx: [{ t: 'mul', s: 'atk', v: 10 }, { t: 'add', s: 'area', v: 15 }, { t: 'add', s: 'hp', v: -20 }] },   // 晶術師の衣：攻めと 範囲（もろい）
   thornShell: { slot: 'armor', cost: { wood: 24 }, fx: [{ t: 'add', s: 'def', v: 8 }, { t: 'on', ev: 'hurt', cd: 2.5, act: { do: 'nova', of: 'def', pow: 150, r: 1.8 } }] },   // 棘殻の甲：HP に とどいたら 小さな 反撃
   galeGarb: { slot: 'armor', cost: { leaf: 18, gleaf: 1 }, fx: [{ t: 'add', s: 'aspd', v: 15 }] },                                    // 疾風の旅衣：攻撃速度
   // 指南書 41 の 防具の のこり 7着（12/16・A08 A10 A12 A13 A14 A15 A16）
   fireGuard: { slot: 'armor', cost: { ember: 24 }, fx: [{ t: 'add', s: 'def', v: 6 }, { t: 'on', ev: 'hurt', cd: 6, act: { do: 'barrier', of: 'hp', pow: 12 } }] },          // 火守りの鎧：HP に ダメージ → 小さな バリア
-  dawnMail: { slot: 'armor', cost: { sand: 22, amber: 1 }, fx: [{ t: 'add', s: 'crit', v: 10 }, { t: 'add', s: 'critDmg', v: 20 }, { t: 'add', s: 'hp', v: -15 }] },   // 夜明けの軽鎧：会心（守りは うすい）
+  dawnMail: { slot: 'armor', cost: { sand: 22, amber: 1 }, fx: [{ t: 'add', s: 'crit', v: 10 }, { t: 'add', s: 'critDmg', v: 20 }, { t: 'add', s: 'hp', v: B.dawnHp }] },   // 夜明けの軽鎧：会心（守りは うすい）
   spiritWeave: { slot: 'armor', cost: { wood: 18, gemShard: 10 }, fx: [{ t: 'add', s: 'dur', v: 30 }, { t: 'add', s: 'sumPow', v: 10 }] },                             // 精霊織の衣：効果と 召喚が 長く つづく
   gliderCoat: { slot: 'armor', cost: { frost: 22 }, fx: [{ t: 'add', s: 'hp', v: 20 }, { t: 'on', ev: 'move', every: 7, act: { do: 'barrier', of: 'hp', pow: 5 } }] },   // 滑り師の防寒衣：歩くと 小さな バリア
   gatherApron: { slot: 'armor', cost: { leaf: 14, sand: 8 }, fx: [{ t: 'add', s: 'magnet', v: 2 }, { t: 'add', s: 'mspd', v: 6 }] },                                   // 採集家の前掛け：ひろいやすい
@@ -90,9 +91,9 @@ export const GEAR = {
   venomFang: { slot: 'acc', cost: { leaf: 20, gleaf: 1 }, fx: [{ t: 'on', ev: 'hit', p: .3, cd: .2, act: { do: 'poison', sec: 4 } }] },
   // 変換の 装飾（指南書 41 の D22〜D28・変換の 前の 値から 別枠に 足す・上限つき）
   ironCrest: { slot: 'acc', cost: { sand: 20 }, fx: [{ t: 'conv', from: 'def', to: 'atk', v: 12, cap: 12 }] },              // D22 防御 → 攻撃
-  wallPrism: { slot: 'acc', cost: { frost: 20 }, fx: [{ t: 'conv', from: 'atk', to: 'barrier', v: 150, cap: 60 }] },        // D23 攻撃 → バリア
+  wallPrism: { slot: 'acc', cost: { frost: 20 }, fx: [{ t: 'conv', from: 'atk', to: 'barrier', v: B.prism, cap: 60 }] },        // D23 攻撃 → バリア
   lifeChorus: { slot: 'acc', cost: { leaf: 15, frost: 10 }, fx: [{ t: 'conv', from: 'hp', to: 'sumPow', v: 20, cap: 60 }] }, // D24 最大HP → 召喚獣
-  mendEdge: { slot: 'acc', cost: { leaf: 20 }, fx: [{ t: 'conv', from: 'heal', to: 'atk', v: 20, cap: 10 }] },               // D25 回復 → 攻撃
+  mendEdge: { slot: 'acc', cost: { leaf: 20 }, fx: [{ t: 'conv', from: 'heal', to: 'atk', v: B.mendEdge, cap: 10 }] },               // D25 回復 → 攻撃
   ironSpring: { slot: 'acc', cost: { sand: 15, leaf: 10 }, fx: [{ t: 'conv', from: 'def', to: 'heal', v: 30, cap: 25 }] },   // D28 防御 → 回復
   // 指南書 41 の 装飾品（12/16・1つの 強みだけ）
   plainRing: { slot: 'acc', cost: { sand: 12, leaf: 8 }, fx: [{ t: 'add', s: 'dmgNone', v: 15 }] },                                   // 無彩の環
@@ -126,10 +127,10 @@ export const GEAR = {
   queenTiara: { slot: 'acc', cost: { queenShard: 2, gemShard: 20 }, fx: [{ t: 'add', s: 'crit', v: 8 }, { t: 'on', ev: 'crit', cd: 2.5, act: { do: 'freeze', r: 2.4, sec: 1.2 } }] },   // 水晶の女王
   // 火山・森林・結晶洞窟・星降る世界の 素材で（指南書 41 の D04・D06・D07・D09・D20・D27・A16 に 近い 物）
   lifeDrop: { slot: 'acc', cost: { wood: 15 }, fx: [{ t: 'add', s: 'hp', v: 45 }] },                                        // D04 生命の雫
-  crystalEye: { slot: 'acc', cost: { prism: 1, gemShard: 10 }, fx: [{ t: 'add', s: 'crit', v: 9 }] },                      // D06 晶眼の耳飾り
-  amberFang: { slot: 'acc', cost: { ember: 15, magma: 1 }, fx: [{ t: 'add', s: 'critDmg', v: 35 }] },                      // D07 琥珀の牙章
+  crystalEye: { slot: 'acc', cost: { prism: 1, gemShard: 10 }, fx: [{ t: 'add', s: 'crit', v: B.eye }] },                      // D06 晶眼の耳飾り
+  amberFang: { slot: 'acc', cost: { ember: 15, magma: 1 }, fx: [{ t: 'add', s: 'critDmg', v: B.fang }] },                      // D07 琥珀の牙章
   ripplePin: { slot: 'acc', cost: { gemShard: 12 }, fx: [{ t: 'add', s: 'area', v: 15 }] },                                 // D09 波紋のブローチ
-  thankBell: { slot: 'acc', cost: { spiritLeaf: 1, wood: 10 }, fx: [{ t: 'on', ev: 'heal', cd: 4, act: { do: 'barrier', of: 'heal', pow: 150 } }] },   // D20 返礼の鈴
+  thankBell: { slot: 'acc', cost: { spiritLeaf: 1, wood: 10 }, fx: [{ t: 'on', ev: 'heal', cd: B.thankCd, act: { do: 'barrier', of: 'heal', pow: B.thankBell } }] },   // D20 返礼の鈴
   magnetStone: { slot: 'acc', cost: { ember: 8, wood: 8 }, fx: [{ t: 'add', s: 'magnet', v: 1.5 }] },                      // D27 拾い上げの磁石
   starGuard: { slot: 'acc', cost: { starShard: 1, frost: 10 }, fx: [{ t: 'on', ev: 'hpCross', cd: 12, act: { do: 'barrier', of: 'hp', pow: 50 } }] },   // A16 星晶の守り
   snowCharm: { slot: 'acc', cost: { snowFur: 1, frost: 15 }, fx: [{ t: 'on', ev: 'hpCross', cd: 10, act: { do: 'barrier', of: 'hp', pow: 40 } }] },
