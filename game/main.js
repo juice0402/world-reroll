@@ -6,6 +6,7 @@ import { drawFestival } from './festivalView.js';
 import { T, createStage, makeRnd } from '../engine/core.js';
 import { createVoxBatch } from '../engine/voxbatch.js';
 import { createWalkView } from './walkView.js';
+import { pixelCap, createShadowTurn } from './thrift.js';
 import { createCamera } from '../engine/camera.js';
 import { createPace } from '../engine/pace.js';
 import { mountSession } from './iosSession.js';
@@ -335,17 +336,17 @@ function tick(dt) {
   if (ctx.mode === 'battle') updateImpact(dt);
 }
 
-const pace = createPace(stage.renderer, { adapt: !fixedScene });
+const pace = createPace(stage.renderer, { adapt: !fixedScene, max: fixedScene ? 2 : pixelCap(innerWidth, innerHeight) }), shadowTurn = createShadowTurn(stage.renderer, fixedScene);
 let errN = 0, fpsN = 0, fpsT = 0, fps = 60;
 // ctx.paused：確かめ用（止めて 撮る・描くのは つづける）
 function frame(now) {
   requestAnimationFrame(frame);
   if (suspended()) return;
   const dt = pace.step(now); if (dt < 0 || guideFrame(dt)) return;
-  if (ctx.mode === 'gal') { const w = stageEl.clientWidth, h = stageEl.clientHeight; gal.view(w, h, 56, 70); gal.upd(dt); stage.renderer.render(gal.scene, gal.cam); return; }
+  if (ctx.mode === 'gal') { const w = stageEl.clientWidth, h = stageEl.clientHeight; gal.view(w, h, 56, 70); gal.upd(dt); shadowTurn('gal'); stage.renderer.render(gal.scene, gal.cam); return; }
   if (ctx.mode === 'base') {   // 拠点：見本の ペンギンだけ 描く
     const w = stageEl.clientWidth, h = stageEl.clientHeight, v = stageInfo();
-    base3d.bg(w, h, v.blur); base3d.view(w, h, v.cy, v.hh, v.cw, v.mode); base3d.upd(dt, v.gear, v.pose); stage.renderer.render(base3d.scene, base3d.cam); updLiveIcons(dt); updAtelier(dt); return;
+    base3d.bg(w, h, v.blur); base3d.view(w, h, v.cy, v.hh, v.cw, v.mode); base3d.upd(dt, v.gear, v.pose); shadowTurn('base' + v.mode); stage.renderer.render(base3d.scene, base3d.cam); updLiveIcons(dt); updAtelier(dt); return;
   }
   if (ctx.paused && !fixedScene) { if (pDrawn) return; pDrawn = true; }   // 止めて いる 間は 1回 描いたら 休む（電池と 熱）
   // スティックの位置を読むのはHUD更新前。
@@ -355,7 +356,7 @@ function frame(now) {
   if (ctx.mode !== 'battle') return;
   // 強打の瞬間を一度描いてから、ごく短時間だけ同じ絵を保つ。入力と戦闘計算は継続。
   if (!ctx.paused && held && holdPicture()) return;
-  vox.sync(); stage.renderer.render(stage.scene, stage.cam);
+  vox.sync(); shadowTurn('battle', ctx.paused); stage.renderer.render(stage.scene, stage.cam);
   if (isDev) { fpsN++; fpsT += dt; if (fpsT >= .5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; devInfo(fps, { foes: foeCount(), drops: dropCount(), bits: bitCount() }); } }
 }
 
