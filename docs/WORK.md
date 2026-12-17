@@ -11,7 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 起動・背景・地形とアイコンの軽量化、試プレ用計測 | index.html・game/{main,backdrop,ground,field,grass,seamBloom,icons}.js・tools/点検 | gpt/quick-play・PR #83・受けわたし：実機で初回選択、連続リロールと再出撃の操作感 | 12/17 14:43 |
+| GPT | 移動中の影・画面のちらつきと負荷軽減 | game/{main,walkView,orb}.js・game/data/tune.js・index.html・tools/点検 | gpt/smooth-walk | 12/17 17:21 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
