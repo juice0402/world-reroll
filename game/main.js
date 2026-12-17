@@ -5,6 +5,7 @@ import { clearFestival, festivalKill, updFestival } from './festival.js';
 import { drawFestival } from './festivalView.js';
 import { T, createStage, makeRnd } from '../engine/core.js';
 import { createVoxBatch } from '../engine/voxbatch.js';
+import { createWalkView } from './walkView.js';
 import { createCamera } from '../engine/camera.js';
 import { createPace } from '../engine/pace.js';
 import { mountSession } from './iosSession.js';
@@ -58,7 +59,7 @@ const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search), stageEl = $('stage'), fixedScene = qs.has('scene');
 if (qs.has('res')) TUNE.res = +qs.get('res');   // 確かめ用（?res=2 など）
 const stage = createStage(stageEl, { sea: 0x9cc6e0, sky: 0xdde8f3, ground: 0x8c8068, hemi: 1.05, sun: 2.7, sunColor: 0xffe8c8 });
-stage.seaMesh.visible = false; stage.shadowBox(24);
+stage.seaMesh.visible = false;
 // 光：日なたは あたたかく・かげは 青みに（コントラスト）・遠くは 空の 色に うすく とける（もや）
 stage.scene.fog = new T.Fog(0xb4d4e8, 60, 120);
 { // 空は 上が こく 下が うすい グラデーション
@@ -70,6 +71,7 @@ const fwd = new T.Vector3();
 let pDrawn = false;   // 一時停止中に 1回 描いたか
 stage.renderer.debug.checkShaderErrors = isDev;   // ふだんは シェーダーの 記録を 読まない（はじめて 描く ときの つまりを へらす）
 const cam = createCamera(stage.cam), vox = createVoxBatch(stage.scene);
+const walkView = createWalkView(stage, cam);
 Object.assign(ctx, { stage, scene: stage.scene, cam, stageEl, rnd: makeRnd(fixedScene ? 7 : (Date.now() % 100000) + 1), shake: 0 });
 
 // 初回選択・ホームを先に表示。戦闘用の模型とエフェクトは表示後に分けて準備する。
@@ -155,7 +157,7 @@ function startRun(start = 0, training = 0) {
   initRoll(0, seed, start || 0);
   if (!training) startDiary(ctx.R.roll,sideDim(0),sideDim(1));
   resetPlayer(...safeStart(-1.5, 6)); initProc(); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
-  layout(); cam.follow(target(), 1);
+  layout();
   if (training) { openPractice(training); return; }
   if (depart) gateOpen();
   if (!fixedScene) { wave(0, 8); wave(1, 8); if (runN === 1) tip(TUNE.stick ? U.tipStick : U.tipHold, 7); }
@@ -183,7 +185,8 @@ function layout() {
   const margin = Math.min(TUNE.northMax, cam.v.ah * TUNE.northMargin);
   const north = margin / (cam.s * Math.sin(TUNE.camEl * Math.PI / 180));
   cam.setBounds(-F.W / 2 - 1.5, F.W / 2 + 1.5, -F.H / 2 - 1.5 - north, F.H / 2 + 40);
-  if (ctx.P) cam.follow(target(), 1);
+  walkView.fit();
+  if (ctx.P) { cam.follow(target(), 1); walkView.align(); }
   const compact = h < 540;
   stickRadius = compact ? Math.min(TUNE.stickR, Math.round(h*.15)) : TUNE.stickR;
   const bottom = compact ? Math.min(TUNE.stickY, 18) : TUNE.stickY;
@@ -318,11 +321,10 @@ function tick(dt) {
   if (!ctx.practice) updFestival(dt);
   flushKills();
   if (ctx.P.down && ctx.P.downT > 1.8 && !runDone) return endRun();
-  cam.follow(target(), Math.min(1, dt * TUNE.camK));
+  walkView.follow(target(), dt);
   if (ctx.lite) ctx.shake = 0;   // エフェクト軽減（設定）：画面の ゆれ なし
-  if (ctx.shake > 0) { ctx.shake = Math.max(0, ctx.shake - dt); const k = ctx.shake * .6 * (budget.busy ? C.shake : 1); cam.frust(cam.cx + (Math.random() - .5) * k, cam.cy + (Math.random() - .5) * k); }
-  const f = ctx.P.pos;   // 影は 主人公の まわり
-  stage.sun.position.set(f.x - 7, 16, f.z + 9); stage.sun.target.position.set(f.x, 0, f.z);
+  if (ctx.shake > 0) { ctx.shake = Math.max(0, ctx.shake - dt); const k = ctx.shake * .6 * (budget.busy ? C.shake : 1); walkView.align((Math.random() - .5) * k, (Math.random() - .5) * k); }
+  else walkView.align();
   // もやは 見ている 所の 少し 奥から（カメラは 動かず 映す 範囲だけ ずれるので、見ている 所の 深さに 合わせる）
   stage.hemi.intensity = 1.05 * TUNE.expo; stage.sun.intensity = 2.7 * TUNE.expo;
   fwd.copy(stage.cam.position).negate().normalize(); const d0 = focus.dot(fwd) - stage.cam.position.dot(fwd), fg = stage.scene.fog;
@@ -346,10 +348,11 @@ function frame(now) {
     base3d.bg(w, h, v.blur); base3d.view(w, h, v.cy, v.hh, v.cw, v.mode); base3d.upd(dt, v.gear, v.pose); stage.renderer.render(base3d.scene, base3d.cam); updLiveIcons(dt); updAtelier(dt); return;
   }
   if (ctx.paused && !fixedScene) { if (pDrawn) return; pDrawn = true; }   // 止めて いる 間は 1回 描いたら 休む（電池と 熱）
+  // スティックの位置を読むのはHUD更新前。
+  if (TUNE.stick && TUNE.stickOrb) drawOrb(dt, stick.state(), stickRadius * TUNE.orbK, TUNE.orbA);
   const held = holdPicture();
   try { if (!ctx.paused) tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) location.reload(); }
   if (ctx.mode !== 'battle') return;
-  if (TUNE.stick && TUNE.stickOrb) drawOrb(dt, stick.state(), stickRadius * TUNE.orbK, TUNE.orbA);
   // 強打の瞬間を一度描いてから、ごく短時間だけ同じ絵を保つ。入力と戦闘計算は継続。
   if (!ctx.paused && held && holdPicture()) return;
   vox.sync(); stage.renderer.render(stage.scene, stage.cam);

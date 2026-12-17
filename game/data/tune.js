@@ -45,6 +45,8 @@ export const SKILL_SHOW = {
   signLife:.44, signGap:.11, noteGap:.13, chordGap:.12, warningMargin:.24,
   poseTime:.6, blessRate:2,
 };
+// 戦場の影。タブレットの標準画角では従来の 2048 / 48 と同じ密度。
+export const WALK_VIEW = { sun:[-7,16,9], map:1536, min:18, max:24, pad:3, followHz:60, orbHz:30 };
 export const TUNE = {
   // フィールド（はば fieldW × たて fieldH の 中に 縦長の 楕円・左右に 半分ずつ）・岩山（片側に 何こ・1つ 何マスから 何マス）
   fieldW: 32, fieldH: 48, mounts: 2, mountMin: 3, mountMax: 5,
