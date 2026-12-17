@@ -11,7 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 移動中の影・画面のちらつきと負荷軽減 | game/{main,walkView,orb}.js・game/data/tune.js・index.html・tools/点検 | gpt/smooth-walk・PR #85・受けわたし：iPad mini 5で斜め移動の滑らかさと発熱、スマホで影の輪郭 | 12/17 17:21 |
+| GPT | 移動時のフレーム間隔・地形描画と実機計測 | game/{main,ground,motionFrame}.js・game/data/tune.js・index.html・tools/点検 | gpt/mini-motion | 12/17 22:30 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
