@@ -1,3 +1,4 @@
+import { BALANCE as B } from './tune.js';
 // 共通の スキルツリー（武器と 関係なし・固定の 職なし）。5本の 道を 下から 上へ。下の 点を 取ると 上が 取れる
 // pt：いる ポイント（なければ 1）。名前と 説明は 効果から 自動で（data/words.js の 道の 名前だけ）
 // 振り直しは いつでも 無料
@@ -18,7 +19,7 @@ export const TREE = [
     { id: 'h1', fx: [{ t: 'add', s: 'heal', v: 6 }] },
     { id: 'h2', fx: [{ t: 'add', s: 'leech', v: 2 }] },
     { id: 'h3', fx: [{ t: 'add', s: 'barrier', v: 25 }] },
-    { id: 'h4', pt: 2, fx: [{ t: 'on', ev: 'overheal', cd: .4, act: { do: 'barrier', of: 'amt', pow: 60 } }] },
+    { id: 'h4', pt: 2, fx: [{ t: 'on', ev: 'overheal', cd: B.excessCd, act: { do: 'barrier', of: 'amt', pow: B.h4 } }] },
   ] },
   { id: 'spd', nodes: [
     { id: 's1', fx: [{ t: 'add', s: 'mspd', v: 8 }] },

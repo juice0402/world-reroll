@@ -9,7 +9,7 @@
 //   { t:'flag', v:'solo' }                    とくべつな ルール
 //   { t:'on', ev, every?, p?, cd?, need?, tags?, notTags?, perAtk?, gen?, act }  きっかけで 動く（game/proc.js・指南書 42 の 共通イベント）
 //      ev：tick 時間（every 秒ごと）・move 歩いた（every マスごと）・attack 攻撃を はじめた（every 回ごと）・hit 当てた・crit 会心・sumHit 召喚獣が 当てた
-//          kill たおした・hurt HP に ダメージ・blocked ガード／バリアで 受けた・barrierBreak バリアが 割れた・heal 回復した（あふれた 回復でも）
+//          kill たおした・hurt HP に ダメージ・blocked ガード／バリアで 受けた・barrierBreak バリアが 割れた・heal 実際に HP が 回復した
 //          overheal 回復が あふれた・status 状態異常に した・lowhp HP 3割より 下の あいだ every 秒ごと・hpCross HP 3割を 下まわった しゅんかん・ultimate 必殺技
 //      hit の タグ（d.tags）：direct 武器の 直接・secondary 効果や 斬撃・summon 召喚獣・none／ice／poison 属性・crit・projectile 弾・movement ソリの 体あたり
 //      tags：この タグが ぜんぶ ある ときだけ（hit は 書かなければ direct）・notTags：この タグが あれば うごかない
@@ -17,18 +17,17 @@
 //      need：crit（会心で）／frz（こおった 敵）／psn（毒の 敵）
 //      act：{ do, of?, pow?, r?, sec?, at? }  do：nova・freeze・poison・heal・barrier・boom・summon・wave・gale・pull・cdr
 //           of：何の 値の pow％か（atk・def・hp・heal・amt＝きっかけの 量）・at：target（その 敵）／self（自分の まわり）
-// ■ 計算の じゅん：もと → add → mul → conv（mul の あとの 値から）→ 上限
+// ■ 計算の じゅん：もと → add → mul → conv（重ねがけ調整後の値から）→ 重ねがけ調整・上限
 import { STATS, STAT_IDS } from './data/stats.js';
 import { availableGear } from './guideRecord.js';
 import { GEAR } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS } from './data/kit.js';
 import { LINKS } from './data/synergy.js';
-import { SYNERGY } from './data/tune.js';
+import { SYNERGY, BALANCE, TUNE } from './data/tune.js';
 import { NODES } from './data/tree.js';
 import { stocked } from './catalog.js';
 import { BUILDS } from './data/builds.js';
 import { WEAPONS } from './data/weapons.js';
-import { TUNE } from './data/tune.js';
 import { STARTERS } from './data/starter.js';
 import { starEffects } from './legendLink.js';
 import { stars } from './data/legendSets.js';
@@ -143,6 +142,15 @@ export function collect(S0 = SAVE) {
   return out;
 }
 
+// 変換元と表示・戦闘用の最終値を、それぞれ元の数値から一度だけ調整。
+function soften(v, knee) {
+  return v <= knee ? v : knee + (v - knee) * BALANCE.excessRate;
+}
+function softenStack(stats) {
+  stats.heal = soften(stats.heal, BALANCE.healKnee);
+  stats.barrier = soften(stats.barrier, BALANCE.barrierKnee);
+}
+
 // ステータスを 計算する（拠点の 表示と 戦いの 両方で 使う）
 export function calc(S0 = SAVE) {
   const list = collect(S0), add = {}, mul = {}, convs = [], hooks = [], vs = [], flags = {};
@@ -158,7 +166,9 @@ export function calc(S0 = SAVE) {
   }
   const pre = {}, S = {};
   for (const k of STAT_IDS) pre[k] = S[k] = (STATS[k].base + (add[k] || 0)) * (1 + (mul[k] || 0) / 100);
+  softenStack(pre);
   for (const c of convs) S[c.to] += Math.min(c.cap ?? 1e9, pre[c.from] * c.v / 100);   // 変換の 前の 値から 1回だけ・上限つき
+  softenStack(S);
   if (flags.solo && S.summon > 1) { S.sumPow += (S.summon - 1) * 110; S.summon = 1; }
   for (const k of STAT_IDS) {
     const m = STATS[k].max; if (m != null) S[k] = Math.min(m, S[k]);
