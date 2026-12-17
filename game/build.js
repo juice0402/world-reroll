@@ -33,12 +33,13 @@ import { starEffects } from './legendLink.js';
 import { stars } from './data/legendSets.js';
 import { fixSave } from './saveFix.js';
 
-const starterOwn = Object.fromEntries(STARTERS.map(w => [w.id, 1]));
+// はじめから 持つ 物：武器 6本と カスタム 4つ（12/18 しょーくん「カスタムも 最初から もう少しだけ 選択肢」＝攻め・速さ・守り・足）
+const starterOwn = Object.fromEntries([...STARTERS.map(w => w.id), 'sharp', 'quick', 'wall', 'swift'].map(id => [id, 1]));
 export let firstVisit = true;
 const KEY = 'world-reroll.save.v1';
 const fresh = () => ({
   v: 1, sp: 2, mats: {}, exp: 0,
-  own: { ...starterOwn, cloth: 1, luckyCharm: 1, sharp: 1, quick: 1, shock: 1, blast: 1 },
+  own: { ...starterOwn, cloth: 1, luckyCharm: 1, shock: 1, blast: 1 },
   gear: { weapon: STARTERS[0].id, armor: 'cloth', acc: ['luckyCharm', null] },
   custom: [null, null, null, null, null, null, null, null], skills: ['shock', null, null], special: 'blast', tree: {},
   last: null, body: 'kuro', opt: { snd: 1, orb: 1 },

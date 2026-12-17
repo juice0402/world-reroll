@@ -21,10 +21,10 @@ const ids=()=>tabs().flatMap(([,items])=>items).filter(id=>STOCK.has(id));
 loadGuide(SAVE);
 assert.deepEqual(Object.keys(all).filter(k=>!STOCK.has(k)&&!all[k].cost?.starHeart&&!all[k].crown),[]);
 assert.deepEqual([...new Set(STOCK.values())].sort((a,b)=>a-b),CATALOG_ROLLS);
-assert.equal(ids().length,22);
+assert.equal(ids().length,25);
 assert.equal(listFor('weapon').length,8);   // はじめの 6本＋買える 槍と 斧
 assert.equal(listFor('skill0').length,4);
-assert.equal(listFor('hole0').length,4);
+assert.equal(listFor('hole0').length,7);   // 持って 始まる 4つ＋宝石屋の 3つ
 assert.equal(listFor('special').length,2);
 assert.equal(nextDelivery('smith'),1);
 assert(canBuy('woodAxe')===false&&!!dataOf('woodAxe')&&!!dataOf('ironSpear'));   // はじめから 並ぶ（素材が たまれば 買える）

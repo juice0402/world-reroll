@@ -3,6 +3,7 @@
 import { GEAR } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS } from './data/kit.js';
 import { NODES } from './data/tree.js';
+import { STARTER_SKILLS } from './data/starter.js';
 
 const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = v => typeof v === 'number' && isFinite(v) && v > 0 ? Math.min(v, 1e9) : 0;
@@ -25,6 +26,8 @@ export function fixSave(s, f) {
   const out = Object.assign({}, f, s, build(s, f));
   out.mats = counts(s.mats); out.exp = num(s.exp);
   out.own = Object.assign({}, f.own); if (obj(s.own)) for (const k in s.own) if (s.own[k]) out.own[k] = 1;
+  // はじめの スキルは えらんだ 1つだけ（ただで 足さない）。4つとも ない こわれた セーブだけ 衝撃波を 持たせる
+  if (obj(s.own) && STARTER_SKILLS.some(o => s.own[o.id])) for (const o of STARTER_SKILLS) if (!s.own[o.id]) delete out.own[o.id];
   out.last = obj(s.last) ? Object.assign({}, s.last, { bag: counts(s.last.bag), lost: counts(s.last.lost), dmg: Array.isArray(s.last.dmg) ? s.last.dmg : [], fires: Array.isArray(s.last.fires) ? s.last.fires : [] }) : null;
   const P = s.pend, bag = obj(P) ? counts(P.bag) : {}; for (const k in bag) if (!bag[k]) delete bag[k];
   if (obj(P) && Object.keys(bag).length && num(P.slots) >= 1) out.pend = { bag, slots: Math.floor(num(P.slots)) }; else if ('pend' in s) out.pend = null;   // 救済を えらぶ とちゅう
