@@ -113,15 +113,24 @@ function init() {
 
 // ぼかして 描く：自分で 箱ぼかしを 3回（どの ブラウザでも 同じ 見た目・canvas の filter は 使わない）
 function boxBlur(d, w, h, r) {
-  const t = new Uint8ClampedArray(d.length), n = r * 2 + 1;
-  for (const [a, b, len, cnt, sa, sb] of [[d, t, w, h, 4, w * 4], [t, d, h, w, w * 4, 4]]) {   // 横 → たて
-    for (let j = 0; j < cnt; j++) for (let c = 0; c < 3; c++) {
-      const o = j * sb + c; let acc = 0;
-      for (let i = -r; i <= r; i++) acc += a[o + Math.min(len - 1, Math.max(0, i)) * sa];
-      for (let i = 0; i < len; i++) {
-        b[o + i * sa] = acc / n; b[o + i * sa + 3 - c] = 255;
-        acc += a[o + Math.min(len - 1, i + r + 1) * sa] - a[o + Math.max(0, i - r) * sa];
-      }
+  const t = new Uint8ClampedArray(d.length), n = r * 2 + 1, W = w * 4, last = w - 1, bottom = h - 1;
+  // 横：行ごとに（はしは はしの 色を のばす）
+  for (let j = 0; j < h; j++) {
+    const row = j * W;
+    for (let c = 0; c < 3; c++) {
+      const o = row + c; let acc = 0;
+      for (let k = -r; k <= r; k++) acc += d[o + Math.min(last, Math.max(0, k)) * 4];
+      for (let i = 0; i < w; i++) { t[o + i * 4] = acc / n; acc += d[o + Math.min(last, i + r + 1) * 4] - d[o + Math.max(0, i - r) * 4]; }
+    }
+  }
+  // たて：列ごとの 合計を 持って、行の 順に 進む（たてに とぶと おそい。起動の ときに 100万点を 3回 通る）
+  const acc = new Int32Array(W);
+  for (let k = -r; k <= r; k++) { const row = Math.min(bottom, Math.max(0, k)) * W; for (let x = 0; x < W; x++) acc[x] += t[row + x]; }
+  for (let i = 0; i < h; i++) {
+    const row = i * W, add = Math.min(bottom, i + r + 1) * W, sub = Math.max(0, i - r) * W;
+    for (let x = 0; x < W; x += 4) {
+      d[row + x] = acc[x] / n; d[row + x + 1] = acc[x + 1] / n; d[row + x + 2] = acc[x + 2] / n; d[row + x + 3] = 255;
+      acc[x] += t[add + x] - t[sub + x]; acc[x + 1] += t[add + x + 1] - t[sub + x + 1]; acc[x + 2] += t[add + x + 2] - t[sub + x + 2];
     }
   }
 }
