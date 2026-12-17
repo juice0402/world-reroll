@@ -13,7 +13,7 @@ export const TREE = [
     { id: 'd1', fx: [{ t: 'add', s: 'hp', v: 25 }] },
     { id: 'd2', fx: [{ t: 'add', s: 'def', v: 8 }] },
     { id: 'd3', fx: [{ t: 'add', s: 'guard', v: 8 }] },
-    { id: 'd4', pt: 2, fx: [{ t: 'conv', from: 'def', to: 'atk', v: 8, cap: 8 }] },
+    { id: 'd4', pt: 2, fx: [{ t: 'conv', from: 'def', to: 'atk', v: 5, cap: 5 }] },
   ] },
   { id: 'heal', nodes: [
     { id: 'h1', fx: [{ t: 'add', s: 'heal', v: 6 }] },

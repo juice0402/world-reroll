@@ -6,34 +6,16 @@
 - **Claude（Fable）**（12/16〜）← しょーくんが決める。リーダーが根幹（設計・中心のコード）を持つ。もう片方は持ち場をもらった所だけ作るか、見る係
 
 ## 持ち場（さわっている所）
-- GPT | 帰還・店舗案内、戦績と敗因、藁人形の数値、終盤再検証 | game/{results*,report*,base*,player,practice,main,enemies,proc,foeact,foeBoss,legend.css,data/tune}・index.html・tools/点検 | gpt/run-report・PR #76・受けわたし：戦績の新項目は再起動まで。救済確定後の入荷と4店舗、合体中の予兆と頭上ダメージは実機でも確認希望 | 12/17 朝
-
-- GPT | ペンギン星武器・界主装備・撃破と宝箱・帰還演出・総点検 | game/{data/*,rook,summon,legend*,guideRecord,build,base*,atelier,pagegear,combat,impact,enemies,drops,festival*,results*,penguin,main,crown*,proc}・tools/*点検 | gpt/crown-finale・PR #75・受けわたし：#73・#74反映済み。Node16本、両ブラウザの初回・復帰・界主・17画面×7サイズ、全4店舗と新装備16点の展示を確認。実機で合体時の予兆、同時射撃の討伐速度と連続開箱音を確認希望 | 12/17
-- GPT | 強化アイコンと秒数・連続拾得の浮き表示 | game/festival*.js・data/tune.js・tools/legendSets.mjs | gpt/legend-sets・PR #73・受けわたし：24種のアイコンと残り秒数、連続拾得20件の表示を点検。実機でボス体力欄と頭上通知の距離を確認希望 | 12/17
-- GPT | 3枠の確認・星装備と連携・境界・表情・強化表示 | game/{base*,build,pagegear,preset*,saveFix,legend*,proc,describe,atelier,festival*,seam*,poses,player,penguin,style,data/{legend*,tune,words}}・tools/legend*.mjs・legendCheck.py | gpt/legend-sets・PR #73・受けわたし：合同11検査OK。次回実機で3枠の詳細・強化表示と星装備＋連携時のボス討伐速度を確認希望 | 12/17
 
 マージが 済んだ 持ち場の 行は 消す（12/16 夜に #58 までの 行を 片づけた。受けわたしの メモは 下に 残して ある）。
 
-
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 回復・バリア・攻撃と召喚の最終調整、ソロ比較 | game/data/{tune,kit,gear,tree,synergy}.js・game/{proc,build}.js・tools/recoveryCheck.mjs | gpt/build-finale・PR #77・受けわたし：回復型の大技被弾、バリア杖の持久力と遠距離の間合いを実機で確認希望 | 12/17 9:05 |
-| GPT | ペンギン武器4系統と戦闘・造形・連携 | game/rook*・combat.js・summon.js・poses.js・penguin.js・describe.js・icons.js・sound.js・base.js・data/（rook*・gear・weapons・words・tune・iconmodels・models・vol*）・tools/rook*・tools/check.mjs | gpt/penguin-arsenal・PR #66・受けわたし：#64と#65の接続込み。実機でくちばしと吹き口、2台時の火力、ペアでの召喚と巣箱の同期を確認。滞在強化は保留。 | 12/16 |
-| GPT | 4系統の持ち方・動作修正 | game/poses.js（#66追加部）・rookPose.js・data/tune.js・tools/rookCheck.mjs | gpt/penguin-arsenal・PR #66・受けわたし：魔石の口運び、鈴の振り子、メガホンと巣箱の両ひれ。模型を斜め・側面から確認。実機で初撃と設置の見え方を確認希望 | 12/16 |
-| GPT | #67との接続・専用武器の姿勢検査 | game/poses.js（#66自分の追加箇所）・tools/rookCheck.mjs | gpt/penguin-arsenal・PR #66・受けわたし：くちばし初期化を移動。#67の構えを保持し、5種の持ち替えと#64・#65合同点検OK | 12/16 |
-
-- GPT | #68との接続と新武器の手応え | game/combat.js・data/weapons.js・rook.js・data/tune.js | gpt/penguin-arsenal・PR #66・受けわたし：#68の攻撃倍率を維持。跳弾・指揮・こだま・巣箱の節目に音と動きを追加 | 12/16
-
-- GPT（12/16 21:31 JST）最高到達ロールで段階入荷（game/catalog*・data/catalog*・data/tune.js・base.js・build.js・pagegear.js・pageshop.js・atelier.js・guideRecord.js・results.js・main.js・tools/catalog*） gpt/roll-catalog・PR #65・受けわたし：初期20品→ROLL 10で全武器種→40で通常全品。#61の初期所持・#62の討伐条件・#64の候補制限と併用。旧PR間の作業板の行を保持し小画面を確認。
-- GPT（12/16）新武器4系統の接続（game/data/catalog.js・tools/catalogCheck.mjs） gpt/roll-catalog・PR #65・受けわたし：装備のroll指定で追加入荷。限定品は除外。
-
-- GPT | 全武器の固有動作・打点・手応え | game/weapon*.js・player.js・data/words.js・combat.js・poses.js・impact.js・data/tune.js・tools/weapon*.mjs | gpt/weapon-rhythm・PR #71・受けわたし：#66と合同で21系統を点検。実機で手応え、音量と混戦の視認性を確認希望 | 12/16
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
-- GPT | 自動スキル41・必殺技18の演出と星の加護 | game/skill*.js・data/skill*.js・data/tune.js・proc.js・combat.js・fx3d.js・spfx.js・player.js・summon.js・tools/skill*.mjs | gpt/skill-spectacle・PR #70・受けわたし：実機で音量、予兆との重なり、召喚と範囲技の負荷を確認希望。#64〜66との合同検査済み | 12/16
-
 ## 受けわたし（次の人へ）
+- 12/17 Claude 強さの はかり直し（claude/tsuyosa-hakari）：しょーくん「いい感じに直しちゃって」。ソロの ボス 288戦＝ロール 10/30/50 で 74/46/18（seed 11・自動）。防御変換だけ ロール 50 で 6/6 かつ 最速 → 変換の ％を 下げた（ironCrest 12→7・bulwark 15→9・d4 8→5。守りは その まま）。毒 psnAtk .8→2・狙いの印 focus 10→18。**tools/buildLab.py は ctx.noFest で 突発イベントを 止める**（前は ロール 30 だけ 強化が 入って 数が 倍に 出た）。ロール 10 の 帯：防御変換 195／125・毒 232／130・集中 111／144。ボス ぜんたいの きびしさは 感想待ち
 - 12/17 GPT PR #76：図鑑から自分で調べる方針。追跡・3択の誘導なし。新入荷と解放可能の案内、戦闘詳細と倒れた理由、藁人形の頭上数値。セーブ形式・数値調整なし。Node16本、Chromium/WebKit各3サイズ、界主6体の合体中の予兆、通常・大群を確認。店舗検査はタブと末尾商品の選択演出を待つよう修正し、WebKitで該当サイズを再確認済み。実機で小画面の数字と予兆・発熱を確認希望。
 - #76 ソロ366戦（tools/soloField.py、seed 11、実機の勝率とは異なる）：report 16構成×6界主×3段階、撃破数はROLL 10/30/50で92/55/34（各96戦）。30は2戦が撃破後に死亡。50の初期6種は汎用7/36、回復36/36。sustainで星4種も回復と共鳴を両立すると23/24。extendedの回復剣とバリア杖は計12/12。idle-bossとidle-controlは接近後無操作でともに4/6撃破、残り2戦は150秒で生存。回復→バリアのh4を外すだけでは解決せず。回復と連携の重なりを別々に比較したい。
 - 12/17 Claude しるしの めりこみ（claude/deco-clear）：しょーくん「なんか、めりこんでるね！」（界主装備の 宝石の 王冠）→ ワンポイントの しるしを、形との 重なりが 3こま 以下に なる所まで 右へ ずらす（game/volume.js の DECOS の 置き方・しるし つきの 全品に きく・くっついた まま）
