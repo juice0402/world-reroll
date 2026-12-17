@@ -44,7 +44,7 @@ JS = """async (cfg) => {
   const c = __ctx, B = (await import('./game/data/builds.js')).BUILDS;
   const {foes, clearFoes, spawnFoe} = await import('./game/enemies.js');
   const {makeRnd} = await import('./engine/core.js');
-  c.paused = true; const out = [];
+  c.paused = true; c.noFest = true; const out = [];   // 突発イベントの 強化が 入ると ロールごとに 数が ぶれる（12/17）
   const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
   const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => k + ':' + Math.round(v)).join(' ');
   const orbit = (p, t, cx, cz) => { const a = t * .05 * 4.2, dx = cx + Math.cos(a) * .6 - p.pos.x, dz = cz + Math.sin(a) * .6 - p.pos.z, L = Math.hypot(dx, dz) || 1; c.hold.stick.sim(dx / L * .6, dz / L * .6); };

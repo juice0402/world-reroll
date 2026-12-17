@@ -208,6 +208,7 @@ function effects(s,dt) {
 }
 export function updFestival(dt) {
   const r=ctx.R;
+  if (ctx.noFest) { if (ctx.fest) clearFestival(); return; }   // はかりの 道具（tools/buildLab.py）：突発イベントを 止める
   if (ctx.P.down || r.phase!=='hunt') {
     if (ctx.fest) clearFestival();
     return;

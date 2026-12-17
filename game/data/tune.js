@@ -77,7 +77,7 @@ export const TUNE = {
   // 自分の 攻撃（速さと 強さの 倍・ビルドの 計算の あとに かける）
   atkRate: 1, atkDmg: 1,
   // 効果の 連鎖（何段まで・1こまに 動く 数まで）・召喚の こぺん（攻撃力の 何倍・何秒に 1回 つつく）
-  chainMax: 3, procBudget: 120, sumAtk: .4, sumRate: .7, splitSame: .25, pierceUp: 1.15, psnAtk: .8,   // splitSame：分裂の 2発目からが 同じ 敵に 当たった ときの 強さ・pierceUp：貫通する たびに 強く・psnAtk：毒の 1秒ぶん（攻撃力の 倍・0.5秒ごとに 半分ずつ。12/16 夜 .6 → .8）
+  chainMax: 3, procBudget: 120, sumAtk: .4, sumRate: .7, splitSame: .25, pierceUp: 1.15, psnAtk: 2,   // splitSame：分裂の 2発目からが 同じ 敵に 当たった ときの 強さ・pierceUp：貫通する たびに 強く・psnAtk：毒の 1秒ぶん（攻撃力の 倍・0.5秒ごとに 半分ずつ。12/16 夜 .6 → .8）
   // ツリーの ポイント（はじめの spEasy 点は spExp 体で 1点・そのあとは spExp2 体で 1点・何点まで。12/16 あとの 点は ゆっくり）
   spExp: 60, spExp2: 90, spEasy: 4, spMax: 12,
   // 2度押しで 決める 所（冒険を終了・持ちかえる）：前の 押下から armGap 秒 あけた 押下だけ 決める（連打の あいだは 待ちが のびる）

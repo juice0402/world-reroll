@@ -11,7 +11,7 @@ export const CUSTOMS = {
   wide: { cost: { leaf: 10 }, fx: [{ t: 'add', s: 'area', v: 20 }] },
   swift: { cost: { leaf: 8 }, fx: [{ t: 'add', s: 'mspd', v: 12 }] },
   wall: { cost: { sand: 10 }, fx: [{ t: 'add', s: 'def', v: 12 }] },
-  bulwark: { cost: { sand: 20, frost: 10 }, fx: [{ t: 'conv', from: 'def', to: 'atk', v: 15, cap: 15 }] },
+  bulwark: { cost: { sand: 20, frost: 10 }, fx: [{ t: 'conv', from: 'def', to: 'atk', v: 9, cap: 9 }] },
   arcane: { cost: { frost: 20 }, fx: [{ t: 'conv', from: 'atk', to: 'barrier', v: B.arcane, cap: 120 }] },
   overflow: { cost: { leaf: 15, frost: 10 }, fx: [{ t: 'on', ev: 'overheal', cd: B.excessCd, act: { do: 'barrier', of: 'amt', pow: B.overflow } }] },
   backlash: { cost: { frost: 15, sand: 10 }, fx: [{ t: 'on', ev: 'barrierBreak', cd: 1, act: { do: 'nova', pow: 300, r: 3 } }, { t: 'on', ev: 'blocked', cd: 1.2, act: { do: 'nova', of: 'bar', pow: 30, r: 3, at: 'self' } }] },
@@ -80,7 +80,7 @@ export const SKILLS = {
   spillGuard: { cost: { leaf: 12, frost: 8 }, fx: [{ t: 'on', ev: 'overheal', cd: 1, act: { do: 'barrier', of: 'amt', pow: 60 } }] },                                    // 溢れる守り
   windStep: { cost: { leaf: 14 }, fx: [{ t: 'on', ev: 'move', every: 6, act: { do: 'tempo', sec: 2.5, v: 20 } }] },                                                    // 疾風の歩み
   steadfast: { cost: { sand: 16 }, fx: [{ t: 'on', ev: 'hit', need: 'still', cd: 2.5, act: { do: 'barrier', of: 'atk', pow: B.steadfast } }] },                                 // 不動の構え
-  aimMark: { cost: { gemShard: 12, sand: 8 }, fx: [{ t: 'add', s: 'focus', v: 10 }] },                                                                                 // 狙いの印
+  aimMark: { cost: { gemShard: 12, sand: 8 }, fx: [{ t: 'add', s: 'focus', v: 18 }] },                                                                                 // 狙いの印
   twinShot: { cost: { sand: 14, leaf: 8 }, fx: [{ t: 'on', ev: 'hit', cd: .9, perAtk: 1, act: { do: 'shot', pow: B.twinShot, at: 'target' } }] },                              // 双影の弾（どの 武器でも 弾が 出る）
   streamShot: { cost: { sand: 16 }, fx: [{ t: 'on', ev: 'tick', every: 2.2, act: { do: 'shot', pow: B.stream, pierce: 3, range: 10, at: 'self' } }] },                       // 貫流弾（向いた 方へ つらぬく 弾）
   wallBreak: { cost: { frost: 14, sand: 8 }, fx: [{ t: 'on', ev: 'barrierBreak', cd: 1.5, act: { do: 'nova', pow: 220, r: 2.8 } }, { t: 'on', ev: 'blocked', cd: 1.5, act: { do: 'nova', of: 'bar', pow: 40, r: 2.8, at: 'self' } }] },                                  // 破壁の衝撃
