@@ -35,7 +35,7 @@ function makeSide(i, dim, seed) {
   }
   const im = new T.InstancedMesh(BOX, MAT, n);
   im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false;
-  for (let j = 0; j < n; j++) { C.setRGB(col[j * 3], col[j * 3 + 1], col[j * 3 + 2]); im.setColorAt(j, C); }
+  if (n) { im.setColorAt(0, C); im.instanceColor.array.set(col); }
   ctx.scene.add(im);
   const G = makeGround(a, col, n, NB, 1 / F.res, F.W, F.H);   // 止まっている ときの 形（ground.js・組み上がる あいだに 少しずつ 作る）
   return { i, dim, seed, blocked, feats, a, col, n, im, G, st: null, state: 'ok', t: 0, warnSec: 1, shook: false };
@@ -43,21 +43,40 @@ function makeSide(i, dim, seed) {
 
 function setM(s, j, dy, rx, rz, k, dx = 0, dz = 0) {
   const a = s.a, o = j * NB;
+  // 正面を向いた箱は拡縮と平行移動だけ。静止・組み上がり中の三角関数を省く。
+  if (!rx && !rz && !a[o + 6]) {
+    M.makeScale(a[o + 3] * k, a[o + 4] * k, a[o + 5] * k);
+    M.setPosition(a[o] + dx, a[o + 1] + dy, a[o + 2] + dz);
+    s.im.setMatrixAt(j, M); return;
+  }
   E.set(rx, a[o + 6], rz); Q.setFromEuler(E); P.set(a[o] + dx, a[o + 1] + dy, a[o + 2] + dz); S.set(a[o + 3] * k, a[o + 4] * k, a[o + 5] * k);
   M.compose(P, Q, S); s.im.setMatrixAt(j, M);
 }
 function rest(s) { for (let j = 0; j < s.n; j++) setM(s, j, 0, 0, 0, 1); s.im.instanceMatrix.needsUpdate = true; }
-function paint(s) { for (let j = 0; j < s.n; j++) { C.setRGB(s.col[j * 3], s.col[j * 3 + 1], s.col[j * 3 + 2]); s.im.setColorAt(j, C); } s.im.instanceColor.needsUpdate = true; }
+function paint(s) { s.im.instanceColor.array.set(s.col); s.im.instanceColor.needsUpdate = true; }
 function drop(s) { if (!s) return; ctx.scene.remove(s.im); s.im.dispose(); dropGround(s.st); }
 // 止まっている ときは まとめた 形（かくれる 面なし・帯ごと）・動く ときは 1つずつ 動く InstancedMesh
+function finishGround(s, ms) {
+  const g = stepGround(s.G, ms);
+  if (!g) return;
+  s.G = null;   // 隣接検索用の表は完成後に不要。崩落時は im と a を使う。
+  s.st = g; g.visible = false; ctx.scene.add(g);
+}
 function still(s, on) {
-  if (on && !s.st) { s.st = stepGround(s.G, 1e9); ctx.scene.add(s.st); }
+  if (on && !s.st) finishGround(s, Infinity);
   if (s.st) s.st.visible = on; s.im.visible = !on;
+}
+
+// 帰還・訓練終了時に、左右の地形と途中まで組んだ作業領域を手放す。
+export function clearField() {
+  for (let i = 0; i < F.sides.length; i++) {
+    drop(F.sides[i]); F.sides[i] = null;
+  }
 }
 
 // 両側を 作りなおす（はじめ・もう一度）
 export function initField(dimL, dimR, seed = 1) {
-  drop(F.sides[0]); drop(F.sides[1]);
+  clearField();
   F.W = TUNE.fieldW; F.H = TUNE.fieldH; F.hw = F.W / 2; F.split = makeSplit(seed);
   F.res = Math.max(1, (ctx.lite ? Math.min(2, TUNE.res) : TUNE.res) | 0);   // エフェクト軽減の ときは こまかさ 2（冒険の はじめに 決めて、とちゅうの 作りかえも 同じ）
   F.sides = [makeSide(0, dimL, seed * 7 + 1), makeSide(1, dimR, seed * 7 + 2)];
@@ -75,7 +94,7 @@ export function rebuildSide(i, dim, seed) {
 export function updField(dt) {
   for (const s of F.sides) if (s) {
     s.t += dt; animate(s, dt);
-    if (!s.st && s.state === 'build') { const g = stepGround(s.G, 3); if (g) { s.st = g; g.visible = false; ctx.scene.add(g); } }   // 1こま 3ms まで
+    if (!s.st && s.state === 'build') finishGround(s, 3);   // 1こま 3ms まで
   }
 }
 function animate(s, dt) {
@@ -115,7 +134,10 @@ function animate(s, dt) {
     const span = Math.max(.3, TUNE.buildSec - .45);
     for (let j = 0; j < n; j++) {
       const o = j * NB, d = ((a[o + 7] === 0 ? 0 : a[o + 7] === 1 ? .3 : .62) + (1 - a[o + 8]) * .25 + a[o + 9] * .13) * span, t = (s.t - d) / .45;
-      if (t <= 0) setM(s, j, 0, 0, 0, 0); else if (t < 1) setM(s, j, (1 - bounce(t)) * 5, 0, 0, 1); else setM(s, j, 0, 0, 0, 1);
+      // 待機中は初回だけ、着地後は最初の1回だけ行列を更新。
+      if (t <= 0) { if (s.t === 0) setM(s, j, 0, 0, 0, 0); }
+      else if (t < 1) setM(s, j, (1 - bounce(t)) * 5, 0, 0, 1);
+      else if (s.t - dt < d + .45) setM(s, j, 0, 0, 0, 1);
     }
     s.im.instanceMatrix.needsUpdate = true;
     if (s.t > TUNE.buildSec) { s.state = 'ok'; rest(s); still(s, true); }

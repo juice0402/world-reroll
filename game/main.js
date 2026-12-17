@@ -15,7 +15,7 @@ import { TUNE, TUNE_UI } from './data/tune.js';
 import { rareLoot, clearRare } from './rare.js';
 import { clearImpact, updateImpact, holdPicture } from './impact.js';
 import { startDiary,visit,trophy,bindDiary } from './results.js';
-import { initField, updField, F, free, sideDim } from './field.js';
+import { initField, clearField, updField, F, free, sideDim } from './field.js';
 import { recorded, beginGuideRun, finishGuideRun, loadGuide, recordFoe, resetGuide } from './guideRecord.js';
 import { mountGuide, guideFrame } from './guide.js';
 import { makeSky, updSky } from './sky.js';
@@ -28,7 +28,6 @@ import { initRoll, updRoll, addKill, fillGauge } from './roll.js';
 import { clearAdventure, updAdventure, onBigKill, portalAt } from './adventure.js';
 import { rescueSlots, RESCUE } from './data/bosses.js';
 import { mountHud, updHud, note, tip, devInfo } from './hud.js';
-import { applyScene } from './scenes.js';
 import { makeFx3d, updFx3d, clearFx3d, ring } from './fx3d.js';
 import { makeFx16, updFx16, clearFx16 } from './fx16.js';
 import { DIMS } from './data/dims.js';
@@ -44,11 +43,11 @@ import { motionLevel, pauseMotion, gateOpen } from './uiMotion.js';
 import { mountBase, showBase, hideBase, render as renderBase, summarize, stageInfo, arm2, cancelRescuePrompt } from './base.js';
 import { setPage } from './basepages.js';
 import { makeBase3d } from './base3d.js';
-import { makeGallery, GAL_PAGES } from './gallery.js';
 import { makeGrass, updGrass, clearGrass } from './grass.js';
 import { mountOrb, drawOrb } from './orb.js';
 import { iconURL, updLiveIcons } from './icons.js';
 import { updAtelier } from './atelier.js';
+import { clearSeamBloom } from './seamBloom.js';
 import { makeSeam, updSeam } from './seam.js';
 import { mountPractice, openPractice, closePractice, updatePractice, drawPractice } from './practice.js';
 import { PRACTICE, GESTURE } from './data/tune.js';
@@ -72,9 +71,29 @@ let pDrawn = false;   // 一時停止中に 1回 描いたか
 const cam = createCamera(stage.cam), vox = createVoxBatch(stage.scene);
 Object.assign(ctx, { stage, scene: stage.scene, cam, stageEl, rnd: makeRnd(fixedScene ? 7 : (Date.now() % 100000) + 1), shake: 0 });
 
-makeSky(ctx.rnd); makeBits(); makeFoes(); makeDrops(); makeCombat(); makePlayer(); makeFx3d(); makeFx16(); makeSummons(); makeGrass(); makeSeam();
-loadSave(); loadGuide(SAVE); ctx.B = calc(); applyLook(); ctx.mode = 'base';
-const base3d = makeBase3d(), gal = makeGallery(stage.scene.background); ctx.gal = gal;
+// 初回選択・ホームを先に表示。戦闘用の模型とエフェクトは表示後に分けて準備する。
+// すぐ出撃／訓練に入った場合も、残りだけを同じ順番で同期的に作る。
+const prep = [
+  () => makeSky(ctx.rnd), makeBits, makeFoes, makeDrops, makeCombat, makePlayer,
+  makeFx3d, makeFx16, makeSummons, makeGrass, makeSeam,
+];
+let prepared = 0;
+function prepareBattle() {
+  while (prepared < prep.length) prep[prepared++]();
+}
+function warmBattle() {
+  if (prepared === prep.length) return;
+  prep[prepared++]();
+  if (prepared < prep.length) scheduleWarm();
+}
+function scheduleWarm() {
+  if (window.requestIdleCallback) window.requestIdleCallback(warmBattle);
+  else requestAnimationFrame(warmBattle);
+}
+if (fixedScene || isDev) prepareBattle();
+loadSave(); loadGuide(SAVE); ctx.B = calc(); if (ctx.P) applyLook(); ctx.mode = 'base';
+const base3d = makeBase3d();
+let gal;
 const v3 = new T.Vector3(), focus = new T.Vector3();
 // あるく：下の まん中に 固定の スティック（TUNE.stick 1）か、長押し（0・キャラ → 指の 向き）
 const charAt = () => cam.project(v3.set(ctx.P.pos.x, .5, ctx.P.pos.z)), tapChar = () => { if (!ctx.paused) special(); };   // 止めて いる 間は 受けない
@@ -120,6 +139,7 @@ tgtShow();
 let runN = 0, runDone = false;
 function startRun(start = 0, training = 0) {
   if (SAVE.pend && !fixedScene) { goBase('res'); return; }   // 救済を えらぶ 前は 出撃しない（前の 素材を 消さない）
+  prepareBattle();
   const depart = ctx.mode === 'base' && !$('base').hidden;
   if (ctx.practice) closePractice();
   if (!training) runN++;
@@ -198,6 +218,11 @@ function goBase(p) {
   clearImpact();
   if (ctx.practice) closePractice(); else if (ctx.mode === 'battle') finishRun();
   clearFestival();
+  if (ctx.mode === 'battle') {
+    clearGrass(); clearSeamBloom(); clearField();
+    // 次の戦闘まで前の地形の描画リストを残さない。
+    stage.renderer.renderLists.dispose();
+  }
   setPause(false); ctx.mode = 'base'; $('app').classList.add('inbase'); $('app').classList.remove('ingal'); $('gal').hidden = true; ctx.hold.clear(); showBase(p);
 }
 // 見本の ページ（ペンギンの ポーズ・敵・武器）
@@ -299,7 +324,7 @@ function tick(dt) {
   stage.sun.position.set(f.x - 7, 16, f.z + 9); stage.sun.target.position.set(f.x, 0, f.z);
   // もやは 見ている 所の 少し 奥から（カメラは 動かず 映す 範囲だけ ずれるので、見ている 所の 深さに 合わせる）
   stage.hemi.intensity = 1.05 * TUNE.expo; stage.sun.intensity = 2.7 * TUNE.expo;
-  fwd.copy(stage.cam.position).negate().normalize(); const d0 = focus.clone().sub(stage.cam.position).dot(fwd), fg = stage.scene.fog;
+  fwd.copy(stage.cam.position).negate().normalize(); const d0 = focus.dot(fwd) - stage.cam.position.dot(fwd), fg = stage.scene.fog;
   fg.near = d0 + 4 / Math.max(.05, TUNE.haze); fg.far = d0 + 4 / Math.max(.05, TUNE.haze) + 46 / Math.max(.05, TUNE.haze);
   updHud(dt);
   if (ctx.practice) drawPractice(dt);
@@ -333,11 +358,21 @@ function frame(now) {
 new ResizeObserver(layout).observe(stageEl);
 ctx.useBuild = b => { applyBuild(b); startRun(); };
 const BASE_SCENES = { home: 'home', base: 'gear', tree: 'tree', sheet: 'gear', stats: 'gear', go: 'go', set: 'set', chg: 'chg', det: 'det', cus: 'cus', diff: 'diff', res: 'res', smith: 'shop', scholar: 'shop', jeweler: 'shop', master: 'shop' };
-if (fixedScene && GAL_PAGES.includes(sceneName)) openGal(sceneName);
-else if (fixedScene && BASE_SCENES[sceneName]) applyScene(sceneName, null, () => goBase(BASE_SCENES[sceneName]));
-else if (fixedScene) { startRun(); applyScene(sceneName, n => { for (let i = 0; i < n; i++) tick(.05); }); }
-else if (firstVisit && !qs.has('dev')) goBase('starter');   // 開発用の通常検査は従来どおりホームから
-else goBase(SAVE.pend ? 'res' : 'home');   // 救済を えらぶ とちゅうで 閉じた ときは その 画面から
-$('loading').hidden = true; window.__boot = performance.now();
-if (isDev) { window.__ctx = ctx; window.__base3d = base3d; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; window.__tune = TUNE; window.__newRun = startRun; window.__goBase = goBase; window.__SAVE = SAVE; window.__applyBuild = applyBuild; ctx.portalAt = portalAt; }
-requestAnimationFrame(frame);
+// 普通の起動では見本・撮影用のモジュールを取りに行かない。
+async function boot() {
+  let gallery, scenes;
+  if (fixedScene || isDev) {
+    [gallery, scenes] = await Promise.all([import('./gallery.js'), fixedScene && import('./scenes.js')]);
+    gal = ctx.gal = gallery.makeGallery(stage.scene.background);
+  }
+  if (fixedScene && gallery.GAL_PAGES.includes(sceneName)) openGal(sceneName);
+  else if (fixedScene && BASE_SCENES[sceneName]) scenes.applyScene(sceneName, null, () => goBase(BASE_SCENES[sceneName]));
+  else if (fixedScene) { startRun(); scenes.applyScene(sceneName, n => { for (let i = 0; i < n; i++) tick(.05); }); }
+  else if (firstVisit && !qs.has('dev')) goBase('starter');   // 開発用の通常検査は従来どおりホームから
+  else goBase(SAVE.pend ? 'res' : 'home');   // 救済を えらぶ とちゅうで 閉じた ときは その 画面から
+  $('loading').hidden = true; window.__boot = performance.now();
+  if (isDev) { window.__ctx = ctx; window.__base3d = base3d; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; window.__tune = TUNE; window.__newRun = startRun; window.__goBase = goBase; window.__SAVE = SAVE; window.__applyBuild = applyBuild; ctx.portalAt = portalAt; }
+  requestAnimationFrame(frame);
+  if (prepared < prep.length) requestAnimationFrame(scheduleWarm);
+}
+boot();
