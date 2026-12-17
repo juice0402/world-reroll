@@ -56,7 +56,9 @@ export function volCells(name, o) {
   if (o && o.iv && IVAR[o.iv]) IVAR[o.iv](tools(map, pal), o);   // 品ごとの アイコンの 部品（data/voliconvars.js）
   if (o && o.d && DECOS[o.d]) {   // ワンポイントの かざり：右下の 手前の はしに つける
     let best = null, bv = -1e9; for (const c of map.values()) { const v = c[0] * .8 - c[1] * .7 + c[2] * .5; if (v > bv) { bv = v; best = c; } }
-    DECOS[o.d](tools(map, VPAL, best[0] + 1, best[1], best[2] + 2));
+    let k = 0;   // 形に めりこまない ように 右へ ずらす（重なりが 3こま 以下に なる いちばん 近く＝くっついた まま）
+    for (; k < 8; k++) { const t = new Map(); DECOS[o.d](tools(t, VPAL, best[0] + 1 + k, best[1], best[2] + 2)); let ov = 0; for (const q of t.keys()) if (map.has(q)) ov++; if (ov <= 3) break; }
+    DECOS[o.d](tools(map, VPAL, best[0] + 1 + k, best[1], best[2] + 2));
   }
   const cells = [...map.values()], lo = [0, 1, 2].map(a => min(...cells.map(c => c[a]))), hi = [0, 1, 2].map(a => max(...cells.map(c => c[a])));
   const v = { k, map, cells, lo, hi }; CELLS.set(k, v); return v;
