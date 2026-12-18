@@ -25,7 +25,7 @@ import { makeBits, updBits, clearBits, bitCount } from './bits.js';
 import { makePlayer, updPlayer, resetPlayer, applyLook, setDown } from './player.js';
 import { mountPair } from './pairPage.js'; import { NET } from './data/net.js';
 import { updMate, endMate, mateOf, openWorld } from './mate.js'; import { link } from './net/link.js';
-import { makeFoes, updFoes, clearFoes, wave, foeCount, foes, hitFoe } from './enemies.js';
+import { makeFoes, updFoes, clearFoes, wave, foeCount, foes, hitFoe, spawnFoe } from './enemies.js';
 import { makeDrops, updDrops, clearDrops, spawnDrop, drops, dropCount } from './drops.js';
 import { makeCombat, updCombat, clearCombat, special } from './combat.js';
 import { initRoll, updRoll, addKill, fillGauge } from './roll.js';
@@ -384,7 +384,7 @@ async function boot() {
   else if (firstVisit && !qs.has('dev')) goBase('starter');   // 開発用の通常検査は従来どおりホームから
   else goBase(SAVE.pend ? 'res' : 'home');   // 救済を えらぶ とちゅうで 閉じた ときは その 画面から
   $('loading').hidden = true; window.__boot = performance.now();
-  if (isDev) { window.__ctx = ctx; window.__endRun = endRun; window.__link = link; window.__mate = mateOf; window.__base3d = base3d; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; window.__hit = hitFoe; window.__sides = i => sideDim(i) + ':' + F.sides[i].seed; window.__tune = TUNE; window.__newRun = startRun; window.__goBase = goBase; window.__SAVE = SAVE; window.__applyBuild = applyBuild; ctx.portalAt = portalAt; }
+  if (isDev) { window.__ctx = ctx; window.__endRun = endRun; window.__link = link; window.__mate = mateOf; window.__base3d = base3d; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; window.__hit = hitFoe; window.__foe = spawnFoe; window.__sides = i => sideDim(i) + ':' + F.sides[i].seed; window.__tune = TUNE; window.__newRun = startRun; window.__goBase = goBase; window.__SAVE = SAVE; window.__applyBuild = applyBuild; ctx.portalAt = portalAt; }
   requestAnimationFrame(frame);
   if (prepared < prep.length) requestAnimationFrame(scheduleWarm);
 }

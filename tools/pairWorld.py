@@ -1,4 +1,4 @@
-"""ペアの 世界と 敵（#106）：2つの 画面で 出撃 → 同じ 敵・ダメージ・たおした・状態・3択の 投票・くずれる・ボス・敵の 攻撃と 弾・そろえ直し・引きつぎ。
+"""ペアの 世界と 敵（#106）：2つの 画面で 出撃 → 同じ 敵・人数の 補正・ダメージ・たおした・状態・敵の 攻撃と 弾・3択の 投票・くずれる・そろえ直し・ボス・引きつぎ（切れた／終えた）。
 先に 手元の サーバーを 動かす：cd server && npm i && npm run public && npm run dev
   python3 tools/pairWorld.py [http://127.0.0.1:8799]"""
 import sys
@@ -25,6 +25,10 @@ def step(pages, n=6, rounds=1, dt=.05):
     for _ in range(rounds):
         for pg in pages: pg.evaluate(f"()=>{{const c=window.__ctx;if(c.P.hp<5000)c.P.hp=c.P.max=99999;window.__step({n},{dt})}}")   # 点検の 間は たおれない
         pages[0].wait_for_timeout(120)
+
+def safe(pages):
+    """次に くずれる 側と 反対へ（警告中・くずれる とちゅうは その 側の 反対）"""
+    for pg in pages: pg.evaluate("()=>{const c=window.__ctx,R=c.R,s=R.phase==='hunt'||R.phase==='boss'?R.next:R.side;c.P.pos.set(s?-8:8,0,6)}")
 
 def until(pages, cond_page, js, what, tries=80, arg=None):
     for _ in range(tries):
@@ -111,6 +115,14 @@ with sync_playwright() as p:
         a.screenshot(path=str(OUT / 'world-1-host.png')); b.screenshot(path=str(OUT / 'world-2-guest.png'))
 
         print('  6 ロール', flush=True)
+        # 5b 攻撃の 種類ごと：撃つ（弾は ゲストの 画面で 飛んで 当たる）・たたきつけ（範囲）・突進。ホストが ゲストの 足もとに わかせる
+        for kind, move in (('shooter', '飛び道具'), ('golem', 'たたきつけ'), ('boar', '突進')):
+            pos = a.evaluate(f"()=>{{const e={ALIVE}.find(e=>!e.d.loot&&e.drop<=0&&e.d.act!=='idle');return [e.x,e.z,e.dim]}}")
+            b.evaluate("(p)=>{const c=window.__ctx;c.P.pos.set(p[0],0,p[1]);c.REP.loss=null}", pos)
+            fid = a.evaluate("([k,p])=>{const e=window.__foe(k,p[2],p[0],p[1],null,0,true);window.__step(1);return e.id}", [kind, pos])
+            until(AB, b, "(m)=>{const l=window.__ctx.REP.loss;return !!l&&[...l.sources.keys()].some(k=>k.endsWith(m))}", 'ゲストが 受ける：' + move, tries=400, arg=move)
+            a.evaluate("(i)=>{const e=window.__ctx.foesList.find(e=>e.id===i);if(e&&e.hp>0)window.__hit(e,e.hp+5,0,0,'atk',{depth:0})}", fid)
+        assert a.evaluate("()=>{const l=window.__ctx.REP.loss;return l?l.total:0}") == la
         # 6 ロール：ホストの ゲージで 2人とも 警告・同じ 3択。ゲストだけ 投票 → その 札に なる・同じ 島
         b.evaluate("window.__ctx.P.pos.set(13,0,-20)")
         a.evaluate("window.__ctx.R.gauge=1")
@@ -162,22 +174,34 @@ with sync_playwright() as p:
         assert all(pg.evaluate("window.__SAVE.unlock") == 10 for pg in AB)
 
         print('  9 引きつぎ', flush=True)
-        # 9 引きつぎ：ホストが 冒険を 終える → ゲストが 計算を 引きつぐ（敵は その まま 動き、ロールも 進む・次の ロールから 1人ぶん）
-        nb = b.evaluate(f"{ALIVE}.length"); step(AB, 12, 2)
+        # 9 引きつぎ（切れた）：ホストの つなぎが 切れて 何も 届かない → ゲストが 計算を 引きつぐ。ホストは もどって 来たら 写しに なり、同じ 敵・同じ 島に そろう
         net = b.evaluate("[...document.querySelectorAll('#app>div')].map(e=>e.textContent).filter(t=>t.includes('おくれ')).join()")
-        a.evaluate("window.__endRun()")
-        b.wait_for_function("window.__link.mate().run===0", timeout=15000)
-        until((b,), b, "!window.__ctx.puppet", 'ゲストが 引きつぐ')
-        assert b.evaluate(f"{ALIVE}.length") >= nb - 1
-        side = b.evaluate("window.__ctx.R.side"); b.evaluate("(s)=>window.__ctx.P.pos.set(s?-8:8,0,6)", side)
-        until((b,), b, "window.__ctx.R.phase==='hunt'||window.__ctx.R.phase==='boss'", '引きついで ロールが 進む', tries=400)
-        assert b.evaluate("window.__ctx.crowd") == 1
-        b.evaluate("window.__tune.spawnPerSec=1.2;window.__ctx.P.pos.set(0,0,0)")
-        m0 = b.evaluate(f"()=>{ALIVE}.map(e=>e.id+':'+e.x.toFixed(1)).join()")
-        step((b,), 40, 3)
-        assert b.evaluate(f"()=>{ALIVE}.map(e=>e.id+':'+e.x.toFixed(1)).join()") != m0, '引きついだ 敵が 動かない'
-        b.screenshot(path=str(OUT / 'world-4-takeover.png'))
+        safe(AB); a.context.set_offline(True); a.evaluate("window.__link.kick()")
+        until((b,), b, "!window.__ctx.puppet", 'ゲストが 引きつぐ（切れた）', tries=60)
+        b.evaluate("window.__wave(0,4);window.__wave(1,4)"); step(AB, 6, 4)   # はなれて いる 間に 2人の 世界は ずれる
+        a.context.set_offline(False); a.evaluate("dispatchEvent(new Event('online'))")
+        a.wait_for_function("window.__link.s.on", timeout=20000)
+        until(AB, a, "!!window.__ctx.puppet", 'もどった ホストは 写しに なる')
+        assert b.evaluate("!window.__ctx.puppet")
+        same_ids(a, b, AB, 'ホストが もどった あと')
+        world2 = [pg.evaluate("()=>[0,1].map(i=>window.__sides(i)).join('|')+window.__ctx.R.roll+window.__ctx.R.phase") for pg in AB]
+        assert world2[0] == world2[1], world2
+
+        # 10 引きつぎ（終えた）：計算して いる 人が 冒険を 終える → もう 1人が すぐ 引きつぐ（敵は その まま 動き、ロールも 進む・次の ロールから 1人ぶん）
+        safe(AB); na = a.evaluate(f"{ALIVE}.length")
         b.evaluate("window.__endRun()")
+        a.wait_for_function("window.__link.mate().run===0", timeout=15000)
+        until((a,), a, "!window.__ctx.puppet", '終えた あとを 引きつぐ')
+        assert a.evaluate(f"{ALIVE}.length") >= na - 1 and a.evaluate("window.__ctx.crowd") == 1.6
+        r0 = a.evaluate("window.__ctx.R.roll")
+        until((a,), a, "(r)=>window.__ctx.R.roll>r&&(window.__ctx.R.phase==='hunt'||window.__ctx.R.phase==='boss')", '引きついで ロールが 進む', tries=500, arg=r0)
+        assert a.evaluate("window.__ctx.crowd") == 1
+        a.evaluate("window.__tune.spawnPerSec=1.2;window.__ctx.P.pos.set(0,0,0)")
+        m0 = a.evaluate(f"()=>{ALIVE}.map(e=>e.id+':'+e.x.toFixed(1)).join()")
+        step((a,), 40, 3)
+        assert a.evaluate(f"()=>{ALIVE}.map(e=>e.id+':'+e.x.toFixed(1)).join()") != m0, '引きついだ 敵が 動かない'
+        a.screenshot(path=str(OUT / 'world-4-takeover.png'))
+        a.evaluate("window.__endRun()")
         for pg in AB: pg.wait_for_function("window.__link.s.phase==='lobby'", timeout=15000)
         assert not errors, errors
         print('OK ペアの 世界と 敵：はじめの 敵', n0, '・島', world[0], '・ボス', boss[0], '・', net.split('・', 5)[-1]); br.close()
