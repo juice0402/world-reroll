@@ -128,7 +128,7 @@ export const WORDS = {
     sound: '音', on: 'ON', off: 'OFF', orb: 'スティックの玉', show: '見せる', hide: 'かくす', lang: '言語', langJa: '日本語',
     pause: '一時停止', resume: 'つづける', quit: '拠点にもどる', quitNote: '終えると、たおれたときと 同じく 救済枠の 素材だけ 持ちかえるよ',
     overT: 'たおれた…', overMsg: 'ロール {r} まで・素材 {n} こ', bag: '素材 {n}', rare: '{n} ×1 獲得', near: '近く', boss: 'ボス優先', tgtNear: 'ねらい：近くの敵', tgtBoss: 'ねらい：ボス優先',
-    flee: 'にげて', tipStick: '下の 光を ドラッグして あるく', tipHold: '画面を 長おしで あるく', tipSp: 'ペンギンを タップで 必殺技', portalIn: '金の 輪に 入ると 素材を 全部 持ち帰り', portalGo: '帰還',
+    flee: '退避', tipStick: '下の 光を ドラッグして あるく', tipHold: '画面を 長おしで あるく', tipSp: 'ペンギンを タップで 必殺技', portalIn: '金の 輪に 入ると 素材を 全部 持ち帰り', portalGo: '帰還',
     matsT: '持っている素材', kind: '種類', rate: '攻撃の速さ', mult: '威力', reachT: 'とどく', rateV: '1秒に{n}回', multV: '攻撃力の{n}%', reachV: '{n}マス', pierceT: 'つらぬく',
     loading: 'よみこみ中…',
     highest: '最高ロール', starting: '開始', rollLock: 'ロール{n}のボスで解放', rollOpen: 'ロール{n}開始を解放！ 帰還も選べるよ',

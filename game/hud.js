@@ -71,7 +71,7 @@ export function updHud(dt) {
     dz.hidden = false; dz.className = doomed === 0 ? 'l' : 'r';
     dz.style.setProperty('--x', cx + 'px'); dz.style.opacity = (.35 + .35 * k * (.5 + .5 * Math.sin(ctx.t * (6 + k * 14)))).toFixed(2);
   } else dz.hidden = true;
-  // にげて（くずれる 側に いるとき）
+  // 退避の 札（くずれる 側に いるとき）
   const fl = $('flee'), onDoom = doomed >= 0 && !P.down && sideOf(P.pos.x, P.pos.z) === doomed;
   fl.hidden = !onDoom;
   // 体力の上に退避案内。北端や横画面で札が近い時は足元へ。

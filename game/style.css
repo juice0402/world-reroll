@@ -45,10 +45,13 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #danger{position:absolute;top:0;bottom:0;z-index:1;pointer-events:none;--x:50%}
 #danger.l{left:0;width:max(var(--x),10px);background:linear-gradient(90deg,rgba(216,100,74,.55),rgba(216,100,74,.18))}
 #danger.r{left:min(var(--x),calc(100% - 10px));right:0;background:linear-gradient(270deg,rgba(216,100,74,.55),rgba(216,100,74,.18))}
-#flee{position:absolute;left:0;top:0;z-index:3;pointer-events:none;margin:-14px 0 0 -40px;width:80px;text-align:center;font-size:13px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6),0 0 6px rgba(216,100,74,.9)}
-#flee::after{display:block;font-size:18px;line-height:1}
-#flee.r::after{content:'→ → →'}
-#flee.l::after{content:'← ← ←'}
+/* 退避の 札（12/18 しょーくん「スタイリッシュさが 合ってない」）：上の 札と 同じ こい ガラスに 朱の ふち・矢じるしは 逃げる 向きへ 光が 流れる */
+#flee{position:absolute;left:0;top:0;z-index:3;pointer-events:none;display:inline-flex;align-items:center;gap:7px;padding:4px 11px 4px 12px;border-radius:999px;white-space:nowrap;font-size:12px;font-weight:800;line-height:18px;letter-spacing:.2em;color:#fff;background:rgba(22,27,38,.84);box-shadow:0 0 0 1px rgba(255,150,120,.75),0 0 12px rgba(232,110,84,.55),0 2px 6px rgba(0,0,0,.35)}
+#flee::before,#flee::after{font-size:15px;line-height:18px;letter-spacing:.02em;font-weight:900;color:transparent;background:linear-gradient(90deg,rgba(255,150,120,.55) 0 30%,#fff0dc 50%,rgba(255,150,120,.55) 70% 100%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;animation:fleeRun .8s linear infinite}
+#flee.r::after{content:'›››'}
+#flee.l{padding:4px 12px 4px 11px}#flee.l::before{content:'‹‹‹';animation-direction:reverse}
+@keyframes fleeRun{from{background-position:100% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){#flee::before,#flee::after{animation:none;background-position:50% 0}}
 
 /* 方向の ガイド（画面の はしに 8つ・おしている 向きが こくなる） */
 #guide{position:absolute;inset:0;z-index:2;pointer-events:none}

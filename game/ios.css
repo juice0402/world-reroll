@@ -54,8 +54,7 @@ button{touch-action:manipulation;-webkit-touch-callout:none}
 #base [data-prizes]:not(.rsPrizes){font-size:clamp(12px,3.5vw,14px)!important;letter-spacing:0;padding-inline:5px}
 
 /* 崩落矢印は頭上の体力か足元を基準に配置。 */
-#app #flee{margin:0;line-height:18px}
-#app #flee::after{font-size:16px;line-height:16px}
+#app #flee{margin:0}
 
 /* 界主と共鳴の体力。ロールの下、通知の上に一行で収める。 */
 #bossBar{
