@@ -226,3 +226,5 @@
 - weaponCheck.mjs：画面を開かずに、実際の模型・姿勢・自動攻撃・召喚・当たりを確認する。
 - bossTrial.js：Playwright の隔離ページ専用。界主登場時の満タンから、ゲーム本体の tick を進める。
 - soloField.js：Playwright 専用。通常起動で使う。敵、HP、攻撃、移動速度、ドロップはゲームのまま。
+- itemSweep.py：解放できる 物 ぜんぶ（265品）を 1つずつ 装備して ロール 0 と 30 の 戦闘を 早回し（python3 tools/itemSweep.py・約 15分・例外と コンソールの エラーを 出す）
+- monkey.py：拠点の 画面の ボタンを でたらめに 押す（python3 tools/monkey.py [seed] [回数] [rich|poor]・素材の マイナス・持って いない 物の 装備・NaN の 字）
