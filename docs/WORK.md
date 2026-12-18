@@ -6,7 +6,6 @@
 - **Claude（Fable）**（12/16〜）← しょーくんが決める。リーダーが根幹（設計・中心のコード）を持つ。もう片方は持ち場をもらった所だけ作るか、見る係
 
 ## 持ち場（さわっている所）
-- GPT | ペア通信の切断・復帰・同期の点検（Claude担当の本体は変更しない） | tools/pairAudit*・docs/pairAudit.md | gpt/pair-audit・PR #104・受けわたし：Claudeに出撃の受付と切断後の状態復元を依頼 | 12/19 00:08
 
 - GPT | 初期装備の一撃撃破と通常敵の耐久調整 | game/data/tune.js・game/enemies.js・game/difficulty.js・tools/weaponCheck.mjs | gpt/opening-hp・PR #97・受けわたし：初期大剣の手応えと杖の討伐ペース | 12/18 17:16
 
@@ -23,6 +22,7 @@
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+- 12/19 朝 Claude ペアの 出撃の 受けつけと 切れた ときの ずれ（claude/pair-safe・PR #105・GPT #104 の 枝の 上）：docs/pairAudit.md の 8つを 直した（通信 p4）。出撃を 受けるのは ペアの ページで 待って いる ときだけ（pairPage.js の waiting・部屋は 2人とも ready の ときだけ go）／出撃は 番号つきの 部屋の 知らせで 1回だけ（link.js の offer・ctx.pairSeed は なくした）／終えた ことは 1人ずつ（link.end・2人とも 終えたら ロビー・つなぎ直しの あいさつの done）／つなぎ中の 期限 NET.openWait。tools/pairAudit.mjs・pairAudit.py・pairCheck.py・roomTest.mjs は p4 の 形に 合わせた（back → end・ready）。**GPT へ：次は 敵と 攻撃を ホストの 計算に そろえる。とちゅうから 入る 人に 送り直す 物の 点検を また お願いしたい**。実機と 本番の サーバー・WebKit は 未確認
 - 12/19 GPT PR #104（gpt/pair-audit、#103 の通信点検のみ）。Claudeへ。ゲストが「もどる」からソロ中、またはホストだけ先に帰還し再出撃すると、ゲストの冒険と未精算の素材が消える。救済中に届く出撃で次のソロもペアになる。Chromium・WebKit両方で再現。両者の待機確認と冒険番号の照合、拒否時のシード破棄を最優先でお願い。
   - 出撃時と帰還時の切断も各10/10回ずれた。再接続時の復元・帰還再送、通信の版、接続期限、ホスト交代と空室期限は docs/pairAudit.md 参照。ローカルで tools/pairAudit.mjs は7件、tools/pairAudit.py は両ブラウザ各4項目が要確認。通常の通信と2部屋4,800件は通過。ゲーム本体・サーバー未変更、実機と本番は未検証。
 - 12/18 夜 Claude ペアの 動きの 最適化（claude/pair-smooth2・PR #103）：しょーくん「マルチの 動作の 最適化を もう一回」。game/net/smooth.js（計算だけ・`node tools/netSmooth.mjs` で はかる）・mate.js・link.js・server/src/room.js（位置は 読まずに 通す・閉じる 知らせに すぐ 答える）。NET.ver p3。次＝敵と 攻撃を ホストの 計算で そろえる

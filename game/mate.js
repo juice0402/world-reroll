@@ -23,8 +23,8 @@ function ready() { if (!pg) { pg = buildPenguin(true); ctx.scene.add(pg.g); pg.g
 export const mateOf = () => pg;
 export function hideMate() { if (pg) pg.g.visible = false; track.reset(); }
 
-// 冒険が 終わった：ホストなら 部屋を ロビーへ もどす
-export function endMate() { if (!ctx.pair) return; ctx.pair = false; hideMate(); if (link.isHost()) link.back(); }
+// 冒険が 終わった：自分が 終えた ことを 部屋へ（2人とも 終えたら 部屋は ロビーへ もどる）
+export function endMate() { if (!ctx.pair) return; ctx.pair = false; hideMate(); link.end(); }
 
 // 自分の 位置を 送る：歩いて いる 間は NET.hz・止まって いる 間は NET.idleHz・変わった しゅんかんは すぐ
 function send(dt) {

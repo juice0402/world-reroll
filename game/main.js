@@ -143,8 +143,8 @@ tgtShow();
 
 // 出撃（もう一度）：ビルドを 計算して 体に うつす
 let runN = 0, runDone = false;
-function startRun(start = 0, training = 0) {
-  if (SAVE.pend && !fixedScene) { goBase('res'); return; }   // 救済を えらぶ 前は 出撃しない（前の 素材を 消さない）
+function startRun(start = 0, training = 0, pair = null) {   // pair＝{ seed, seat }：ペアの 部屋から 届いた 出撃（その 1回だけに 使う）
+  if (SAVE.pend && !fixedScene) { goBase('res'); return false; }   // 救済を えらぶ 前は 出撃しない（前の 素材を 消さない）
   prepareBattle();
   clearRunNotices();
   const depart = ctx.mode === 'base' && !$('base').hidden;
@@ -155,8 +155,8 @@ function startRun(start = 0, training = 0) {
   resetBudget();
   if (!training) beginGuideRun();
   ctx.B = calc(); applyLook(); ctx.mode = 'battle'; hideBase(); $('app').classList.remove('inbase');
-  const seed = training ? PRACTICE.seed : fixedScene ? 1 : ctx.pairSeed || 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
-  ctx.pair = !training && !!ctx.pairSeed; ctx.pairSeed = 0;
+  const seed = training ? PRACTICE.seed : fixedScene ? 1 : pair ? pair.seed : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
+  ctx.pair = !training && !!pair; ctx.pairSeat = pair ? pair.seat : 0;
   clearImpact();
   if (training) initField('home', 'home', seed, !fixedScene); else initField('grass', 'desert', seed, !fixedScene);   // 撮影の 場面は すぐ 作る
   initRoll(0, seed, start || 0);

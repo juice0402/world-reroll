@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newRoom, join, drop, go, back, view, stale, makeCode, cleanCode, validCode, LIMIT } from '../src/logic.js';
+import { newRoom, join, drop, ready, go, end, view, stale, nextSweep, makeCode, cleanCode, validCode, LIMIT } from '../src/logic.js';
 
-const K = n => String(n).repeat(20);
+const K = n => String(n).repeat(20), M = n => ({ key: K(n), ver: 'a', ready: 1 });   // M＝待つ 画面に いる 人
+const pair = () => { const r = newRoom('ABCDE', 0); join(r, M(1), 1); join(r, M(2), 2); return r; };
 test('コード：読みまちがう 字を 使わない', () => {
   for (let i = 0; i < 200; i++) { const c = makeCode(); assert.ok(validCode(c)); assert.ok(!/[01OIL]/.test(c)); }
   assert.equal(cleanCode(' ab-c2 3'), 'ABC23'); assert.ok(!validCode('ABC'));
@@ -20,28 +21,71 @@ test('版が ちがうと 入れない', () => {
   assert.equal(join(r, { key: K(2), ver: 'b' }, 2).err, 'ver');
 });
 test('出撃は ホストだけ・シードを おぼえる', () => {
-  const r = newRoom('ABCDE', 0); join(r, { key: K(1), ver: 'a' }, 1); join(r, { key: K(2), ver: 'a' }, 2);
+  const r = pair();
   assert.equal(go(r, 1, { seed: 5, start: 0 }, 3).err, 'host');
   assert.equal(go(r, 0, { seed: 0, start: 0 }, 3).err, 'arg');
   assert.equal(go(r, 0, { seed: 5, start: 15 }, 3).err, 'arg');
   assert.ok(go(r, 0, { seed: 777, start: 10 }, 3).ok);
   assert.equal(go(r, 0, { seed: 778, start: 10 }, 4).err, 'phase');
   const v = view(r, 1); assert.equal(v.seed, 777); assert.equal(v.phase, 'run'); assert.equal(v.you, 1);
+  assert.deepEqual(v.seats.map(s => s.run), [1, 1]);
   assert.ok(!JSON.stringify(v).includes(K(1)));   // 合鍵は 出さない
 });
+test('出撃は 2人とも 待つ 画面に いる ときだけ', () => {
+  const r = newRoom('ABCDE', 0); join(r, M(1), 1);
+  assert.equal(go(r, 0, { seed: 5, start: 0 }, 2).err, 'wait');   // 1人
+  join(r, { key: K(2), ver: 'a' }, 2);
+  assert.equal(go(r, 0, { seed: 5, start: 0 }, 3).err, 'wait');   // 相手が ほかの 画面（ソロの 冒険中 など）
+  ready(r, 1, 1, 4); ready(r, 0, 0, 4);
+  assert.equal(go(r, 0, { seed: 5, start: 0 }, 5).err, 'wait');   // 自分が ほかの 画面
+  ready(r, 0, 1, 6); assert.ok(go(r, 0, { seed: 5, start: 0 }, 7).ok);
+  assert.equal(r.run, 1);
+});
+test('終える：2人とも 終えたら ロビー・片方が 冒険中の 間は 次の 出撃が できない', () => {
+  const r = pair(); go(r, 0, { seed: 9, start: 0 }, 3);
+  end(r, 0, 1, 4); assert.equal(r.phase, 'run'); assert.deepEqual(r.seats.map(s => s.run), [0, 1]);
+  ready(r, 0, 1, 5); assert.equal(go(r, 0, { seed: 10, start: 0 }, 6).err, 'phase');   // ゲストは まだ 戦って いる
+  end(r, 1, 7, 7); assert.equal(r.phase, 'run');   // 番号が ちがう 知らせは 何も しない
+  end(r, 1, 1, 8); assert.equal(r.phase, 'lobby');
+  assert.equal(go(r, 0, { seed: 10, start: 0 }, 9).err, 'wait');   // ゲストが 待つ 画面に もどる まで
+  ready(r, 1, 1, 10); assert.ok(go(r, 0, { seed: 10, start: 0 }, 11).ok); assert.equal(r.run, 2);
+});
+test('ことわる：出撃の しゅんかんに 待つ 画面を はなれて いた 人は ぬける（のこった 人だけの 冒険に なる）', () => {
+  const r = pair(); go(r, 0, { seed: 9, start: 0 }, 3);
+  end(r, 1, 1, 4); assert.equal(r.phase, 'run'); assert.equal(r.seats[1].run, 0);
+  end(r, 0, 1, 5); assert.equal(r.phase, 'lobby');
+});
+test('つなぎ直し：切れて いる 間に 終えた 冒険は あいさつの done で 伝わる', () => {
+  const r = pair(); go(r, 0, { seed: 9, start: 0 }, 3);
+  drop(r, 0, 4); assert.equal(r.phase, 'run');            // ホストが 切れた まま 帰還
+  end(r, 1, 1, 5); assert.equal(r.phase, 'lobby');         // ゲストも 終えた：つながって いる 人は だれも 冒険に いない
+  assert.deepEqual(join(r, { ...M(1), done: 1 }, 6), { seat: 0, fresh: false });
+  assert.equal(r.seats[0].run, 0); assert.equal(r.phase, 'lobby');
+  const h = pair(); go(h, 0, { seed: 9, start: 0 }, 3); end(h, 1, 1, 4); drop(h, 0, 5); assert.equal(h.phase, 'lobby');
+  join(h, { ...M(1), ready: 0, done: 0 }, 6); assert.equal(h.phase, 'run');   // まだ 冒険中の ホストが もどった：次の 出撃は まだ
+  const q = pair(); go(q, 0, { seed: 9, start: 0 }, 3); drop(q, 0, 4);
+  join(q, { ...M(1), ready: 0, done: 1 }, 5); assert.equal(q.seats[0].run, 0); assert.equal(q.phase, 'run');   // ゲストは まだ 冒険中
+  end(q, 1, 1, 6); assert.equal(q.phase, 'lobby');
+  const p = pair(); go(p, 0, { seed: 9, start: 0 }, 3); drop(p, 1, 4);
+  join(p, { ...M(2), done: 0 }, 5); assert.equal(p.seats[1].run, 1);   // 出撃を 受けそこねた：まだ 入って いる（部屋の 知らせで 出撃する）
+});
 test('切れる：冒険の とちゅうは 席が のこる・ロビーの ゲストは あく', () => {
-  const r = newRoom('ABCDE', 0); join(r, { key: K(1), ver: 'a' }, 1); join(r, { key: K(2), ver: 'a' }, 2);
+  const r = pair();
   drop(r, 1, 3); assert.equal(r.seats[1], null);
-  join(r, { key: K(2), ver: 'a' }, 4); go(r, 0, { seed: 9, start: 0 }, 5);
+  assert.equal(go(r, 0, { seed: 9, start: 0 }, 4).err, 'wait');   // 相手が はなれた すぐ あとに 1人で 出撃しない
+  join(r, M(2), 4); go(r, 0, { seed: 9, start: 0 }, 5);
   drop(r, 1, 6); assert.equal(r.seats[1].on, false);
-  assert.deepEqual(join(r, { key: K(2), ver: 'a' }, 7), { seat: 1, fresh: false });
-  drop(r, 1, 8); back(r, 0, 9); assert.equal(r.seats[1], null); assert.equal(r.phase, 'lobby');
+  assert.deepEqual(join(r, M(2), 7), { seat: 1, fresh: false });
+  assert.equal(join(r, { ...M(2), ver: 'b' }, 7).err, 'ver');   // 同じ 席でも 版が ちがえば もどれない
+  drop(r, 1, 8); end(r, 0, 1, 9); assert.equal(r.seats[1], null); assert.equal(r.phase, 'lobby');
 });
 test('ホストが 出たら のこった 人が ホスト', () => {
   const r = newRoom('ABCDE', 0); join(r, { key: K(1), ver: 'a' }, 1); join(r, { key: K(2), ver: 'a' }, 2);
   drop(r, 0, 3, true); assert.equal(r.host, 1); assert.equal(r.seats[0], null);
+  drop(r, 1, 4, true); assert.equal(join(r, M(3), 5).seat, r.host);   // 2人とも 出た あとは、次の 1人目が ホスト
 });
 test('だれも いない まま 30分で 古くなる', () => {
   const r = newRoom('ABCDE', 0); join(r, { key: K(1), ver: 'a' }, 1); assert.ok(!stale(r, 1e9));
   drop(r, 0, 10); assert.ok(!stale(r, 10 + LIMIT.idleMs)); assert.ok(stale(r, 11 + LIMIT.idleMs));
+  assert.equal(nextSweep(r, 60e3), 10 + LIMIT.idleMs + 500);   // 次に 見るのは、さいごの 人が 出てから 30分
 });

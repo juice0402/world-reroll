@@ -1,6 +1,7 @@
 // ペアの 部屋の きまり（通信も 保存も しない・ここだけで テストできる）
-// 部屋：{ v, code, made, seen, host, phase 'lobby'|'run', seed, start, run, seats:[席, 席] }
-// 席：null か { key, on, look, since }。席 0 が 部屋を 作った 人（ホスト）
+// 部屋：{ v, code, made, seen, host, phase 'lobby'|'run', seed, start, run（冒険の 番号）, seats:[席, 席] }
+// 席：null か { key, ver, on, look, since, ready（ペアの 待つ 画面に いる）, run（いま 入って いる 冒険の 番号・0＝入って いない） }
+// 出撃は 2人とも 待つ 画面に いる ときだけ。部屋が ロビーへ もどるのは、つながって いる 人が みんな その 冒険を 終えた とき
 export const LIMIT = { seats: 2, idleMs: 30 * 60e3, lookBytes: 1200, msgBytes: 2048, perSec: 40, codeLen: 5 };
 export const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // 0 O 1 I L は 使わない（読みまちがい）
 
@@ -20,57 +21,80 @@ export function cleanLook(look) {
   const s = JSON.stringify(look); return s.length > LIMIT.lookBytes ? {} : JSON.parse(s);
 }
 
-// 入る：同じ 合鍵なら 同じ 席に もどる。あいていれば 座る。版が ホストと ちがえば 入れない
-export function join(room, { key, ver, look }, now) {
+// 入る：同じ 合鍵なら 同じ 席に もどる（版が 同じ ときだけ）。あいていれば 座る。版が 先の 人と ちがえば 入れない
+// done＝その 人が もう 終えた（ことわった）冒険の 番号：切れて いる 間に 終えた 知らせが 届かなくても、ここで 合う
+export function join(room, { key, ver, look, ready, done }, now) {
   if (typeof key !== 'string' || key.length < 16 || key.length > 64) return { err: 'key' };
-  room.seen = now;
   let seat = room.seats.findIndex(s => s && s.key === key);
   if (seat < 0) {
-    const host = room.seats[room.host];
-    if (host && host.ver !== ver) return { err: 'ver' };
+    if (!room.seats.some(Boolean)) { room.host = 0; room.phase = 'lobby'; }   // だれも いない 部屋：次の 1人目が ホスト
+    const first = room.seats.find(Boolean);
+    if (first && first.ver !== ver) return { err: 'ver' };
     seat = room.seats.findIndex(s => !s);
     if (seat < 0) return { err: 'full' };
-    room.seats[seat] = { key, ver, on: true, look: cleanLook(look), since: now };
+    room.seen = now;
+    room.seats[seat] = { key, ver, on: true, look: cleanLook(look), since: now, ready: !!ready, run: 0 };
     return { seat, fresh: true };
   }
-  const s = room.seats[seat]; s.on = true; if (look) s.look = cleanLook(look);
+  const s = room.seats[seat];
+  if (s.ver !== ver) return { err: 'ver' };
+  room.seen = now; s.on = true; s.ready = !!ready; if (look) s.look = cleanLook(look);
+  if (s.run && Math.floor(+done) >= s.run) s.run = 0;
+  if (s.run && s.run === room.run) room.phase = 'run';   // まだ その 冒険に いる 人が もどった
+  settle(room);
   return { seat, fresh: false };
 }
 
 // 切れた：席は のこす（もどって 来られる）。ロビーで ゲストが 出たら 席を あける
 export function drop(room, seat, now, leave = false) {
   const s = room.seats[seat]; if (!s) return;
-  room.seen = now; s.on = false;
+  room.seen = now; s.on = false; s.ready = false;
   if (leave || (room.phase === 'lobby' && seat !== room.host)) room.seats[seat] = null;
   if (leave && seat === room.host) {   // ホストが 出た：のこった 人が ホストに
     const other = room.seats.findIndex(x => x);
     if (other >= 0) room.host = other;
   }
+  settle(room);
 }
 
-// 出撃：ホストだけ。シードと 開始ロールを 部屋が おぼえる（2人とも 同じ 島に なる）
+// 待つ 画面に いる・はなれた
+export function ready(room, seat, v, now) { const s = room.seats[seat]; if (!s) return; s.ready = !!v; room.seen = now; }
+
+// 出撃：ホストだけ・2人とも つながって 待つ 画面に いる ときだけ。シードと 開始ロールを 部屋が おぼえる（2人とも 同じ 島に なる）
 export function go(room, seat, { seed, start }, now) {
   if (seat !== room.host) return { err: 'host' };
   if (room.phase !== 'lobby') return { err: 'phase' };
+  if (!room.seats.every(s => s && s.on && s.ready)) return { err: 'wait' };
   seed = Math.floor(+seed); start = Math.floor(+start) || 0;
   if (!(seed >= 1 && seed < 1e9) || start < 0 || start > 9990 || start % 10) return { err: 'arg' };
   Object.assign(room, { phase: 'run', seed, start, run: room.run + 1, seen: now });
+  room.seats.forEach(s => { s.run = room.run; s.ready = false; });   // 待つ 画面に もどったら、また 知らせて もらう
   return { ok: true };
 }
 
-// 冒険が 終わった：ロビーへ もどる（ホストだけ）。切れた ままの 席は あける
-export function back(room, seat, now) {
-  if (seat !== room.host) return { err: 'host' };
-  room.phase = 'lobby'; room.seen = now;
-  room.seats.forEach((s, i) => { if (s && !s.on && i !== room.host) room.seats[i] = null; });
+// 冒険を 終えた（か、出撃を ことわった）：その 人だけ 冒険から ぬける。番号が ちがう 知らせは 何も しない
+export function end(room, seat, run, now) {
+  const s = room.seats[seat]; if (!s) return { err: 'seat' };
+  room.seen = now; if (s.run && s.run === Math.floor(+run)) s.run = 0;
+  settle(room);
   return { ok: true };
+}
+
+// つながって いる 人が だれも 冒険に いなければ ロビーへ。切れた ままの ゲストの 席は あける
+function settle(room) {
+  if (!room.seats.some(Boolean)) { room.phase = 'lobby'; return; }
+  if (room.phase !== 'run' || room.seats.some(s => s && s.on && s.run === room.run)) return;
+  room.phase = 'lobby';
+  room.seats.forEach((s, i) => { if (s && !s.on && i !== room.host) room.seats[i] = null; });
 }
 
 export const empty = room => room.seats.every(s => !s || !s.on);
 export const stale = (room, now) => empty(room) && now - room.seen > LIMIT.idleMs;
+// 次に 片づけを 見る 時刻：だれも いなければ、さいごの 人が 出てから 30分
+export const nextSweep = (room, now) => empty(room) ? Math.max(now + 1000, room.seen + LIMIT.idleMs + 500) : now + LIMIT.idleMs;
 
 // 相手へ 見せる 形（合鍵は 出さない）
 export function view(room, you) {
   return { t: 'room', code: room.code, you, host: room.host, phase: room.phase, seed: room.seed, start: room.start, run: room.run,
-    seats: room.seats.map(s => s ? { on: s.on, look: s.look } : null) };
+    seats: room.seats.map(s => s ? { on: s.on, look: s.look, ready: !!s.ready, run: s.run || 0 } : null) };
 }

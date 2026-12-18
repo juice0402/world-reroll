@@ -1,13 +1,14 @@
 // ペアの通信点検。ローカルの Wrangler だけを使用。実行手順は docs/pairAudit.md。
+// #105 で 通信 p4 の 形に 合わせた（待つ 画面の 知らせ ready・終えた 知らせ end〔back は なくなった〕・部屋は 2人とも 終えたら ロビー）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as wait } from 'node:timers/promises';
-import { newRoom, join, drop, go, back, LIMIT, stale } from '../server/src/logic.js';
+import { newRoom, join, drop, ready, go, end, LIMIT, stale } from '../server/src/logic.js';
 import { Room } from '../server/src/room.js';
 import { NET } from '../game/data/net.js';
 
 const key = () => crypto.randomUUID();
-const member = () => ({key: key(), ver: NET.ver});
+const member = () => ({key: key(), ver: NET.ver, ready: 1});
 const start = {seed: 736, start: 10};
 function lobby() {
   const r = newRoom('ABCDE', 0), a = member(), b = member();
@@ -47,7 +48,9 @@ test('途中離脱と復帰を交互に50周しても両席と冒険番号を維
     assert.equal(join(r, i ? b : a, t+2).seat, i);
     assert.equal(r.run, n);
     assert.equal(r.seed, start.seed);
-    assert.ok(back(r, r.host, t+3).ok);
+    assert.ok(end(r, 0, n, t+3).ok); assert.ok(end(r, 1, n, t+3).ok);
+    assert.equal(r.phase, 'lobby');
+    ready(r, 0, 1, t+4); ready(r, 1, 1, t+4);   // 2人とも 待つ 画面へ もどる
   }
 });
 
@@ -98,6 +101,8 @@ const clients = async t => {
   await until(() => a.s.on);
   b.join(a.s.code, {});
   await until(() => a.mate()?.on && b.mate()?.on);
+  a.ready(true); b.ready(true);   // 2人とも ペアの 待つ 画面に いる
+  await until(() => a.mate()?.ready && b.mate()?.ready);
   return links;
 };
 async function until(ok, ms = 6000) {
@@ -142,10 +147,32 @@ test('切断と同時にホストが帰還しても再接続後に部屋を使�
   const [a,b] = await clients(t);
   a.go(start.seed, start.start);
   await until(() => a.s.run===1 && b.s.run===1);
-  a.kick(); a.back();
+  a.kick(); a.end();
   await until(() => a.s.on && b.mate()?.on);
   await wait(500);
-  assert.deepEqual([a.s.phase,b.s.phase], ['lobby','lobby']);
+  assert.deepEqual([a.s.seats[0].run, b.mate().run, b.s.phase], [0, 0, 'run'], 'ホストの 帰還が 届いて いない');   // ゲストは まだ 冒険中
+  b.end();
+  await until(() => a.s.phase==='lobby' && b.s.phase==='lobby');
+  a.ready(true); b.ready(true); a.go(start.seed+1, start.start);   // 次の 冒険に 出られる
+  await until(() => a.s.run===2 && b.s.run===2);
+});
+
+test('待って いない 相手は 出撃を ことわり、進行中の 冒険を 守る。同じ 番号は 1回だけ', async t => {
+  const [a,b] = await clients(t);
+  let sa = 0, sb = 0, no = 0;
+  a.onGo = () => { sa++; }; b.onGo = () => { sb++; return false; };   // ゲストは 出撃の しゅんかんに 待つ 画面を はなれて いた
+  a.onNo = () => no++;
+  a.go(start.seed, start.start);
+  await until(() => a.mate()?.run === 0 && a.s.phase === 'run' && no === 1);
+  a.kick(); b.kick();
+  await until(() => a.s.on && b.s.on && a.mate()?.on && b.mate()?.on);
+  await wait(300);
+  assert.deepEqual([sa, sb, a.cur(), b.cur(), b.s.phase], [1, 1, 1, 0, 'run']);   // つなぎ直しても もう一度 出撃しない
+  b.ready(true); a.go(start.seed, start.start);   // ホストが 冒険中の 間は 次の 出撃が できない
+  await wait(300);
+  assert.equal(a.s.run, 1);
+  a.end();
+  await until(() => a.s.phase === 'lobby' && b.s.phase === 'lobby');
 });
 
 test('実時間で往復と無受信を確認し、閉じる通知なしでも同じ席に戻る', async t => {

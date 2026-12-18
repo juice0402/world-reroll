@@ -54,10 +54,13 @@ def audit(br, url):
     tap(b, '[data-a=solo]')
     b.wait_for_function('__ctx.mode==="battle" && !__ctx.pair')
     b.evaluate('__ctx.bag.leaf=17; window.oldBag=__ctx.bag')
-    if a.evaluate('__link.mate()?.on'):
-        tap(a, '[data-a=pairGo]')
-        a.wait_for_function('__link.s.phase==="run"')
+    # #105：相手が待つ画面にいない間は、出撃ボタンが押せず、押しても部屋は出撃しない。
+    a.wait_for_function('!__link.mate()?.ready')
+    a.wait_for_selector('[data-a=pairGo].off')
+    tap(a, '[data-a=pairGo]')
     b.wait_for_timeout(1200)
+    room_state = a.evaluate('[__link.s.phase, __link.s.run, __ctx.mode]')
+    check('待っていない相手がいる間は出撃しない', room_state == ['lobby', 0, 'base'], room_state)
     state = b.evaluate('[__ctx.pair, __ctx.bag===oldBag, __ctx.bag.leaf]')
     check('ソロ続行と袋の維持', not state[0] and state[1], state)
 
@@ -82,7 +85,8 @@ def audit(br, url):
     # ホストが先に帰還し、ゲストがまだ戦っている間に再出撃する。
     b.evaluate('window.oldBag=__ctx.bag; __ctx.bag.leaf=17')
     a.evaluate('__ctx.onReturn()')
-    b.wait_for_function('__link.s.phase==="lobby"')
+    b.wait_for_function('__link.mate().run===0')  # #105：ホストの帰還は届くが、ゲストが冒険中の間は部屋はロビーに戻らない
+    check('片方が冒険中の間は部屋も冒険中', b.evaluate('__link.s.phase') == 'run', b.evaluate('[__link.s.phase,__link.cur()]'))
     tap(a, '[data-a=home]')
     lobby(a)
     if a.evaluate('!!document.querySelector("[data-a=pairGo]:not(.off)")'):
