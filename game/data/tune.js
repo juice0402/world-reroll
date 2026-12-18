@@ -68,7 +68,7 @@ export const TUNE = {
   // 体力
   hp: 120, iframes: .5, regen: 2,
   // 撃破ゲージ（何もしなくても 満タンまで 何秒・1体 たおすと 何％）
-  gaugeSec: 120, perKill: .45,
+  gaugeSec: 60, perKill: .45,
   // ロール（くずれる 警告の 秒〔この 間に 3つから えらぶ〕・落ちる 秒・組み上がる 秒）
   warnSec: 7, fallSec: 1.8, buildSec: 1.8,
   // 敵（1秒に わく 数〔ならした 数〕・いっしょに いる 数まで・新しい 世界の 最初の 波・強さと 速さの 倍）
