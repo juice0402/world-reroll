@@ -46,9 +46,17 @@ export function spawnFoe(k, dim, x, z, pk = null, delay = 0, force = false) {
 
 // 抽選は従来の編成人数ごとに1回。出現位置と索敵は小隊ごとに分ける。
 const packN = () => TUNE.packMin + (ctx.rnd() * (Math.max(TUNE.packMin, TUNE.packMax) - TUNE.packMin + 1) | 0);
+// 出発点によらず現在のロールを使う。界主が着地する前の随伴とボス戦中の増援は従来どおり。
+const hunt = TUNE.hunt;
+function huntRoll() {
+  const r = ctx.R;
+  if (r.roll < hunt.from || r.phase === 'boss' || ctx.bigs?.some(e => e.big?.boss && e.hp > 0 && !e.fall)) return 0;
+  return r.roll;
+}
 function squadN() {
   const sizes = TUNE.squads.find(row => ctx.R.roll >= row[0]);
-  return sizes[1] + Math.floor(ctx.rnd() * (sizes[2] - sizes[1] + 1));
+  const extra = huntRoll() >= hunt.larger ? hunt.extra : 0;
+  return sizes[1] + extra + Math.floor(ctx.rnd() * (sizes[2] - sizes[1] + 1));
 }
 
 function spaced(x, z, gap) {
@@ -69,13 +77,17 @@ function squad(i, n, far, elite, delay) {
   if (!c) return 0;
   const pk = { aggro: false }, main = pickW(D.mix,r);
   const extra = elite && guest(dim,ctx.R.roll,i,L,r);
+  // 群れのHPだけ伸びを緩める。攻撃力・ドロップ・経験値には元の倍率を残す。
+  const roll = huntRoll(), scale = hunt.hp + (roll - hunt.from) * hunt.growth;
   let made = 0;
   for (let tries = 0; made < n && tries < n * 8; tries++) {
     const a = r() * Math.PI * 2, rr = made ? Math.sqrt(r()) * TUNE.packR : 0;
     const x = c[0] + Math.cos(a)*rr, z = c[1] + Math.sin(a)*rr;
     if (!valid(x,z) || !spaced(x,z,TUNE.spawnGap)) continue;
     const key = !made && extra ? extra : (r() < .55 ? main : pickW(D.mix,r));
-    if (!spawnFoe(key,dim,x,z,pk,delay + made * .06)) break;
+    const e = spawnFoe(key,dim,x,z,pk,delay + made * .06);
+    if (!e) break;
+    if (roll) e.hp = e.max = Math.min(e.max, e.d.hp * TUNE.enemyHp * scale);
     made++;
   }
   return made;
@@ -101,7 +113,11 @@ function trickle(dt) {
   if (L.length >= TUNE.enemyMax || !TUNE.spawnPerSec || ctx.P.down) return;
   const a = canSpawn(0), b = canSpawn(1);
   if (!a && !b) return;
-  acc += dt * TUNE.spawnPerSec;
+  // 倒し切れている間だけ増援を加速。混雑時は加速分を貯めず、通常の速度に戻す。
+  const roll = huntRoll();
+  const depth = roll ? Math.min(1, (roll - hunt.from) / (hunt.full - hunt.from)) : 0;
+  const room = Math.max(0, Math.min(1, (hunt.stop - L.length) / (hunt.stop - hunt.fade)));
+  acc += dt * TUNE.spawnPerSec * (1 + depth * room * hunt.rate);
   if (!want) want = squadN();
   const n = Math.min(want, remaining || want, TUNE.enemyMax - L.length);
   if (acc < n) return;
