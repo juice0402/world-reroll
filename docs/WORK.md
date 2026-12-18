@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | GPT | 総デバッグ・店舗／解放・セーブ・初回選択の検査と不具合修正 | game/{base,build,main,hud}.js・tools/点検 | gpt/full-audit・PR #94・受けわたし：実機の起動・移動・購入後の装備枠 | 12/18 08:53 |
 
-- GPT | 深層の群れ・完成ビルド | game/data/tune.js・game/enemies.js・tools/{foeBalance,rareCheck,soloField}.py | gpt/deep-hordes・PR #99・受けわたし：50開始の連続撃破と実機の発熱を確認 | 12/18 18:40
+- GPT | 深層の増援間隔と混雑の微調整・実測中 | game/data/tune.js・game/enemies.js・tools/{foeBalance,soloField}.py・tools/soloField.js | gpt/deep-hordes・PR #99 | 12/18 18:51
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
