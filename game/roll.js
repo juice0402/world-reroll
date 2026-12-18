@@ -29,7 +29,7 @@ export function addKill() { const R = ctx.R; if (R.phase === 'hunt') R.gauge = M
 export function fillGauge() { const R = ctx.R; if (R.phase === 'hunt') R.gauge = 1; }
 export function choose(i) {
   const R = ctx.R; if (R.phase !== 'warn' || !R.cands[i]) return;
-  R.pick = R.cands[i]; sfx('pickCard');
+  R.pick = R.cands[i]; sfx('pickCard'); ctx.onPick && ctx.onPick(R.pick);   // ペア：えらんだ 札を 相手へ
 }
 export const isBossPick = id => !!BOSSES[id];
 // 1まいごとに 種類（ふつう・有利・お宝）を 重みで えらぶ（すすんだ ロールで 有利と お宝が 少し ふえる・同じ 世界は 2まい 出さない）
@@ -55,30 +55,38 @@ function startWarn() {
     cands[cands.length-1] = KING;
     R.kingReady = false;
   }
-  Object.assign(R, { phase: 'warn', t: 0, side: R.next, warn: Math.max(3, TUNE.warnSec), cands, pick: null, beep: 0, gauge: 1 });
-  R.rares = {};
-  for (const id of cands) R.rares[id] = rarePick(id,sideDim(1-R.side),R.roll+1,ctx.rnd);
-  warnSide(R.side, R.warn); sfx('warn');
+  const rares = {};
+  for (const id of cands) rares[id] = rarePick(id,sideDim(1-R.next),R.roll+1,ctx.rnd);
+  openWarn(R.next, Math.max(3, TUNE.warnSec), cands, rares); ctx.onRoll && ctx.onRoll('warn');
 }
-function collapse() {
+// 警告を はじめる。ペアの 写しの 側は ホストの 知らせで ここを 通る（game/net/world.js・R.mate＝相手が えらんだ 札）
+export function openWarn(side, warn, cands, rares, t = 0) {
+  Object.assign(ctx.R, { phase: 'warn', t, side, warn, cands, rares, pick: null, mate: null, beep: 0, gauge: 1, bossDown: false });
+  warnSide(side, warn); sfx('warn');
+}
+// くずれる。札は 2人が 同じなら それ・ちがえば えらばれた 中から・だれも えらばなければ ぜんぶから（pick＝ホストが 決めた 札）
+export function collapse(pick) {
   const R = ctx.R, P = ctx.P;
+  if (pick) R.pick = pick;
+  else if (R.mate && R.mate !== R.pick && (!R.pick || ctx.rnd() < .5)) R.pick = R.mate;
   if (!R.pick) R.pick = R.cands[ctx.rnd() * R.cands.length | 0];
   collapseSide(R.side); fallSide(R.side); fallDrops(R.side);
   if (!P.down && sideOf(P.pos.x, P.pos.z) === R.side) setDown('fall');
-  Object.assign(R, { phase: 'fall', t: 0 }); ctx.shake = .45; sfx('rumble'); dust(R.side, 70);
+  Object.assign(R, { phase: 'fall', t: 0 }); ctx.shake = .45; sfx('rumble'); dust(R.side, 70); ctx.onRoll && ctx.onRoll('fall');
 }
 
 export function updRoll(dt) {
-  const R = ctx.R; R.t += dt;
-  if (R.phase === 'hunt') { R.gauge = Math.min(1, R.gauge + dt / TUNE.gaugeSec); if (R.gauge >= 1) startWarn(); }
+  const R = ctx.R, G = ctx.puppet; R.t += dt;   // G：ペアの 写しの 側。ゲージ・3択・くずれる 時刻は ホストの 知らせで（落ちる → 組み上がるは 自分で 進める）
+  if (R.phase === 'hunt') { if (G) return; R.gauge = Math.min(1, R.gauge + dt / TUNE.gaugeSec); if (R.gauge >= 1) startWarn(); }
   else if (R.phase === 'boss') {   // ボスを たおすまで すすまない（時間では ロールしない）
+    if (G) return;
     // たおした しらせ（R.bossDown・game/adventure.js の onBigKill）で すすむ。出せなかった・いなくなった ボスは 出しなおす（いないのを たおした ことに しない）
     if (R.bossDown) { R.bossDown = false; R.post = true; R.bossKills++; startWarn(); }
     else if (!bossAlive() && BOSSES[R.pick]) spawnBoss(R.pick, R.side);
   } else if (R.phase === 'warn') {
     const left = R.warn - R.t;
     if (left <= 3 && Math.ceil(left) !== R.beep) { R.beep = Math.ceil(left); sfx('warn'); }
-    if (left <= 0) collapse();
+    if (left <= 0 && !G) collapse();
   } else if (R.phase === 'fall') {
     if (R.t < 1.5 && (R.crack = (R.crack || 0) - dt) <= 0) { R.crack = .05 + Math.random() * .09; sfx('crack'); }   // バラバラ
     if (sideState(R.side) === 'gone') { R.seed++; rebuildSide(R.side, BOSSES[R.pick] ? BOSSES[R.pick].dim : R.pick, R.seed); Object.assign(R, { phase: 'build', t: 0 }); sfx('build'); }

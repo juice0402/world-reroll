@@ -210,16 +210,16 @@ export function freeze(e, sec, depth, origin) {
   if (e.hp <= 0 || e.thawUntil > ctx.t) return;
   e.frz = Math.max(e.frz || 0, sec * (1 + ctx.B.S.dur / 100));
   if (e.d?.boss) e.thawUntil = ctx.t + e.frz + BALANCE.thaw;
-  emit('status', { e, kind: 'frz', origin }, depth);
+  ctx.onStatus && ctx.onStatus(e, 'frz'); emit('status', { e, kind: 'frz', origin }, depth);   // onStatus：ペアの 相手の 計算へ 伝える（game/net/foes.js）
 }
 export function poison(e, sec, depth, origin) {
   if (e.hp <= 0) return; e.psn = Math.max(e.psn || 0, sec * (1 + ctx.B.S.dur / 100)); e.psnD = ctx.B.S.atk * TUNE.psnAtk; e.psnDepth = depth; e.psnOrigin = origin; e.psnT = e.psnT || .5;
-  emit('status', { e, kind: 'psn', origin }, depth);
+  ctx.onStatus && ctx.onStatus(e, 'psn'); emit('status', { e, kind: 'psn', origin }, depth);
 }
 // 燃焼：みじかく 強い（0.5秒ごとに 攻撃力の 50%・毒は 30%）。炎の ダメージの 数が のる
 export function burn(e, sec, depth, origin) {
   if (e.hp <= 0) return; e.brn = Math.max(e.brn || 0, sec * (1 + ctx.B.S.dur / 100)); e.brnD = ctx.B.S.atk; e.brnDepth = depth; e.brnOrigin = origin; e.brnT = e.brnT || .5;
-  emit('status', { e, kind: 'brn', origin }, depth);
+  ctx.onStatus && ctx.onStatus(e, 'brn'); emit('status', { e, kind: 'brn', origin }, depth);
 }
 export function burnDot(e) { dmgFoe(e, e.brnD * .5, { src: 'burnDot', depth: e.brnDepth || 1, origin: e.brnOrigin, elem: 'fire', noCrit: true, noHit: true }); bit(e.x, .8, e.z, 0, 2.2, 0, 0xff9a3a, .12, .3, 2); }
 export function dot(e) { dmgFoe(e, e.psnD * .5, { src: 'poisonDot', depth: e.psnDepth || 1, origin: e.psnOrigin, elem: 'poison', noCrit: true, noHit: true }); }

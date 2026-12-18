@@ -7,7 +7,8 @@ function open(code, k, ver = 't') {
     const ws = new WebSocket(`${wsBase}/v1/rooms/${code}/ws`), box = [], wait = [];
     const c = { ws, k, box, next: (t, ms = 4000) => new Promise((ok, ng) => { const i = box.findIndex(m => m.t === t); if (i >= 0) return ok(box.splice(i, 1)[0]); const w = { t, ok }; wait.push(w); setTimeout(() => ng(new Error('来ない：' + t)), ms); }),
       send: o => ws.send(JSON.stringify(o)), closed: new Promise(r => ws.addEventListener('close', e => r(e.code))) };
-    ws.addEventListener('message', e => { const m = JSON.parse(e.data), i = wait.findIndex(w => w.t === m.t); if (i >= 0) wait.splice(i, 1)[0].ok(m); else box.push(m); });
+    ws.binaryType = 'arraybuffer';
+    ws.addEventListener('message', e => { const m = typeof e.data === 'string' ? JSON.parse(e.data) : { t: 'bin', n: e.data.byteLength }, i = wait.findIndex(w => w.t === m.t); if (i >= 0) wait.splice(i, 1)[0].ok(m); else box.push(m); });
     ws.addEventListener('open', () => { c.send({ t: 'hello', key: k, ver, look: { body: 'navy' }, ready: 1, done: c.done || 0 }); res(c); });
     ws.addEventListener('error', () => rej(new Error('つながらない')));
   });
@@ -28,10 +29,14 @@ b.send({ t: 'ready', v: 1 }); await until(a, r => r.seats[1].ready);
 a.send({ t: 'go', seed: 4242, start: 10 }); const g = await until(b, r => r.phase === 'run'); if (g.seed !== 4242 || g.start !== 10 || g.run !== 1 || g.seats[1].run !== 1) fail('シード'); await until(a, r => r.phase === 'run');
 a.send({ t: 'p', x: 1.5, z: -2, f: .3 }); const p = await b.next('p'); if (p.x !== 1.5 || p.s !== 0) fail('位置');
 b.send({ t: 'ping', n: 7 }); if ((await b.next('pong')).n !== 7) fail('ping');
+// 通すだけの 便り（#106）：世界の 知らせは 席の 番号つきで・文字で ない 便りは その まま 相手へ。大きすぎる 便りは すてる
+b.send({ t: 'w', r: 1, ev: [['q']] }); r = await a.next('w'); if (r.s !== 1 || r.ev[0][0] !== 'q') fail('世界の 知らせ');
+b.ws.send(new Uint8Array([2, 0, 1, 0, 1, 0])); if ((await a.next('bin')).n !== 6) fail('文字で ない 便り');
+b.send({ t: 'w', r: 1, big: 'x'.repeat(13000) }); b.ws.send(new Uint8Array(13000)); b.send({ t: 'w', r: 2 }); r = await a.next('w'); if (r.r !== 2 || a.box.some(m => m.t === 'bin')) fail('大きすぎる 便り');
 b.ws.close(); await b.closed; r = await until(a, r => r.phase === 'run' && r.seats[1] && !r.seats[1].on);   // 切れても 席は のこる
 const b2 = await open(code, kb); r = await b2.next('room'); if (r.you !== 1 || r.phase !== 'run' || r.seed !== 4242) fail('もどれる');
 a.send({ t: 'end', run: 1 }); r = await until(b2, r => r.seats[0].run === 0); if (r.phase !== 'run') fail('ゲストが 冒険中の 間は ロビーに もどらない');
 a.send({ t: 'go', seed: 5, start: 0 }); if ((await a.next('err')).err !== 'phase') fail('相手が 冒険中の 再出撃');
 b2.send({ t: 'end', run: 1 }); await until(b2, r => r.phase === 'lobby');
 a.send({ t: 'leave' }); await a.closed; await until(b2, r => r.host === 1 && !r.seats[0]);   // ホストの 交代
-b2.ws.close(); console.log('OK 部屋の 流れ 17項目'); process.exit(0);
+b2.ws.close(); console.log('OK 部屋の 流れ 20項目'); process.exit(0);

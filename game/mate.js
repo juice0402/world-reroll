@@ -1,10 +1,11 @@
 // ペアの 相手の ペンギン（冒険中）。自分の 位置を 送り、届いた 相手の 位置を なめらかな 動きに して 見せる（計算は net/smooth.js）
-// いまは 相手の 姿だけ（敵・ロール・落とし物は まだ 1人ずつ）。?net=1 で 通信の 札（おくれ・ゆれ）
+// 敵と ロールは game/net/world.js が そろえる（#106・ここから 毎こま 呼ぶ。M＝敵が ねらう「相手の 代わり」）。落とし物は まだ 1人ずつ。?net=1 で 通信の 札（おくれ・ゆれ・計算か 写しか）
 import { ctx } from './state.js';
 import { NET } from './data/net.js';
 import { TUNE } from './data/tune.js';
 import { link } from './net/link.js';
 import { createTrack } from './net/smooth.js';
+import { openWorld as open, closeWorld, tickWorld, worldStat } from './net/world.js';
 import { buildPenguin, dress } from './penguin.js';
 import { posePenguin } from './poses.js';
 
@@ -21,10 +22,12 @@ function wear() {
 function ready() { if (!pg) { pg = buildPenguin(true); ctx.scene.add(pg.g); pg.g.visible = false; lookKey = ''; } wear(); }
 
 export const mateOf = () => pg;
+export const M = { pos: { x: 0, z: 0 }, down: false, on: false };   // 相手の いま 見えて いる 位置（敵の ねらい・game/net/foes.js の aim）
+export const openWorld = () => { M.on = false; open(M); };   // 出撃の しゅんかん（game/main.js の startRun）
 export function hideMate() { if (pg) pg.g.visible = false; track.reset(); }
 
 // 冒険が 終わった：自分が 終えた ことを 部屋へ（2人とも 終えたら 部屋は ロビーへ もどる）
-export function endMate() { if (!ctx.pair) return; ctx.pair = false; hideMate(); link.end(); }
+export function endMate() { if (!ctx.pair) return; ctx.pair = false; hideMate(); closeWorld(); link.end(); }
 
 // 自分の 位置を 送る：歩いて いる 間は NET.hz・止まって いる 間は NET.idleHz・変わった しゅんかんは すぐ
 function send(dt) {
@@ -39,10 +42,13 @@ function send(dt) {
 
 export function updMate(dt) {
   if (!ctx.pair || ctx.mode !== 'battle') { if (pg && pg.g.visible) hideMate(); return; }
-  send(dt);
+  send(dt); see(dt); tickWorld(dt);
+}
+function see(dt) {
   ready();   // 相手の 形は 出撃の しゅんかんに 作って おく（はじめて 届いた こまで 止まらない）
   const now = clock(), g = track.run() === link.s.run && track.age(now) < NET.lost ? track.sample(now, dt) : null;
-  if (!g) { pg.g.visible = false; return; }
+  M.on = !!g; if (!g) { pg.g.visible = false; return; }
+  M.pos.x = g.x; M.pos.z = g.z; M.down = !!g.d;
   const p = pg.g.position, v = pg.g.visible && dt > 0 ? Math.hypot(g.x - p.x, g.z - p.z) / dt : 0;
   seen += (v - seen) * Math.min(1, dt * 12);   // 見えて いる 速さ（歩く 動きは これに 合わせる＝足が すべらない）
   p.set(g.x, 0, g.z); pg.g.rotation.y = g.f; pg.g.visible = true;
@@ -55,5 +61,5 @@ function showTag(dt) {
   tagT -= dt; if (tagT > 0) return; tagT = .5;
   if (!tag) { tag = document.createElement('div'); tag.style.cssText = 'position:absolute;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);z-index:30;padding:4px 8px;border-radius:6px;background:rgba(10,13,18,.7);color:#f2ebda;font:700 11px/1.4 ui-monospace,Menlo,monospace;pointer-events:none'; (document.getElementById('app') || document.body).appendChild(tag); }
   const S = track.stat;
-  tag.textContent = `おくれ ${Math.round(S.delay * 1000)}ms・ゆれ ${Math.round(S.jit * 1000)}ms・往復 ${link.rtt ? Math.round(link.rtt) : '-'}ms・先読み ${S.under}・受信 ${S.n}`;
+  tag.textContent = `おくれ ${Math.round(S.delay * 1000)}ms・ゆれ ${Math.round(S.jit * 1000)}ms・往復 ${link.rtt ? Math.round(link.rtt) : '-'}ms・先読み ${S.under}・受信 ${S.n}・${worldStat()}`;
 }

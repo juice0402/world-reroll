@@ -1,0 +1,186 @@
+// ペアの 敵を そろえる（#106）。計算する 側（ホスト）は 敵に 通し番号 id を つけて 知らせ、写しの 側は 同じ 形の e を 持って 届いた 動きに 寄せる
+// ここは 敵の 出し入れだけ。だれが 計算するか・知らせの 送り受け・ロールは game/net/world.js／詰め方は game/net/pack.js
+//   ホスト：hostScan（新しい 敵に id・人数の 補正・生まれた／たおした 知らせ）・hostSnap（まとめ）・hostHits（相手の ダメージ）・hostStatus（相手が かけた 状態）・aim（近い ほうを ねらう）
+//   写し：guestSpawn・guestSnap・guestKill・guestStep（毎こま）・guestHit（当てた ぶんを ためる）・guestFlush（送る）・guestStatus
+//   入れかわり：adopt（写し → 計算）・release（計算 → 写し：手元の 敵は 落として そろえ直す）
+import { ctx } from '../state.js';
+import { NET } from '../data/net.js';
+import { TUNE, BALANCE } from '../data/tune.js';
+import { FOES } from '../data/foes.js';
+import { foes, spawnFoe, hitFoe, dismiss } from '../enemies.js';
+import { difficulty } from '../difficulty.js';
+import { showEncounter } from '../rare.js';
+import { packFoes, packHits, MODES, FLAG, ahead } from './pack.js';
+
+const byId = new Map(), acc = new Map(), pend = [], stat = [], gone = new Map();
+const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
+let seq = 0, ack = 0, hitSeq = 0, snapN = 0, T = 0, lastSnap = 0, quiet = false, miss = 0, M = null;
+
+export function resetFoes(mate) { M = mate; byId.clear(); acc.clear(); gone.clear(); pend.length = stat.length = 0; seq = ack = hitSeq = snapN = miss = 0; T = lastSnap = 0; quiet = false; }
+export function index() { byId.clear(); for (const e of foes) if (e.id) byId.set(e.id, e); }
+export const foeOf = id => byId.get(id);
+export const ackOf = () => ack;
+export const tickFoes = dt => { T += dt; };
+
+// ---- 計算する 側 ----
+// 近い ほうの 人を ねらう（少しの 差では かえない）。相手が いない・たおれた ときは 自分
+export function aim(e) {
+  const P = ctx.P; if (!M || !M.on || M.down) return e.tg = P;
+  if (P.down) return e.tg = M;
+  const a = (P.pos.x - e.x) ** 2 + (P.pos.z - e.z) ** 2, b = (M.pos.x - e.x) ** 2 + (M.pos.z - e.z) ** 2;
+  return e.tg = e.tg === M ? (a * 1.3 < b ? P : M) : (b * 1.3 < a ? M : P);
+}
+export const farOf = (x, z) => { const P = ctx.P.pos, a = Math.hypot(x - P.x, z - P.z); return M && M.on ? Math.min(a, Math.hypot(x - M.pos.x, z - M.pos.z)) : a; };
+
+const rec = e => {
+  const o = { i: e.id, k: e.k, d: e.dim, x: r2(e.x), z: r2(e.z), h: r1(e.hp), m: r1(e.max), p: r3(e.pow), l: e.lv, dr: r2(Math.max(0, e.drop)) };
+  if (e.big) o.b = e.big; if (e.enc) o.e = 1; if (e.festival) { o.f = e.festival; o.pl = e.pal; } if (e.prize) o.pz = e.prize;
+  if (e.by && e.by.id) o.by = e.by.id; if (e.master && e.master.id) o.ms = e.master.id;
+  return o;
+};
+// 毎こま：新しい 敵に 番号を つけ（2人ぶんの HP に）、生まれた・たおした・消えた を out へ
+export function hostScan(out, crowd) {
+  for (const e of foes) {
+    if (!e.id) {
+      e.id = seq = seq % 65000 + 1; e.lv = ctx.R.roll;
+      if (crowd !== 1 && !e.d.loot && e.hp > 0) { e.hp *= crowd; e.max *= crowd; }
+      out.push(['s', rec(e)]);
+    } else if (e.hp <= 0 && !e.told) { e.told = 1; out.push(e.ko ? ['k', e.id, e.ko === 'mate' ? 1 : 0, r1(e.kx), r1(e.kz)] : ['x', e.id]); }
+  }
+}
+export const allRecs = () => foes.filter(e => e.id && e.hp > 0 && !e.fall).map(rec);
+// 敵の まとめ（気づいて いない 敵と 宝箱は NET.idleEvery 回に 1回）
+export function hostSnap(h) {
+  const list = []; let n = 0; snapN++;
+  for (const e of foes) {
+    if (!e.id || e.hp <= 0) continue; n++;
+    const d = e.d, calm = e.drop <= 0 && !e.fall && (d.act === 'idle' || (e.pk && !e.pk.aggro));
+    if (calm && (e.id + snapN) % NET.idleEvery) continue;
+    const aimed = d.act === 'shoot' && e.cd < .4 && e.mode === 'walk' && !!e.pk && e.pk.aggro, mode = Math.max(0, MODES.indexOf(e.mode));
+    list.push({ id: e.id, x: e.x, z: e.z, ry: e.ry, hp: e.hp / e.max, mode, k: aimed ? 1 - Math.max(0, e.cd) / .4 : mode ? 1 - e.mt / (e.mw || 1) : 0,
+      flags: (!e.pk || e.pk.aggro ? FLAG.aggro : 0) | (e.alt ? FLAG.alt : 0) | (e.frz > 0 ? FLAG.frz : 0) | (e.psn > 0 ? FLAG.psn : 0) | (e.brn > 0 ? FLAG.brn : 0) | (e.fall ? FLAG.fall : 0) | (aimed ? FLAG.aim : 0) | (e.tell ? FLAG.tell : 0) });
+  }
+  h.count = n; h.ack = ack; return packFoes(h, list);
+}
+// 相手が 当てた ぶん（u＝unpackHits の 結果）
+export function hostHits(u) {
+  index();
+  for (const q of u.list) { const e = byId.get(q.id); if (e && e.hp > 0 && !e.fall && q.dmg > 0 && isFinite(q.dmg)) hitFoe(e, q.dmg, q.kx, q.kz, 'mate', null); }
+  ack = u.h.seq;
+}
+// 相手が かけた 状態（毒と 燃焼の ダメージは かけた 人の 数 val で 数える）
+export function hostStatus(id, kind, sec, val) {
+  const e = byId.get(id); if (!e || e.hp <= 0 || !(sec > 0)) return; sec = Math.min(sec, 30);
+  if (kind === 'frz') { if (e.thawUntil > ctx.t) return; e.frz = Math.max(e.frz || 0, sec); if (e.d.boss) e.thawUntil = ctx.t + e.frz + BALANCE.thaw; }
+  else if (kind === 'psn' || kind === 'brn') { if (!(val > 0)) return; e[kind] = Math.max(e[kind] || 0, sec); e[kind + 'D'] = val; e[kind + 'N'] = 1; e[kind + 'T'] = e[kind + 'T'] || .5; }
+  else if (kind === 'stg') { if (!e.d.boss && !e.big) e.stg = Math.max(e.stg || 0, ctx.t + sec); }
+  else if (kind === 'slw') e.slw = ctx.t + sec;
+}
+export const ownStatus = (e, kind) => { e[kind + 'N'] = 0; };   // 自分が かけ直した：自分の 数で 数える
+export const mateDot = (e, kind) => { if (!e[kind + 'N']) return false; hitFoe(e, e[kind + 'D'], 0, 0, 'mate', null); return true; };
+
+// ---- 写しの 側 ----
+export function guestSpawn(o) {
+  if (!o || !FOES[o.k] || !(o.i > 0)) return;
+  if (gone.get(o.i) > T) return;   // たおした ばかりの 敵は 出し直さない
+  let e = byId.get(o.i);
+  if (!e) { e = spawnFoe(o.k, o.d, o.x, o.z, null, 0, 2); if (!e) return; byId.set(o.i, e); } else if (e.hp <= 0) return;
+  Object.assign(e, { id: o.i, lv: o.l, level: difficulty(o.l || 0), hp: o.h, max: o.m, pow: o.p, drop: o.dr, pk: { aggro: false }, gap: 0, nvx: 0, nvz: 0, nry: e.ry, kr: 2, sk: 0, snapAt: T, seenT: T, pend: 0, mark: 1 });
+  if (!(o.dr > 0)) e.y = 0;
+  if (o.f) { e.festival = o.f; if (o.pl) e.pal = o.pl; } if (o.pz) e.prize = o.pz;
+  if (o.by) e.by = byId.get(o.by) || null; if (o.ms) e.master = byId.get(o.ms) || null;
+  if (o.b && !e.big) { e.big = o.b; ctx.bigs.push(e); if (o.b.boss) e.arrived = ctx.t; }
+  if (o.e && !e.enc) { e.enc = 1; showEncounter(e); }
+}
+// そろえ直し：はじめに しるしを 消し、届いた 敵に しるし → さいごに しるしの ない 写しを 消す
+export function syncBegin() { index(); for (const e of foes) e.mark = 0; }
+export function syncEnd() { for (const e of foes) if (!e.mark && e.hp > 0) { e.hp = 0; e.dead = -1; } miss = 0; lastSnap = T; }
+
+const flag = (e, k, on) => { if (on) e[k] = Math.max(e[k] || 0, .35); else if (!(e[k + 'H'] > T)) e[k] = 0; };
+// まとめが 届いた（u＝unpackFoes の 結果）。返す：知らない 敵が つづいて いる 回数（多ければ そろえ直しを たのむ）
+export function guestSnap(u) {
+  index();
+  while (pend.length && !ahead(pend[0].seq, u.h.ack)) for (const q of pend.shift().list) { const e = byId.get(q.id); if (e) e.pend = Math.max(0, (e.pend || 0) - q.dmg); }
+  let unknown = 0; lastSnap = T;
+  if (gone.size > 300) for (const [id, t] of gone) if (t < T) gone.delete(id);
+  for (const s of u.list) {
+    const e = byId.get(s.id);
+    if (!e) { if (!(gone.get(s.id) > T)) unknown++; continue; }
+    e.seenT = T; if (e.hp <= 0) continue;
+    const hp = Math.max(e.max * 1e-6, s.hp * e.max - (e.pend || 0)), f = s.flags;   // まだ 返事の 来ない 自分の ぶんは 引いて 見せる（もどって 見えない）
+    if (hp < e.hp - e.max / 20000 - .01) { e.fl = Math.max(e.fl, .7); e.st = Math.max(e.st, .6); }   // 相手が 当てた
+    e.hp = hp;
+    const gap = Math.max(.06, Math.min(.6, T - e.snapAt)), dx = s.x - e.x, dz = s.z - e.z; e.snapAt = T;
+    if (dx * dx + dz * dz > 25 || e.drop > 0) { e.x = s.x; e.z = s.z; e.nvx = e.nvz = e.vx = e.vz = 0; e.gap = 0; }
+    else { e.gap = gap * 1.2; e.vx = e.nvx = dx / e.gap; e.vz = e.nvz = dz / e.gap; }
+    e.nry = s.ry; e.pk.aggro = !!(f & FLAG.aggro); e.alt = !!(f & FLAG.alt);
+    flag(e, 'frz', f & FLAG.frz); flag(e, 'psn', f & FLAG.psn); flag(e, 'brn', f & FLAG.brn);
+    if (f & FLAG.fall && !e.fall) { e.fall = true; e.vy = 0; }
+    e.tell = f & FLAG.tell ? e.tell || {} : null;
+    if (f & FLAG.aim) { e.mode = 'walk'; e.cd = (1 - s.k) * .4; }
+    else {
+      const md = MODES[s.mode] || 'walk'; e.cd = 1;
+      if (md !== e.mode) { e.mode = md; e.mw = 1; e.mt = 1 - s.k; e.kr = 2; }
+      else if (md !== 'walk') { if (s.k > e.sk) e.kr = (s.k - e.sk) / gap; if (Math.abs(1 - s.k - e.mt) > .2) e.mt = 1 - s.k; }
+      e.sk = s.k;
+    }
+  }
+  miss = unknown ? miss + 1 : 0;
+  return miss;
+}
+// 毎こま（game/enemies.js の updFoes から・ctx.puppet）：届いた 位置へ 寄せる・動きの 進み・状態の 時計
+export function guestStep(e, dt) {
+  if (lastSnap - e.seenT > NET.foeGone) { e.hp = 0; e.dead = -1; return; }   // ホストの 所から いなく なった
+  if (e.frz > 0) e.frz -= dt; if (e.psn > 0) e.psn -= dt; if (e.brn > 0) e.brn -= dt;
+  if (e.gap > 0) { const k = Math.min(dt, e.gap); e.x += e.nvx * k; e.z += e.nvz * k; if ((e.gap -= dt) <= 0) e.vx = e.vz = 0; }
+  e.x += e.kx * dt; e.z += e.kz * dt; e.kx *= Math.max(0, 1 - dt * 8); e.kz *= Math.max(0, 1 - dt * 8);   // 自分が はじいた ぶんは すぐ 見せる
+  if (e.mode !== 'walk') e.mt = Math.max(0, e.mt - dt * e.kr);
+  let a = e.nry - e.ry; while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2;
+  e.ry += a * Math.min(1, dt * 14); e.y = 0;
+}
+// 自分が 当てた（game/enemies.js の hitFoe から・ctx.onHit）：手元の HP は すぐ へる。ホストへは まとめて 送る
+export function guestHit(e, dmg, kx, kz) {
+  if (quiet || !e.id || !(dmg > 0)) return;
+  let q = acc.get(e.id); if (!q) acc.set(e.id, q = { id: e.id, dmg: 0, kx: 0, kz: 0 });
+  q.dmg += dmg; q.kx += kx; q.kz += kz; e.pend = (e.pend || 0) + dmg;
+  if (dmg >= e.hp) gone.set(e.id, T + 3);
+}
+// ホストが たおしたと 決めた（by 1＝自分・0＝相手）：まだ 手元で 生きて いれば たおす
+export function guestKill(id, by, kx, kz) {
+  const e = byId.get(id); gone.set(id, T + 3); if (!e || e.hp <= 0) return;
+  quiet = true; try { hitFoe(e, e.hp + 1, kx || 0, kz || 0, by ? 'atk' : 'mate', by ? { depth: 1 } : null); } finally { quiet = false; }
+}
+export function guestGone(id) { const e = byId.get(id); if (e) dismiss(e); }
+// かけた 状態（game/proc.js から・ctx.onStatus）
+export function guestStatus(e, kind) {
+  if (!e.id) return; const S = ctx.B.S; e[kind + 'H'] = T + .8;
+  const val = kind === 'psn' ? e.psnD * .5 * (1 + (S.dmgPoison || 0) / 100) * TUNE.atkDmg : kind === 'brn' ? e.brnD * .5 * (1 + (S.dmgFire || 0) / 100) * TUNE.atkDmg : 0;
+  stat.push(['st', e.id, kind, r2(e[kind]), r1(val)]);
+}
+// ためた ぶんを 送る形に（bins：当てた ダメージ・返す：状態の 知らせ）。ひるみ・網は 当てた 敵から 見つける
+export function guestFlush(run, bins) {
+  if (acc.size) {
+    index(); const list = [...acc.values()]; acc.clear();
+    for (const q of list) { const e = byId.get(q.id); if (!e) continue;
+      if (e.stg > ctx.t && e.stg !== e.stgS) { e.stgS = e.stg; stat.push(['st', e.id, 'stg', r2(e.stg - ctx.t), 0]); }
+      if (e.slw > ctx.t && e.slw !== e.slwS) { e.slwS = e.slw; stat.push(['st', e.id, 'slw', r2(e.slw - ctx.t), 0]); } }
+    for (let i = 0; i < list.length; i += 255) { const part = list.slice(i, i + 255); hitSeq = (hitSeq + 1) & 65535; pend.push({ seq: hitSeq, list: part }); bins.push(packHits({ run, seq: hitSeq }, part)); }
+    if (pend.length > 80) pend.splice(0, pend.length - 80);
+  }
+  return stat.length ? stat.splice(0) : null;
+}
+
+// ---- 入れかわり ----
+// 写し → 計算：手元の 写しを その まま 自分の 敵に する（番号は つづきから）
+export function adopt() {
+  let mx = 0;
+  for (const e of foes) {
+    mx = Math.max(mx, e.id || 0); e.told = e.hp <= 0 ? 1 : 0; e.pend = 0; e.tell = null; e.tg = null;
+    e.vx = e.vz = 0; e.dx = e.wx = e.x; e.dz = e.wz = e.z; e.mode = 'walk'; e.mt = 0; e.mw = 1; e.cd = 1 + Math.random() * 2;
+    if (!(e.psnD > 0)) e.psn = 0; if (!(e.brnD > 0)) e.brn = 0; e.psnN = e.brnN = 0;
+    if (e.big && e.big.boss) e.rest = 2;
+  }
+  seq = mx; ack = 0; acc.clear(); pend.length = stat.length = 0;
+}
+// 計算 → 写し：手元の 敵は 番号を 外して 落とす（新しい ホストの 敵が そろえ直しで 届く）
+export function release() { for (const e of foes) { e.id = 0; if (e.hp > 0 && !e.fall) { e.fall = true; e.vy = 0; } } byId.clear(); acc.clear(); pend.length = stat.length = 0; miss = 0; hitSeq = 0; }

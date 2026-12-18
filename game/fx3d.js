@@ -67,7 +67,7 @@ export const slashFx = (x, z, aim, reach, col = 0xfff4dc) => fx.push({ k: 'slash
 // 盾の 押し出し：平たい 三日月が 前へ 進む（面の 衝撃波）
 export const pushFx = (x, z, aim, reach, col = 0xffd87a) => fx.push({ k: 'push', x, z, aim, r0: .3, r1: reach * .95, life: .24, col, a: 1, t: 0 });
 // 地面の 予告（敵の 大きな 攻撃の 前・その 場所に うすい 輪が じわっと 出る）
-export const warnFx = (x, z, r, life, owner) => fx.push({ k: 'warn', owner, x, z, r0: r * .55, r1: r, life, col: 0xf19b79, a: .55, t: 0 });
+export const warnFx = (x, z, r, life, owner) => (ctx.fxTap && ctx.fxTap('w', x, z, r, life, owner), fx.push({ k: 'warn', owner, x, z, r0: r * .55, r1: r, life, col: 0xf19b79, a: .55, t: 0 }));   // ctx.fxTap：ペアの 相手の 画面にも 予告を 出す（game/net/world.js）
 // ほこり（くずれる・組み上がる 側に）
 export function dust(i, n = 50) {
   const D = DIMS[sideDim(i)], col = D ? D.soil[0] : 0x9a8a70, P = ctx.P, x0 = i === 0 ? -F.W / 2 : 0;
