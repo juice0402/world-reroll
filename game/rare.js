@@ -1,6 +1,6 @@
 // カードで予告した一体は群れから独立。出現上限・通常の編成抽選には頼らない。
 import { ctx } from './state.js';
-import { RARE as R } from './data/tune.js';
+import { RARE as R, TUNE } from './data/tune.js';
 import { DIMS, SPECIAL_MATS } from './data/dims.js';
 import { RARITIES } from './data/rare.js';
 import { FOES } from './data/foes.js';
@@ -31,9 +31,16 @@ export function spawnRare(id,side) {
   }
   if (!spot) return;
   const e=spawnFoe(id,dim,...spot,null,R.landing-.45,true);
-  announce(e); return e;
+  beginEncounter(e); return e;
 }
-export function announce(e) {
+export function beginEncounter(e) {
+  // 予告した個体だけ。深層では上乗せ分が膨らみ続けないよう、出現時の倍率に上限を設ける。
+  if (e.big?.reso || e.d.rareRank) {
+    const extra = e.big?.reso ? R.resoHp : R.extraHp[e.d.rareRank];
+    e.max += extra * TUNE.enemyHp * Math.min(e.level.hp, R.scaleLimit);
+    e.hp = e.max;
+    e.cd = Math.min(e.cd, e.d.act === 'shoot' ? R.firstShot : R.firstMelee);
+  }
   active.push(e); reveal(e);
 }
 export function victory(e) {
