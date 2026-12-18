@@ -28,6 +28,12 @@ export function mountHud(onAgain) {
 }
 // 下の まん中の 帯（icon：画像の URL があれば 左に）
 let lastLoot = '', count = 0;
+// 拠点では戦闘の時計が止まる。前の冒険の通知や拾得数を次の出撃・試し斬りに持ち越さない。
+export function clearRunNotices() {
+  noteT = tipT = count = 0; lastLoot = ''; hadPortal = false;
+  const n = $('note'); n.classList.remove('on'); n.textContent = '';
+  const t = $('tip'); t.hidden = true; t.textContent = ''; t.classList.remove('off', 'low');
+}
 export function note(text, icon, amount = 1) {
   const n = $('note');
   count = icon && noteT > 0 && lastLoot === text ? count + amount : amount;
