@@ -13,6 +13,8 @@
 |---|---|---|---|---|
 | GPT | 総デバッグ・店舗／解放・セーブ・初回選択の検査と不具合修正 | game/{base,build,main,hud}.js・tools/点検 | gpt/full-audit・PR #94・受けわたし：実機の起動・移動・購入後の装備枠 | 12/18 08:53 |
 
+- GPT | 深層の通常敵と完成ビルドの調整・検証 | game/{enemies,difficulty}.js・game/data/{tune,weapons,skills}.js・tools/検証 | gpt/deep-hordes | 12/18 18:40
+
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
