@@ -1,7 +1,7 @@
 // 冒険の 節目（仕様書 2・3.6・3.7・Phase 3）：10ロールごとの ボス・ボスの あとの 帰還ポータル・左右が 同じ 世界の 共鳴の 中ボス
 // ロールの 流れは game/roll.js。ボスと 中ボスの 形と 動きは data/foes.js・何を 落とすかは data/bosses.js
 import { T } from '../engine/core.js';
-import { announce, victory, clearRare, updRare } from './rare.js';
+import { beginEncounter, victory, clearRare, updRare } from './rare.js';
 import { BOSSES, RESO, BOSS_MATS } from './data/bosses.js';
 import { DIMS, SPECIAL_MATS } from './data/dims.js';
 import { F, randomSpot, sideDim, sideState, walkAt } from './field.js';
@@ -22,7 +22,7 @@ export function clearAdventure() { clearRare(); removePortal(); ctx.bigs = []; c
 function spawnBig(id, dim, side, info) {
   const P = ctx.P, c = randomSpot(side, ctx.rnd, (x, z) => Math.hypot(x - P.pos.x, z - P.pos.z) > 6) || [side ? F.W / 4 : -F.W / 4, 0];
   const e = spawnFoe(id, dim, c[0], c[1], null, .3, true); if (!e) return null;   // 大きな 敵は 数の 上限でも 出す
-  e.big = info; ctx.bigs.push(e); announce(e);
+  e.big = info; ctx.bigs.push(e); beginEncounter(e);
   return e;
 }
 // ボス（10ロールめ）

@@ -5,7 +5,7 @@ import { beginRigs, endRigs, clearRigs, drawRig } from './foeRig.js';
 import { difficulty, packHp } from './difficulty.js';
 import { createSwarm } from '../engine/swarm.js';
 import { guest, cast } from './foecast.js';
-import { TUNE } from './data/tune.js';
+import { TUNE, RARE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
 import { FOES } from './data/foes.js';
 import { makeFoeBatch } from './foeBatch.js';
@@ -170,14 +170,14 @@ function dismiss(e) {
 // 片側が くずれた：そこの 敵は いっしょに 落ちる（落とし物なし）
 export function fallSide(i) { for (const e of L) if (sideOf(e.x, e.z) === i) { e.fall = true; e.vy = 0; } for (const s of SH) if (sideOf(s.x, s.z) === i) s.t = 99; }
 
-function think(e, dt, P) {
+function think(e, dt, P, sight) {
   if (e.d.act === 'idle') { e.vx = e.vz = 0; e.kx = e.kz = 0; return; }   // 宝箱：動かない
   const d = e.d, dx = P.pos.x - e.x, dz = P.pos.z - e.z, dist = Math.hypot(dx, dz) || 1, ux = dx / dist, uz = dz / dist;
   const sp = d.spd * TUNE.enemySpd * (e.slw > ctx.t ? .55 : 1), alive = !P.down;   // slw：網に かかった（game/combat.js の lob）
   let tx = 0, tz = 0;
   const pk = e.pk;
   if (e.frz > 0 || e.stg > ctx.t) { e.vx = e.vz = 0; if (e.mode !== 'walk') { e.mode = 'walk'; e.cd = d.cd || (d.atk && d.atk.cd) || 1; } return; }   // こおった：動かない・当たらない（予備動作も 止まる）
-  if (pk && !pk.aggro && alive && dist < TUNE.aggro) pk.aggro = true;   // 1体が 気づけば 群れごと
+  if (pk && !pk.aggro && alive && dist < sight) pk.aggro = true;   // 1体が 気づけば 群れごと
   if (pk && !pk.aggro) {   // 気づくまで 各自の持ち場の まわりを うろうろ
     e.mt -= dt;
     if (e.mt <= 0) { const a = Math.random() * Math.PI * 2, r = Math.random() * TUNE.roamR; e.mt = 1.2 + Math.random() * 2.2; e.dx = e.wx + Math.cos(a) * r; e.dz = e.wz + Math.sin(a) * r; }
@@ -192,17 +192,19 @@ function think(e, dt, P) {
     cast(e,dt,P,dist,ux,uz,L,spawnFoe,volley);
     return;
   }
+  // 共鳴の中ボスは後半、次の技を早める。予備動作・攻撃・硬直の長さは変えない。
+  const cooldown = e.big?.reso && e.hp <= e.max * RARE.resoRush ? dt / RARE.restRate : dt;
   if (d.call && alive && e.mode === 'walk') callMates(e, d, dt);
   if (d.act === 'chase') {
     if (d.atk && e.mode !== 'walk') { const v = stepAttack(e, d, dt, P); tx = v.x; tz = v.z; }   // 予備動作 → 攻撃 → もどり（game/foeact.js）
-    else if (alive) { tx = ux * sp; tz = uz * sp; if (d.atk) { e.cd -= dt; if (tryAttack(e, d, P, dist, ux, uz)) { tx = tz = 0; } } }
+    else if (alive) { tx = ux * sp; tz = uz * sp; if (d.atk) { e.cd -= cooldown; if (tryAttack(e, d, P, dist, ux, uz)) { tx = tz = 0; } } }
   }
   else if (d.act === 'shoot') {
     if (alive) {
       if (dist > d.range) { tx = ux * sp; tz = uz * sp; }
       else if (dist < d.range * .55) { tx = -ux * sp; tz = -uz * sp; }
       else { tx = -uz * sp * .4; tz = ux * sp * .4; }
-      e.cd -= dt;
+      e.cd -= cooldown;
       if (e.cd <= 0 && dist < d.range + 1.5) { e.cd = d.shotCd * (.8 + Math.random() * .4); volley(e, d, ux, uz); e.shotAt = e.t; e.fl = .6; sfx('shot'); }
     }
   } else if (d.act === 'charge') {
@@ -249,7 +251,8 @@ function spread(e, i) {
 }
 
 export function updFoes(dt) {
-  const P = ctx.P; trickle(dt); grid();
+  const P = ctx.P, sight = TUNE.aggro + (TUNE.openingSight[ctx.R?.roll] ?? 0);
+  trickle(dt); grid();
   for (let i = L.length - 1; i >= 0; i--) {
     const e = L[i]; e.t += dt; e.fl = Math.max(0, e.fl - dt * 6); e.st = Math.max(0, e.st - dt * 5); e.q = Math.max(0, e.q - dt * 1.6);
     if (e.master && (e.master.fall || e.master.hp <= 0)) dismiss(e);
@@ -266,7 +269,7 @@ export function updFoes(dt) {
     if (e.frz > 0) e.frz -= dt;
     if (e.psn > 0) { e.psn -= dt; if ((e.psnT -= dt) <= 0) { e.psnT = .5; ctx.onDot && ctx.onDot(e); if (e.hp <= 0) continue; } }
     if (e.brn > 0) { e.brn -= dt; if ((e.brnT -= dt) <= 0) { e.brnT = .5; ctx.onBurn && ctx.onBurn(e); if (e.hp <= 0) continue; } }   // 燃焼（game/proc.js の burn）
-    think(e, dt, P); spread(e, i);
+    think(e, dt, P, sight); spread(e, i);
     const mx = (e.vx + e.kx) * dt, mz = (e.vz + e.kz) * dt, r = Math.min(.3, e.d.r * .7);
     if (free(e.x + mx, e.z, r)) e.x += mx; else if (e.mode === 'dash') e.mt = 0;
     if (free(e.x, e.z + mz, r)) e.z += mz; else if (e.mode === 'dash') e.mt = 0;

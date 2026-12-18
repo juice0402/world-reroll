@@ -50,6 +50,61 @@ def check(page):
       return '希少札・出現・討伐・報酬・ボス・効果音・帰還 OK';
     }"""),flush=True)
 
+def pace(page):
+    print(page.evaluate("""async () => {
+      const c=__ctx, {RARE:R,TUNE:T}=await import('/game/data/tune.js');
+      const {RESO}=await import('/game/data/bosses.js');
+      const {RARITIES}=await import('/game/data/rare.js');
+      const {initField}=await import('/game/field.js');
+      const {initRoll}=await import('/game/roll.js');
+      const {spawnRare}=await import('/game/rare.js');
+      const {clearAdventure,checkReso}=await import('/game/adventure.js');
+      const {foes,clearFoes,spawnFoe,updFoes}=await import('/game/enemies.js');
+      const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+      const reset=(start,roll)=>{
+        clearFoes();clearAdventure();initRoll(0,11,start);c.R.roll=roll;
+        c.P.pos.set(-1.5,0,6);
+      };
+      T.spawnPerSec=0;
+      initField('grass','desert',11);
+      // 1回目の区間だけ、群れが少し遠くから寄ってくる。途中開始で再発させない。
+      for(const [start,roll,notice] of [[0,2,false],[0,7,true],[0,10,false],[10,17,false],[30,37,false]]){
+        reset(start,roll);
+        const pk={aggro:false}, p=c.P.pos;
+        const e=spawnFoe('boar','grass',p.x,p.z-T.aggro-1,pk);
+        e.y=e.drop=0; updFoes(.05);
+        check(pk.aggro===notice,'sight '+roll);
+      }
+      const cases=[
+        ...Object.entries(RESO).map(([d,q])=>[q.foe,[d,d]]),
+        ...Object.entries(RARITIES).map(([id,[,dims]])=>[id,dims])
+      ];
+      for(const [id,[left,right]] of cases){
+        initField(left,right||(left==='grass'?'desert':'grass'),11);
+        let continued;
+        for(const [start,roll] of [[0,3],[0,33],[30,33],[50,53]]){
+          reset(start,roll);
+          if(left===right){checkReso(0);checkReso(0)}else spawnRare(id,0);
+          const e=foes[0], label=id+' '+start+'->'+roll;
+          check(foes.length===1 && e.k===id,label);
+          const gain=e.big?.reso?R.resoHp:R.extraHp[e.d.rareRank];
+          const bonus=e.max-e.d.hp*T.enemyHp*e.level.hp;
+          check(e.hp===e.max && bonus>0 &&
+            Math.abs(bonus-gain*T.enemyHp*Math.min(e.level.hp,R.scaleLimit))<1e-6,'HP '+label);
+          check(e.cd>0 && e.cd<=(e.d.act==='shoot'?R.firstShot:R.firstMelee),'first '+label);
+          if(start===0 && roll===33)continued=e.max;
+          if(start===30)check(continued===e.max,'restart '+label);
+          if(e.big?.reso){
+            e.y=e.drop=0;e.cd=1;updFoes(.05);
+            check(Math.abs(e.cd-.95)<1e-6,'normal '+label);
+            e.hp=e.max*R.resoRush;e.cd=1;updFoes(.05);
+            check(e.cd<.95,'rush '+label);
+          }
+        }
+      }
+      return '序盤・途中開始・中ボス6体・希少種10体 OK';
+    }"""),flush=True)
+
 if __name__=='__main__':
     srv=serve()
     with sync_playwright() as p:
@@ -61,6 +116,7 @@ if __name__=='__main__':
         pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html?scene=start&dev=1')
         pg.wait_for_function('window.__boot && window.__ctx')
         check(pg)
+        pace(pg)
         assert not errors,errors
         b.close()
     srv.shutdown()
