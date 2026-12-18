@@ -1,59 +1,59 @@
-// ペアの 相手の ペンギン（冒険中）。自分の 位置を 送り、届いた 相手の 位置へ なめらかに よせる
-// #101：見えるのは 相手の 姿だけ（敵・ロール・落とし物は まだ 1人ずつ）
+// ペアの 相手の ペンギン（冒険中）。自分の 位置を 送り、届いた 相手の 位置を なめらかな 動きに して 見せる（計算は net/smooth.js）
+// いまは 相手の 姿だけ（敵・ロール・落とし物は まだ 1人ずつ）。?net=1 で 通信の 札（おくれ・ゆれ）
 import { ctx } from './state.js';
 import { NET } from './data/net.js';
+import { TUNE } from './data/tune.js';
 import { link } from './net/link.js';
+import { createTrack } from './net/smooth.js';
 import { buildPenguin, dress } from './penguin.js';
 import { posePenguin } from './poses.js';
 
-let pg = null, buf = [], off = Infinity, gotT = -9, sendT = 0, lookKey = '';
-const r2 = v => Math.round(v * 100) / 100, clock = () => performance.now() / 1000;
-const turn = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
+const track = createTrack(NET), clock = () => performance.now() / 1000, r2 = v => Math.round(v * 100) / 100;
+let pg = null, sendT = 0, lookKey = '', lx = 0, lz = 0, vx = 0, vz = 0, wasMove = false, seen = 0, tag = null, tagT = 0;
 
-// 届いた 位置を、送った 側の 時計（c）で ならべて おく。通信の ゆれ（届く 間が ばらつく）を 動きに 出さない ため
-link.onPos = m => {
-  if (m.s === link.s.you || !isFinite(m.x) || !isFinite(m.z) || !isFinite(m.c)) return;
-  const now = clock(), last = buf[buf.length - 1];
-  if (last && (m.r !== last.r || m.c < last.c - 1)) { buf = []; off = Infinity; }   // 新しい 冒険・相手が 読みこみ直した
-  off = Math.min(off + .0005, now - m.c);   // 時計の ずれ（いちばん 早く 届いた ときの 差に そろえる・少しずつ ゆるめる）
-  if (!last || m.c > last.c) { buf.push(m); if (buf.length > 30) buf.shift(); }
-  gotT = now;
-};
-
-// いま 見せる 姿：少し 前の 時刻の、前後 2つの 位置の あいだ
-function sample(now) {
-  const T = now - off - NET.delay, n = buf.length, z = buf[n - 1];
-  if (T >= z.c) {   // 次が まだ：同じ 速さで 少しだけ 先へ
-    const y = buf[n - 2], k = y && z.m && z.c > y.c ? Math.min(T - z.c, NET.ahead) / (z.c - y.c) : 0;
-    return y && k ? { x: z.x + (z.x - y.x) * k, z: z.z + (z.z - y.z) * k, f: z.f, m: z.m, w: z.w, d: z.d } : z;
-  }
-  let i = n - 1; while (i > 0 && buf[i - 1].c > T) i--;
-  const a = buf[i - 1] || buf[i], b = buf[i], k = b.c > a.c ? Math.max(0, (T - a.c) / (b.c - a.c)) : 1;
-  return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, f: turn(a.f, b.f, k), m: b.m, w: b.w, d: b.d };
-}
+link.onPos = m => { if (m.s !== link.s.you && isFinite(m.x) && isFinite(m.z) && isFinite(m.c)) track.push(m, clock()); };
 
 function wear() {
   const mate = link.mate(), look = (mate && mate.look) || {}, key = JSON.stringify(look);
   if (key === lookKey) return; lookKey = key;
   try { dress(pg, look.gear || ctx.B.gear, look.body); } catch { dress(pg, ctx.B.gear); }   // 知らない 装備は 自分と 同じ 形で
 }
+function ready() { if (!pg) { pg = buildPenguin(true); ctx.scene.add(pg.g); pg.g.visible = false; lookKey = ''; } wear(); }
 
 export const mateOf = () => pg;
-export function hideMate() { if (pg) pg.g.visible = false; buf = []; off = Infinity; }
+export function hideMate() { if (pg) pg.g.visible = false; track.reset(); }
 
 // 冒険が 終わった：ホストなら 部屋を ロビーへ もどす
 export function endMate() { if (!ctx.pair) return; ctx.pair = false; hideMate(); if (link.isHost()) link.back(); }
 
+// 自分の 位置を 送る：歩いて いる 間は NET.hz・止まって いる 間は NET.idleHz・変わった しゅんかんは すぐ
+function send(dt) {
+  const P = ctx.P, k = dt > 0 ? Math.min(1, dt * 20) : 1;
+  if (dt > 0) { vx += ((P.pos.x - lx) / dt - vx) * k; vz += ((P.pos.z - lz) / dt - vz) * k; }   // 実際に 進んだ 速さ（壁で 止まれば 0）
+  lx = P.pos.x; lz = P.pos.z;
+  const move = !!P.moving && !P.down; sendT -= dt;
+  if (sendT > 0 && move === wasMove) return;
+  sendT = move === wasMove ? Math.max(sendT, -.05) + 1 / (move ? NET.hz : NET.idleHz) : 1 / (move ? NET.hz : NET.idleHz); wasMove = move;
+  link.pos({ c: Math.round(clock() * 1000) / 1000, x: r2(P.pos.x), z: r2(P.pos.z), f: r2(P.face), vx: move ? r2(vx) : 0, vz: move ? r2(vz) : 0, m: move ? 1 : 0, w: r2(P.swing), d: P.down ? 1 : 0, r: link.s.run });
+}
+
 export function updMate(dt) {
   if (!ctx.pair || ctx.mode !== 'battle') { if (pg && pg.g.visible) hideMate(); return; }
-  const P = ctx.P;
-  sendT -= dt;
-  if (sendT <= 0) { sendT += 1 / NET.hz; if (sendT < -.2) sendT = 0; link.pos({ c: Math.round(clock() * 1000) / 1000, x: r2(P.pos.x), z: r2(P.pos.z), f: r2(P.face), m: P.moving ? 1 : 0, w: r2(P.swing), d: P.down ? 1 : 0, r: link.s.run }); }
-  const now = clock();
-  if (!buf.length || buf[buf.length - 1].r !== link.s.run || now - gotT > NET.lost) { if (pg) pg.g.visible = false; return; }
-  if (!pg) { pg = buildPenguin(true); ctx.scene.add(pg.g); pg.g.visible = false; lookKey = ''; }
-  wear();
-  const g = sample(now), p = pg.g.position, mv = Math.hypot(g.x - p.x, g.z - p.z);
+  send(dt);
+  ready();   // 相手の 形は 出撃の しゅんかんに 作って おく（はじめて 届いた こまで 止まらない）
+  const now = clock(), g = track.run() === link.s.run && track.age(now) < NET.lost ? track.sample(now, dt) : null;
+  if (!g) { pg.g.visible = false; return; }
+  const p = pg.g.position, v = pg.g.visible && dt > 0 ? Math.hypot(g.x - p.x, g.z - p.z) / dt : 0;
+  seen += (v - seen) * Math.min(1, dt * 12);   // 見えて いる 速さ（歩く 動きは これに 合わせる＝足が すべらない）
   p.set(g.x, 0, g.z); pg.g.rotation.y = g.f; pg.g.visible = true;
-  posePenguin(pg, g.d ? { t: ctx.t, dt, down: 4 } : { t: ctx.t, dt, mv: !!g.m && mv > .0005, spd: 1, sw: g.w || 0 });
+  posePenguin(pg, g.d ? { t: ctx.t, dt, down: 4 } : { t: ctx.t, dt, mv: seen > .5, spd: Math.max(.6, Math.min(1.8, seen / TUNE.speed)), sw: g.w || 0 });
+  if (NET.show) showTag(dt);
+}
+
+// ?net=1：通信の 札（おくれ＝見せて いる 姿の 古さ・ゆれ・往復・先読みの 回数）
+function showTag(dt) {
+  tagT -= dt; if (tagT > 0) return; tagT = .5;
+  if (!tag) { tag = document.createElement('div'); tag.style.cssText = 'position:absolute;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);z-index:30;padding:4px 8px;border-radius:6px;background:rgba(10,13,18,.7);color:#f2ebda;font:700 11px/1.4 ui-monospace,Menlo,monospace;pointer-events:none'; (document.getElementById('app') || document.body).appendChild(tag); }
+  const S = track.stat;
+  tag.textContent = `おくれ ${Math.round(S.delay * 1000)}ms・ゆれ ${Math.round(S.jit * 1000)}ms・往復 ${link.rtt ? Math.round(link.rtt) : '-'}ms・先読み ${S.under}・受信 ${S.n}`;
 }

@@ -5,10 +5,11 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 
 export class Room {
   constructor(state) {
-    this.state = state; this.room = null;
+    this.state = state; this.room = null; this.rate = new WeakMap();   // rate：つなぎごとの 席と 送った 数（メモだけ・休んだら 作り直す）
     state.blockConcurrencyWhile(async () => { this.room = (await state.storage.get('room')) || null; });
   }
   save() { return this.state.storage.put('room', this.room); }
+  meet(ws) { const c = { seat: (ws.deserializeAttachment() || {}).seat ?? -1, sec: 0, n: 0 }; this.rate.set(ws, c); return c; }
   socks(seat) { return this.state.getWebSockets().filter(w => seat == null || (w.deserializeAttachment() || {}).seat === seat); }
   send(ws, o) { try { ws.send(JSON.stringify(o)); } catch {} }
   cast(o, except) { for (const w of this.socks()) if (w !== except) this.send(w, typeof o === 'function' ? o(w) : o); }
@@ -34,6 +35,14 @@ export class Room {
 
   async webSocketMessage(ws, raw) {
     if (typeof raw !== 'string' || raw.length > LIMIT.msgBytes || !this.room) return;
+    if (raw.startsWith('{"t":"p",')) {   // 位置：いちばん 多い 便り。中を 読まず・保存も せず、席の 番号だけ 足して 相手へ
+      const c = this.rate.get(ws) || this.meet(ws), sec = Math.floor(Date.now() / 1000);
+      if (c.sec !== sec) { c.sec = sec; c.n = 0; }
+      if (c.seat < 0 || ++c.n > LIMIT.perSec) return;
+      const s = raw.slice(0, -1) + ',"s":' + c.seat + '}';
+      for (const w of this.state.getWebSockets()) if (w !== ws) { try { w.send(s); } catch {} }
+      return;
+    }
     const at = ws.deserializeAttachment() || { seat: -1 }, now = Date.now(), sec = Math.floor(now / 1000);
     if (at.sec !== sec) { at.sec = sec; at.n = 0; }
     if (++at.n > LIMIT.perSec) { ws.serializeAttachment(at); return; }   // 送りすぎは すてる
@@ -45,20 +54,19 @@ export class Room {
       const r = join(R, m, now);
       if (r.err) { this.send(ws, { t: 'err', err: r.err }); ws.close(4000 + ['key', 'ver', 'full'].indexOf(r.err), r.err); return; }
       for (const old of this.socks(r.seat)) if (old !== ws) { try { old.close(4009, 'moved'); } catch {} }   // 同じ 席の 古い つなぎは 切る
-      at.seat = r.seat; ws.serializeAttachment(at);
+      at.seat = r.seat; ws.serializeAttachment(at); this.rate.delete(ws);
       await this.save(); this.castRoom(); return;
     }
     if (at.seat < 0) return;
     ws.serializeAttachment(at);
-    if (m.t === 'p') { m.s = at.seat; const s = JSON.stringify(m); for (const w of this.socks()) if (w !== ws) { try { w.send(s); } catch {} } return; }   // 位置：相手へ そのまま（保存しない）
     if (m.t === 'ping') { this.send(ws, { t: 'pong', n: m.n, at: now }); return; }
     if (m.t === 'look') { const s = R.seats[at.seat]; if (s) { join(R, { key: s.key, ver: s.ver, look: m.look }, now); await this.save(); this.castRoom(); } return; }
     if (m.t === 'go') { const r = go(R, at.seat, m, now); if (r.err) return this.send(ws, { t: 'err', err: r.err }); await this.save(); this.cast({ t: 'go', seed: R.seed, start: R.start, run: R.run, at: now }); this.castRoom(); return; }
     if (m.t === 'back') { const r = back(R, at.seat, now); if (r.err) return; await this.save(); this.castRoom(); return; }
-    if (m.t === 'leave') { drop(R, at.seat, now, true); at.seat = -1; ws.serializeAttachment(at); await this.save(); this.castRoom(); try { ws.close(1000, 'leave'); } catch {} return; }
+    if (m.t === 'leave') { drop(R, at.seat, now, true); at.seat = -1; ws.serializeAttachment(at); this.rate.delete(ws); await this.save(); this.castRoom(); try { ws.close(1000, 'leave'); } catch {} return; }
   }
 
-  async webSocketClose(ws) { await this.gone(ws); }
+  async webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch {} await this.gone(ws); }   // 閉じる 知らせに すぐ 答える（相手が 待たない）
   async webSocketError(ws) { await this.gone(ws); }
   async gone(ws) {
     const at = ws.deserializeAttachment() || {}; if (!this.room || !(at.seat >= 0)) return;
