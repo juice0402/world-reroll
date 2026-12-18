@@ -29,7 +29,7 @@ import { makeCombat, updCombat, clearCombat, special } from './combat.js';
 import { initRoll, updRoll, addKill, fillGauge } from './roll.js';
 import { clearAdventure, updAdventure, onBigKill, portalAt } from './adventure.js';
 import { rescueSlots, RESCUE } from './data/bosses.js';
-import { mountHud, updHud, note, tip, devInfo } from './hud.js';
+import { mountHud, updHud, clearRunNotices, note, tip, devInfo } from './hud.js';
 import { makeFx3d, updFx3d, clearFx3d, ring } from './fx3d.js';
 import { makeFx16, updFx16, clearFx16 } from './fx16.js';
 import { DIMS } from './data/dims.js';
@@ -144,6 +144,7 @@ let runN = 0, runDone = false;
 function startRun(start = 0, training = 0) {
   if (SAVE.pend && !fixedScene) { goBase('res'); return; }   // 救済を えらぶ 前は 出撃しない（前の 素材を 消さない）
   prepareBattle();
+  clearRunNotices();
   const depart = ctx.mode === 'base' && !$('base').hidden;
   if (ctx.practice) closePractice();
   if (!training) runN++;

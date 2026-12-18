@@ -78,6 +78,10 @@ def run():
                         page.wait_for_function('window.c.P')
                     else:
                         assert page.evaluate('!c.P')
+                    page.wait_for_timeout(500)
+                    page.evaluate("document.querySelector('[data-a=firstGo]').click()")
+                    assert page.locator('[data-a=trySkill]').first.is_visible()
+                    page.wait_for_timeout(500)
                     assert page.evaluate('''()=>{
                       document.querySelector('[data-a=firstGo]').click();
                       document.getElementById('pauseBtn').click();

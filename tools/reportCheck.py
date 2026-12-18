@@ -89,7 +89,11 @@ def check(page, tag):
         assert page.locator(f'.sel[data-id={item}]').count(),item
         click('.bh .back')
     page.evaluate("""async()=>{
+      const {tip}=await import('./game/hud.js');
+      tip('前の冒険のヒント');
       __newRun(0,3); __ctx.paused=true; __step(8);
+      verify(!document.querySelector('#note.on') && !document.getElementById('note').textContent,'old notice');
+      verify(document.getElementById('tip').hidden,'old tip');
       const {dmgFoe}=await import('./game/proc.js');
       const {drawPractice}=await import('./game/practice.js');
       const c=__ctx;
@@ -111,6 +115,13 @@ def check(page, tag):
         document.querySelector('[data-test=exit]').click();
     }''')
     assert not page.locator('.strawHits b').count()
+    page.evaluate("""async()=>{
+      const {note}=await import('./game/hud.js');
+      const icon=(await import('./game/icons.js')).iconURL('leaf');
+      const text=()=>document.getElementById('note').textContent;
+      note('素材×1',icon,2);note('素材×1',icon,3);verify(text()==='素材×5','same run');
+      __newRun(0);note('素材×1',icon);verify(text()==='素材×1','next run');
+    }""")
     print(tag,'OK',flush=True)
 
 if __name__=='__main__':

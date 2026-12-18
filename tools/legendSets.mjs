@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 globalThis.window={};
 globalThis.addEventListener=()=>{};
 const noop=()=>{};
+globalThis.localStorage={getItem:()=>null,setItem:noop,removeItem:noop};
 const paint={translate:noop,beginPath:noop,lineTo:noop,closePath:noop,fill:noop,stroke:noop,fillRect:noop,createRadialGradient:()=>({addColorStop:noop})};
 globalThis.document={addEventListener,createElement:()=>({getContext:()=>paint})};
 const {T}=await import('../engine/core.js');
