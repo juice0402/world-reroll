@@ -16,7 +16,7 @@ function myKey() {   // この タブの 合鍵（つなぎ直しても 同じ �
 }
 
 const fresh = () => ({ code: '', you: -1, host: 0, phase: 'lobby', seats: [null, null], seed: 0, start: 0, run: 0, on: false, busy: false, err: '' });
-let ws = null, tries = 0, timer = 0, look = {};
+let ws = null, tries = 0, timer = 0, look = {}, rx = 0, lostAt = 0;
 export const link = { s: fresh(), onChange: null, onGo: null, onPos: null,
   inRoom: () => !!link.s.code,
   mate: () => link.s.seats[1 - link.s.you] || null,
@@ -35,8 +35,9 @@ export const link = { s: fresh(), onChange: null, onGo: null, onPos: null,
   go(seed, start) { send({ t: 'go', seed, start }); },
   back() { send({ t: 'back' }); },
   look(l) { look = l; send({ t: 'look', look }); },
-  kick() { try { ws && ws.close(); } catch {} },   // 点検用：わざと 切る
-  pos(o) { if (link.s.on) { o.t = 'p'; send(o); } },
+  kick() { cut(); },   // 点検用：わざと 切る
+  pos(o) { if (ws && ws.readyState === 1 && link.s.on) { try { ws.send('{"t":"p",' + JSON.stringify(o).slice(1)); } catch {} } },   // 位置：サーバーは 中を 読まずに 相手へ 通す（頭の 形を 変えない）
+  rtt: 0,
 };
 
 function set(o) { Object.assign(link.s, o); link.onChange && link.onChange(link.s); }
@@ -49,9 +50,11 @@ function connect() {
   w.onopen = () => { if (ws === w) send({ t: 'hello', key: myKey(), ver: NET.ver, look }); };
   w.onmessage = e => {
     if (ws !== w) return;
+    rx = performance.now();
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (m.t === 'p') { link.onPos && link.onPos(m); return; }
-    if (m.t === 'room') { tries = 0; const { t, ...r } = m; set({ ...r, on: true, busy: false, err: '' }); return; }
+    if (m.t === 'pong') { const d = performance.now() - m.n; link.rtt = link.rtt ? link.rtt + (d - link.rtt) * .3 : d; return; }
+    if (m.t === 'room') { tries = 0; lostAt = 0; const { t, ...r } = m; set({ ...r, on: true, busy: false, err: '' }); return; }
     if (m.t === 'go') { link.onGo && link.onGo(m); return; }
     if (m.t === 'err' && ['full', 'ver', 'key'].includes(m.err)) fatal = m.err;
   };
@@ -60,9 +63,20 @@ function connect() {
     ws = null;
     if (fatal || e.code === 4009) return set({ ...fresh(), err: fatal || 'moved' });
     if (link.s.you < 0) { set({ ...fresh(), busy: true }); return fetch(API + '/v1/health').then(r => r.ok ? 'none' : 'net', () => 'net').then(err => set({ ...fresh(), err })); }   // まだ 入れて いない：部屋が ない か 電波
-    if (tries >= NET.retry.length) return set({ ...fresh(), err: 'net' });
-    set({ on: false }); timer = setTimeout(connect, NET.retry[tries++] * 1000);   // 入っていた：つなぎ直す
+    if (link.s.on || !lostAt) lostAt = performance.now();
+    if (performance.now() - lostAt > NET.giveUp * 1000) return set({ ...fresh(), err: 'net' });   // 長く もどれない：部屋を あきらめる
+    set({ on: false }); timer = setTimeout(connect, NET.retry[Math.min(tries++, NET.retry.length - 1)] * 1000);   // 入っていた：つなぎ直す
   };
   w.onerror = () => {};
 }
-if (typeof addEventListener === 'function') addEventListener('online', () => { if (link.s.code && !ws) { tries = 0; connect(); } });
+// つなぎを 手放して、すぐ つなぎ直す（閉じる 知らせを 待たない＝電波が 切れた ときは 知らせが 来ない ことが ある）
+function cut() { if (!link.s.code || link.s.you < 0) return; clearTimeout(timer); const w = ws; ws = null; try { w && w.close(); } catch {} tries = 0; if (link.s.on || !lostAt) lostAt = performance.now(); set({ on: false }); connect(); }
+// 2秒ごとに 往復を はかる（?net=1 の 札）。NET.dead 秒 なにも 届かなければ 切れたと みなす
+if (typeof setInterval === 'function' && loc) setInterval(() => {
+  if (!link.s.on) return;
+  if (performance.now() - rx > NET.dead * 1000) return cut();
+  send({ t: 'ping', n: performance.now() });
+}, 2000);
+// 電波が もどった・画面に もどって きた：待たずに すぐ つなぎ直す
+function wake() { if (link.s.code && link.s.you >= 0 && (!link.s.on || !ws || ws.readyState !== 1)) cut(); }
+if (typeof addEventListener === 'function') { addEventListener('online', wake); addEventListener('pageshow', wake); if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); }

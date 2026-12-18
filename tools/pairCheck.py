@@ -16,9 +16,10 @@ def open_page(br, errors):
     return page
 
 def fits(page):
+    page.wait_for_timeout(450)   # 出る 動きの とちゅうで 測らない（出撃の 金の ボタンは 光の 帯が 動くので、中の 字だけ 見る）
     page.evaluate("""()=>{const b=document.querySelector('#base');
       if(b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1)throw Error('overflow');
-      for(const e of b.querySelectorAll('.pnl.pair button,.pnl.pair b,.pnl.pair small,.pnl.pair p,.pseat'))if(e.scrollWidth>e.clientWidth+1)throw Error('はみ出し：'+e.textContent);}""")
+      for(const e of b.querySelectorAll('.pnl.pair button:not(.go),.pnl.pair .go span,.pnl.pair b,.pnl.pair small,.pnl.pair p,.pseat'))if(e.scrollWidth>e.clientWidth+1)throw Error('はみ出し：'+e.textContent);}""")
 
 with sync_playwright() as p:
     br = p.chromium.launch(); errors = []
