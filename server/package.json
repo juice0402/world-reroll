@@ -1,0 +1,12 @@
+{
+  "name": "reroll-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.mjs",
+    "public": "node tools/public.mjs",
+    "dev": "wrangler dev --port 8799",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": { "wrangler": "^4" }
+}

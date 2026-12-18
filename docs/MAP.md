@@ -35,6 +35,9 @@
 - pagegear.js：装備（四すみの 枠と カスタムの 点・スキル 3つと 必殺技・えらんだ 枠・店主 4人）・変更の 一覧（いま つけている 物・武器の 種類の タブ・一覧・えらんだ 物の 欄と 比べ）・くわしく（つけた 姿・数字の 行・装備時の 比較・カスタム 2つ）・カスタム（穴 2つ・共通カスタムの 一覧・発動効果）
 - pageshop.js：お店（上に 舞台と 店主の ひとこと〔控えめな 1行の 字幕・入った とき／解放した ときだけ 数秒〕・2段 ちょうどの 一覧〔9こ 以上は 下を うすく〕・タブ・一覧・必要素材・解放）・スキルツリー（縦 5本・ひし形・道ごとの 色 PATH_C）
 - starter.js：はじめての 画面（セーブが ない ときだけ・武器 6本 → スキル 4つの 2段。表は data/starter.js の STARTERS・STARTER_SKILLS。いまの えらび FIRST・見た目 starterShow・押した 物 starterTap〔段が かわった 直後の 2度押しは 受けない〕。出撃で build.js の firstSkill＝えらんだ スキルだけ 持つ・のこりは スキル屋で 買う。点検 tools/starterCheck.py）
+- pairPage.js（#101）：出撃 → ペアの ページ（部屋を 作る／コードで 入る → 2人 そろったら ホストが 出撃。mountPair(startRun) は main.js から 1回・タップは base.js の data-a が pair… → pairTap・出撃は 部屋から 届く go で 2人とも ctx.pairSeed＝同じ シード）・見た目 pair.css
+- net/link.js（#101）：部屋との つなぎ（1つだけ・link.s＝code・you・host・phase・seats・on・err／create・join・leave・go・back・look・pos／切れたら NET.retry の 間で つなぎ直す・合鍵は sessionStorage）。サーバーの 場所 API は data/net.js の NET.api（試しの ページが サーバーと 同じ 場所なら そこ・?api= で 変えられる）
+- mate.js（#101）：ペアの 相手の ペンギン（updMate：自分の 位置を 毎秒 NET.hz 回 送る・届いた 位置へ よせる・NET.lost 秒 届かなければ かくす／endMate：冒険が 終わったら ホストが 部屋を ロビーへ）。ctx.pair＝ペアの 冒険中・ctx.pairSeat＝自分の 席。**敵・ロール・落とし物は まだ 1人ずつ（#102 から そろえる）**
 - spfx.js：必殺技の 見た目（大地の衝撃・白銀の息吹・星降り・一点突破・無彩の奔流・極光の調べ・精霊大行進）。効果は proc.js の doAct（frost・strike・smite・multi・march・aurora）・表は data/kit.js の SPECIALS
 - ui46.css：全画面 共通の 見た目（指南書 46 の 鍛冶屋を 広げた 物・base.css の あとに 読む）：すきま --gx／--gv・角 9 と わく・えらんだ 枠・金の 八角ボタン・下の 板。**どの 画面でも 同じに する 物は ここ**・画面ごとの 並びは base.css・お店の 画面は atelier.css
 - atelier.js：指南書 46 の お店の 画面（どの お店かは data/shops.js の ui46・ATELIER は 表を その場で 見る）。上 36% に 工房（stageInfo の data-full）・金の タブ・横 1段の 一覧（5こ目からは 横に 送る・えらんだ 品は 見える 所に）・展示（べつの 小さな レンダラーで 苔の 台座と 回る 模型・指で 回す・canvas#aShow に 写す）・必要素材（タップで シート mat＝入手先と 所持）・八角の 金の 解放。解放は 表の beat の 打点（鍛冶屋は forge.js の CLOCK の 金づち 1.2秒・押してから 0.42秒 より 先・0 は 0.42秒 あと）を 予約・待つ 字は words.js の wait → 当たった こまで base.js の finishUnlock を 1回だけ → 0.78秒で 1回転・光・火花 24。画面を はなれたら 何も 使わずに やめる。updAtelier(dt) は main.js から
@@ -96,6 +99,13 @@
 - foes.js：（foes2.js を まぜる・ボスと 中ボスは いちばん 下で もとの 敵を 大きく boss()）敵の 行動と 形（設定画 10：イノシシ 突進・ハチ 飛ぶ・砂サソリ かたい・フェネック 速い・雪うさぎ はねる・氷ゴーレム 大きく 遅い・きのこ 撃つ）。こま A／B（model・model2）と poses（wind 予備動作・hit 攻撃・quirk しぐさ・wind2／hit2）・攻め方 atk（指南書 38：ハチ 突っこむ・サソリ はさむ と 尾で 刺す〔1回おき〕・フェネック とびかかる・うさぎ はねて ぶつかる・ゴーレム たたきつける）・しぐさ quirk・たおれ方 die・色 pal・動き look。こまの 並び foeFrames
 - weapons.js：武器の 種類（剣・大剣・杖・弓・盾・フリッパー twin〔左右 かわりばんこ〕・ソリ sled〔glide：勢いと 体あたりの 数〕の 動き・mult・形）。12/16：鉄球 ironball・投網 net・雪玉砲 snowcannon・魚型ブーメラン boomerang で 17系統 ぜんぶ
 - models.js：かざり（ルピナス・石の 小片も）・ペンギンの 寸法と 色（PENGUIN）・武器（設定画 13：鉄の 剣・鉄の 盾・樫の 杖・木の 弓・こはくの 大剣）・防具と 装飾品の 見た目・こぺん・落とし物・かけら・弾・矢・斬撃の 形
+
+## server/（#101・ペアの 部屋の サーバー reroll-api＝Cloudflare Workers＋Durable Objects）
+- src/logic.js：部屋の きまり（通信も 保存も しない・席 2つ・合鍵で 同じ 席に もどる・版が ちがうと 入れない・出撃は ホストだけ・30分 だれも いなければ 古い）。テスト `cd server && npm test`
+- src/room.js：部屋 1つ（Durable Object・WebSocket は 休める 形）。hello・p（位置＝相手へ そのまま）・go・back・look・leave・ping／src/index.js：入口（POST /v1/rooms → コード 5字・GET /v1/rooms/<コード>/ws・/v1/health・ほかは 試しの ページ）
+- tools/public.mjs：ゲームの ファイルを server/public へ 写す（試しの ページ・git には 入れない）／tools/roomTest.mjs：手元の サーバーへ 2人で つなぐ 流れ／画面の 点検は tools/pairCheck.py（先に `cd server && npm i && npm run public && npm run dev`）
+- 出すのは .github/workflows/server.yml（main に 入った とき・秘密 CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID・なければ 飛ばす）。場所 https://reroll-api.juice-juice-0402.workers.dev （/ が 試しの ページ・2台で ペアを ためす ときは ここ）
+- 通信の 中身や 戦いの 計算を 変えたら game/data/net.js の NET.ver を 上げる
 
 ## docs/review/（GPT の 見る係・読むだけ）
 - GPT.md ChatGPT の プロジェクトの「指示」に 貼る 文・FORMAT.md 返事の 形・NOW.md いま 見てほしいこと（PR ごとに 書きかえる）・RULES.md いまの 決まり・shots/ スクショ（webp）
