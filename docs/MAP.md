@@ -113,3 +113,116 @@
 - preload.mjs：読みこみの 先読み（index.html の modulepreload の 行＝game/main.js から たどれる モジュール ぜんぶ。.js を 足した・消した・import を 変えたら `node tools/preload.mjs --write`。書かずに 回すと 点検だけ）
 - perf.py：重さ（描く回数・三角・1こまの 計算）
 - slim-three.mjs：three.js を 小さく（新しい T.〇〇 を 使ったら cd tools && npm i && node slim-three.mjs）
+
+## 上に ない ファイル（12/18 総デバッグで 足した 一覧・ファイルの 先頭の ひとこと そのまま。くわしくは ファイルの 先頭）
+### game/（41）
+- atmos.js：島に固定した風景。左右の世界に別々の位相を持たせ、再構築中は描かない。
+- catalog.js：通常入荷と素材の支払いを分離。表外の限定品は固有の入手条件に任せる。
+- crownDeath.js：撃破後の表示だけを置き換える。報酬・撃破判定・乱数・敵の座標を変更しない。
+- crownResult.js
+- difficulty.js：現在の絶対ロールで決める。開始位置との差は救済枠の判定だけに使う。
+- festival.js：抽選・拾い物・効果は冒険ごと。時間は戦闘のtickのみで進める。
+- festivalAllies.js：分身は装備した本人の模型を再利用し、味方の当たり判定は増やさない。
+- festivalAura.js：拾い物の残り時間と同じ時計。最大8粒、独立タイマー・ライト・乱数なし。
+- festivalBudget.js：密度と端末の描画負荷は別々に判定。閾値付近で毎こま切り替わらないようにする。
+- festivalHud.js：7×7の箱絵。上から1行ずつ。画面の言語・絵文字フォントに依存しない。
+- festivalModels.js：箱を積んだ拾い物。磁石は白い極、薬瓶はコルク栓、砂時計は金の枠。
+- festivalView.js：カットイン・拾い物・飛跡を一枚にまとめ、ゲームの時計だけで描く。
+- foeBatch.js：通常敵は種類が違っても同じ箱・材質・影。全種を1回の描画にまとめる。
+- foeBoss.js：界主だけの大技。地面を一度決めたら追尾しない。状態は個体とともに破棄する。
+- foeRig.js：大型個体だけ1体1描画。戦場と見本が同じ姿勢・同じ部品を使う。
+- foeRigPose.js：48：部位の回転は親の座標系内。+Zが正面、正のpitchで鼻先が上がる。
+- gesture.js：基本ポーズが毎こま作り直す胴・ひれ・目だけに加える。移動、当たり、攻撃時刻は変えない。
+- guide.js
+- guideArt.js：図鑑専用の小さな撮影台。島を除き、角や翼を含む見えている箱の範囲に合わせる。
+- guideRecord.js：既存セーブとは独立。見本は本番の図鑑を読み書きしない。
+- impact.js：命中の手応えは戦闘の時計・乱数・報酬から独立。操作は止めず、強打の絵だけ短く残す。
+- iosSession.js：Safari・アプリ内表示とも同じ扱い。複数の通知が前後しても自動再開しない。
+- legendLink.js：1区分につき1段。何も着けていない枠の石は数えない。
+- motionFrame.js：操作中は固定のスティックと舞台の位置を使い回す。タッチの座標変換・
+- practice.js：同じ地形・同じ初期位置で、装備を持ち替えて比べる。数字は藁人形ごとに再利用。
+- preset.js：装備の状態だけを複写。所持品・経験・設定は決して巻き戻さない。
+- rare.js：カードで予告した一体は群れから独立。出現上限・通常の編成抽選には頼らない。
+- rareShow.js：登場の予告・着地・消滅の音を冒険の時計に合わせる。音量と同時発音数は既存のSEバス。
+- report.js：詳細は開いたときだけ組み立てる。旧記録は保存された上位分のみで合計や比率を推測しない。
+- results.js：今回だけの旅の記録。中断後の救済では保存済みの数値だけを表示する。
+- rook.js：ペンギン専用の通常攻撃。武器を外した時と次の出撃で前の攻撃を持ち越さない。
+- rookPose.js：胴を基準に道具を置き、左右のひれを接点へ向ける。道具の大きさはひれの伸縮から独立。
+- seamBloom.js：同じ組み合わせでも、新しい側の組み立て完了時に一度だけ。常設の境界線とは独立。
+- skillFinale.js：必殺技。判定に合わせて現れ、余韻では一つずつ小さくなる立体。
+- skillSigns.js：自動技は短い軌跡。技ごとに輪郭と進む向きを変え、足元の予兆を空ける。
+- skillStage.js：必殺技と自動技の箱を一括描画。ゲームの時刻で進行し、戦闘の乱数・判定には触れない。
+- synergy.js：戦闘と同じ判定を使い、完成した連携、あと一枠の連携の順で見せる。
+- uiMotion.js：DOMを描き直しても、ページ移動・同じ画面の選択・戦闘への出発を区別する。
+- walkView.js：歩くときに静止した地面の輪郭と影がちらつかないよう、描画位置だけを画素に合わせる。
+- weaponAccent.js：発射音と打点を分け、連打・分裂時も同時に鳴る数を抑える。
+- weaponMotion.js：手元を攻撃判定の向きに合わせる。装備を持ち替えても前のフレームからの回転を足さない。
+
+### game/data/（17）
+- atmos.js：風に乗る形、明暗の二色、風速、昇降、基準寸法、地面に落ちる光。
+- battleCourse.js：道の色、道幅、目印を置く形（外側へ何マス、南へ何マス）。原点は道の途中
+- battleLoot.js：地面の 素材。共通の a は素材色。上から見ても違う輪郭に
+- catalog.js：品物の性能や素材はそのまま。行は同じ時期に出会う品をまとめたもの。
+- crown.js：界主の固有素材で同じ世界の防具か装飾品を選択。星喰いの王と別の解放条件。
+- festival.js：category 0 素材、1 強化、2 オーブ、3 祝福。表示と抽選は同じID。
+- foeArt.js：+Z が顔。色名はディメンションに合わせる部分、固定色は頬・金具など。
+- foeRigShapes.js：48 の試作の形を部位ごとに保持。外側に見える同色のボクセルを直方体にまとめる。
+- guide.js：冒険図鑑。固有名・出現先は戦闘と同じ表から引く。prism は敵と素材で別の項目。
+- legend.js：既存の品を上書きせず、図鑑・装備・展示で同じIDを使う。
+- legendRig.js：星喰いの王。水晶洞の石をまとい、胸の心核を金の輪で守る。
+- legendSets.js：武器、星の色、共鳴するスキル・カスタム・装飾品、星飾りの中心（模型の座標）
+- rare.js：カード提示時に抽選したIDを、そのまま出現・図鑑・報酬に使う。
+- rook.js：見た目、装備説明、入荷段階、戦闘で同じ品の情報を使う。
+- rookArt.js：手持ちと店頭で同じ立体を使用。CとDは品ごとの明暗色。
+- skillArt.js：自動技：印、主色、縁色、個数、音の高さ。判定の範囲は kit を参照。
+- synergy.js：各列はいずれかひとつ。武器種または防具の一致で同じ効果を強化する。
+
+### tools/（48）
+- atmosAudit.py：表情の切替と、各画面の横並びの文字位置を検査する。
+- atmosCheck.py：世界と冒険終了後の記録、称号の開示、救済、画面幅を確認。
+- bossTrial.py：python3 tools/bossTrial.py --roll 10 30 50 --seed 7 --style orbit read > tools/out/trials.jsonl
+- bossTrialCheck.py：大技と選択札の回帰検査。実戦の勝敗集計は bossTrial.py。
+- difficulty.py：開始地点、ボス解放、帰還までを実ゲームで点検。python3 tools/difficulty.py
+- festivalBudget.py：同じ配置から全回収。表示密度を変えても加算の時刻と戦利品は同じ。
+- festivalCheck.py：実際の戦闘時計で24種と固定ラッシュ、回収、解除を検証。
+- festivalGlow.py：拾い物の発光、軽減、消去、描画バッファの再利用を確認。
+- foeBalance.py：実際の戦闘を固定地形で再生。python3 tools/foeBalance.py
+- foePerf.py：通常敵の新旧描画を同じ入力で比べる。描画準備のCPU時間と配列のバイト数のみ。
+- foerig.py：戦闘の敵リストで大型12体の生成・攻撃・こおり・消去を検証。
+- guideCheck.py：図鑑の全模型、称号装着、戦闘記録、保存、見本の分離を確認。
+- impact.py：実戦のダメージ処理を通し、連撃・多段・再出撃・軽減を検証する。
+- iosFlow.py：独立したブラウザ領域で通常起動。タッチ・連打・割り込み・復帰・保存を検査。
+- iosGPU.py：横向きの左右余白と描画コンテキストの消失・復旧。
+- iosLayout.py：実際の文字の折返し・ボタンの欠け・端の余白を、複数の画面で記録する。
+- iosShop.py：一打よりも早く別の店に入った場合と連打時の所持数・素材残高。
+- legendCheck.py：開発用の隔離ページ1つで討伐・帰還・鍛造・試し斬りの接続を点検。
+- motionCheck.py：スティックを動かし続ける。実時間の速度とは別に、60Hz入力で描画を飛ばすこまを数える。
+- quickPlay.py：起動・背景キャッシュ・繰り返し出撃の検査。python3 tools/quickPlay.py [--web]
+- rareCheck.py：実際の札→選択→地形の再構築→希少種→戦利品と、界主の演出を確認。
+- reportCheck.py：手元の使い捨てページで、素材確定と表示を実際のクリック経路で確認する。
+- shopRoute.py：装備→各店→保存失敗→買い直し→装着→戻る→再起動。通常セーブを隔離したブラウザで確認。
+- shopSweep.py：全店を同じセーブで巡る長めの試験。WebKit、または --chrome。素材と入荷条件は試験用に用意する。
+- soloField.py：ソロ実戦の試験。例 python3 tools/soloField.py smoke --web
+- soloFieldStats.py：ソロ試験の JSONL を集計。同じ群の異なる分割実行の結果は混ぜない。
+- soloFieldView.py：実戦で重なる危険予告とカードを各世界で再現し、UI矩形を検査。画像は tools/out/ のみ。
+- uiMotion.py：ホームから出撃・復帰までの演出と、軽減設定を実際のDOMで確かめる。
+- walkCheck.py：固定した地面の点が、歩行中に画面と影の画素の間でどれだけずれるか。
+- battleCheck.mjs：node tools/battleCheck.mjs — 片側の全歩行マスから境界に戻れること
+- catalogCheck.mjs：実際の表示用リスト・購入・図鑑の保存を通す。実セーブは使わない。
+- crownCheck.mjs：新装備と帰還・撃破を実際の戦闘と同じ順で検査。
+- festivalCheck.mjs
+- foeart.mjs：node tools/foeart.mjs：世界ごとの色、全7こま、ボスの姿を確認
+- foerig.mjs：node tools/foerig.mjs。平地での足首・足滑り・角・翼の付け根・全パーツの最低点
+- groundCheck.mjs：出撃時の一括生成とリロール時の分割生成は同じ形。途中帰還でも地形を残さない。
+- guideCheck.mjs：node tools/guideCheck.mjs
+- legendSets.mjs：画面を開かずに、実際の模型・姿勢・自動攻撃・召喚・当たりを確認する。
+- purchaseCheck.mjs：各品の入荷境界・不足・ちょうど・保存失敗・再起動を実際のセーブ経路で調べる。
+- rareCheck.mjs：node tools/rareCheck.mjs
+- recoveryCheck.mjs：回復の二重計上・吸収・凍結の境界。通常のビルド計算と命中処理を通す。
+- rookCheck.mjs：画面を開かずに、実際の模型・姿勢・自動攻撃・召喚・当たりを確認する。
+- skillCheck.mjs：画面を開かずに、実際の模型・姿勢・自動攻撃・召喚・当たりを確認する。
+- synergyBattle.mjs：描画・音声を起動せずに実際の命中、状態異常と再発動の制限を検査。
+- synergyCheck.mjs
+- weaponCheck.mjs：画面を開かずに、実際の模型・姿勢・自動攻撃・召喚・当たりを確認する。
+- bossTrial.js：Playwright の隔離ページ専用。界主登場時の満タンから、ゲーム本体の tick を進める。
+- soloField.js：Playwright 専用。通常起動で使う。敵、HP、攻撃、移動速度、ドロップはゲームのまま。

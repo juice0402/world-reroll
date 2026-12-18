@@ -18,7 +18,6 @@ canvas.ic{display:block}
 .ic.huge{width:140px;height:140px}
 .ic.none{display:inline-block;border:1px dashed rgba(242,235,218,.3);border-radius:8px}
 .st{font-size:12px;color:var(--iv2);font-weight:600}
-
 /* 土台：見出し（もどる｜題 ……… 右の 小物）とページ */
 #base{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) max(14px,calc((100% - 560px) / 2)) calc(env(safe-area-inset-bottom,0px) + 12px);color:var(--iv)}   /* iPad でも 板の はばは 560 まで */
 #base[data-p=shop]{background:linear-gradient(180deg,rgba(18,22,28,.55) 0,rgba(18,22,28,0) 90px)}
@@ -61,7 +60,6 @@ canvas.ic{display:block}
 .diff{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;font-weight:800}
 .diff .up{color:var(--up)}.diff .dn{color:var(--dn)}
 .scroll{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:3px;margin:-3px}
-
 /* ホーム */
 .logo{display:flex;flex-direction:column;align-items:center;color:#fff;text-shadow:0 2px 8px rgba(20,40,70,.45)}
 .logo svg{width:52px;height:30px}
@@ -78,7 +76,6 @@ canvas.ic{display:block}
 .hb i{width:1px;height:26px;background:rgba(242,235,218,.3)}
 .go{min-height:68px;font-size:28px!important;letter-spacing:.42em}
 .go span{margin-right:-.42em}
-
 /* 装備：四すみの 枠・まん中の 浮き島 */
 .gwrap{flex:1;min-height:296px;position:relative}
 .gwrap #st3d{position:absolute;inset:0}
