@@ -9,9 +9,10 @@ def check(page):
       const {updField}=await import('/game/field.js');
       const {spawnBoss,clearAdventure}=await import('/game/adventure.js');
       const {foes,clearFoes,hitFoe}=await import('/game/enemies.js');
-      const {dropCount,clearDrops}=await import('/game/drops.js');
+      const {drops,clearDrops}=await import('/game/drops.js');
       const {updSigns}=await import('/game/signs.js');
-      const {updRare}=await import('/game/rare.js');
+      const {DIMS,SPECIAL_MATS}=await import('/game/data/dims.js');
+      const {updRare,spawnRare}=await import('/game/rare.js');
       const {audio}=await import('/game/sound.js');
       const check=(v,m)=>{if(!v)throw Error(m)};
       const sounds=[],tone=audio.tone;
@@ -34,9 +35,21 @@ def check(page):
       check(targets.length===1 && targets[0].side===0,'spawn');
       const e=targets[0];e.drop=0;updRare(.05);
       check(e.marker && sounds.includes('encounter-rare0'),'marker/sound');
-      const before=dropCount();
-      hitFoe(e,e.max+1,0,0,'test'); updRare(.05);
-      check(dropCount()===before+3 && !e.marker.isConnected,'loot');
+      // 素材3個は1つの山。星のかけらも確定。通常ドロップの抽選はこれらと別枠。
+      const rnd=c.rnd;
+      for(const extra of [false,true]){
+        const foe=extra?spawnRare('lantern',0):e;
+        foe.drop=0;updRare(.05);
+        const before=drops.length;
+        c.rnd=()=>extra ? .5 : .99;
+        hitFoe(foe,foe.max+1,0,0,'test'); updRare(.05);
+        c.rnd=rnd;
+        const loot=drops.slice(before);
+        check(loot.length===(extra?3:2) && !foe.marker.isConnected,'loot');
+        check(loot.some(d=>d.it.id===DIMS.garden.rare.id && d.amount===3),'rare material');
+        check(loot.some(d=>d.it.id===SPECIAL_MATS.starShard.id && d.amount===1),'star shard');
+        if(extra)check(loot.some(d=>d.it.id===DIMS.garden.drop.id),'normal drop');
+      }
       clearFoes();clearAdventure();
       r.roll=9;fillGauge();updRoll(.05);
       check(r.cands.every(id=>id.startsWith('boss')&&!r.rares[id]),'boss cards');

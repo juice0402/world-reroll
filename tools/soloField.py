@@ -77,6 +77,19 @@ def cases(group):
         for boss in range(1,7):
             for b in (kit(9),EXTREME[7]):
                 yield job(b,11,49,360,boss=boss,navigate=True,paired=True)
+    if group=='harvest':
+        # 同じ出発地形で最初の60秒。星4種はスキル・カスタム・装飾品の3つが共鳴。
+        for start in (50,30,40):
+            for seed in (11,19,37):
+                for weapon,index in [('amberBlade',1),('oakStaff',13),('ironHammer',2),
+                                     ('kilnEdge',3),('cycloneEdge',12),('cometBow',13),('dawnStaff',10)]:
+                    name,gear=kits[index]
+                    build=dict(gear,weapon=weapon)
+                    if weapon=='cycloneEdge':
+                        build['acc']=['magnetStone','emberCrown']
+                    label=weapon+'|'+name+('-3' if weapon not in BASE.values() else '')
+                    style='kite' if weapon in ('oakStaff','cometBow','dawnStaff') else 'orbit'
+                    yield job((label,build),seed,start,60,style,paired=True)
     if group=='high':
         for seed in (11,37,71):
             for b in (kit(1),kit(1,'bow'),EXTREME[2]):
@@ -163,7 +176,7 @@ def run(args):
             pg.goto(f'http://127.0.0.1:{server.server_port}/index.html?dev=1',timeout=90000)
             pg.wait_for_function('window.__ctx && window.__boot',timeout=90000)
             pg.evaluate(Path(__file__).with_suffix('.js').read_text())
-            if args.group in ('idle-control','idle-boss','sustain','report','soak','cycles','rate','detour'):
+            if args.group in ('harvest','idle-control','idle-boss','sustain','report','soak','cycles','rate','detour'):
                 pg.evaluate('window.requestAnimationFrame=()=>0')
             client=None if args.web else pg.context.new_cdp_session(pg)
             begin=time.monotonic()
@@ -189,7 +202,7 @@ def run(args):
 
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
-    ap.add_argument('group',choices=('idle-control','idle-boss','sustain','report','smoke','grow','pairs','matrix','route','boss','gate','full',
+    ap.add_argument('group',choices=('harvest','idle-control','idle-boss','sustain','report','smoke','grow','pairs','matrix','route','boss','gate','full',
                     'cycles','soak','high','heal','rate','detour','extended','legal-matrix','legal-route','legal-boss'))
     ap.add_argument('--web',action='store_true')
     ap.add_argument('--part',type=int,default=0)

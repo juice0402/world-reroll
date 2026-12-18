@@ -48,9 +48,17 @@ export function spawnFoe(k, dim, x, z, pk = null, delay = 0, force = false) {
 
 // 抽選は従来の編成人数ごとに1回。出現位置と索敵は小隊ごとに分ける。
 const packN = () => TUNE.packMin + (ctx.rnd() * (Math.max(TUNE.packMin, TUNE.packMax) - TUNE.packMin + 1) | 0);
+// 出発点によらず現在のロールを使う。界主が着地する前の随伴とボス戦中の増援は従来どおり。
+const hunt = TUNE.hunt;
+function huntRoll() {
+  const r = ctx.R;
+  if (r.roll < hunt.from || r.phase === 'boss' || ctx.bigs?.some(e => e.big?.boss && e.hp > 0 && !e.fall)) return 0;
+  return r.roll;
+}
 function squadN() {
   const sizes = TUNE.squads.find(row => ctx.R.roll >= row[0]);
-  return sizes[1] + Math.floor(ctx.rnd() * (sizes[2] - sizes[1] + 1));
+  const extra = huntRoll() >= hunt.larger ? hunt.extra : 0;
+  return sizes[1] + extra + Math.floor(ctx.rnd() * (sizes[2] - sizes[1] + 1));
 }
 
 function spaced(x, z, gap) {
@@ -62,22 +70,30 @@ function spaced(x, z, gap) {
   return true;
 }
 
-function squad(i, n, far, elite, delay) {
+function squad(i, n, far, elite, delay, preferWithin) {
   const P = ctx.P.pos, dim = sideDim(i), D = DIMS[dim], r = ctx.rnd;
-  const valid = (x,z) => sideOf(x,z) === i && Math.hypot(x-P.x,z-P.z) >= far && free(x,z,.3);
-  // 空きが減ったら小隊間の余白だけ緩める。境界、足場、主人公との距離は守る。
-  const spot = gap => randomSpot(i,r,(x,z) => valid(x,z) && spaced(x,z,gap));
-  const c = spot(TUNE.squadGap) || spot(TUNE.spawnGap);
+  const valid = (x,z,limit = Infinity) => {
+    const d = Math.hypot(x-P.x,z-P.z);
+    return d >= far && d < limit && sideOf(x,z) === i && free(x,z,.3);
+  };
+  // 深層の増援は小隊の先頭だけ近めの空き地を優先。見つからなければ従来の範囲に戻す。
+  // 全員の最低距離・境界・足場は維持。最後に小隊間の余白だけ緩める。
+  const spot = (gap,limit) => randomSpot(i,r,(x,z) => valid(x,z,limit) && spaced(x,z,gap));
+  const c = (preferWithin && spot(TUNE.squadGap,preferWithin)) || spot(TUNE.squadGap) || spot(TUNE.spawnGap);
   if (!c) return 0;
   const pk = { aggro: false }, main = pickW(D.mix,r);
   const extra = elite && guest(dim,ctx.R.roll,i,L,r);
+  // 群れのHPだけ伸びを緩める。攻撃力・ドロップ・経験値には元の倍率を残す。
+  const roll = huntRoll(), scale = hunt.hp + (roll - hunt.from) * hunt.growth;
   let made = 0;
   for (let tries = 0; made < n && tries < n * 8; tries++) {
     const a = r() * Math.PI * 2, rr = made ? Math.sqrt(r()) * TUNE.packR : 0;
     const x = c[0] + Math.cos(a)*rr, z = c[1] + Math.sin(a)*rr;
     if (!valid(x,z) || !spaced(x,z,TUNE.spawnGap)) continue;
     const key = !made && extra ? extra : (r() < .55 ? main : pickW(D.mix,r));
-    if (!spawnFoe(key,dim,x,z,pk,delay + made * .06)) break;
+    const e = spawnFoe(key,dim,x,z,pk,delay + made * .06);
+    if (!e) break;
+    if (roll) e.hp = e.max = Math.min(e.max, e.d.hp * TUNE.enemyHp * scale);
     made++;
   }
   return made;
@@ -103,7 +119,11 @@ function trickle(dt) {
   if (L.length >= TUNE.enemyMax || !TUNE.spawnPerSec || ctx.P.down) return;
   const a = canSpawn(0), b = canSpawn(1);
   if (!a && !b) return;
-  acc += dt * TUNE.spawnPerSec;
+  // 倒し切れている間だけ増援を加速。混雑時は加速分を貯めず、通常の速度に戻す。
+  const roll = huntRoll();
+  const depth = roll ? Math.min(1, (roll - hunt.from) / (hunt.full - hunt.from)) : 0;
+  const room = Math.max(0, Math.min(1, (hunt.stop - L.length) / (hunt.stop - hunt.fade)));
+  acc += dt * TUNE.spawnPerSec * (1 + depth * room * hunt.rate);
   if (!want) want = squadN();
   const n = Math.min(want, remaining || want, TUNE.enemyMax - L.length);
   if (acc < n) return;
@@ -111,8 +131,9 @@ function trickle(dt) {
   const first = !remaining;
   if (first) remaining = packN();
   const count = Math.min(n,remaining);
-  let made = squad(i,count,TUNE.trickleFar,first,0);
-  if (!made && a && b) made = squad(1-i,count,TUNE.trickleFar,first,0);
+  const near = roll >= hunt.larger && ctx.R.phase === 'hunt' && a && b ? hunt.preferWithin : 0;
+  let made = squad(i,count,TUNE.trickleFar,first,0,near);
+  if (!made && a && b) made = squad(1-i,count,TUNE.trickleFar,first,0,near);
   // 満員時も後で一気に湧かないようにする
   acc -= count; remaining -= count; want = 0;
 }
