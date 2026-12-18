@@ -68,12 +68,16 @@ function spaced(x, z, gap) {
   return true;
 }
 
-function squad(i, n, far, elite, delay) {
+function squad(i, n, far, elite, delay, preferWithin) {
   const P = ctx.P.pos, dim = sideDim(i), D = DIMS[dim], r = ctx.rnd;
-  const valid = (x,z) => sideOf(x,z) === i && Math.hypot(x-P.x,z-P.z) >= far && free(x,z,.3);
-  // 空きが減ったら小隊間の余白だけ緩める。境界、足場、主人公との距離は守る。
-  const spot = gap => randomSpot(i,r,(x,z) => valid(x,z) && spaced(x,z,gap));
-  const c = spot(TUNE.squadGap) || spot(TUNE.spawnGap);
+  const valid = (x,z,limit = Infinity) => {
+    const d = Math.hypot(x-P.x,z-P.z);
+    return d >= far && d < limit && sideOf(x,z) === i && free(x,z,.3);
+  };
+  // 深層の増援は小隊の先頭だけ近めの空き地を優先。見つからなければ従来の範囲に戻す。
+  // 全員の最低距離・境界・足場は維持。最後に小隊間の余白だけ緩める。
+  const spot = (gap,limit) => randomSpot(i,r,(x,z) => valid(x,z,limit) && spaced(x,z,gap));
+  const c = (preferWithin && spot(TUNE.squadGap,preferWithin)) || spot(TUNE.squadGap) || spot(TUNE.spawnGap);
   if (!c) return 0;
   const pk = { aggro: false }, main = pickW(D.mix,r);
   const extra = elite && guest(dim,ctx.R.roll,i,L,r);
@@ -125,8 +129,9 @@ function trickle(dt) {
   const first = !remaining;
   if (first) remaining = packN();
   const count = Math.min(n,remaining);
-  let made = squad(i,count,TUNE.trickleFar,first,0);
-  if (!made && a && b) made = squad(1-i,count,TUNE.trickleFar,first,0);
+  const near = roll >= hunt.larger && ctx.R.phase === 'hunt' && a && b ? hunt.preferWithin : 0;
+  let made = squad(i,count,TUNE.trickleFar,first,0,near);
+  if (!made && a && b) made = squad(1-i,count,TUNE.trickleFar,first,0,near);
   // 満員時も後で一気に湧かないようにする
   acc -= count; remaining -= count; want = 0;
 }

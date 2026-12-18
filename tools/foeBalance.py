@@ -111,7 +111,29 @@ CHECK = """async () => {
   check(early>=27 && early<=32 && deep>=50 && deep<=56,'rate '+[early,deep]);
   check(crowded>=26 && crowded<=32 && boss>=27 && boss<=32,'brake '+[crowded,boss]);
   check(incoming(50,'hunt',T.enemyMax-1)===1,'cap');
-  return {rows,runs,added,early,deep,crowded,boss};
+  // 最初の増援が着地する前に全員の安全距離と先頭の配置を点検する。
+  function placement(roll,phase){
+    let near=0;
+    for(let seed=1;seed<=24;seed++){
+      reset(0,roll); c.R.phase=phase; c.rnd=makeRnd(seed);
+      for(let i=0;!foes.length && i<120;i++)updFoes(.05);
+      const dist=e=>Math.hypot(e.x-c.P.pos.x,e.z-c.P.pos.z);
+      check(foes.length && foes.every(e=>e.drop>0 && dist(e)>=T.trickleFar &&
+        free(e.x,e.z,.3) && sideOf(e.x,e.z)===e.side),'reinforcement '+seed);
+      if(dist(foes[0])<T.hunt.preferWithin)near++;
+    }
+    return near;
+  }
+  const near=placement(50,'hunt');
+  for(const [roll,phase] of [[39,'hunt'],[50,'warn'],[50,'boss']])
+    check(near>placement(roll,phase),'distance '+roll+phase);
+  // 優先帯に空きがなくても増援は止めない。
+  const limit=T.hunt.preferWithin;
+  try {
+    T.hunt.preferWithin=T.trickleFar;
+    check(placement(50,'hunt')===0,'fallback');
+  } finally { T.hunt.preferWithin=limit }
+  return {rows,runs,added,early,deep,crowded,boss,near};
 }"""
 if __name__ == '__main__':
     server = serve()

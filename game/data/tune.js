@@ -76,7 +76,7 @@ export const TUNE = {
   // 敵の編成（特殊な敵の抽選単位・小隊内の半径・小隊が気づく距離）
   packMin: 5, packMax: 9, packR: 2.8, aggro: 7,
   squads: [[7,3,5],[3,2,4],[0,2,3]],  // [開始ロール, 小隊の最小, 最大]。強敵抽選用の編成人数とは独立
-  hunt: { from:24, hp:4, growth:.02, full:50, rate:.75, fade:44, stop:80, larger:40, extra:1 },
+  hunt: { from:24, hp:4, growth:.02, full:50, rate:.75, fade:44, stop:80, larger:40, extra:1, preferWithin:15 },
   spawnGap: 1.35, squadGap: 4, roamR: .85, waveFar: 8, trickleFar: 10,
   squadDelay: .12, delaySteps: 4,
   // 自分の 攻撃（速さと 強さの 倍・ビルドの 計算の あとに かける）
