@@ -243,7 +243,7 @@ function think(e, dt, P, sight) {
   const k = e.mode === 'dash' || e.mode === 'hit' || e.mode === 'rear' ? 1 : Math.min(1, dt * 6);   // 踏み下ろしの 構えは すべらない
   e.vx += (tx - e.vx) * k; e.vz += (tz - e.vz) * k;
   // ぶつかって 当たるのは 突進の ときだけ（予備動作の ない 敵は ふれると 当たる）
-  if (alive && dist < d.r + .35 && (e.mode === 'dash' || (!d.atk && d.act === 'chase'))) harm(P, d.dmg * e.pow * TUNE.enemyDmg, d.name, e.mode==='dash'?'突進':'接触');
+  if (alive && dist < d.r + .35 && (e.mode === 'dash' || (!d.atk && d.act === 'chase'))) harm(P, d.dmg * e.pow * TUNE.enemyDmg, d.name, e.mode==='dash'?'突進':'接触', e.x, e.z, d.r + .05);
 }
 
 // 撃つ：ふつうは 1発。fan：扇に 何発（ボス）・nova：every 回に 1回 まわり ぜんぶへ ゆっくりの 輪（n 発・spd 速さ）＝すきまを ぬける

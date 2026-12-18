@@ -33,7 +33,7 @@ export function stepAttack(e, d, dt, P) {
     if (e.mt <= 0) { e.mode = 'hit'; e.mt = e.mw = A.hitT; strike(e, d, A, P); }
   } else if (e.mode === 'hit') {
     if (A.lunge) { V.x = e.dx * A.lunge; V.z = e.dz * A.lunge; }
-    if (LUNGE[A.kind] && !e.done && !P.down && Math.hypot(P.pos.x - e.x, P.pos.z - e.z) < d.r + .4) { e.done = true; harm(P, d.dmg * (A.mult || 1) * (e.pow || 1) * TUNE.enemyDmg, d.name, '飛びかかり'); }
+    if (LUNGE[A.kind] && !e.done && !P.down && Math.hypot(P.pos.x - e.x, P.pos.z - e.z) < d.r + .4) { e.done = true; harm(P, d.dmg * (A.mult || 1) * (e.pow || 1) * TUNE.enemyDmg, d.name, '飛びかかり', e.x, e.z, d.r + .1); }
     if (e.mt <= 0) {
       e.mode = 'rec'; e.mt = e.mw = A.rec;
       if (A.area && A.kind !== 'slam') slamAt(e, d, e.x, e.z, A.area, d.dmg * (A.mult || 1));   // 大きな 着地は まわりへ 衝撃（たたきつけは 予告の 所だけ・2度 当てない）
@@ -53,7 +53,7 @@ function strike(e, d, A, P) {
     for (const T of ctx.marks || [P]) {   // 扇の 中に いる 人 みんな（ペアは 2人とも 見る）
       const dx = T.pos.x - e.x, dz = T.pos.z - e.z, dist = Math.hypot(dx, dz);
       let a = Math.atan2(dx, dz) - Math.atan2(e.dx, e.dz); while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2;
-      if (!T.down && dist < A.reach + d.r + .3 && Math.abs(a) <= (A.arc || 90) / 2 * Math.PI / 180) harm(T, dmg, d.name, moves[A.kind]);
+      if (!T.down && dist < A.reach + d.r + .3 && Math.abs(a) <= (A.arc || 90) / 2 * Math.PI / 180) harm(T, dmg, d.name, moves[A.kind], e.x, e.z, A.reach + d.r);
     }
     if (near) { snd('snap'); const r = d.r + A.reach * .6; burst(e.x + e.dx * r, .35, e.z + e.dz * r, A.kind === 'sting' ? 0xffe27a : 0xfff1d0, 4, 2, .08, .2); }
   } else if (A.kind === 'slam') {

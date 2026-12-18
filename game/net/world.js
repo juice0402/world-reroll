@@ -127,7 +127,7 @@ function event(e) {
     case 's': FO.guestSpawn(e[1]); break;
     case 'k': FO.guestKill(e[1], e[2], e[3], e[4]); break;
     case 'x': FO.guestGone(e[1]); break;
-    case 'h': if (e.length > 4 && Math.hypot(P.pos.x - e[4], P.pos.z - e[5]) >= e[6] + .3) break;   // 範囲の 技：いまの 位置で もう一度 見る（よけた 人に 甘く）
+    case 'h': if (e.length > 4 && Math.hypot(P.pos.x - e[4], P.pos.z - e[5]) >= e[6] + .3) break;   // 当たる 中心と とどく 距離が ついて いたら、いまの 位置で もう一度 見る（よけた 人に 甘く）
       hurt(+e[1] || 0, String(e[2]), String(e[3])); break;
     case 'b': addShot({ shooter: String(e[6]), x: +e[1], z: +e[2], vx: +e[3], vz: +e[4], t: 0, dmg: +e[5] || 0 }); break;
     case 'w': { const o = e[5] ? FO.foeOf(e[5]) : undefined; if (o) o.tell = o.tell || {}; warnFx(e[1], e[2], e[3], e[4], o); break; }

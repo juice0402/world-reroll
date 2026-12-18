@@ -117,7 +117,7 @@ export function updPlayer(dt) {
   finishPose(P,spW);
 }
 
-// 敵の 攻撃を 当てる：ねらった 相手 T が 自分なら hurt・ペアの 相手なら 知らせる（x・z・r＝範囲の 技：相手は 自分の 位置で もう一度 見る）
+// 敵の 攻撃を 当てる：ねらった 相手 T が 自分なら hurt・ペアの 相手なら 知らせる（x・z・r＝当たる 中心と とどく 距離：相手は 自分の いまの 位置で もう一度 見る＝よけた 人に 甘く）
 export const harm = (T, d, enemy, move, x, z, r) => T === ctx.P ? hurt(d, enemy, move) : ctx.harm && ctx.harm(d, enemy, move, x, z, r);
 // 受ける：ガード → 防御 → バリア → 体力
 export function hurt(d, enemy='敵', move='攻撃') {
