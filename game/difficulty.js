@@ -9,6 +9,13 @@ export function allowed(n, limit) {
   return n >= 0 && n === unlocked(n) && n <= unlocked(limit);
 }
 
+// 小さい敵ほど序盤の底上げを大きくする。元の倍率が追いついた敵は従来のHPのまま。
+export function packHp(hp, scale) {
+  const { flat, base, growth } = D.packHp;
+  const floor = Math.round(flat + hp * (base + growth * (scale - 1)));
+  return Math.max(hp * scale, floor);
+}
+
 export function difficulty(roll) {
   const t = Math.max(0,roll) / interval, last = D.tiers.length - 1;
   const i = Math.min(Math.floor(t),last), a = D.tiers[i], b = D.tiers[i+1];
