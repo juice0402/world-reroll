@@ -102,3 +102,44 @@ c.P=Object.assign(pg,c.P,{guardT:.3,spR:0,spT:5,hurtT:0,iT:0,aimT:0,face:0,walkT
 for(let i=0;i<40;i++){c.t+=1/60;updPlayer(1/60);}
 assert.equal(pg.guardT,0);assert(pg.spR>.6);assert.equal(pg.swing,0);
 console.log('武器',Object.keys(WEAPONS).length,'系統の実打・構え、連撃・集敵・貫通・往復・ガード・必殺技復帰 OK');
+
+// 開幕の非会心。実際の小隊として出し、単体・巻き込み・攻撃系の組合せを比較する。
+function opening(id,n,custom=[],tree={}) {
+  s.tree=tree;
+  setup('amberBlade',[],custom);
+  const es=Array.from({length:n},(_,i)=>spawnFoe(id,'grass',i-(n-1)/2,1.3,{aggro:true}));
+  for(const e of es)e.y=e.drop=0;
+  updFoes(.01);frame();
+  return es;
+}
+for(const k of ['bee','fennec','shooter','boar','scorpion']){
+  const [e]=opening(k,1);
+  assert(e.hp>0 && e.hp<e.max,k+' 初撃');
+  if(k!=='scorpion'){c.P.atkT=0;frame();assert(e.hp<=0,k+' 二撃目');}
+}
+assert(opening('bee',3).every(e=>e.hp>0));
+assert(opening('bee',4).every(e=>e.hp<=0),'大剣の巻き込み');
+assert(opening('bee',1,['sharp'])[0].hp>0);
+assert(opening('bee',2,['sharp']).every(e=>e.hp<=0));
+for(const k of ['bee','fennec','shooter'])assert(opening(k,1,['sharp'],{a1:1})[0].hp<=0,k+' 研ぎすまし＋攻撃');
+assert(opening('boar',1,['sharp'],{a1:1})[0].hp>0);
+for(const k of ['slime','bee','bossBoar','queenBee','dawnBoar','chest','bone','straw']){
+  const e=spawnFoe(k,'grass',0,1,k==='slime'?{}:null);
+  assert.equal(e.max,e.d.hp,k+' 小隊外・大発生');
+}
+const {difficulty,packHp}=await import('../game/difficulty.js');
+const {FOES}=await import('../game/data/foes.js');
+const {DIMS}=await import('../game/data/dims.js');
+const packIds=new Set(Object.values(DIMS).flatMap(d=>Object.keys(d.mix)));
+for(const id of packIds){
+  if(id==='slime')continue;
+  const {hp}=FOES[id];
+  let prev=0;
+  for(let roll=0;roll<=50;roll++){
+    const scale=difficulty(roll).hp,next=packHp(hp,scale);
+    assert(next>=prev);
+    if(roll>=30)assert.equal(next,hp*scale);
+    prev=next;
+  }
+}
+console.log('初期大剣・カスタムとツリー・通常敵の耐久推移 OK');
