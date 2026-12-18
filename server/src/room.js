@@ -1,5 +1,5 @@
 // ペアの 部屋（Durable Object・部屋 1つに 1つ）。きまりは logic.js・ここは 通信と 保存だけ
-import { newRoom, join, drop, go, back, view, stale, LIMIT } from './logic.js';
+import { newRoom, join, drop, ready, go, end, view, stale, nextSweep, cleanLook, LIMIT } from './logic.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
 
@@ -60,9 +60,10 @@ export class Room {
     if (at.seat < 0) return;
     ws.serializeAttachment(at);
     if (m.t === 'ping') { this.send(ws, { t: 'pong', n: m.n, at: now }); return; }
-    if (m.t === 'look') { const s = R.seats[at.seat]; if (s) { join(R, { key: s.key, ver: s.ver, look: m.look }, now); await this.save(); this.castRoom(); } return; }
-    if (m.t === 'go') { const r = go(R, at.seat, m, now); if (r.err) return this.send(ws, { t: 'err', err: r.err }); await this.save(); this.cast({ t: 'go', seed: R.seed, start: R.start, run: R.run, at: now }); this.castRoom(); return; }
-    if (m.t === 'back') { const r = back(R, at.seat, now); if (r.err) return; await this.save(); this.castRoom(); return; }
+    if (m.t === 'look') { const s = R.seats[at.seat]; if (s) { s.look = cleanLook(m.look); R.seen = now; await this.save(); this.castRoom(); } return; }
+    if (m.t === 'ready') { const s = R.seats[at.seat]; if (s && s.ready !== !!m.v) { ready(R, at.seat, m.v, now); await this.save(); this.castRoom(); } return; }
+    if (m.t === 'go') { const r = go(R, at.seat, m, now); if (r.err) return this.send(ws, { t: 'err', err: r.err }); await this.save(); this.castRoom(); return; }   // 出撃は 部屋の 知らせ（phase run・run・seed）で 伝わる
+    if (m.t === 'end') { const r = end(R, at.seat, m.run, now); if (r.err) return; await this.save(); if (m.no) this.cast({ t: 'no', run: Math.floor(+m.run) || 0, s: at.seat }, ws); this.castRoom(); return; }
     if (m.t === 'leave') { drop(R, at.seat, now, true); at.seat = -1; ws.serializeAttachment(at); this.rate.delete(ws); await this.save(); this.castRoom(); try { ws.close(1000, 'leave'); } catch {} return; }
   }
 
@@ -79,6 +80,6 @@ export class Room {
     const now = Date.now();
     if (!this.room) return;
     if (this.socks().length === 0 && stale(this.room, now)) { this.room = null; await this.state.storage.deleteAll(); return; }
-    await this.state.storage.setAlarm(now + LIMIT.idleMs);
+    await this.state.storage.setAlarm(nextSweep(this.room, now));
   }
 }

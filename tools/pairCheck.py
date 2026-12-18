@@ -34,7 +34,12 @@ with sync_playwright() as p:
     b.fill('#pcode', code.lower()); b.click('[data-a=pairJoin]'); b.wait_for_selector('.pbig')
     a.wait_for_function("document.querySelectorAll('.pseat.on').length===2"); b.wait_for_function("document.querySelectorAll('.pseat.on').length===2")
     assert b.locator('[data-a=pairGo]').count() == 0   # ゲストに 出撃ボタンは ない
+    a.wait_for_selector('[data-a=pairGo]:not(.off)')
     fits(a); fits(b); a.screenshot(path=str(OUT / 'pair-2-host.png')); b.screenshot(path=str(OUT / 'pair-3-guest.png'))
+    # 相手が 待つ 画面を はなれたら 出撃できない（もどったら できる）
+    b.click('.bh [data-a=back]'); a.wait_for_selector('[data-a=pairGo].off'); fits(a); a.screenshot(path=str(OUT / 'pair-2b-busy.png'))
+    a.evaluate("document.querySelector('[data-a=pairGo]').click()"); a.wait_for_timeout(500); assert a.evaluate("window.__link.s.phase") == 'lobby'
+    b.click('[data-a=nav][data-p=pair]'); a.wait_for_selector('[data-a=pairGo]:not(.off)')
     # 出撃：同じ シード・同じ 島
     a.click('[data-a=pairGo]')
     for pg in (a, b): pg.wait_for_function("window.__ctx.mode==='battle'&&window.__ctx.pair")
@@ -50,8 +55,10 @@ with sync_playwright() as p:
     a.wait_for_function("()=>{const m=window.__mate();return m&&!m.g.visible}", timeout=15000)
     b.context.set_offline(False); b.evaluate("dispatchEvent(new Event('online'))")
     a.wait_for_function("()=>{const m=window.__mate();return m&&m.g.visible}", timeout=20000)
-    # ホストが 冒険を 終える → 部屋は ロビーへ
+    # ホストが 冒険を 終える → ゲストが 冒険中の 間は 部屋も 冒険中 → ゲストも 終えたら ロビーへ
     a.evaluate("window.__ctx.P.hp=0;window.__endRun&&window.__endRun()")
-    b.wait_for_function("window.__link.s.phase==='lobby'", timeout=15000)
+    b.wait_for_function("window.__link.mate().run===0", timeout=15000); assert b.evaluate("window.__link.s.phase") == 'run'
+    b.evaluate("window.__endRun()")
+    for pg in (a, b): pg.wait_for_function("window.__link.s.phase==='lobby'", timeout=15000)
     assert not errors, errors
     print('OK ペアの 部屋', code, 'seed', seed[0]); br.close()
