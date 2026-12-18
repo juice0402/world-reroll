@@ -9,6 +9,8 @@
 
 マージが 済んだ 持ち場の 行は 消す（12/16 夜に #58 までの 行を 片づけた。受けわたしの メモは 下に 残して ある）。
 
+- GPT | 序盤・途中開始と中ボス・希少種の実測と調整 | game/data/tune.js・game/{enemies,difficulty,adventure,rare,foeact,foeBoss}.js・tools/点検 | gpt/encounter-pace | 12/18 17:50
+
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 | GPT | 総デバッグ・店舗／解放・セーブ・初回選択の検査と不具合修正 | game/{base,build,main,hud}.js・tools/点検 | gpt/full-audit・PR #94・受けわたし：実機の起動・移動・購入後の装備枠 | 12/18 08:53 |
