@@ -9,7 +9,9 @@ CHECK="""async()=>{
  const {burst,clearBits,bitCount}=await import('/game/bits.js');
  const {boltFx}=await import('/game/spfx.js');
  const {sfx,audio,flushKills}=await import('/game/sound.js');
- const {FEST}=await import('/game/data/tune.js');
+ const {FEST,TUNE}=await import('/game/data/tune.js');
+ // 石 40こで 71.5秒ぶん。ゲージの 長さ（#96 で 60秒）より 多いので、ここだけ 120秒で はかる（上限で 切れない ように）
+ const gaugeSec=TUNE.gaugeSec;TUNE.gaugeSec=120;
  const check=(ok,msg)=>{if(!ok)throw Error(msg)};
  c.lite=false;clearFoes();clearDrops();clearFestival();resetBudget();
  assess(.05,[],[],0,1);check(budget.busy,'device');
@@ -59,6 +61,7 @@ CHECK="""async()=>{
  const notes=[],old=audio.tone;audio.tone=k=>notes.push(k);
  for(let i=0;i<20;i++)sfx('kill');flushKills();audio.tone=old;
  check(notes.join()==='kill,kill-bass','sound');
+ TUNE.gaugeSec=gaugeSec;
  clearFestival();return [a,b];
 }"""
 srv=serve()
