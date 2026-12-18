@@ -240,7 +240,7 @@ function doUnlock(id, btn) {
 // 素材を はらって 解放（1回だけ）。quiet：展示が 回るので 店主の ぴょんと きらきらは なし
 export function finishUnlock(id, btn, quiet) {
   let message=U.short;
-  if (!unlock(id,()=>{message='保存できませんでした。素材は消費していません';})) { sfx('hurt'); toast(message); render(); return false; }
+  if (!unlock(id,()=>{message=U.saveNoPay;})) { sfx('hurt'); toast(message); render(); return false; }
   chime(); if (!quiet) { O.react && O.react(); burst(btn); } else O.turn && O.turn(); UI.said = 1; UI.saidT = performance.now();
   toast(fill(U.gotIt, { n: nameOf(id) })); render(); return true;
 }
@@ -320,7 +320,7 @@ function keepRescue(btn) {
   const short = s.length < Math.min(P.slots, Object.keys(P.bag).length);
   if (short) { const r = arm2(UI, 'rArm'); if (r === 'arm') { sfx('warn'); render(); } if (r !== 'go') return; }   // 連打では 決まらない（素材を なくさない）
   UI.rArm=0;
-  if (!saveRescue(s)) { sfx('hurt'); toast('保存できませんでした。もう一度お試しください'); render(); return; }
+  if (!saveRescue(s)) { sfx('hurt'); toast(U.saveRetry); render(); return; }
   UI.rsel=[]; chime(); burst(btn); calm(); render();
 }
 // プリセット（3つ）：装備・カスタム・スキル・必殺技・ツリーを まとめて 保存／呼び出す（解放して いない 物は 呼び出さない）
@@ -343,7 +343,7 @@ function preset(a, i) {
   }else sets[i]=before;
   if(save()===false){
     sets[i]=old;Object.assign(SAVE,before);
-    toast('保存できませんでした。空き容量を確認してね');sfx('hurt');return;
+    toast(U.saveFull);sfx('hurt');return;
   }
   if(a==='pload'){sfx('equip');render();closeSheet();}
   else {chime();openSheet('presets');}
