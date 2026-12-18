@@ -11,7 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 総デバッグ・店舗／解放・セーブ・初回選択の検査と不具合修正 | game/{base,build,catalog,pageshop,pagegear,preset,saveFix,starter,main}.js・tools/点検 | gpt/full-audit | 12/18 08:53 |
+| GPT | 総デバッグ・店舗／解放・セーブ・初回選択の検査と不具合修正 | game/{base,build,catalog,pageshop,pagegear,preset,saveFix,starter,main,hud}.js・tools/点検 | gpt/full-audit | 12/18 08:53 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
