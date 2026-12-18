@@ -1,0 +1,29 @@
+# ペアの 部屋の サーバー（reroll-api）と 試しの ページを Cloudflare に 出す。main に 入った とき だけ
+name: サーバーを出す
+on:
+  push:
+    branches: [main]
+    paths: ['server/**', 'game/**', 'engine/**', 'assets/**', 'index.html', '.github/workflows/server.yml']
+  workflow_dispatch:
+concurrency: { group: server, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm test
+      - name: 秘密が あるか
+        id: key
+        run: echo "ok=${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}" >> "$GITHUB_OUTPUT"
+      - if: steps.key.outputs.ok == 'true'
+        run: npm ci && npm run public && npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - if: steps.key.outputs.ok == 'true'
+        name: 動いて いるか
+        run: for i in 1 2 3 4 5 6; do curl -fsS https://reroll-api.juice-juice-0402.workers.dev/v1/health && exit 0; sleep 10; done; exit 1

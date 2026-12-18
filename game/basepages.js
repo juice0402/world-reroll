@@ -24,12 +24,12 @@ export function homePage() {
     <button type="button" class="gold go" data-a="nav" data-p="go"><span>${U.go2}</span>${GY.arrow}</button>`;
 }
 
-// 出撃（27 左）：ソロ／ペア（通信の あとで）
+// 出撃（27 左）：ソロ／ペア（ペアの 先は pairPage.js）
 export function goPage() {
   return `<div id="st3d" data-m="pen" class="gost"></div>
     <div class="pnl">
       <button type="button" class="card mode" data-a="nav" data-p="diff"><span class="mi">${GY.user}</span><span class="nt"><b>${U.solo2}</b><small>${U.soloSub}</small></span>${GY.next}</button>
-      <button type="button" class="card mode off" data-a="pair"><span class="mi">${GY.users}</span><span class="nt"><b>${U.pair2}</b><small>${U.pairSub}</small></span><em>${U.pairSoon}</em></button>
+      <button type="button" class="card mode" data-a="nav" data-p="pair"><span class="mi">${GY.users}</span><span class="nt"><b>${U.pair2}</b><small>${U.pairSub}</small></span>${GY.next}</button>
     </div>`;
 }
 

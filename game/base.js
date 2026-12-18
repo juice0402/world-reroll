@@ -27,6 +27,7 @@ import { sfx, chime } from './sound.js';
 import { iconImg } from './icons.js';
 import { GY } from './glyphs.js';
 import { homePage, goPage, diffPage, setPage, resPage } from './basepages.js';
+import { pairPage, pairTap } from './pairPage.js';
 import { gearPage, chgPage, detPage, cusPage } from './pagegear.js';
 import { shopPage, treePage } from './pageshop.js';
 import { ATELIER, forgeAt, forging, leaveAtelier, matInfo, itemInfo } from './atelier.js';
@@ -179,9 +180,9 @@ function wearFromShop(id) {
   nav('chg',{slot:same?from.slot:slot==='acc'?'acc0':slot==='skill'?'skill0':slot,pick:id,wk:'all'});
 }
 
-const TITLE = { diff: () => U.diffT, gear: () => U.gear, chg: () => fill(U.chgT, { s: WORDS.tab[famOf(UI.slot)] }), det: () => fill(U.detT, { s: WORDS.tab[famOf(UI.slot)] }), cus: () => U.cusT, tree: () => U.treeT, shop: () => WORDS.shop[UI.shop], go: () => U.goT, set: () => U.setT };
+const TITLE = { diff: () => U.diffT, gear: () => U.gear, chg: () => fill(U.chgT, { s: WORDS.tab[famOf(UI.slot)] }), det: () => fill(U.detT, { s: WORDS.tab[famOf(UI.slot)] }), cus: () => U.cusT, tree: () => U.treeT, shop: () => WORDS.shop[UI.shop], go: () => U.goT, pair: () => U.pairT, set: () => U.setT };
 let previewGear;
-const PAGES = { starter: starterPage, diff: diffPage, res: resPage, home: homePage, gear: gearPage, chg: chgPage, det: detPage, cus: cusPage, tree: treePage, shop: shopPage, go: goPage, set: setPage };
+const PAGES = { starter: starterPage, diff: diffPage, res: resPage, home: homePage, gear: gearPage, chg: chgPage, det: detPage, cus: cusPage, tree: treePage, shop: shopPage, go: goPage, pair: pairPage, set: setPage };
 let action = null, lastShop;
 export function render() {
   if (lastPage === 'shop' && (UI.page !== 'shop' || lastShop !== UI.shop)) leaveAtelier();
@@ -219,7 +220,7 @@ export function stageInfo() {
   const mode = p === 'shop' ? 'shop:' + UI.shop : el && el.dataset.m === 'pen' ? 'pen' : 'none';
   // お店は 工房を くっきり・まわりの 景色は うすく やわらかく（全体を 強く ぼかさない・指南書 43）
   const won = p === 'res' && SAVE.last && SAVE.last.ok;   // 帰還成功は 晴れて ぴょん・冒険終了は 夕方で すわる
-  const blur = p === 'res' ? (won ? 'soft' : 'dusk') : p === 'starter' || p === 'home' || p === 'go' || p === 'diff' || p === 'set' || p === 'shop' ? 'soft' : 'deep', pose = p === 'res' ? (won ? 'cheer' : 'tired') : '';
+  const blur = p === 'res' ? (won ? 'soft' : 'dusk') : p === 'starter' || p === 'home' || p === 'go' || p === 'pair' || p === 'diff' || p === 'set' || p === 'shop' ? 'soft' : 'deep', pose = p === 'res' ? (won ? 'cheer' : 'tired') : '';
   let gear = p === 'starter' ? previewGear : SAVE.gear;
   if (p === 'det' && UI.pick && GEAR[UI.pick]) { const k = UI.slot; gear = JSON.parse(JSON.stringify(SAVE.gear)); if (k.startsWith('acc')) gear.acc[+k[3]] = UI.pick; else gear[k] = UI.pick; }
   if (!el || mode === 'none') return { mode: 'none', blur, cy: h * .4, hh: h * .5, cw: 300, gear, pose };
@@ -311,7 +312,7 @@ function onClick(e) {
   else if (a === 'presets') openSheet('presets');
   else if (a === 'home') { sfx('back'); showBase('home'); }
   else if (a === 'pback') O.onPauseBack && O.onPauseBack();
-  else if (a === 'pair') toast(U.pairSoon);
+  else if (a.startsWith('pair')) pairTap(a);
 }
 
 // 救済枠：えらんだ 素材を 持ちかえる（えらべる 数より 少ない ときは もう一度 押して 確定・えらばなかった 物は なくなる）

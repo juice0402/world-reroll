@@ -23,6 +23,8 @@ import { mountGuide, guideFrame } from './guide.js';
 import { makeSky, updSky } from './sky.js';
 import { makeBits, updBits, clearBits, bitCount } from './bits.js';
 import { makePlayer, updPlayer, resetPlayer, applyLook, setDown } from './player.js';
+import { mountPair } from './pairPage.js'; import { NET } from './data/net.js';
+import { updMate, endMate, mateOf } from './mate.js'; import { link } from './net/link.js';
 import { makeFoes, updFoes, clearFoes, wave, foeCount, foes } from './enemies.js';
 import { makeDrops, updDrops, clearDrops, spawnDrop, drops, dropCount } from './drops.js';
 import { makeCombat, updCombat, clearCombat, special } from './combat.js';
@@ -153,12 +155,13 @@ function startRun(start = 0, training = 0) {
   resetBudget();
   if (!training) beginGuideRun();
   ctx.B = calc(); applyLook(); ctx.mode = 'battle'; hideBase(); $('app').classList.remove('inbase');
-  const seed = training ? PRACTICE.seed : fixedScene ? 1 : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
+  const seed = training ? PRACTICE.seed : fixedScene ? 1 : ctx.pairSeed || 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
+  ctx.pair = !training && !!ctx.pairSeed; ctx.pairSeed = 0;
   clearImpact();
   if (training) initField('home', 'home', seed, !fixedScene); else initField('grass', 'desert', seed, !fixedScene);   // 撮影の 場面は すぐ 作る
   initRoll(0, seed, start || 0);
   if (!training) startDiary(ctx.R.roll,sideDim(0),sideDim(1));
-  resetPlayer(...safeStart(-1.5, 6)); initProc(); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
+  resetPlayer(...safeStart(-1.5 + (ctx.pair && ctx.pairSeat ? NET.startGap : 0), 6)); initProc(); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
   layout();
   if (training) { openPractice(training); return; }
   if (depart) gateOpen();
@@ -201,7 +204,7 @@ function layout() {
 // 今回 じっさいに すすんだ ロール数で 救済枠（data/bosses.js の rescueSlots）→ 冒険の あとの 画面で えらぶ（SAVE.pend）。拠点に ある 物は へらさない
 // スキルポイント：たおした 数＋ボスと 中ボスの 加点（どちらの おわりでも）
 function finishRun(kind = 'lost') {
-  if (runDone) return; runDone = true;
+  if (runDone) return; runDone = true; endMate();
   const ok = kind === 'ok', R = ctx.R, went = R.roll - R.start, slots = ok ? 0 : rescueSlots(went), bag = Object.assign({}, ctx.bag);
   let got = 0; if (ok) for (const k in bag) { SAVE.mats[k] = (SAVE.mats[k] || 0) + bag[k]; got += bag[k]; }
   finishGuideRun(bag, ok, went);
@@ -246,7 +249,7 @@ function rebuild() {
 
 mountGuide();
 mountPractice(n=>startRun(0,n),exitPractice);
-mountHud(startRun);
+mountHud(startRun); mountPair(startRun);
 mountBase({ greet:()=>base3d.greet(), practice:()=>startRun(0,1), onGo: startRun, react: () => base3d.react(), turn: () => base3d.turn(), onOpt: applyOpt, onPauseBack: () => pauseView('menu') });
 // 設定（音・スティックの 玉）を うつす
 function applyOpt(soft) {
@@ -318,7 +321,7 @@ function tick(dt) {
     updRoll(dt);
     if (previous!==ctx.R.roll) visit(ctx.R.roll,sideDim(ctx.R.side));
   }
-  updField(dt); updPlayer(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updSeam(); updDrops(dt); updFx3d(dt); updFx16(dt); updBits(dt); updSky(dt);
+  updField(dt); updPlayer(dt); updMate(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updSeam(); updDrops(dt); updFx3d(dt); updFx16(dt); updBits(dt); updSky(dt);
   if (ctx.practice) updatePractice(dt); else updAdventure(dt);
   if (ctx.mode !== 'battle') return;
   if (!ctx.practice) updFestival(dt);
@@ -381,7 +384,7 @@ async function boot() {
   else if (firstVisit && !qs.has('dev')) goBase('starter');   // 開発用の通常検査は従来どおりホームから
   else goBase(SAVE.pend ? 'res' : 'home');   // 救済を えらぶ とちゅうで 閉じた ときは その 画面から
   $('loading').hidden = true; window.__boot = performance.now();
-  if (isDev) { window.__ctx = ctx; window.__base3d = base3d; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; window.__tune = TUNE; window.__newRun = startRun; window.__goBase = goBase; window.__SAVE = SAVE; window.__applyBuild = applyBuild; ctx.portalAt = portalAt; }
+  if (isDev) { window.__ctx = ctx; window.__endRun = endRun; window.__link = link; window.__mate = mateOf; window.__base3d = base3d; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__vox = vox; window.__pace = pace; window.__dims = DIMS; ctx.foesList = foes; window.__special = special; window.__wave = wave; window.__tune = TUNE; window.__newRun = startRun; window.__goBase = goBase; window.__SAVE = SAVE; window.__applyBuild = applyBuild; ctx.portalAt = portalAt; }
   requestAnimationFrame(frame);
   if (prepared < prep.length) requestAnimationFrame(scheduleWarm);
 }
