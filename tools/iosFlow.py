@@ -95,6 +95,10 @@ def test(pg,url):
       if(!__SAVE.pend)return false;
       const n=__SAVE.mats.leaf||0;
       document.querySelector('[data-a=rpick][data-k=leaf]').click();
+      const write=Storage.prototype.setItem;
+      Storage.prototype.setItem=()=>{throw Error('保存不可')};
+      try {document.querySelector('[data-a=rkeep]').click()} finally {Storage.prototype.setItem=write}
+      if(!__SAVE.pend || (__SAVE.mats.leaf||0)!==n)return false;
       for(let i=0;i<50;i++)document.querySelector('[data-a=rkeep]')?.click();
       return !__SAVE.pend && __SAVE.mats.leaf===n+6 && __SAVE.last.got===6;
     }""")

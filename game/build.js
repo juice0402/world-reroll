@@ -72,7 +72,8 @@ function fixPts() {
   const used = Math.min(TUNE.spMax, pointsUsed()); if (pointsAll() < used) { SAVE.exp = expFor(used); ch = true; }
   return ch;
 }
-export function save() { if (MEMO) return; try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (_) { return false; } }
+function writeSave(data) { if (MEMO) return; try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (_) { return false; } }
+export function save() { return writeSave(SAVE); }
 
 // どの 表の 物か
 export const kitOf = id => GEAR[id] ? 'gear' : CUSTOMS[id] ? 'custom' : SKILLS[id] ? 'skill' : SPECIALS[id] ? 'special' : null;
@@ -81,10 +82,37 @@ export const dataOf = id => stocked(id,SAVE) ? GEAR[id] || CUSTOMS[id] || SKILLS
 
 // 素材
 export const canPay = cost => !cost || Object.keys(cost).every(k => (SAVE.mats[k] || 0) >= cost[k]);
-export function unlock(id) {
-  const d = dataOf(id); if (!d || !availableGear(id,SAVE) || SAVE.own[id] || !canPay(d.cost)) return false;
-  for (const k in d.cost || {}) SAVE.mats[k] -= d.cost[k];
-  SAVE.own[id] = 1; save(); return true;
+// 棚の表示と、仕上げの瞬間の再確認で同じ解放条件を使う。
+export function canUnlock(id) {
+  return !!(typeof id==='string' && !SAVE.own[id] && kitOf(id) && stocked(id,SAVE)
+    && availableGear(id,SAVE) && canPay(dataOf(id).cost));
+}
+export function unlock(id,onSaveError) {
+  if (!canUnlock(id)) return false;
+  const mats={...SAVE.mats}, cost=dataOf(id).cost;
+  for (const k in cost) mats[k]-=cost[k];
+  if (writeSave({...SAVE,mats,own:{...SAVE.own,[id]:1}})===false) {
+    onSaveError?.(); return false;
+  }
+  Object.assign(SAVE.mats,mats); SAVE.own[id]=1;
+  return true;
+}
+
+// 救済も、書き込めたときだけ反映。戦績に結びついた今回の記録はそのまま使う。
+export function saveRescue(ids) {
+  const P=SAVE.pend;
+  if (!P || ids.length>P.slots || new Set(ids).size!==ids.length) return false;
+  const mats={...SAVE.mats}, bag={}, lost={...P.bag};
+  let got=0;
+  for (const id of ids) {
+    if (!Object.hasOwn(lost,id) || !lost[id]) return false;
+    bag[id]=lost[id]; got+=bag[id]; mats[id]=(mats[id]||0)+bag[id]; delete lost[id];
+  }
+  const last=SAVE.last && {...SAVE.last,bag,lost,got};
+  if (writeSave({...SAVE,mats,last,pend:null})===false) return false;
+  Object.assign(SAVE.mats,mats); SAVE.pend=null;
+  if (last) Object.assign(SAVE.last,last);
+  return true;
 }
 
 // ツリーの ポイント（レベルは 出さない。たまった 経験から 直接）
@@ -99,6 +127,7 @@ export const pointsLeft = () => pointsAll() - pointsUsed();
 // カスタムの 穴（8つ）：0・1 武器 2・3 防具 4・5 装飾品1 6・7 装飾品2
 export const HOLE_OWNER = ['weapon', 'weapon', 'armor', 'armor', 'acc0', 'acc0', 'acc1', 'acc1'];
 export function setCustom(hole, id) {
+  if (!Number.isInteger(hole) || !HOLE_OWNER[hole] || (id!==null && !(CUSTOMS[id] && SAVE.own[id]))) return;
   if (id) { const at = SAVE.custom.indexOf(id); if (at >= 0) SAVE.custom[at] = null; }   // 同じ 物は 1か所だけ（うつす）
   SAVE.custom[hole] = id; save();
 }
