@@ -36,6 +36,7 @@ export function assemble() {
     }
     batch.foes.push(...s.foes);
     batch.kills.push(...s.kills);
+    if (s.loot) batch.loot = s.loot;   // 落とし物の 控え（game/net/loot.js）
     if (++batch.next === batch.of) {
       const complete = batch;
       batch = null;
