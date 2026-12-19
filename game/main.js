@@ -24,6 +24,7 @@ import { makeSky, updSky } from './sky.js';
 import { makeBits, updBits, clearBits, bitCount } from './bits.js';
 import { makePlayer, updPlayer, resetPlayer, applyLook, setDown } from './player.js';
 import { mountPair } from './pairPage.js'; import { NET } from './data/net.js';
+import { resumeWorld } from './net/world.js';
 import { updMate, endMate, mateOf, openWorld } from './mate.js'; import { link } from './net/link.js';
 import { makeFoes, updFoes, clearFoes, wave, foeCount, foes, hitFoe, spawnFoe } from './enemies.js';
 import { makeDrops, updDrops, clearDrops, spawnDrop, drops, dropCount } from './drops.js';
@@ -280,7 +281,7 @@ $('pauseBtn').addEventListener('click', () => { sfx('tap'); setPause(true); });
 $('pause').addEventListener('click', e => {
   pDrawn = false;
   const id = e.target.closest('button') && e.target.closest('button').id;
-  if (id === 'pGo') { sfx('tap'); setPause(false); }
+  if (id === 'pGo') { sfx('tap'); resumeWorld(); setPause(false); }
   else if (id === 'pSet') { sfx('tap'); pauseView('set'); }
   // 終える 確認：前の 押下から 少し あけた 2度目で 決める（連打では 決まらない・base.js の arm2）
   else if (id === 'pQuit') { if (ctx.practice) return exitPractice(); const r = arm2(QA, 'q'); if (r === 'go') endRun(); else if (r === 'arm') { sfx('warn'); const b = $('pQuit'); b.textContent = U.quitAsk; b.classList.add('arm'); } }

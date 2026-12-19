@@ -43,6 +43,7 @@ export const link = { s: fresh(), onChange: null, onGo: null, onNo: null, onPos:
   world(o) { if (ws && ws.readyState === 1 && link.s.on) { try { ws.send('{"t":"w",' + JSON.stringify(o).slice(1)); } catch {} } },   // 世界と 敵の 知らせ（位置と 同じく サーバーは 通すだけ・game/net/world.js）
   bin(b) { if (ws && ws.readyState === 1 && link.s.on) { try { ws.send(b); } catch {} } },   // 文字で ない 便り（詰め方は game/net/pack.js）
   rtt: 0,
+  onRejoin: null,
   session: 0,  // 画面が止まっている間に切れて戻った場合も世界を再取得
   recent: () => performance.now() - rx < NET.takeover * 500,
 };
@@ -54,8 +55,8 @@ function connect() {
   clearTimeout(timer);
   const code = link.s.code, w = new WebSocket(API.replace(/^http/, 'ws') + '/v1/rooms/' + encodeURIComponent(code) + '/ws'); ws = w; w.binaryType = 'arraybuffer';
   let fatal = '';
-  const guard = setTimeout(() => { if (ws === w && w.readyState !== 1) { ws = null; try { w.close(); } catch {} lost(); } }, NET.openWait * 1000);   // つなぎ中の まま 返事が ない：あきらめて 次へ
-  w.onopen = () => { clearTimeout(guard); if (ws === w) send({ t: 'hello', key: myKey(), ver: NET.ver, look, ready: wait ? 1 : 0, done }); };
+  const guard = setTimeout(() => { if (ws === w && !link.s.on) { ws = null; try { w.close(); } catch {} lost(); } }, NET.openWait * 1000);   // つなぎ中の まま 返事が ない：あきらめて 次へ
+  w.onopen = () => { if (ws === w) send({ t: 'hello', key: myKey(), ver: NET.ver, look, ready: wait ? 1 : 0, done }); };
   w.onmessage = e => {
     if (ws !== w) return;
     rx = performance.now();
@@ -64,7 +65,18 @@ function connect() {
     if (m.t === 'p') { link.onPos && link.onPos(m); return; }
     if (m.t === 'w') { link.onWorld && link.onWorld(m); return; }
     if (m.t === 'pong') { const d = performance.now() - m.n; link.rtt = link.rtt ? link.rtt + (d - link.rtt) * .3 : d; return; }
-    if (m.t === 'room') { if (!link.s.on) link.session++; tries = 0; lostAt = 0; const { t, ...r } = m; set({ ...r, on: true, busy: false, err: '' }); offer(); const me = link.s.seats[link.s.you]; if (me && !!me.ready !== wait) send({ t: 'ready', v: wait ? 1 : 0 }); return; }   // 部屋が 思って いる「待つ」が ちがえば 送り直す
+    if (m.t === 'room') {
+      clearTimeout(guard);   // 回線が開いても、部屋から返事が来るまで復帰は未完了
+      const back = !link.s.on || !link.mate()?.on;
+      if (!link.s.on) link.session++;
+      tries = 0; lostAt = 0;
+      const { t, ...r } = m; set({ ...r, on: true, busy: false, err: '' });
+      if (back && link.mate()?.on) link.onRejoin?.();
+      offer();
+      const me = link.s.seats[link.s.you];
+      if (me && !!me.ready !== wait) send({ t: 'ready', v: wait ? 1 : 0 });
+      return;
+    }
     if (m.t === 'no') { link.onNo && link.onNo('no'); return; }
     if (m.t === 'err') { if (['full', 'ver', 'key'].includes(m.err)) fatal = m.err; else link.onNo && link.onNo(m.err); }
   };
@@ -100,5 +112,5 @@ if (typeof setInterval === 'function' && loc) setInterval(() => {
   send({ t: 'ping', n: performance.now() });
 }, 2000);
 // 電波が もどった・画面に もどって きた：待たずに すぐ つなぎ直す
-function wake() { if (link.s.code && link.s.you >= 0 && (!link.s.on || !ws || ws.readyState !== 1)) cut(); }
+function wake() { if (link.s.code && link.s.you >= 0 && (!link.s.on || !ws || ws.readyState !== 1 || performance.now() - rx > NET.dead * 1000)) cut(); }
 if (typeof addEventListener === 'function') { addEventListener('online', wake); addEventListener('pageshow', wake); if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); }
