@@ -4,17 +4,18 @@
 //   計算 → 写し：s 生まれた・k たおした・x 消えた・h 当たった・b 弾・w 予告・r 輪・rw 警告（3択）・rp えらんだ 札・rf くずれる／sy そろえ直し（ロールと 敵 ぜんぶ）
 //   写し → 計算：q そろえ直しを たのむ・v 札に 投票・st かけた 状態
 // 引きつぎ：計算する 側が 冒険を 終えた・NET.takeover 秒 何も 届かない → 写しが 世代を 1つ 上げて 計算を 引きつぐ。世代が 上の 便りを 受けた 計算は 写しに もどる（もどって 来ても 引きついだ 人が つづける）
+// 守り（#113）：そろえ直しが NET.takeover 秒 終わらない → 写しが 引きつぐ（敵が 止まった ままに しない）／引きついだ とき 敵が ほとんど いなければ わかせ直す／知らせの 中で こけたら そろえ直す／便りは 大きさで 分ける
 import { ctx } from '../state.js';
 import { NET } from '../data/net.js';
 import { DIMS } from '../data/dims.js';
 import { KING } from '../data/legend.js';
 import { link } from './link.js';
 import { unpackFoes, unpackHits, SNAP, HITS, ahead } from './pack.js';
-import { ledger, assemble } from './ledger.js';
+import { ledger, assemble, chunks } from './ledger.js';
 import * as FO from './foes.js';
 import { openWarn, collapse } from '../roll.js';
 import { hurt } from '../player.js';
-import { addShot } from '../enemies.js';
+import { addShot, wave } from '../enemies.js';
 import { warnFx, ring } from '../fx3d.js';
 import { snd } from '../foeact.js';
 import { F, rebuildSide, sideState, sideDim, sideOf, free } from '../field.js';
@@ -32,6 +33,8 @@ export function openWorld(mate) {
   Object.assign(W, { on: true, gen: 0, run: link.cur(), evN: 0, got: 0, evT: 0, snapT: 0, askT: .2, request: 0, roll: -1, session: link.session, fix: -1, portal: -1, slips: 0, dot: ctx.onDot, burn: ctx.onBurn });
   W.out.length = 0; MARKS = [ctx.P, M]; FO.resetFoes(M); ctx.crowd = 1;
   setAuth(link.isHost());
+  // はじめての 便りは 長めに 待つ（相手の 端末が 出撃の 用意で 数秒 止まる ことが ある）
+  if (!W.auth) { W.quiet = -NET.takeover; W.since = performance.now() + NET.takeover * 1000; }
 }
 export function closeWorld() {
   if (!W.on) return; W.on = false;
@@ -43,7 +46,7 @@ export function closeWorld() {
 function setAuth(v) {
   W.auth = v; W.synced = v; W.quiet = W.diff = W.ackT = W.sentAck = 0;
   W.book = ledger(); W.collect = null; W.fastT = W.lastFrame = W.rejected = 0;
-  W.evLate = W.snapLate = 0;
+  W.evLate = W.snapLate = 0; W.since = performance.now();   // since：そろって いない 時間の はじまり（実時間）
   ctx.puppet = v ? null : FO.guestStep; ctx.onHit = v ? null : (e, d, x, z, src, meta) => FO.guestHit(e, d, x, z, src, meta, W.synced && link.s.on);
   ctx.aim = v ? FO.aim : null; ctx.farOf = v ? FO.farOf : null; ctx.marks = null;
   ctx.harm = v ? (d, name, move, x, z, r) => { W.out.push(r == null ? ['h', r1(d), name, move] : ['h', r1(d), name, move, r2(x), r2(z), r2(r)]); } : null;
@@ -73,7 +76,7 @@ function alignWarn(t) {
 }
 const scan = () => FO.hostScan(W.out, ctx.crowd, link.mate()?.run === W.run ? W.book : null);
 function desync() {
-  if (W.synced) W.slips++;
+  if (W.synced) { W.slips++; W.since = performance.now(); }
   W.synced = false; W.askT = W.diff = 0; W.request++; W.collect = assemble();
 }
 
@@ -120,15 +123,17 @@ export function tickWorld(dt) {
   }
   // 自分の切断時間は相手の沈黙に含めない。部屋が終了した場合は手元で続ける。
   if (!link.s.on) {
-    W.quiet = 0;
+    W.quiet = 0; W.since = performance.now();
     if (!link.inRoom()) takeover();
     return;
   }
-  if (W.session !== link.session) { W.session = link.session; W.quiet = 0; desync(); }
+  if (W.session !== link.session) { W.session = link.session; W.quiet = 0; desync(); W.since = performance.now(); }
   W.quiet += dt;
   // 自分の端末が圏外になった直後は、ソケットがまだ開いて見えることがある。
   if (!there || (W.quiet > NET.takeover && link.recent())) return takeover();
   if (!W.synced) {
+    // そろえ直しが 終わらない（便りが 届くのに そろわない）：敵が 止まった ままに せず、自分が 引きつぐ。相手は 世代を 見て 写しに なる
+    if (performance.now() - W.since > NET.takeover * 1000 && link.recent()) return takeover();
     if ((W.askT -= dt) <= 0) {
       W.askT = NET.syncGap;
       W.collect ??= assemble();
@@ -149,10 +154,14 @@ export function tickWorld(dt) {
   }
 }
 function flush() {
-  for (let i = 0; i < W.out.length; i += 40) { W.evN = (W.evN + 1) & 65535; link.world({ r: W.run, g: W.gen, n: W.evN, ev: W.out.slice(i, i + 40) }); }
+  for (const ev of chunks(W.out)) { W.evN = (W.evN + 1) & 65535; link.world({ r: W.run, g: W.gen, n: W.evN, ev }); }
   W.out.length = 0;
 }
-function takeover() { W.gen = (W.gen + 1) & 255; FO.adopt(); setAuth(true); W.evN = 0; W.out.length = 0; W.roll = ctx.R.roll; ctx.crowd = NET.pairHp; }   // 人数の 補正は 次の ロールで 決め直す
+function takeover() {
+  W.gen = (W.gen + 1) & 255; FO.adopt(); setAuth(true); W.evN = 0; W.out.length = 0; W.roll = ctx.R.roll; ctx.crowd = NET.pairHp;   // 人数の 補正は 次の ロールで 決め直す
+  // そろう 前に 引きついだ（はじめの 敵を 受けとって いない・手ばなした 直後）：敵が ほとんど いなければ 出撃の ときと 同じに わかせる
+  if (ctx.R.phase === 'hunt' && FO.living() < 4) for (const i of [0, 1]) if (sideState(i) === 'ok') wave(i, 8);
+}
 function yieldTo(g) { W.gen = g; FO.release(); setAuth(false); W.got = 0; desync(); }
 // 計算する 側から 届いた 便りの 世代を 見る：自分が 計算して いて 相手の 世代が 上なら 写しに もどる。使って よい 便りなら true
 function rank(g) {
@@ -176,6 +185,9 @@ link.onBin = b => {
   }
   const u = t === SNAP && unpackFoes(b);
   if (!u || !u.h.serial || u.h.run !== (W.run & 65535) || !rank(u.h.gen) || !W.synced) return;   // そろえ直しを 待つ 間は 使わない
+  try { snapshot(u); } catch (err) { console.warn('pair snapshot', err); desync(); }
+};
+function snapshot(u) {
   // 位置の通し番号は1〜255。前の便でHPや移動を巻き戻さない。
   if (W.lastFrame) {
     const delta = (u.h.serial - W.lastFrame + 255) % 255;
@@ -197,7 +209,7 @@ link.onBin = b => {
   // 待機中の敵は間引かれても総数には含まれる。単発の差では全件を要求しない。
   W.diff = ctx.R.phase !== 'fall' && FO.countDiff(u.h.count) ? W.diff + 1 : 0;
   if (missing >= 5 || W.diff > NET.idleEvery || FO.stalled(link.rtt / 1000)) desync();
-};
+}
 link.onWorld = m => {
   if (!W.on || m.r !== W.run) return;
   if (m.n == null) {   // 写しの 側からの 便り
@@ -212,12 +224,13 @@ link.onWorld = m => {
     return;
   }
   if (!rank(m.g | 0)) return;
-  if (m.sy) return applySync(m);
+  if (m.sy) { try { applySync(m); } catch (err) { console.warn('pair sync', err); W.collect = null; desync(); } return; }
   if (!W.synced) return;
   if (!ahead(m.n, W.got)) return;   // 通し番号が同じか過去の便
   if (m.n !== ((W.got + 1) & 65535)) return desync();
   W.got = m.n; FO.index();
-  if (Array.isArray(m.ev)) for (const e of m.ev) { event(e); if (!W.synced) break; }
+  // 知らせの 中で こけても のこりを だまって 落とさない：そろえ直す
+  if (Array.isArray(m.ev)) for (const e of m.ev) { try { event(e); } catch (err) { console.warn('pair event', e && e[0], err); desync(); } if (!W.synced) break; }
 };
 
 const near = (x, z) => Math.abs(ctx.P.pos.x - x) < 11 && Math.abs(ctx.P.pos.z - z) < 11;
@@ -227,7 +240,8 @@ function event(e) {
     case 's': FO.guestSpawn(e[1]); break;
     case 'k': if (!W.book.receive(e[5], () => FO.confirm(e[1], e[2], e[3], e[4], null, e[6]))) desync(); break;
     case 'x': FO.guestGone(e[1]); break;
-    case 'h': if (e.length > 4 && Math.hypot(P.pos.x - e[4], P.pos.z - e[5]) >= e[6] + .3) break;   // 当たる 中心と とどく 距離が ついて いたら、いまの 位置で もう一度 見る（よけた 人に 甘く）
+    case 'h': if (ctx.paused || (typeof document !== 'undefined' && document.hidden)) break;   // 自分の 画面が 止まって いる 間は 受けない（ソロで 止めた ときと 同じ）
+      if (e.length > 4 && Math.hypot(P.pos.x - e[4], P.pos.z - e[5]) >= e[6] + .3) break;   // 当たる 中心と とどく 距離が ついて いたら、いまの 位置で もう一度 見る（よけた 人に 甘く）
       hurt(+e[1] || 0, String(e[2]), String(e[3])); break;
     case 'b': addShot({ shooter: String(e[6]), x: +e[1], z: +e[2], vx: +e[3], vz: +e[4], t: 0, dmg: +e[5] || 0 }); break;
     case 'w': { const o = e[5] ? FO.foeOf(e[5]) : undefined; if (o) o.tell = o.tell || {}; warnFx(e[1], e[2], e[3], e[4], o); break; }
@@ -242,14 +256,12 @@ function event(e) {
 // そろえ直し：ロールの 進み・左右の 世界（世界の 名前と シード）・敵 ぜんぶ。とちゅうから 入った 人・つなぎ直した 人・引きつぎの あとに
 function sendSync(request) {
   const R = ctx.R, recs = FO.allRecs(), at = portalAt(), kills = W.book.pending();
-  const size = 32, parts = Math.max(1, Math.ceil((kills.length + recs.length) / size));
+  // たおした 控えと 敵を 順に ならべ、大きさで 分ける（1通に 32こまで）
+  const parts = chunks([...kills.map(k => [0, k]), ...recs.map(o => [1, o])], 7000, 32); if (!parts.length) parts.push([]);
   const head = { frame: FO.serial(), roll: R.roll, gauge: r2(R.gauge), phase: R.phase, next: R.next, side: R.side, t: r2(R.t), warn: R.warn, cands: R.cands, rares: R.rares || {}, pick: R.pick, mate: R.mate, seed: R.seed, king: !!R.kingReady, down: !!R.bossDown, post: R.post ? 1 : 0, reso: R.resoOn ? 1 : 0, bk: R.bossKills,
     portal: at ? sideOf(at[0], at[1]) : -1, sides: [0, 1].map(i => ({ d: sideDim(i), s: F.sides[i] ? F.sides[i].seed : 0 })) };
-  for (let i = 0; i < parts; i++) {
-    const from = i * size, start = from - kills.length;
-    link.world({ r: W.run, g: W.gen, n: W.evN, sy: { request, i, of: parts, R: i ? null : head,
-      kills: kills.slice(from, from + size), foes: recs.slice(Math.max(0, start), Math.max(0, start + size)) } });
-  }
+  parts.forEach((part, i) => link.world({ r: W.run, g: W.gen, n: W.evN, sy: { request, i, of: parts.length, R: i ? null : head,
+    kills: part.filter(x => !x[0]).map(x => x[1]), foes: part.filter(x => x[0]).map(x => x[1]) } }));
 }
 function applySync(m) {
   if (W.synced || m.sy.request !== W.request || !W.collect) return;

@@ -43,3 +43,16 @@ export function assemble() {
     }
   };
 }
+
+// 便りを 大きさで 分ける（サーバーは 1通 LIMIT.passBytes 字まで・こえた 便りは だまって すてられる）。
+// items を JSON の 長さ max と 数 cap で 区切る。順番は そのまま・空の かたまりは 作らない
+export function chunks(items, max = 8000, cap = 40) {
+  const out = []; let cur = [], size = 0;
+  for (const it of items) {
+    const n = JSON.stringify(it).length + 1;
+    if (cur.length && (size + n > max || cur.length >= cap)) { out.push(cur); cur = []; size = 0; }
+    cur.push(it); size += n;
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
