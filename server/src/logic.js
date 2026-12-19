@@ -85,6 +85,9 @@ export function end(room, seat, run, now) {
 function settle(room) {
   if (!room.seats.some(Boolean)) { room.phase = 'lobby'; return; }
   if (room.phase !== 'run' || room.seats.some(s => s && s.on && s.run === room.run)) return;
+  // 2人とも同じ冒険中に両回線が切れた場合は、どちらもまだ帰還していない。
+  // ゲストの席を解放すると、同じ合鍵で戻っても冒険番号 0 の新規参加になってしまう。
+  if (room.seats.every(s => s && s.run === room.run)) return;
   room.phase = 'lobby';
   room.seats.forEach((s, i) => { if (s && !s.on && i !== room.host) room.seats[i] = null; });
 }

@@ -15,7 +15,14 @@ INIT = """async()=>{
   p.mate=M;
   p.loot=await import('/game/net/loot.js');
   // 写し→計算側の拾得通知、計算側→写しの受領通知を1回ずつ落とす。
-  const world=__link.world;
+  const world=__link.world, receive=__link.onWorld, bin=__link.onBin;
+  p.trace=[];p.snapshots=0;
+  p.record=(direction,m)=>{
+    p.trace.push([direction,__link.session,m.g,m.n,m.sy?.i,m.ev?.map(e=>e[0])]);
+    if(p.trace.length>12)p.trace.shift();
+  };
+  __link.onWorld=m=>{p.record('in',m);receive(m)};
+  __link.onBin=m=>{p.snapshots++;bin(m)};
   p.lost=p.claims=p.size=0;
   __link.world=m=>{
     p.size=Math.max(p.size,JSON.stringify(m).length);
@@ -24,6 +31,7 @@ INIT = """async()=>{
       p.lost++; const key=p.omit; p.omit=null;
       m={...m,ev:m.ev.filter(e=>e[0]!==key)};
     }
+    p.record('out',m);
     world(m);
   };
   p.frame=()=>updMate(1/60);
@@ -80,7 +88,7 @@ def run(a,b):
             if b.evaluate('id=>!!probe.here(id)',id):
                 return id
             tick(a,b)
-        raise AssertionError(('準備時の素材',id,status,[p.evaluate('probe.status()') for p in (a,b)]))
+        raise AssertionError(('準備時の素材',id,status,[p.evaluate('[probe.status(),probe.loot.mine().slice(-3),probe.trace,probe.snapshots,__link.s.seats.map(s=>s?.run),__link.cur()]') for p in (a,b)]))
     start(a,b)
     for p in (a,b): p.evaluate(INIT)
 
@@ -137,6 +145,29 @@ def run(a,b):
     restore(a,b)
     settle()
     check('進行役の瞬断中に相方が拾った分',diff(before),[1,1])
+
+    if '--repeat' in sys.argv:
+        # 両方の実接続を閉じる。切断・復帰の順を4通り×5周。部屋番号だけでなく各席を確認。
+        for i in range(20):
+            ref=counts()
+            d=item()
+            left,right=(a,b) if i%2==0 else (b,a)
+            cut(left,right)
+            right.evaluate('window.savedWS=WebSocket; window.WebSocket=class {readyState=0;close(){}}; __link.kick()')
+            assert not right.evaluate('__link.s.on')
+            b.evaluate('id=>probe.take(id)',d)
+            tick(a,b,rounds=2)
+            first,second=(a,b) if i%4<2 else (b,a)
+            first.evaluate('()=>{window.WebSocket=window.savedWS;dispatchEvent(new Event("online"))}')
+            first.wait_for_function('__link.s.on && !__link.mate()?.on')
+            restore(second,first)
+            for p in (a,b):
+                assert p.evaluate('__link.s.seats.every(s=>s.run===__link.cur()&&s.run>0)'), p.evaluate('probe.status()')
+            settle()
+            check('両方の切断・復帰'+str(i+1),diff(ref),[1,1])
+        item()  # 最後の復帰後も新しい生成通知が届くこと
+        if failures: raise AssertionError(failures)
+        return
 
     # 旧回線がサーバーではまだ生きたまま、新回線が先に同じ席に戻る。
     # 進行役は旧回線からの受信を無視する。相方には「席が空いた」が届かない。
