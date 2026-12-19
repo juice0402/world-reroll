@@ -172,7 +172,10 @@ export function nearest(x, z, r) {
 // 当てる（src：'atk' ふつう／'sp' 必殺技・meta：連鎖の 段など〔proc.js〕）。たおしたら true
 export function hitFoe(e, dmg, kx, kz, src, meta) {
   if (e.hp <= 0) return false;
-  if (ctx.onHit && src !== 'mate') ctx.onHit(e, dmg, kx, kz);   // ペアの 写し：当てた ぶんを ホストへ
+  // 写しでは手応えだけ先に出す。撃破・報酬・連鎖は進行役の返事で一度だけ。
+  const wait = ctx.onHit && src !== 'mate' && ctx.onHit(e, dmg, kx, kz, src, meta);
+  if (wait === 'offline') return false;
+  if (wait) dmg = Math.max(0, e.hp - e.max * 1e-6);
   const kb = e.d.boss ? .12 : 1;   // ボスは ほとんど はじかれない
   e.hp -= dmg; e.fl = 1; e.kx += kx * kb; e.kz += kz * kb; if (e.pk) e.pk.aggro = true;
   if (e.hp > 0) { e.st = 1; sfx('hit'); return false; }   // よろめく
