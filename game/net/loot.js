@@ -1,4 +1,4 @@
-// 共有素材（p9）。拾い始めに袋へ1回だけ。通常は番号を通知し、相手が受け取るまで控えを残す。
+// 共有素材（p10）。拾い始めに袋へ1回だけ。通常は番号を通知し、相手が受け取るまで控えを残す。
 // 再取得では地面に残る実物と未受領の拾得を分割して送る。撃破以外で出た素材も同じ扱い。
 import { NET } from '../data/net.js';
 import { DIMS, SPECIAL_MATS } from '../data/dims.js';
@@ -12,8 +12,10 @@ for (const it of Object.values(SPECIAL_MATS)) ITEMS[it.id] = it;
 for (const id of Object.keys(BOSS_MATS)) ITEMS[id] = { id, c: BOSS_MATS[id] };
 const r2 = v => Math.round(v * 100) / 100;
 const valid = id => Number.isInteger(id) && id > 0 && id < 256e6 && id % 1e6 !== 0;
+// タイル境界の整数へ丸めて隣の床になってしまう箇所だけ、元の精度で渡す。
+const coord = v => { const n = r2(v); return Number.isInteger(n) ? v : n; };
 const record = d => [d.id, d.it.id, d.amount];
-const recOf = d => [d.id, d.it.id, d.it.c, d.rare ? 1 : 0, d.amount, r2(d.x), r2(d.z), r2(d.vx), r2(d.vz)];
+const recOf = d => [d.id, d.it.id, d.it.c, d.rare ? 1 : 0, d.amount, coord(d.x), coord(d.z), r2(d.vx), r2(d.vz)];
 const amount = v => Math.max(1, Math.min(999, v | 0));
 const pos = v => Number.isFinite(+v) ? Math.max(-LIM, Math.min(LIM, +v)) : 0;
 
@@ -24,8 +26,13 @@ const out = new Set(), receipts = new Set(), loose = [], previousOwners = new Se
 let seq = 0, gen = 0, own = -1, cur = null, M = null, retry = 0;
 export function resetLoot(mate) {
   M = mate; cur = null; own = -1; seq = gen = retry = loose.length = 0;
+  clearRecords();
+}
+function clearRecords() {
   for (const cache of [known, took, pending, early, out, receipts, previousOwners]) cache.clear();
 }
+// 終了済みの相手に未受領分をため続けない。番号はこの冒険の続きから。
+export function endSharing() { M = null; loose.length = 0; clearRecords(); }
 export function lootGen(g, previous) {
   gen = own = g & 255;
   if (previous != null) previousOwners.add(previous);
@@ -36,6 +43,8 @@ export const mine = () => [...took];
 // 計算側の新しい落とし物。撃破に伴う分は敵の知らせ、ほかは d で送る。
 export function made(d) {
   d.id = gen * 1e6 + (seq = seq % 999999 + 1);
+  // 相手が終了しても、吸い寄せ開始で確定する印として番号は付ける。
+  if (!M) return;
   known.set(d.id, record(d));
   const r = recOf(d);
   if (cur) (cur.dp = cur.dp || []).push(r);
@@ -74,7 +83,7 @@ function remember(id) {
   took.add(id); known.delete(id); early.delete(id);
 }
 export function picked(d) {
-  if (!d.id || took.has(d.id)) return;
+  if (!M || !d.id || took.has(d.id)) return;
   remember(d.id);
   if (!pending.size) retry = NET.syncGap;
   pending.set(d.id, record(d)); out.add(d.id);
@@ -133,15 +142,21 @@ export function messages(auth, force = false) {
 export function syncOut() {
   return [...drops.filter(d => d.id && !d.mag && !d.fall).map(d => [...recOf(d), r2(d.y), r2(d.vy), r2(d.t)]), ...pending.values()];
 }
-export function syncIn(rows) {
-  const ground = rows.filter(r => Array.isArray(r) && r.length === 12);
-  const ids = new Set(ground.map(r => r[0]));
-  matePicked(rows.filter(r => Array.isArray(r) && r.length === 3));
+// 崩壊時は座標を個別に判定し直すと、飛行中の1こまの差で床が分かれる。
+export const floorIds = () => drops.filter(d => d.id && !d.mag && !d.fall && !d.credited).map(d => d.id);
+export function alignFloor(keep) {
+  if (!Array.isArray(keep)) return;
+  const ids = new Set(keep);
   for (const d of drops) {
     if (!d.id || d.mag || d.credited) continue;
     if (ids.has(d.id)) d.fall = false;
     else if (!d.fall) { d.fall = true; d.vy = 0; }
   }
+}
+export function syncIn(rows) {
+  const ground = rows.filter(r => Array.isArray(r) && r.length === 12);
+  matePicked(rows.filter(r => Array.isArray(r) && r.length === 3));
+  alignFloor(ground.map(r => r[0]));
   land(ground, true);
 }
 // 計算側を交代しても受領待ちの控えと二重加算防止は保つ。

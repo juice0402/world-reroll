@@ -43,6 +43,7 @@ export const link = { s: fresh(), onChange: null, onGo: null, onNo: null, onPos:
     flushPosition();
   },
   world(o) { if (ws && ws.readyState === 1 && link.s.on) { try { ws.send('{"t":"w",' + JSON.stringify(o).slice(1)); } catch {} } },   // 世界と 敵の 知らせ（位置と 同じく サーバーは 通すだけ・game/net/world.js）
+  snapBlocked: () => (ws?.bufferedAmount || 0) >= NET.snapBacklog,
   bin(b) { if (ws && ws.readyState === 1 && link.s.on) { try { ws.send(b); } catch {} } },   // 文字で ない 便り（詰め方は game/net/pack.js）
   rtt: 0,
   onRejoin: null,

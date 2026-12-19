@@ -78,12 +78,15 @@ with sync_playwright() as p:
         a.wait_for_selector('[data-a=pairGo]:not(.off)'); a.click('[data-a=pairGo]')
         for pg in (a, b):
             pg.wait_for_function("window.__ctx.mode==='battle'&&window.__ctx.pair")
-            pg.evaluate("()=>{const c=window.__ctx;c.P.hp=c.P.max=99999;c.B.S.atk=0;c.B.S.magnet=-2;window.__tune.spawnPerSec=0;window.__tune.dropRate=1}")
+            pg.evaluate("()=>{const c=window.__ctx;c.paused=true;c.P.hp=c.P.max=99999;c.B.S.atk=0;c.B.S.magnet=-2;window.__tune.spawnPerSec=0;window.__tune.dropRate=1}")
         AB = (a, b)
         until(AB, b, f"()=>{ALIVE}.length>=8", 'はじめの 敵')
         a.evaluate("window.__wave(0,30);window.__wave(1,30)"); step(AB, 12, 3); far(AB)
         bag0 = same(a, b, AB, BAG, 'はじめの 持ち物')
 
+        # 端末の描画速度で片方だけ着地前にならないよう、両者の時計を step で進める。
+        targets=f"()=>{ALIVE}.filter(e=>!e.d.loot&&e.drop<=0).length"
+        for pg in AB: until(AB,pg,targets+'>=32','最初に倒す敵の着地')
         print('  1 ホストが たおす', flush=True)
         assert kill(a, 12) == 12
         until(AB, a, "()=>window.__drops.filter(d=>d.id).length>=10", 'ホストの 地面に 落とし物')
@@ -91,6 +94,7 @@ with sync_playwright() as p:
         assert n1 >= 10 and a.evaluate("window.__drops.every(d=>d.id>0)") and b.evaluate("window.__drops.every(d=>d.id>0)")
 
         print('  2 ゲストが たおす', flush=True)
+        until(AB,b,targets+'>=12','ゲストの攻撃対象の着地')
         assert kill(b, 12) == 12
         until(AB, b, "(n)=>window.__drops.filter(d=>d.id).length>=n+10", 'ゲストが たおした 分の 落とし物', arg=n1)
         g = same(a, b, AB, GROUND, 'ゲストが たおした あとの 地面'); n2 = len(g.split(','))
@@ -140,8 +144,13 @@ with sync_playwright() as p:
 
         print('  8 くずれた 側の 落とし物', flush=True)
         side = a.evaluate("window.__ctx.R.next")
-        cnt = [pg.evaluate("(s)=>window.__drops.filter(d=>d.id&&!d.fall&&(d.x>0?1:0)===s&&Math.abs(d.x)>3).length", side) for pg in AB]
-        assert cnt[0] == cnt[1] and cnt[0] > 0, cnt
+        # 飛行演出だけが残った回収済みの物を除き、実際の床の判定で番号を照合する。
+        floor = """async s=>{
+          const {sideOf}=await import('/game/field.js');
+          return __drops.filter(d=>d.id&&!d.fall&&!d.credited&&sideOf(d.x,d.z)===s).map(d=>d.id).sort((a,b)=>a-b)
+        }"""
+        falling = [pg.evaluate(floor,side) for pg in AB]
+        assert falling[0] and falling[0]==falling[1], falling
         for pg in AB: pg.evaluate("(s)=>window.__ctx.P.pos.set(s?-8:8,0,6)", side)
         a.evaluate("window.__ctx.R.gauge=1;window.__step(1,.05)")
         for _ in range(400):
@@ -149,7 +158,9 @@ with sync_playwright() as p:
             for pg in AB: pg.evaluate("()=>{const c=window.__ctx;if(c.P.hp<5000)c.P.hp=c.P.max=99999;window.__step(6,.05)}")
             a.wait_for_timeout(100)
         else: raise AssertionError('ロールが 進まない')
-        for pg in AB: assert pg.evaluate("(s)=>window.__drops.filter(d=>d.id&&!d.fall&&(d.x>0?1:0)===s&&Math.abs(d.x)>3).length", side) == 0
+        for pg in AB:
+            assert not pg.evaluate(floor,side)
+            assert pg.evaluate('ids=>__drops.every(d=>!ids.includes(d.id)||d.fall||d.credited)',falling[0])
         same(a, b, AB, GROUND, 'くずれた あとの 地面'); same(a, b, AB, BAG, 'くずれた あとの 持ち物')
 
         print('  9 計算する 人が 入れかわる', flush=True)

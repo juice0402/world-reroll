@@ -13,7 +13,7 @@ measure = """async () => {
   const result=[];
   for(const fps of [30,60,120]) for(const lat of [[40],[40,80,40,60],[40,40,40,190,40,40,40,40,40,40]]) {
     F.resetFoes(null);
-    Object.assign(e,{id:1234,x:0,z:0,kx:0,kz:0,hp:100,max:100,drop:0,snapAt:0,netSpan:0,gap:0,mode:'walk',pk:{aggro:true}});
+    Object.assign(e,{id:1234,x:0,z:0,kx:0,kz:0,hp:100,max:100,drop:0,snapAt:0,netSpan:0,netTail:0,gap:0,mode:'walk',pk:{aggro:true}});
     const dt=1/fps, speed=3, q=[];
     let timer=0,last=0,n=0,pose=0,stops=0,longest=0,still=0,peak=0,sum=0,count=0,sq=0;
     for(let i=0;i<12*fps;i++){
@@ -32,7 +32,8 @@ measure = """async () => {
       const v=(e.x-x)*fps;
       if(!Number.isFinite(v)||v<-.001) throw Error('非数または逆行');
       if(v>.3 && Math.hypot(e.vx,e.vz)<=.3)pose++;
-      if(v<.01){stops++;still++;longest=Math.max(longest,still)} else still=0;
+      // 速度が本来の1割を下回るこまも停止扱いにする。
+      if(v<speed*.1){stops++;still++;longest=Math.max(longest,still)} else still=0;
       peak=Math.max(v,peak); sq+=(v-speed)**2; sum+=now-e.x/speed; count++;
     }
     result.push({fps,lat:Math.max(...lat),frames:count,pose,stops,freezeMs:Math.round(longest*1000/fps),
@@ -59,7 +60,7 @@ if __name__ == '__main__':
                     if row['lat']==80:
                         assert row['stops']==0 and row['rms']<.8 and row['age']<=210, row
                     if row['lat']==190:
-                        assert row['freezeMs']<=110 and row['peak']<5 and row['age']<=240, row
+                        assert row['stops']==0 and row['peak']<5 and row['age']<=240, row
             br.close()
     finally:
         server.shutdown()
