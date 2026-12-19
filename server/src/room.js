@@ -33,16 +33,26 @@ export class Room {
     return json({ err: 'path' }, 404);
   }
 
+  // 通すだけの 便り：中を 読まず・保存も せず 相手へ。数は つなぎごとに 1秒 LIMIT.passSec まで
+  pass(ws) {
+    const c = this.rate.get(ws) || this.meet(ws), sec = Math.floor(Date.now() / 1000);
+    if (c.sec !== sec) { c.sec = sec; c.n = 0; }
+    return c.seat >= 0 && ++c.n <= LIMIT.passSec ? c : null;
+  }
   async webSocketMessage(ws, raw) {
-    if (typeof raw !== 'string' || raw.length > LIMIT.msgBytes || !this.room) return;
-    if (raw.startsWith('{"t":"p",')) {   // 位置：いちばん 多い 便り。中を 読まず・保存も せず、席の 番号だけ 足して 相手へ
-      const c = this.rate.get(ws) || this.meet(ws), sec = Math.floor(Date.now() / 1000);
-      if (c.sec !== sec) { c.sec = sec; c.n = 0; }
-      if (c.seat < 0 || ++c.n > LIMIT.perSec) return;
+    if (!this.room) return;
+    if (typeof raw !== 'string') {   // 文字で ない 便り（敵の まとめ・当てた ダメージ）：その まま 相手へ
+      if (!(raw.byteLength > 0 && raw.byteLength <= LIMIT.passBytes) || !this.pass(ws)) return;
+      for (const w of this.state.getWebSockets()) if (w !== ws) { try { w.send(raw); } catch {} }
+      return;
+    }
+    if (raw.startsWith('{"t":"p",') || raw.startsWith('{"t":"w",')) {   // 位置と 世界の 知らせ：席の 番号だけ 足して 相手へ
+      const c = raw.length <= LIMIT.passBytes && this.pass(ws); if (!c) return;
       const s = raw.slice(0, -1) + ',"s":' + c.seat + '}';
       for (const w of this.state.getWebSockets()) if (w !== ws) { try { w.send(s); } catch {} }
       return;
     }
+    if (raw.length > LIMIT.msgBytes) return;
     const at = ws.deserializeAttachment() || { seat: -1 }, now = Date.now(), sec = Math.floor(now / 1000);
     if (at.sec !== sec) { at.sec = sec; at.n = 0; }
     if (++at.n > LIMIT.perSec) { ws.serializeAttachment(at); return; }   // 送りすぎは すてる

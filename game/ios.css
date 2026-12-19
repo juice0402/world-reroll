@@ -82,6 +82,7 @@ button{touch-action:manipulation;-webkit-touch-callout:none}
   #signs .sign .tags{left:3px;top:auto;bottom:2px}
   #signs .sign .reso{font-size:9px;padding:1px 2px}
   #signs .sign.on::after{left:3px;top:3px}
+  #signs .sign.mate::before,#signs .sign.on.mate::before{right:2px;top:2px;padding:0 4px;font-size:9px}   /* ペア：相手の しるしは 右上の すみに 小さく */
 }
 @media (orientation:landscape) and (max-height:350px){
   #app #signs{top:calc(var(--inT) + 46px);margin-inline:50px}

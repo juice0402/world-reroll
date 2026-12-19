@@ -21,3 +21,6 @@
 .perr{margin:0;padding:9px 12px;text-align:center;font-size:13px;font-weight:800;line-height:1.45;color:#ffd9cf;background:rgba(190,70,50,.22);border:1px solid rgba(255,150,125,.45);border-radius:10px}
 .pleave{align-self:center;min-height:44px;padding:0 22px;border-radius:10px;font-size:14px;font-weight:700;color:var(--iv2)}
 @media (max-height:640px){.pjoin,.pnl.pair .mode{min-height:68px}.proom{padding:8px}.pbig{font-size:34px}}
+/* 3択の 札：ペアの 相手が えらんだ 札に 小さな しるし（game/signs.js・ことばは data-mate） */
+.sign.mate::before{content:attr(data-mate);position:absolute;right:7px;top:7px;z-index:1;padding:2px 6px;font:700 10px sans-serif;color:#10222e;background:#8fd8ff;border:1px solid #dff4ff;border-radius:9px}
+.sign.on.mate::before{top:32px}   /* 自分も 同じ 札：✓ の 下に */

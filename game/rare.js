@@ -31,6 +31,7 @@ export function spawnRare(id,side) {
   }
   if (!spot) return;
   const e=spawnFoe(id,dim,...spot,null,R.landing-.45,true);
+  if (!e) return;   // ペアの 写しの 側は わかせない
   beginEncounter(e); return e;
 }
 export function beginEncounter(e) {
@@ -41,8 +42,10 @@ export function beginEncounter(e) {
     e.hp = e.max;
     e.cd = Math.min(e.cd, e.d.act === 'shoot' ? R.firstShot : R.firstMelee);
   }
-  active.push(e); reveal(e);
+  e.enc = 1; showEncounter(e);
 }
+// 登場の 見せ方だけ（ペアの 写しは HP を 足さずに ここから）
+export function showEncounter(e) { active.push(e); reveal(e); }
 export function victory(e) {
   cue('fall',e.big.boss?1:.7);
 }

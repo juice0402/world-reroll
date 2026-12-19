@@ -13,7 +13,7 @@ import { foePal, foeMotion, DIE_SEC } from './foelook.js';
 import { tryAttack, stepAttack, stomp, snd, close, slamAt } from './foeact.js';
 import { SHOT } from './data/models.js';
 import { F, free, flyAt, sideOf, sideState, sideDim, randomSpot } from './field.js';
-import { hurt } from './player.js';
+import { harm } from './player.js';
 import { burst } from './bits.js';
 import { warnFx, ring } from './fx3d.js';
 import { sfx } from './sound.js';
@@ -33,8 +33,9 @@ export function clearFoes() { beginFinales(); clearRigs(); acc = want = remainin
 const pickW = (o, r) => { let t = 0; for (const k in o) t += o[k]; let v = r() * t; for (const k in o) { v -= o[k]; if (v <= 0) return k; } return Object.keys(o)[0]; };
 
 // 1体 わかせる（上から ぽとっと 落ちてくる）。pk：群れ（気づくまで 各自の持ち場の まわりを うろうろ）
+// ペアの 写しの 側（ctx.puppet）は 自分では わかせない（ホストの 知らせで force 2・game/net/foes.js）
 export function spawnFoe(k, dim, x, z, pk = null, delay = 0, force = false) {
-  if (L.length >= CAP && !force) return null;
+  if ((L.length >= CAP && !force) || (ctx.puppet && force !== 2)) return null;
   // すすんだ ロールで 少しずつ 強く（体力だけを ふやさない：強さも 少し・仕様書 7）
   const d = FOES[k], level = difficulty(ctx.R?.roll || 0);
   // 小隊外（ボス・希少種・イベント・召喚など）と大発生のスライムは対象外。
@@ -73,7 +74,7 @@ function spaced(x, z, gap) {
 function squad(i, n, far, elite, delay, preferWithin) {
   const P = ctx.P.pos, dim = sideDim(i), D = DIMS[dim], r = ctx.rnd;
   const valid = (x,z,limit = Infinity) => {
-    const d = Math.hypot(x-P.x,z-P.z);
+    const d = ctx.farOf ? ctx.farOf(x,z) : Math.hypot(x-P.x,z-P.z);   // ペア：近い ほうの 人から はかる
     return d >= far && d < limit && sideOf(x,z) === i && free(x,z,.3);
   };
   // 深層の増援は小隊の先頭だけ近めの空き地を優先。見つからなければ従来の範囲に戻す。
@@ -171,19 +172,20 @@ export function nearest(x, z, r) {
 // 当てる（src：'atk' ふつう／'sp' 必殺技・meta：連鎖の 段など〔proc.js〕）。たおしたら true
 export function hitFoe(e, dmg, kx, kz, src, meta) {
   if (e.hp <= 0) return false;
+  if (ctx.onHit && src !== 'mate') ctx.onHit(e, dmg, kx, kz);   // ペアの 写し：当てた ぶんを ホストへ
   const kb = e.d.boss ? .12 : 1;   // ボスは ほとんど はじかれない
   e.hp -= dmg; e.fl = 1; e.kx += kx * kb; e.kz += kz * kb; if (e.pk) e.pk.aggro = true;
   if (e.hp > 0) { e.st = 1; sfx('hit'); return false; }   // よろめく
   finishStart(e,meta,kx,kz);
   if(!e.d.loot)burst(e.x, .4, e.z, e.pal.a, 5, 3.5, .13, .4);
-  e.dead = 0; e.vx = e.vz = 0; e.mode = 'walk';   // たおれる 動き（game/foelook.js）→ 最後に 淡い つぶで 消える
+  e.dead = 0; e.vx = e.vz = 0; e.mode = 'walk'; e.ko = src;   // たおれる 動き（game/foelook.js）→ 最後に 淡い つぶで 消える
   if (e.d.spell === 'raise') for (const o of L) if (o.master === e) dismiss(o);
   sfx('kill'); ctx.kills++; ctx.onKill && ctx.onKill(e, src, meta);
   return true;
 }
 
 // 術者と一緒に消える骨兵は撃破・素材に数えない
-function dismiss(e) {
+export function dismiss(e) {
   if (e.hp <= 0) return;
   e.hp = 0; e.dead = 0; e.drop = e.y = 0; e.mode = 'walk';
 }
@@ -241,11 +243,13 @@ function think(e, dt, P, sight) {
   const k = e.mode === 'dash' || e.mode === 'hit' || e.mode === 'rear' ? 1 : Math.min(1, dt * 6);   // 踏み下ろしの 構えは すべらない
   e.vx += (tx - e.vx) * k; e.vz += (tz - e.vz) * k;
   // ぶつかって 当たるのは 突進の ときだけ（予備動作の ない 敵は ふれると 当たる）
-  if (alive && dist < d.r + .35 && (e.mode === 'dash' || (!d.atk && d.act === 'chase'))) hurt(d.dmg * e.pow * TUNE.enemyDmg, d.name, e.mode==='dash'?'突進':'接触');
+  if (alive && dist < d.r + .35 && (e.mode === 'dash' || (!d.atk && d.act === 'chase'))) harm(P, d.dmg * e.pow * TUNE.enemyDmg, d.name, e.mode==='dash'?'突進':'接触', e.x, e.z, d.r + .05);
 }
 
 // 撃つ：ふつうは 1発。fan：扇に 何発（ボス）・nova：every 回に 1回 まわり ぜんぶへ ゆっくりの 輪（n 発・spd 速さ）＝すきまを ぬける
-function volley(e, d, ux, uz) {
+function volley(e, d, ux, uz) { const from = SH.length; fire(e, d, ux, uz); if (ctx.onShots) ctx.onShots(SH, from); }   // ペア：撃った 弾を 相手へ 知らせる
+export const addShot = s => SH.push(s);
+function fire(e, d, ux, uz) {
   const n = d.fan || 1, a0 = Math.atan2(ux, uz), dmg = d.dmg * e.pow;
   for (let k = 0; k < n; k++) { const a = a0 + (k - (n - 1) / 2) * (d.fanA || .3); SH.push({ shooter:e.d.name, x: e.x, z: e.z, vx: Math.sin(a) * d.shotSpd, vz: Math.cos(a) * d.shotSpd, t: 0, dmg }); }
   const N = d.nova; if (!N || (e.sn = (e.sn || 0) + 1) % N.every) return;
@@ -272,8 +276,8 @@ function spread(e, i) {
 }
 
 export function updFoes(dt) {
-  const P = ctx.P, sight = TUNE.aggro + (TUNE.openingSight[ctx.R?.roll] ?? 0);
-  trickle(dt); grid();
+  const P = ctx.P, sight = TUNE.aggro + (TUNE.openingSight[ctx.R?.roll] ?? 0), G = ctx.puppet;   // G：ペアの 写しの 側（動きは ホストから 届く）
+  if (!G) trickle(dt); grid();
   for (let i = L.length - 1; i >= 0; i--) {
     const e = L[i]; e.t += dt; e.fl = Math.max(0, e.fl - dt * 6); e.st = Math.max(0, e.st - dt * 5); e.q = Math.max(0, e.q - dt * 1.6);
     if (e.master && (e.master.fall || e.master.hp <= 0)) dismiss(e);
@@ -286,11 +290,12 @@ export function updFoes(dt) {
     }
     if (e.fall) { e.vy -= 22 * dt; e.y += e.vy * dt; if (e.y < -30) { L[i] = L[L.length - 1]; L.pop(); } continue; }
     if (e.drop > 0) { e.drop -= dt; e.y = Math.max(0, e.drop / .45) ** 2 * 6; continue; }
+    if (G) { G(e, dt); continue; }
     if (!free(e.x, e.z, .05) && !e.d.boss) { e.fall = true; continue; }   // 足もとが ない（くずれた 側へ はみ出た）・ボスは 落ちない
     if (e.frz > 0) e.frz -= dt;
     if (e.psn > 0) { e.psn -= dt; if ((e.psnT -= dt) <= 0) { e.psnT = .5; ctx.onDot && ctx.onDot(e); if (e.hp <= 0) continue; } }
     if (e.brn > 0) { e.brn -= dt; if ((e.brnT -= dt) <= 0) { e.brnT = .5; ctx.onBurn && ctx.onBurn(e); if (e.hp <= 0) continue; } }   // 燃焼（game/proc.js の burn）
-    think(e, dt, P, sight); spread(e, i);
+    think(e, dt, ctx.aim ? ctx.aim(e) : P, sight); spread(e, i);
     const mx = (e.vx + e.kx) * dt, mz = (e.vz + e.kz) * dt, r = Math.min(.3, e.d.r * .7);
     if (free(e.x + mx, e.z, r)) e.x += mx; else if (e.mode === 'dash') e.mt = 0;
     if (free(e.x, e.z + mz, r)) e.z += mz; else if (e.mode === 'dash') e.mt = 0;
@@ -302,7 +307,7 @@ export function updFoes(dt) {
   for (let i = SH.length - 1; i >= 0; i--) {
     const s = SH[i]; s.t += dt; s.x += s.vx * dt; s.z += s.vz * dt;
     let gone = s.t > 4 || !flyAt(s.x, s.z);
-    if (!gone && !P.down && Math.hypot(s.x - P.pos.x, s.z - P.pos.z) < .45) { hurt(s.dmg * TUNE.enemyDmg, s.shooter, '飛び道具'); gone = true; }
+    if (!gone && !P.down && Math.hypot(s.x - P.pos.x, s.z - P.pos.z) < .45) { harm(P, s.dmg * TUNE.enemyDmg, s.shooter, '飛び道具'); gone = true; }
     if (gone) { SH[i] = SH[SH.length - 1]; SH.pop(); }
   }
   grid();   // 消えた 敵の 所に うつした 敵も、動いた 後の 場所で さがせるように（同じ こまの 攻撃が 見うしなわない）

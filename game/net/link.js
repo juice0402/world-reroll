@@ -1,5 +1,5 @@
 // ペアの 部屋との つなぎ（1つだけ）。部屋を 作る・入る・出る・待つ・出撃・終えた・位置。切れたら つなぎ直す
-// 見る 所：link.s（code・you・host・phase・run・seats〔on・look・ready・run〕・on・busy・err）／知らせ：link.onChange・onGo・onNo・onPos
+// 見る 所：link.s（code・you・host・phase・run・seats〔on・look・ready・run〕・on・busy・err）／知らせ：link.onChange・onGo・onNo・onPos・onWorld（世界と 敵の 知らせ）・onBin（敵の まとめ・ダメージ＝文字で ない 便り）
 // 出撃は 部屋の 知らせ（phase run・run）で 届く：同じ 番号の 冒険は 1回だけ onGo（false を 返すと ことわる）。終えた 番号は done に おぼえ、つなぎ直しの あいさつで 伝える
 import { NET } from '../data/net.js';
 
@@ -18,7 +18,7 @@ function myKey() {   // この タブの 合鍵（つなぎ直しても 同じ �
 
 const fresh = () => ({ code: '', you: -1, host: 0, phase: 'lobby', seats: [null, null], seed: 0, start: 0, run: 0, on: false, busy: false, err: '' });
 let ws = null, tries = 0, timer = 0, look = {}, rx = 0, lostAt = 0, wait = false, done = 0, cur = 0;
-export const link = { s: fresh(), onChange: null, onGo: null, onNo: null, onPos: null,
+export const link = { s: fresh(), onChange: null, onGo: null, onNo: null, onPos: null, onWorld: null, onBin: null,
   inRoom: () => !!link.s.code,
   mate: () => link.s.seats[1 - link.s.you] || null,
   isHost: () => link.s.you === link.s.host,
@@ -40,6 +40,8 @@ export const link = { s: fresh(), onChange: null, onGo: null, onNo: null, onPos:
   look(l) { look = l; send({ t: 'look', look }); },
   kick() { cut(); },   // 点検用：わざと 切る
   pos(o) { if (ws && ws.readyState === 1 && link.s.on) { try { ws.send('{"t":"p",' + JSON.stringify(o).slice(1)); } catch {} } },   // 位置：サーバーは 中を 読まずに 相手へ 通す（頭の 形を 変えない）
+  world(o) { if (ws && ws.readyState === 1 && link.s.on) { try { ws.send('{"t":"w",' + JSON.stringify(o).slice(1)); } catch {} } },   // 世界と 敵の 知らせ（位置と 同じく サーバーは 通すだけ・game/net/world.js）
+  bin(b) { if (ws && ws.readyState === 1 && link.s.on) { try { ws.send(b); } catch {} } },   // 文字で ない 便り（詰め方は game/net/pack.js）
   rtt: 0,
 };
 
@@ -48,15 +50,17 @@ function send(o) { if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify
 
 function connect() {
   clearTimeout(timer);
-  const code = link.s.code, w = new WebSocket(API.replace(/^http/, 'ws') + '/v1/rooms/' + encodeURIComponent(code) + '/ws'); ws = w;
+  const code = link.s.code, w = new WebSocket(API.replace(/^http/, 'ws') + '/v1/rooms/' + encodeURIComponent(code) + '/ws'); ws = w; w.binaryType = 'arraybuffer';
   let fatal = '';
   const guard = setTimeout(() => { if (ws === w && w.readyState !== 1) { ws = null; try { w.close(); } catch {} lost(); } }, NET.openWait * 1000);   // つなぎ中の まま 返事が ない：あきらめて 次へ
   w.onopen = () => { clearTimeout(guard); if (ws === w) send({ t: 'hello', key: myKey(), ver: NET.ver, look, ready: wait ? 1 : 0, done }); };
   w.onmessage = e => {
     if (ws !== w) return;
     rx = performance.now();
+    if (typeof e.data !== 'string') { link.onBin && link.onBin(e.data); return; }
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (m.t === 'p') { link.onPos && link.onPos(m); return; }
+    if (m.t === 'w') { link.onWorld && link.onWorld(m); return; }
     if (m.t === 'pong') { const d = performance.now() - m.n; link.rtt = link.rtt ? link.rtt + (d - link.rtt) * .3 : d; return; }
     if (m.t === 'room') { tries = 0; lostAt = 0; const { t, ...r } = m; set({ ...r, on: true, busy: false, err: '' }); offer(); const me = link.s.seats[link.s.you]; if (me && !!me.ready !== wait) send({ t: 'ready', v: wait ? 1 : 0 }); return; }   // 部屋が 思って いる「待つ」が ちがえば 送り直す
     if (m.t === 'no') { link.onNo && link.onNo('no'); return; }

@@ -39,6 +39,7 @@ function setup(R) {
     const hint = s.el.lastElementChild;
     hint.textContent = BOSSES[s.id]?.hint || ''; hint.hidden = !hint.textContent;
     s.tags.innerHTML = reso ? `<i class="reso">${boss ? WORDS.resoBoss : WORDS.reso}</i>` : tag ? `<i class="reso">${tag}</i>` : '';
+    s.el.dataset.mate = WORDS.ui.pMatePick;   // ペア：相手が えらんだ 札の しるし（.sign.mate）
     s.y = -260 - i * 30; s.vy = 0; s.wait = .05 + i * .09; s.out = false; s.landed = false;
   });
   ty = -200; tv = 0; secs = -1; sfx('boing');
@@ -64,6 +65,6 @@ export function updSigns(dt) {
     const sq = 1 + Math.max(-.06, Math.min(.08, s.vy * .00025)), pick = show && R.pick === s.id;
     s.el.style.transform = `translateY(${s.y.toFixed(1)}px) scale(${1 / Math.sqrt(sq)},${sq.toFixed(3)})`;
     s.el.setAttribute('aria-pressed', String(!!pick));
-    s.el.classList.toggle('on', pick); s.el.classList.toggle('dim', show && !!R.pick && !pick); s.el.classList.toggle('out', s.out);
+    s.el.classList.toggle('on', pick); s.el.classList.toggle('mate', show && !!R.mate && R.mate === s.id); s.el.classList.toggle('dim', show && !!R.pick && !pick); s.el.classList.toggle('out', s.out);
   });
 }

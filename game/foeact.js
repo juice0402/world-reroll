@@ -2,12 +2,13 @@
 // 当たるのは 攻撃の ときだけ（ふれた だけでは 当たらない）。予備動作の 長さは data/foes.js の atk.wind × TUNE.foeWind
 // e.mode：walk → wind → hit → rec → walk。e.mt のこり 秒・e.mw その 動きの 長さ（見た目の すすみ k に つかう）
 import { TUNE } from './data/tune.js';
-import { hurt } from './player.js';
+import { harm } from './player.js';
 import { bit, burst } from './bits.js';
-import { ring, warnFx } from './fx3d.js';
+import { ring as ring0, warnFx } from './fx3d.js';
 import { sfx } from './sound.js';
 import { ctx } from './state.js';
 
+const ring = (...a) => { ring0(...a); if (ctx.fxTap) ctx.fxTap('r', ...a); };   // ペア：衝撃の 輪は 相手の 画面にも
 const LAST = {};
 export function snd(n, gap = .07) { const t = ctx.t || 0; if (LAST[n] != null && t - LAST[n] < gap && t >= LAST[n]) return; LAST[n] = t; sfx(n); }   // 同じ 音を かさねない
 export const close = (e, r = 11) => { const P = ctx.P; return Math.abs(P.pos.x - e.x) < r && Math.abs(P.pos.z - e.z) < r; };   // 音と 小さな 演出は 近くだけ
@@ -32,7 +33,7 @@ export function stepAttack(e, d, dt, P) {
     if (e.mt <= 0) { e.mode = 'hit'; e.mt = e.mw = A.hitT; strike(e, d, A, P); }
   } else if (e.mode === 'hit') {
     if (A.lunge) { V.x = e.dx * A.lunge; V.z = e.dz * A.lunge; }
-    if (LUNGE[A.kind] && !e.done && !P.down && Math.hypot(P.pos.x - e.x, P.pos.z - e.z) < d.r + .4) { e.done = true; hurt(d.dmg * (A.mult || 1) * (e.pow || 1) * TUNE.enemyDmg, d.name, '飛びかかり'); }
+    if (LUNGE[A.kind] && !e.done && !P.down && Math.hypot(P.pos.x - e.x, P.pos.z - e.z) < d.r + .4) { e.done = true; harm(P, d.dmg * (A.mult || 1) * (e.pow || 1) * TUNE.enemyDmg, d.name, '飛びかかり', e.x, e.z, d.r + .1); }
     if (e.mt <= 0) {
       e.mode = 'rec'; e.mt = e.mw = A.rec;
       if (A.area && A.kind !== 'slam') slamAt(e, d, e.x, e.z, A.area, d.dmg * (A.mult || 1));   // 大きな 着地は まわりへ 衝撃（たたきつけは 予告の 所だけ・2度 当てない）
@@ -49,13 +50,15 @@ const moves={pinch:'はさみ',sting:'針',bite:'かみつき',slam:'たたき�
 function strike(e, d, A, P) {
   const near = close(e), dmg = d.dmg * (A.mult || 1) * (e.pow || 1) * TUNE.enemyDmg;
   if (A.kind === 'pinch' || A.kind === 'sting' || A.kind === 'bite') {
-    const dx = P.pos.x - e.x, dz = P.pos.z - e.z, dist = Math.hypot(dx, dz);
-    let a = Math.atan2(dx, dz) - Math.atan2(e.dx, e.dz); while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2;
-    if (!P.down && dist < A.reach + d.r + .3 && Math.abs(a) <= (A.arc || 90) / 2 * Math.PI / 180) hurt(dmg, d.name, moves[A.kind]);
+    for (const T of ctx.marks || [P]) {   // 扇の 中に いる 人 みんな（ペアは 2人とも 見る）
+      const dx = T.pos.x - e.x, dz = T.pos.z - e.z, dist = Math.hypot(dx, dz);
+      let a = Math.atan2(dx, dz) - Math.atan2(e.dx, e.dz); while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2;
+      if (!T.down && dist < A.reach + d.r + .3 && Math.abs(a) <= (A.arc || 90) / 2 * Math.PI / 180) harm(T, dmg, d.name, moves[A.kind], e.x, e.z, A.reach + d.r);
+    }
     if (near) { snd('snap'); const r = d.r + A.reach * .6; burst(e.x + e.dx * r, .35, e.z + e.dz * r, A.kind === 'sting' ? 0xffe27a : 0xfff1d0, 4, 2, .08, .2); }
   } else if (A.kind === 'slam') {
     const x = e.ax ?? e.x + e.dx * .8, z = e.az ?? e.z + e.dz * .8;   // 予告を 出した 所
-    if (!P.down && Math.hypot(P.pos.x - x, P.pos.z - z) < A.area + .3) hurt(dmg, d.name, moves[A.kind]);
+    for (const T of ctx.marks || [P]) if (!T.down && Math.hypot(T.pos.x - x, T.pos.z - z) < A.area + .3) harm(T, dmg, d.name, moves[A.kind], x, z, A.area);
     ring(x, z, .2, A.area, .35, 0xd8f0ff, .8);
     for (let k = 0; k < (ctx.lite ? 5 : 10); k++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 2; bit(x, .15, z, Math.sin(a) * v, 2 + Math.random() * 2, Math.cos(a) * v, Math.random() < .5 ? 0xe8f4fb : 0x9fd8f2, .14, .6, 12); }
     if (near) { snd('slam', .2); ctx.shake = Math.max(ctx.shake || 0, .16); }
@@ -64,8 +67,7 @@ function strike(e, d, A, P) {
 
 // まわりへ 衝撃（ボスの 突進の おわり・大きな 着地）：輪と かけら・近ければ ゆれ
 export function slamAt(e, d, x, z, r, base, move='衝撃波') {
-  const P = ctx.P;
-  if (!P.down && Math.hypot(P.pos.x - x, P.pos.z - z) < r + .3) hurt(base * (e.pow || 1) * TUNE.enemyDmg, d.name, move);
+  for (const T of ctx.marks || [ctx.P]) if (!T.down && Math.hypot(T.pos.x - x, T.pos.z - z) < r + .3) harm(T, base * (e.pow || 1) * TUNE.enemyDmg, d.name, move, x, z, r);
   ring(x, z, .3, r, .4, 0xfff0d0, .85); burst(x, .2, z, 0xe8dcc0, ctx.lite ? 5 : 10, 3, .16, .5);
   if (close(e)) { snd('slam', .2); ctx.shake = Math.max(ctx.shake || 0, .2); }
 }

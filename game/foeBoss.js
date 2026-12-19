@@ -19,7 +19,7 @@ export function prepareBoss(e) {
 }
 
 export function stepBoss(e, dt) {
-  const m = B.moves[e.k], p = ctx.P;
+  const m = B.moves[e.k], p = ctx.aim ? ctx.aim(e) : ctx.P;   // ペア：ねらって いる 人へ
   if (!m || e.fall || e.drop > 0 || p.down) return;
   const h = e.tell;
   if (h) {
@@ -40,7 +40,7 @@ export function stepBoss(e, dt) {
   if (Math.hypot(x - e.x, z - e.z) > B.reach) return;
   e.rest = m.gap * (e.hp <= e.max * B.rage ? B.interval : 1);
   if (m.brittle && (e.psn > 0 || e.brn > 0)) return;
-  const lead = m.lead && p.moving ? m.lead : 0;
+  const lead = m.lead && p === ctx.P && p.moving ? m.lead : 0;
   const v = ctx.hold.vec();
   const [dx, dz] = lead ? ctx.cam.screenToWorldDir(v.x, v.y) : [0, 0];
   const tx = m.center ? e.x : x + lead * dx;

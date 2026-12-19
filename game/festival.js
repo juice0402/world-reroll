@@ -49,6 +49,7 @@ function summon(s,kind,n) {
     const id=kind==='kings'?lord.foe:kind==='thief'?'fennec':kind==='parade'?'bunny':
       kind==='beast'?(rare.length?rare[i%rare.length]:null)||['boar','bee','owlMage'][i%3]:kind==='rush'?'slime':'chest';
     const e=spawnFoe(id,dim,x,z,null,i*.065,true);
+    if (!e) continue;   // ペアの 写しの 側は わかせない
     room--; e.festival=kind;
     if (kind==='kings') {e.prize=lord.mat;e.callT=Infinity;}
     if (id==='chest') {

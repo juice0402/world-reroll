@@ -2,7 +2,8 @@
 // 部屋：{ v, code, made, seen, host, phase 'lobby'|'run', seed, start, run（冒険の 番号）, seats:[席, 席] }
 // 席：null か { key, ver, on, look, since, ready（ペアの 待つ 画面に いる）, run（いま 入って いる 冒険の 番号・0＝入って いない） }
 // 出撃は 2人とも 待つ 画面に いる ときだけ。部屋が ロビーへ もどるのは、つながって いる 人が みんな その 冒険を 終えた とき
-export const LIMIT = { seats: 2, idleMs: 30 * 60e3, lookBytes: 1200, msgBytes: 2048, perSec: 40, codeLen: 5 };
+export const LIMIT = { seats: 2, idleMs: 30 * 60e3, lookBytes: 1200, msgBytes: 2048, perSec: 40, codeLen: 5,
+  passBytes: 12000, passSec: 120 };   // 通すだけの 便り（位置・世界の 知らせ・敵の まとめ）：1通の 大きさと 1秒の 数
 export const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // 0 O 1 I L は 使わない（読みまちがい）
 
 export function makeCode(rand = Math.random, n = LIMIT.codeLen) {
