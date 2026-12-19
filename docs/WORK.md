@@ -11,8 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| Claude | ペアの 落とし物を 共通に（通信 p8） | game/net/loot.js（新）・net/world.js・net/foes.js・net/ledger.js・drops.js・data/net.js・data/words.js・main.js（dev の 口 1つ）・tools/pairLoot.py | claude/pair-loot・PR #114 | 12/19 夜 |
-| GPT | p8 再接続・移動同期と共有報酬の耐久検査 | game/net/{link,smooth}.js・game/mate.js・tools/pairEndurance*・docs/pairEndurance.md | gpt/pair-endurance・PR #115・受けわたし：共有素材の消失5条件をClaudeと確認、マージ保留 | 12/19 22:30 |
+| GPT | #114 の共有素材を引き取り（しょーくん了承）・回線切替・移動同期・消失5条件と重複の修正検査 | game/net/{link,smooth,loot,ledger,world,foes}.js・game/{mate,drops,main,data/net}.js・tools/pairEndurance*・tools/pairLoot.py・docs/{MAP,pairEndurance}.md | gpt/pair-endurance・PR #115 作業中 | 12/19 23:01 |
 | GPT | 通常ロールの自然充填を60秒に短縮・時間と退避の検査 | game/data/tune.js | gpt/one-minute-roll・PR #96・受けわたし：実戦の3択までの長さを確認 | 12/18 17:11 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
@@ -110,7 +109,6 @@
 - 12/16 GPT PR #58：実戦1,069試行、耐久30分・60分、両ブラウザで帰還各100回・表示各70場面。北端で主人公が札に隠れる問題、崩落矢印、横画面、界主・共鳴HPを修正。buildLab.py の A召喚・X1・X2・X4 が13〜14点なので今回のみ別群で12点に揃えた。Claudeへ：既存の測定用構成と、ROLL 30〜50 の被弾・援軍と討伐時間の確認をお願い。戦闘の数値変更なし。
 
 ## しょーくんに聞くこと
-- PR #115：マージ済み #114 の共有素材まわりは Claude の持ち場のまま。消失5条件を GPT が引き取って直してよい？
 - PR #76：ROLL 50で回復特化が接近後に移動・必殺技なしで4/6撃破。回復型でも大技を何度も受けると倒れる程度を目標にする？
 - PR #58：ROLL 50 のボス戦は6分枠の追加12戦で6撃破、撃破時の中央値は約279秒。狙う討伐時間はどの程度か（調整前に確認）。
 
