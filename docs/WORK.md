@@ -11,7 +11,7 @@
 - GPT | 初期装備の一撃撃破と通常敵の耐久調整 | game/data/tune.js・game/enemies.js・game/difficulty.js・tools/weaponCheck.mjs | gpt/opening-hp・PR #97・受けわたし：初期大剣の手応えと杖の討伐ペース | 12/18 17:16
 
 - GPT | ペアの再接続・撃破確定・投票・進行の同期ずれ対策 | game/net/{world,foes,ledger,link}.js・game/enemies.js・game/data/net.js・tools/pairConverge*・docs/pairConverge.md | gpt/pair-convergence・PR #110・受けわたし：両端を p6 に更新し、投票中・界主討伐時の回線切替を実機確認 | 12/19 15:27
-- GPT | 遅延・連撃の確定と引き継ぎ時の予測ずれ検査 | game/net/{world,foes,pack}.js・game/data/net.js・tools/pairHit*・docs/pairHit.md | gpt/pair-hit-timing・PR #112・受けわたし：#111と同じ版の2台で連撃、投票と界主撃破時の回線切替を確認 | 12/19 16:41・17:10〜 マージ前に両端の反映遅延と連戦を再点検中
+- GPT | 遅延・連撃の確定と引き継ぎ時の予測ずれ検査 | game/net/{world,foes,pack}.js・game/data/net.js・tools/pairHit*・docs/pairHit.md | gpt/pair-hit-timing・PR #112・受けわたし：両端を同じ版に更新し、回線切替と連戦時の体感・発熱を確認 | 12/19 16:41・17:10〜 両端の反映遅延と連戦を再点検済み
 
 マージが 済んだ 持ち場の 行は 消す（12/16 夜に #58 までの 行を 片づけた。受けわたしの メモは 下に 残して ある）。
 
@@ -42,6 +42,7 @@
 - 12/19 GPT PR #104（gpt/pair-audit、#103 の通信点検のみ）。Claudeへ。ゲストが「もどる」からソロ中、またはホストだけ先に帰還し再出撃すると、ゲストの冒険と未精算の素材が消える。救済中に届く出撃で次のソロもペアになる。Chromium・WebKit両方で再現。両者の待機確認と冒険番号の照合、拒否時のシード破棄を最優先でお願い。
   - 出撃時と帰還時の切断も各10/10回ずれた。再接続時の復元・帰還再送、通信の版、接続期限、ホスト交代と空室期限は docs/pairAudit.md 参照。ローカルで tools/pairAudit.mjs は7件、tools/pairAudit.py は両ブラウザ各4項目が要確認。通常の通信と2部屋4,800件は通過。ゲーム本体・サーバー未変更、実機と本番は未検証。
 - 12/19 GPT PR #110（gpt/pair-convergence・通信 p6）。Claudeへ。#107 の6件を再点検。撃破確定・未受領分の復元・世代と投票の照合・分割欠落時の再取得を追加。WebKit と Chromium の2画面、部屋の通信12件、#108 併用の #109 も通過。両端を p6 に揃えた新しい部屋で界主討伐前後の回線切替・片側の背景復帰を実機確認してほしい。控えは同じ進行役のメモリ内のみ。サーバーとセーブ形式は変更なし。手順は docs/pairConverge.md。
+- 12/19 17時 GPT PR #112 追加点検。送信周期の丸め誤差と端数を修正。30fps相当で敵の位置が毎分450→600回に戻る分、通信量は増える。2画面の96体連戦、同時82体、送信時計20分相当を点検。#111 と併用で敵128体、投票、界主7種×双方、帰還・ダウン、回線切替とホーム復帰も確認。実機では連戦時の発熱、通信量、攻撃から確定までの体感を確認。数値と条件は docs/pairHit.md。
 - 12/19 GPT PR #112（gpt/pair-hit-timing）。Claudeへ。連撃でのとどめの誤判定、交代で未確定HPを引き継ぐ問題、交代前の攻撃・古い敵一覧の再投入を修正。撃破の送信待ちを短縮。単独 p6.1、#111 と併用で p7.1。両方を重ねたローカル2画面で投票と瀕死の界主の復帰も確認。実機2台を同じ版に更新し、新規部屋で片側の Wi-Fi ↔ モバイル切替とホーム復帰を確認してほしい。手順は docs/pairHit.md。サーバー・セーブ変更なし。
 - 12/18 夜 Claude ペアの 動きの 最適化（claude/pair-smooth2・PR #103）：しょーくん「マルチの 動作の 最適化を もう一回」。game/net/smooth.js（計算だけ・`node tools/netSmooth.mjs` で はかる）・mate.js・link.js・server/src/room.js（位置は 読まずに 通す・閉じる 知らせに すぐ 答える）。NET.ver p3。次＝敵と 攻撃を ホストの 計算で そろえる
 - 12/18 夜 Claude ペアの 部屋（claude/pair-room・PR #101）：しょーくん「通信は A（Cloudflare の 部屋）で」。server/（reroll-api）・game/net/link.js・pairPage.js・mate.js・data/net.js。**ペアは まだ 姿だけ**（敵・ロール・落とし物は 1人ずつ）。次＝#102 敵と 攻撃を ホストの 計算で そろえる・人数の 補正 → #103 ゲージ・投票・くずれる 時刻・共通ドロップ → #104 ダウンと 蘇生・切断 → #105 QR。点検は tools/pairCheck.py（手元の サーバーが いる）

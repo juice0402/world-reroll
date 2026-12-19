@@ -43,6 +43,7 @@ export function closeWorld() {
 function setAuth(v) {
   W.auth = v; W.synced = v; W.quiet = W.diff = W.ackT = W.sentAck = 0;
   W.book = ledger(); W.collect = null; W.fastT = W.lastFrame = W.rejected = 0;
+  W.evLate = W.snapLate = 0;
   ctx.puppet = v ? null : FO.guestStep; ctx.onHit = v ? null : (e, d, x, z, src, meta) => FO.guestHit(e, d, x, z, src, meta, W.synced && link.s.on);
   ctx.aim = v ? FO.aim : null; ctx.farOf = v ? FO.farOf : null; ctx.marks = null;
   ctx.harm = v ? (d, name, move, x, z, r) => { W.out.push(r == null ? ['h', r1(d), name, move] : ['h', r1(d), name, move, r2(x), r2(z), r2(r)]); } : null;
@@ -61,10 +62,19 @@ function desync() {
   W.synced = false; W.askT = W.diff = 0; W.request++; W.collect = assemble();
 }
 
+// 定期便の締切を越えた端数は次回に使う。丸め誤差だけで1こま余計に待たない。
+// 残り0は初回・前倒し。休止中の便をまとめて送り直すことはしない。
+function prepareClock(timer, late, dt) {
+  const left = W[timer] - W[late];
+  W[late] = left > 0 ? Math.max(0, dt - left) : 0;
+  W[timer] = left <= dt + 1e-9 ? 0 : left;
+}
+
 // 撃破だけは次の描画で先に送る。大量撃破は同じ便にまとめ、優先送信の連発を防ぐ。
-function prioritize(dt, kill) {
+function prepareEvents(dt, kill) {
+  prepareClock('evT', 'evLate', dt);
   W.fastT -= dt;
-  if (kill && W.evT > dt && W.fastT <= 0) {
+  if (kill && W.evT > 0 && W.fastT <= 1e-9) {
     W.evT = 0;
     W.fastT = 1 / NET.evHz;
   }
@@ -80,8 +90,10 @@ export function tickWorld(dt) {
   if (W.auth) {
     ctx.marks = M.on && !M.down ? MARKS : null;
     if (R.roll !== W.roll) { W.roll = R.roll; ctx.crowd = there ? NET.pairHp : 1; }   // 人数の 補正は ロールごとに 決める
-    prioritize(dt, scan());
+    const killed = scan();
     if (!there || !link.s.on || !mate.on) { if (W.out.length) { W.out.length = 0; W.evN = (W.evN + 1) & 65535; } return; }   // 送れなかった 知らせ：番号だけ 進める（相手は ぬけに 気づいて そろえ直す）
+    prepareEvents(dt, killed);
+    prepareClock('snapT', 'snapLate', dt);
     if ((W.evT -= dt) <= 0) { W.evT = 1 / NET.evHz; flush(); }
     if ((W.snapT -= dt) <= 0) { W.snapT = 1 / NET.foeHz; link.bin(FO.hostSnap({ gen: W.gen, run: W.run, ev: W.evN, gauge: R.gauge })); }
     return;
@@ -104,7 +116,7 @@ export function tickWorld(dt) {
     }
     return;
   }
-  prioritize(dt, FO.pendingKill());
+  prepareEvents(dt, FO.pendingKill());
   if ((W.evT -= dt) <= 0) {
     W.evT = 1 / NET.evHz;
     const bins = [], st = FO.guestFlush(W.run, bins, W.gen);
