@@ -33,22 +33,27 @@ def show(p):
 
 
 def freeze(p):
-    # Chromium はブラウザ自身のページ凍結も併用し、JS と受信処理をまとめて止める。
+    # Chromium では片側の JavaScript をデバッガで止め、受信処理も止める。
     hide(p)
     if '--freeze' not in sys.argv:
         return None
-    p.evaluate("document.addEventListener('freeze',()=>q.frozen=true,{once:true})")
     session=p.context.new_cdp_session(p)
-    session.send('Page.setWebLifecycleState',{'state':'frozen'})
-    return session
+    session.send('Debugger.enable')
+    events=[]
+    session.on('Debugger.paused',lambda _:events.append('paused'))
+    session.on('Debugger.resumed',lambda _:events.append('resumed'))
+    session.send('Debugger.pause')
+    return session,events
 
 
-def thaw(p,session):
-    if session:
-        session.send('Page.setWebLifecycleState',{'state':'active'})
+def thaw(p,frozen):
+    if frozen:
+        session,events=frozen
+        session.send('Debugger.resume')
+        p.evaluate('1')
         session.detach()
-        assert p.evaluate('q.frozen')
-        print('OK Chromium のページ凍結と復帰',flush=True)
+        assert events==['paused','resumed'], events
+        print('OK Chromium 片側の JS 停止と復帰',flush=True)
     show(p)
 
 
