@@ -25,18 +25,38 @@ export function makeDrops() {
 }
 export function clearDrops() { L.length = 0; }
 const put = d => { L.push(d); ctx.onDrop && ctx.onDrop(d); };
+// ペアの拾得は吸い寄せ開始で確定。演出の終了・床崩壊・満杯による押し出しで再加算しない。
+export function credit(d) {
+  if (d.credited) return;
+  ctx.bag[d.it.id] = (ctx.bag[d.it.id] || 0) + d.amount;
+  d.credited = true;
+}
+function attract(d, to) {
+  d.mag = true; d.t = 0; d.to = to;
+  if (d.id && ctx.onGrab) credit(d);
+}
+// 演出だけ残っている枠は、同期で届いた本物の落とし物にゆずる。
+function freeSlot() {
+  if (L.length < CAP) return true;
+  const i = L.findIndex(d => d.credited || d.fall);
+  if (i < 0) return false;
+  L[i] = L[L.length - 1]; L.pop(); return true;
+}
 export function addDrop(o) {
-  if (L.length >= CAP) { ctx.bag[o.it.id] = (ctx.bag[o.it.id] || 0) + o.amount; return false; }   // 場所が ない ときは そのまま 持ち物へ（false を 返す）
+  if (!freeSlot()) { credit(o); return false; }   // 場所が ない ときは そのまま 持ち物へ（false を 返す）
   L.push({ y: .5, vy: 4.5, t: 0, mag: false, fall: false, pal: { a: o.it.c, w: 0xffffff }, ...o }); return true;
 }
-export function grab(id, to) { const d = L.find(d => d.id === id); if (!d || d.mag || d.fall) return; d.mag = true; d.t = 0; d.to = to; }
+export function grab(d, to) {
+  if (d.fall) credit(d);   // 床崩壊より遅れて届いた拾得
+  else if (!d.mag) attract(d, to);
+}
 
 // 数の 上限：ふつうの 落とし物は あきらめる・決まった 物（ボスの 素材・宝箱）は いちばん 古い ふつうの 物を 拾った ことに して 場所を あける
 function room(it, amount) {
-  if (L.length < CAP) return true; if (!it) return false;
+  if (L.length < CAP || (ctx.onDrop && freeSlot())) return true; if (!it) return false;
   const i = L.findIndex(d => !d.rare && !d.fall);
   if (i < 0) { ctx.bag[it.id] = (ctx.bag[it.id] || 0) + amount; share({ it, amount, rare: true, x: ctx.P.pos.x, z: ctx.P.pos.z, vx: 0, vz: 0 }); return false; }   // 場所が ない ときは そのまま 持ち物へ
-  const d = L[i]; ctx.bag[d.it.id] = (ctx.bag[d.it.id] || 0) + d.amount; ctx.onGrab && ctx.onGrab(d); L[i] = L[L.length - 1]; L.pop(); return true;
+  const d = L[i]; credit(d); ctx.onGrab && ctx.onGrab(d); L[i] = L[L.length - 1]; L.pop(); return true;
 }
 // 地面に 出さずに 持ち物へ 入れた 物も、ペアの 相手に 同じ 物が 入る ように 知らせる（出た＋拾った）
 function share(d) { if (ctx.onDrop) { ctx.onDrop(d); ctx.onGrab && ctx.onGrab(d); }
@@ -61,7 +81,7 @@ export function spawnItem(x, z, it, rare = true, multiplier = 1) {
   if (!room(it, amount)) return; const a = ctx.rnd() * 6.28, v = 1 + ctx.rnd() * 1.4;
   put({ x, z, y: .5, vy: 5, vx: Math.cos(a) * v, vz: Math.sin(a) * v, it, rare, amount, t: 0, mag: false, fall: false, pal: { a: it.c, w: 0xffffff } });
 }
-export function fallDrops(i) { for (const d of L) if (sideOf(d.x, d.z) === i) d.fall = true; }
+export function fallDrops(i) { for (const d of L) if (!d.credited && sideOf(d.x, d.z) === i) d.fall = true; }
 
 export function updDrops(dt) {
   const P = ctx.P; for (const group of groups) group.begin();
@@ -74,7 +94,7 @@ export function updDrops(dt) {
       if (dist < .45) { take(d); L[i] = L[L.length - 1]; L.pop(); continue; }
     } else {
       if (d.vy !== 0 || d.y > .3) { d.vy -= 18 * dt; d.y += d.vy * dt; d.x += d.vx * dt; d.z += d.vz * dt; if (d.y <= .3 && d.vy < 0) { d.y = .3; d.vy = 0; } }
-      if (!P.down && Math.hypot(P.pos.x - d.x, P.pos.z - d.z) < TUNE.magnet + ctx.B.S.magnet && d.t > .25) { d.mag = true; d.t = 0; ctx.onGrab && ctx.onGrab(d); }
+      if (!P.down && Math.hypot(P.pos.x - d.x, P.pos.z - d.z) < TUNE.magnet + ctx.B.S.magnet && d.t > .25) { attract(d, null); ctx.onGrab && ctx.onGrab(d); }
     }
     const rest = !d.fall && !d.mag && !d.vy, phase = ctx.t * 3 + d.vx * 5;
     const s = d.rare ? 1.38 : 1, y = d.y + (rest ? .12 + Math.sin(phase) * .055 : 0);
@@ -89,7 +109,7 @@ export function updDrops(dt) {
 }
 
 function take(d) {
-  ctx.bag[d.it.id] = (ctx.bag[d.it.id] || 0) + d.amount;
+  credit(d);
   if (d.rare) { sfx('rare'); ring(d.x, d.z, .22, 1.15, .32, 0xffe7a0, .8); burst(d.x, .7, d.z, d.it.c, 10, 3, .12, .6); ctx.onRare && ctx.onRare(d.it, d.amount); }
   else if (!d.to) sfx('pick');
 }

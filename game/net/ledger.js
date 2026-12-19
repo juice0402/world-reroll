@@ -29,14 +29,14 @@ export function assemble() {
   let batch;
   return ({ g, n, sy: s }) => {
     if (!Number.isInteger(s.of) || s.of < 1 || !Array.isArray(s.foes) || !Array.isArray(s.kills)) return;
-    if (s.i === 0 && s.R) batch = { g, n, of: s.of, R: s.R, next: 0, foes: [], kills: [] };
+    if (s.i === 0 && s.R) batch = { g, n, of: s.of, R: s.R, next: 0, foes: [], kills: [], loot: [] };
     if (!batch || batch.g !== g || batch.n !== n || batch.of !== s.of || batch.next !== s.i) {
       batch = null;
       return;
     }
     batch.foes.push(...s.foes);
     batch.kills.push(...s.kills);
-    if (s.loot) batch.loot = s.loot;   // 落とし物の 控え（game/net/loot.js）
+    if (Array.isArray(s.loot)) batch.loot.push(...s.loot);   // 落とし物の 控え（game/net/loot.js）
     if (++batch.next === batch.of) {
       const complete = batch;
       batch = null;

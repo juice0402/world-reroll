@@ -1,4 +1,4 @@
-"""ローカル2画面。p8の切断境界で拾得の欠落・重複、帰還後のセーブを調べる。"""
+"""ローカル2画面。p9の切断境界で拾得の欠落・重複、帰還後のセーブを調べる。"""
 import sys
 from playwright.sync_api import sync_playwright
 from pairAudit import API
@@ -13,6 +13,19 @@ INIT = """async()=>{
   p.net=p.tick;
   const {updMate,M}=await import('/game/mate.js');
   p.mate=M;
+  p.loot=await import('/game/net/loot.js');
+  // 写し→計算側の拾得通知、計算側→写しの受領通知を1回ずつ落とす。
+  const world=__link.world;
+  p.lost=p.claims=p.size=0;
+  __link.world=m=>{
+    p.size=Math.max(p.size,JSON.stringify(m).length);
+    if(m.ev?.some(e=>e[0]==='p'))p.claims++;
+    if(m.ev?.some(e=>e[0]===p.omit)){
+      p.lost++; const key=p.omit; p.omit=null;
+      m={...m,ev:m.ev.filter(e=>e[0]!==key)};
+    }
+    world(m);
+  };
   p.frame=()=>updMate(1/60);
   const send=__link.pos;
   p.packets=0;
@@ -71,6 +84,50 @@ def run(a,b):
     start(a,b)
     for p in (a,b): p.evaluate(INIT)
 
+    if '--handoff' in sys.argv:
+        # 同じ物を両方で回収。さらに旧進行役で生成・回収し、まだ通信に載っていない物を作る。
+        shared=item()
+        before=counts()
+        cut(a,b)
+        for p in (a,b): p.evaluate('id=>probe.take(id)',shared)
+        unseen=a.evaluate('probe.spawn()')
+        a.evaluate('id=>probe.take(id)',unseen)
+        tick(a,rounds=2)
+        b.evaluate('probe.tick(110)')
+        assert b.evaluate("probe.world.worldStat().startsWith('計算1')")
+        restore(a,b)
+        settle()
+        check('進行役交代中の同時拾得と片側で確定した分',diff(before),[2,2])
+        check('復帰後の進行役は1人',[p.evaluate('!__ctx.puppet') for p in (a,b)],[False,True])
+        for p in (a,b): p.evaluate('probe.at(-8,8)')
+        cut(b,a)
+        restore(b,a)
+        settle()
+        check('交代直後に再び切断しても増えない',diff(before),[2,2])
+
+        # 今度は写しが拾ったこまに帰還する。残る進行役も1回だけ回収する。
+        last=b.evaluate('probe.spawn()')
+        tick(b,a,rounds=4)
+        a.evaluate('id=>{probe.take(id);__ctx.onReturn()}',last)
+        b.wait_for_function('__link.mate()?.run!==__link.cur()')
+        check('写しの帰還直前の拾得が新進行役にも届く',b.evaluate('probe.count()')-before[1],3)
+        b.evaluate('__ctx.onReturn()')
+        check('再読込後の素材',[p.evaluate('''async()=>{
+          const {loadSave}=await import('/game/build.js');
+          return loadSave().mats[probe.key]||0
+        }''') for p in (a,b)],[3,3])
+        check('次のソロは従来通り演出終了で1度だけ回収',a.evaluate('''async()=>{
+          const D=await import('/game/drops.js');
+          __newRun(0);
+          const clear=!__ctx.onDrop&&!__ctx.onGrab&&!probe.loot.mine().length;
+          probe.spawn(); const d=__drops.at(-1);
+          probe.at(d.x,d.z);d.t=1;D.updDrops(.05);
+          const initial=probe.count();probe.fly();
+          return [clear,initial,probe.count()];
+        }'''),[True,0,1])
+        if failures: raise AssertionError(failures)
+        return
+
     # 進行役がいない間に相方だけが既存の物を拾う。敵やロールの変化はなし。
     id=item()
     before=counts()
@@ -118,9 +175,17 @@ def run(a,b):
         assert a.evaluate('probe.state()')==b.evaluate('probe.state()')
     check('交互に6回つなぎ直した後も二重回収なし',diff(before),[0,0])
     for p in (a,b): p.evaluate('probe.at(-8,8)')
-    if '--loot-boundaries' not in sys.argv:
-        if failures: raise AssertionError(failures)
-        return
+
+    before=counts()
+    first=item()
+    a.evaluate("probe.omit='pa'")
+    b.evaluate("probe.omit='p';probe.claims=0")
+    b.evaluate('id=>probe.take(id)',first)
+    tick(a,b,rounds=21)
+    settle()
+    check('拾得・受領の両方が1度ずつ消えても1個ずつ',diff(before),[1,1])
+    check('送信元ごとに1回だけ消失',[p.evaluate('probe.lost') for p in (a,b)],[1,1])
+    check('受領後は再送を止める',b.evaluate('probe.claims'),3)
 
     # 撃破通知に付かない後発の素材。切断中に出て拾われた場合と地面にある場合。
     before=counts()
@@ -158,11 +223,58 @@ def run(a,b):
     settle()
     check('切断中の320個連続拾得',diff(before),[320,320])
 
+    # 300件より前の同じ番号を再受信しても再び入らない。
+    before=counts()
+    for p in (a,b):
+        p.evaluate('id=>probe.loot.matePicked([[id,probe.key,1]])',first)
+    settle()
+    check('古い拾得の再送',diff(before),[0,0])
+
+    # 地面いっぱいの360個と直接袋に入る1個。途中の分割便を落としても再取得で復元する。
+    cut(b,a)
+    a.evaluate('probe.spawn(361)')
+    tick(a,rounds=3)
+    b.evaluate('''()=>{
+      const receive=__link.onWorld;
+      probe.missing=0;
+      __link.onWorld=m=>{
+        if(m.sy?.i===1 && !probe.missing){ probe.missing++; return }
+        receive(m);
+      };
+    }''')
+    restore(b,a)
+    tick(a,b,rounds=10)
+    check('分割された復帰通知を1通欠落',b.evaluate('probe.missing'),1)
+    check('満杯時に直接袋に入った1個',diff(before),[1,1])
+    floor='__drops.filter(d=>d.id&&!d.mag&&!d.fall).map(d=>d.id).sort((a,b)=>a-b)'
+    ground=a.evaluate(floor)
+    check('満杯時の地面360個が復元される',len(ground)==360 and ground==b.evaluate(floor),True)
+    b.evaluate('id=>{__ctx.B.S.magnet=6;probe.take(id);__ctx.B.S.magnet=0}',ground[0])
+    settle()
+    check('相方が満杯の地面を回収',diff(before),[361,361])
+    check('1通はサーバーの上限以内',all(p.evaluate('probe.size+40<=12000') for p in (a,b)),True)
+
+    # 相方が拾った瞬間に進行役側で床が崩れ、落下演出も終わってから通知が届く。
+    before=counts()
+    id=item()
+    b.evaluate('id=>probe.take(id)',id)
+    a.evaluate('id=>{probe.collapse(id);probe.fly()}',id)
+    settle()
+    check('崩壊より遅れた拾得',diff(before),[1,1])
+
     # 帰還時に飛行中の共有素材も保存したか。
     id=item()
     before=counts()
-    a.evaluate('id=>probe.take(id)',id)
-    tick(a,b,rounds=2)
+    # 進行役は吸い寄せ開始と同じこまに帰還。相方への通知は定期便を待てない。
+    a.evaluate('''async id=>{
+       const d=probe.here(id), D=await import('/game/drops.js');
+       probe.at(d.x,d.z); d.t=1; D.updDrops(.05);
+       if(!d.mag)throw Error('吸い寄せ開始前');
+       __ctx.onReturn();
+    }''',id)
+    b.wait_for_function('__link.mate()?.run!==__link.cur()')
+    check('拾得と同じこまに帰還した進行役',a.evaluate('__SAVE.mats[probe.key]||0'),before[0]+1)
+    check('受信側はまだ演出中',b.evaluate('id=>!!probe.here(id)?.mag',id),True)
     prev=b.evaluate('__SAVE.mats[probe.key]||0')
     b.evaluate('__ctx.onReturn()')
     saved=b.evaluate('''()=>JSON.parse(localStorage.getItem("world-reroll.save.v1")).mats[probe.key]||0''')
