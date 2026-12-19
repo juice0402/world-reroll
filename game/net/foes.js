@@ -41,6 +41,7 @@ const rec = e => {
   if (e.receipt) o.hit = e.receipt;
   if (e.big) o.b = e.big; if (e.enc) o.e = 1; if (e.festival) { o.f = e.festival; o.pl = e.pal; } if (e.prize) o.pz = e.prize;
   if (e.by && e.by.id) o.by = e.by.id; if (e.master && e.master.id) o.ms = e.master.id;
+  if (e.dp) o.dp = e.dp;   // たおして 出た 落とし物（game/net/loot.js）
   return o;
 };
 // 毎こま：新しい 敵に 番号を つけ（2人ぶんの HP に）、生まれた・たおした・消えた を out へ
@@ -58,7 +59,7 @@ export function hostScan(out, crowd, book) {
       if (!e.ko) { out.push(['x', e.id]); continue; }
       killed = true;
       const notice = ['k', e.id, by, r1(e.kx), r1(e.kz), book?.record(rec(e), by)];
-      if (e.receipt) notice.push(e.receipt);
+      if (e.receipt || e.dp) notice.push(e.receipt || null); if (e.dp) notice.push(e.dp);
       out.push(notice);
     }
   }
@@ -128,7 +129,7 @@ export function countDiff(n) {
   return n !== 0;
 }
 // 通信が切れている間に生まれて倒された敵も、同じ撃破処理を通す。
-export function confirm(id, by, kx, kz, o, hit = o?.hit) {
+export function confirm(id, by, kx, kz, o, hit = o?.hit, dp = o?.dp) {
   let e = byId.get(id);
   if (!e || e.hp <= 0 || e.fall) {
     if (!o) return false;
@@ -143,6 +144,7 @@ export function confirm(id, by, kx, kz, o, hit = o?.hit) {
     const q = pend.find(p => p.seq === seq)?.list.find(item => item.id === id);
     if (q) e.finHit = q.chain?.find(item => item.end >= hp) || q;
   }
+  if (dp) e.dp = dp;
   const roll = ctx.R.roll;
   if (e.big?.boss) ctx.R.roll = e.lv;
   try { guestKill(id, by, kx, kz); } finally { ctx.R.roll = roll; }
