@@ -65,6 +65,7 @@ export function hostScan(out, crowd, book) {
   return killed;
 }
 export const allRecs = () => foes.filter(e => e.id && e.hp > 0 && !e.fall).map(rec);
+export const living = () => { let n = 0; for (const e of foes) if (e.hp > 0 && !e.fall && !e.d.loot) n++; return n; };   // 生きて いる 敵（宝箱は 数えない）
 // 敵の まとめ（気づいて いない 敵と 宝箱は NET.idleEvery 回に 1回）
 export function hostSnap(h) {
   // 数値だけの作業行は使い回す。送信する ArrayBuffer は毎回独立
