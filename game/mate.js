@@ -1,5 +1,5 @@
 // ペアの 相手の ペンギン（冒険中）。自分の 位置を 送り、届いた 相手の 位置を なめらかな 動きに して 見せる（計算は net/smooth.js）
-// 敵と ロールは game/net/world.js が そろえる（#106・ここから 毎こま 呼ぶ。M＝敵が ねらう「相手の 代わり」）。落とし物は まだ 1人ずつ。?net=1 で 通信の 札（おくれ・ゆれ・計算か 写しか）
+// 敵と ロールは game/net/world.js が そろえる（#106・ここから 毎こま 呼ぶ。M＝敵が ねらう「相手の 代わり」）。落とし物の 共有は net/loot.js。?net=1 で 通信の 札（おくれ・ゆれ・計算か 写しか）
 import { ctx } from './state.js';
 import { NET } from './data/net.js';
 import { TUNE } from './data/tune.js';
@@ -10,11 +10,19 @@ import { buildPenguin, dress } from './penguin.js';
 import { posePenguin } from './poses.js';
 
 const track = createTrack(NET), clock = () => performance.now() / 1000;
+let receiving = -1, sending = -1;
 let pg = null, sendPos, lookKey = '', lastLook, seen = 0, tag = null, tagT = 0;
 
 link.onPos = m => {
   if (ctx.pair && m.r === link.cur() && m.s !== link.s.you && Number.isFinite(m.x) && Number.isFinite(m.z) &&
-      Number.isFinite(m.f) && Number.isFinite(m.c)) track.push(m, clock());
+      Number.isFinite(m.f) && Number.isFinite(m.c)) {
+    // 復帰直後は以前の回線の時計・予測を捨て、最初に届いた現在地から描き直す。
+    if (receiving !== link.session) {
+      receiving = link.session; track.reset(); seen = 0;
+      if (pg) pg.g.visible = false;
+    }
+    track.push(m, clock());
+  }
 };
 
 function wear() {
@@ -31,6 +39,7 @@ export const mateOf = () => pg;
 export const M = { pos: { x: 0, z: 0 }, down: false, on: false };   // 相手の いま 見えて いる 位置（敵の ねらい・game/net/foes.js の aim）
 export function openWorld() {
   M.on = M.down = false; seen = 0; track.reset();
+  receiving = sending = link.session;
   sendPos = ctx.pair ? createSender(NET) : null;
   open(M);
 }
@@ -50,8 +59,13 @@ export function updMate(dt) {
     tickWorld(dt);
     return;
   }
-  const now = clock(), msg = sendPos(ctx.P, dt, now, link.cur());
-  if (msg) link.pos(msg);
+  const now = clock();
+  if (link.s.on && link.mate().on) {
+    // 静止中も復帰した最初のこまで現在地を通知する。
+    if (sending !== link.session) { sending = link.session; sendPos = createSender(NET); }
+    const msg = sendPos(ctx.P, dt, now, link.cur());
+    if (msg) link.pos(msg);
+  }
   see(dt, now); tickWorld(dt);
 }
 function see(dt, now) {

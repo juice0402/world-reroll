@@ -6,14 +6,14 @@
   9 計算する 人が 入れかわっても、地面の 落とし物は ふえない・へらない。前の 世代の 物も 新しい 物も 2人に 入る
  10 「拾った」が 先に 届いても 入る・表に ない 物や こわれた 知らせは 出さない
 先に 手元の サーバーを 動かす：cd server && npm i && npm run public && npm run dev
-  python3 tools/pairLoot.py [http://127.0.0.1:8799]"""
+  python3 tools/pairLoot.py [http://127.0.0.1:8799] [--webkit]"""
 import sys
 from playwright.sync_api import sync_playwright
 
 BASE = next((a for a in sys.argv[1:] if a.startswith('http')), 'http://127.0.0.1:8799')
 ALIVE = "window.__ctx.foesList.filter(e=>e.hp>0&&!e.fall&&e.id)"
 GROUND = "()=>window.__drops.filter(d=>d.id&&!d.fall&&!d.mag).map(d=>d.id+':'+d.it.id+'x'+d.amount+(d.rare?'r':'')).sort().join()"
-TOTAL = "()=>Object.values(window.__ctx.bag).reduce((a,b)=>a+(b||0),0)+window.__drops.filter(d=>d.id&&!d.fall).reduce((a,d)=>a+d.amount,0)"   # 持ち物＋地面の 数（たおさない 間は 変わらない＝1回だけ 入った しるし）
+TOTAL = "()=>Object.values(window.__ctx.bag).reduce((a,b)=>a+(b||0),0)+window.__drops.filter(d=>d.id&&!d.fall&&!d.credited).reduce((a,d)=>a+d.amount,0)"   # 持ち物＋地面の 数（たおさない 間は 変わらない＝1回だけ 入った しるし）
 BAG = "()=>{const b=window.__ctx.bag,o={};for(const k of Object.keys(b).sort())if(b[k])o[k]=b[k];return JSON.stringify(o)}"
 
 BLOCK = "()=>{const l=window.__link;if(!l.__sy){l.__sy=l.onWorld;l.onWorld=m=>{if(!m.sy)l.__sy(m)}}}"   # そろえ直しの 便りだけ 受けとらない
@@ -59,8 +59,18 @@ def onto(pg, did):
     """落とし物の 上へ 行く"""
     pg.evaluate("(id)=>{const d=window.__drops.find(d=>d.id===id);window.__ctx.P.pos.set(d.x,0,d.z)}", did)
 
+def disconnect(b,a):
+    # WebKit の offline 設定だけでは localhost の通信が続く。実接続を閉じ、次の接続を保留する。
+    b.evaluate('window.oldWS=WebSocket;window.WebSocket=class {readyState=0;close(){}};__link.kick()')
+    a.wait_for_function('!__link.mate()?.on')
+
+def reconnect(b):
+    b.evaluate('()=>{window.WebSocket=oldWS;dispatchEvent(new Event("online"))}')
+    b.wait_for_function("window.__link.s.on", timeout=20000)
+
 with sync_playwright() as p:
-    br = p.chromium.launch(); errors = []
+    br = p.webkit.launch(executable_path=p.webkit.executable_path) if '--webkit' in sys.argv else p.chromium.launch()
+    errors = []
     try:
         a, b = open_page(br, errors, 'A'), open_page(br, errors, 'B')
         a.click('[data-a=pairMake]'); a.wait_for_selector('.pbig'); code = a.inner_text('.pbig').strip()
@@ -111,22 +121,20 @@ with sync_playwright() as p:
         assert a.evaluate("(k)=>window.__ctx.bag[k]||0", d3[1]) >= before + d3[2]
 
         print('  6 切れて いる 間の ホストの 分', flush=True)
-        b.context.set_offline(True); b.evaluate("window.__link.kick()")
+        disconnect(b,a)
         assert kill(a, 8) == 8; step((a,), 12, 3)
         d4 = a.evaluate("()=>{const d=window.__drops.filter(d=>d.id&&!d.mag);const x=d[d.length-1];return [x.id,x.it.id,x.amount]}")   # いま 出た ばかりの 物（ゲストは まだ 知らない）
         onto(a, d4[0]); step((a,), 12, 3); far((a,)); step((a,), 6, 2)
         assert not a.evaluate("(id)=>window.__drops.some(d=>d.id===id)", d4[0])
-        b.context.set_offline(False); b.evaluate("dispatchEvent(new Event('online'))")
-        b.wait_for_function("window.__link.s.on", timeout=20000)
+        reconnect(b)
         same(a, b, AB, GROUND, 'もどった あとの 地面'); bag4 = same(a, b, AB, BAG, 'もどった あとの 持ち物'); assert bag4 != bag3
 
         print('  7 切れて いる 間の ゲストの 分', flush=True)
-        b.context.set_offline(True); b.evaluate("window.__link.kick()")
+        disconnect(b,a)
         d5 = b.evaluate("()=>{const d=window.__drops.find(d=>d.id&&!d.rare&&!d.mag);return [d.id,d.it.id,d.amount]}")
         onto(b, d5[0]); step((b,), 12, 3); far((b,)); step((b,), 6, 2)
         assert not b.evaluate("(id)=>window.__drops.some(d=>d.id===id)", d5[0]) and a.evaluate("(id)=>window.__drops.some(d=>d.id===id)", d5[0])
-        b.context.set_offline(False); b.evaluate("dispatchEvent(new Event('online'))")
-        b.wait_for_function("window.__link.s.on", timeout=20000)
+        reconnect(b)
         until(AB, a, "(id)=>!window.__drops.some(d=>d.id===id)", 'ゲストが 切れて いる 間に 拾った 物が ホストにも 入る', arg=d5[0])
         same(a, b, AB, GROUND, 'ゲストが もどった あとの 地面'); bag5 = same(a, b, AB, BAG, 'ゲストが もどった あとの 持ち物'); assert bag5 != bag4
 

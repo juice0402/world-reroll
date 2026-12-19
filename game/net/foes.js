@@ -41,7 +41,7 @@ const rec = e => {
   if (e.receipt) o.hit = e.receipt;
   if (e.big) o.b = e.big; if (e.enc) o.e = 1; if (e.festival) { o.f = e.festival; o.pl = e.pal; } if (e.prize) o.pz = e.prize;
   if (e.by && e.by.id) o.by = e.by.id; if (e.master && e.master.id) o.ms = e.master.id;
-  if (e.dp) o.dp = e.dp;   // たおして 出た 落とし物（game/net/loot.js）
+  // 落とし物は通常の k にだけ添える。再取得では拾得・崩壊を反映した現在の床を送る。
   return o;
 };
 // 毎こま：新しい 敵に 番号を つけ（2人ぶんの HP に）、生まれた・たおした・消えた を out へ
@@ -129,7 +129,7 @@ export function countDiff(n) {
   return n !== 0;
 }
 // 通信が切れている間に生まれて倒された敵も、同じ撃破処理を通す。
-export function confirm(id, by, kx, kz, o, hit = o?.hit, dp = o?.dp) {
+export function confirm(id, by, kx, kz, o, hit = o?.hit, dp = null) {
   let e = byId.get(id);
   if (!e || e.hp <= 0 || e.fall) {
     if (!o) return false;

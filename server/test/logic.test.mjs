@@ -89,3 +89,34 @@ test('だれも いない まま 30分で 古くなる', () => {
   drop(r, 0, 10); assert.ok(!stale(r, 10 + LIMIT.idleMs)); assert.ok(stale(r, 11 + LIMIT.idleMs));
   assert.equal(nextSweep(r, 60e3), 10 + LIMIT.idleMs + 500);   // 次に 見るのは、さいごの 人が 出てから 30分
 });
+
+test('冒険中に両回線が落ちても、どちらが先に戻っても同じ2席と冒険を復元する', () => {
+  for (const firstOut of [0, 1]) for (const firstIn of [0, 1]) {
+    const r = pair();
+    go(r, 0, { seed: 777, start: 10 }, 3);
+    drop(r, firstOut, 4); drop(r, 1 - firstOut, 5);
+    assert.equal(nextSweep(r, 5), 5 + LIMIT.idleMs + 500);
+    assert.ok(stale(r, nextSweep(r, 5)));
+    assert.equal(join(r, M(3), 6).err, 'full');
+    for (const i of [firstIn, 1 - firstIn]) {
+      assert.deepEqual(join(r, { ...M(i + 1), ready: 0, done: 0 }, 7), {seat:i,fresh:false});
+    }
+    assert.deepEqual([r.phase, r.run, r.seed, r.start], ['run', 1, 777, 10]);
+    assert.deepEqual(r.seats.map(s => s.run), [1, 1]);
+    end(r, 0, 1, 8); end(r, 1, 1, 9);
+    assert.equal(r.phase, 'lobby');
+  }
+});
+
+test('両回線の切断中に終えた冒険には戻さない', () => {
+  for (const first of [0, 1]) {
+    const r = pair();
+    go(r, 0, { seed: 1 }, 3);
+    drop(r, 0, 4); drop(r, 1, 5);
+    for (const i of [first, 1 - first]) join(r, { ...M(i + 1), done: 1 }, 6);
+    assert.equal(r.phase, 'lobby');
+    assert.deepEqual(r.seats.map(s => s.run), [0, 0]);
+    assert.ok(go(r, 0, { seed: 2 }, 7).ok);
+    assert.deepEqual(r.seats.map(s => s.run), [2, 2]);
+  }
+});
