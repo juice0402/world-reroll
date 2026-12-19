@@ -9,6 +9,8 @@
 
 - GPT | 初期装備の一撃撃破と通常敵の耐久調整 | game/data/tune.js・game/enemies.js・game/difficulty.js・tools/weaponCheck.mjs | gpt/opening-hp・PR #97・受けわたし：初期大剣の手応えと杖の討伐ペース | 12/18 17:16
 
+- GPT | ペアの再接続・撃破確定・投票・進行の同期ずれ対策 | game/net/{world,foes,ledger}.js・game/{enemies,roll}.js・game/data/net.js・tools/pairConverge*・docs/pairConverge.md | gpt/pair-convergence | 12/19 15:27
+
 マージが 済んだ 持ち場の 行は 消す（12/16 夜に #58 までの 行を 片づけた。受けわたしの メモは 下に 残して ある）。
 
 - GPT | 序盤の群れ・中ボス・希少種 | game/data/tune.js・game/{adventure,enemies,rare}.js・tools/rareCheck.py | gpt/encounter-pace・PR #98・受けわたし：初回の包囲と途中開始の特別な敵を実機確認 | 12/18 17:50
