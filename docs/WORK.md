@@ -6,7 +6,6 @@
 - **Claude（Fable）**（12/16〜）← しょーくんが決める。リーダーが根幹（設計・中心のコード）を持つ。もう片方は持ち場をもらった所だけ作るか、見る係
 
 ## 持ち場（さわっている所）
-- GPT | ペアの位置表示・同期の軽量化と比較計測 | game/mate.js・game/net/{smooth,foes,pack}.js・game/data/tune.js・tools/pairLatency*・docs/pairLatency.md | gpt/pair-latency | 12/19 14:49
 
 - GPT | 初期装備の一撃撃破と通常敵の耐久調整 | game/data/tune.js・game/enemies.js・game/difficulty.js・tools/weaponCheck.mjs | gpt/opening-hp・PR #97・受けわたし：初期大剣の手応えと杖の討伐ペース | 12/18 17:16
 
@@ -19,6 +18,8 @@
 | GPT | 通常ロールの自然充填を60秒に短縮・時間と退避の検査 | game/data/tune.js | gpt/one-minute-roll・PR #96・受けわたし：実戦の3択までの長さを確認 | 12/18 17:11 |
 
 - GPT | 深層の群れ・増援位置の微調整 | game/data/tune.js・game/enemies.js・tools/{foeBalance,rareCheck,soloField}.py | gpt/deep-hordes・PR #99・受けわたし：40・50開始の連続撃破と端末の発熱を実機確認 | 12/18 18:40・追調整18:51
+
+- GPT | ペアの位置表示・同期の軽量化と比較計測 | game/mate.js・game/net/{smooth,foes}.js・tools/pairLatency*・docs/pairLatency.md | gpt/pair-latency | 12/19 14:49
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
