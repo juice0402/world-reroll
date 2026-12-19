@@ -11,6 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | 両端同時切断でゲストの冒険番号が消える問題（部屋の参加判定） | server/src/logic.js・server/test/logic.test.mjs・tools/pairAudit.mjs | gpt/pair-endurance・PR #115 作業中 | 12/19 23:13 |
 | GPT | #114 の共有素材を引き取り（しょーくん了承）・回線切替・移動同期・消失5条件と重複の修正検査 | game/net/{link,smooth,loot,ledger,world,foes}.js・game/{mate,drops,main,data/net}.js・tools/pairEndurance*・tools/pairLoot.py・docs/{MAP,pairEndurance}.md | gpt/pair-endurance・PR #115 作業中 | 12/19 23:01 |
 | GPT | 通常ロールの自然充填を60秒に短縮・時間と退避の検査 | game/data/tune.js | gpt/one-minute-roll・PR #96・受けわたし：実戦の3択までの長さを確認 | 12/18 17:11 |
 
