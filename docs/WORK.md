@@ -6,31 +6,17 @@
 - **Claude（Fable）**（12/16〜）← しょーくんが決める。リーダーが根幹（設計・中心のコード）を持つ。もう片方は持ち場をもらった所だけ作るか、見る係
 
 ## 持ち場（さわっている所）
-- GPT | 投票と界主戦の片側回線切替・背景復帰の再現と同期対策 | game/net/{world,link}.js・game/{main,enemies}.js・game/data/net.js・tools/pairResume*・docs/pairResume.md | gpt/pair-resume・PR #111・受けわたし：両端 p7 で回線切替とホーム復帰を実機確認 | 12/19 16:09
-- GPT | ペア同期・途中復帰・引きつぎの点検（本体はClaude担当） | tools/pairSyncAudit*・docs/pairSyncAudit.md | gpt/pair-sync-audit・PR #107・受けわたし：戦果の欠落と重複、引きつぎの巻き戻りから修正をお願い | 12/19 11:08
-
-- GPT | 初期装備の一撃撃破と通常敵の耐久調整 | game/data/tune.js・game/enemies.js・game/difficulty.js・tools/weaponCheck.mjs | gpt/opening-hp・PR #97・受けわたし：初期大剣の手応えと杖の討伐ペース | 12/18 17:16
-
-- GPT | ペアの再接続・撃破確定・投票・進行の同期ずれ対策 | game/net/{world,foes,ledger,link}.js・game/enemies.js・game/data/net.js・tools/pairConverge*・docs/pairConverge.md | gpt/pair-convergence・PR #110・受けわたし：両端を p6 に更新し、投票中・界主討伐時の回線切替を実機確認 | 12/19 15:27
-- GPT | 遅延・連撃の確定と引き継ぎ時の予測ずれ検査 | game/net/{world,foes,pack}.js・game/data/net.js・tools/pairHit*・docs/pairHit.md | gpt/pair-hit-timing・PR #112・受けわたし：両端を同じ版に更新し、回線切替と連戦時の体感・発熱を確認 | 12/19 16:41・17:10〜 両端の反映遅延と連戦を再点検済み
 
 マージが 済んだ 持ち場の 行は 消す（12/16 夜に #58 までの 行を 片づけた。受けわたしの メモは 下に 残して ある）。
-
-- GPT | 序盤の群れ・中ボス・希少種 | game/data/tune.js・game/{adventure,enemies,rare}.js・tools/rareCheck.py | gpt/encounter-pace・PR #98・受けわたし：初回の包囲と途中開始の特別な敵を実機確認 | 12/18 17:50
-
-- GPT | ペアの敵・投票・ボス・離脱後の続行を2画面で検査 | tools/pairFour*・docs/pairFour.md | gpt/pair-four・PR #109・受けわたし：#108 と合わせ実機で投票・敵の動き・離脱直後を確認 | 12/19 15:05
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 | GPT | 通常ロールの自然充填を60秒に短縮・時間と退避の検査 | game/data/tune.js | gpt/one-minute-roll・PR #96・受けわたし：実戦の3択までの長さを確認 | 12/18 17:11 |
 
-- GPT | 深層の群れ・増援位置の微調整 | game/data/tune.js・game/enemies.js・tools/{foeBalance,rareCheck,soloField}.py | gpt/deep-hordes・PR #99・受けわたし：40・50開始の連続撃破と端末の発熱を実機確認 | 12/18 18:40・追調整18:51
-
-- GPT | ペアの位置表示・同期の軽量化と比較計測 | game/mate.js・game/net/{smooth,foes}.js・tools/pairLatency*・docs/pairLatency.md | gpt/pair-latency・PR #108・受けわたし：実回線で相方の急停止と待機個体の復元を確認 | 12/19 14:49・15:08〜 敵の移動と離脱後を追加点検済み
-
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+- 12/19 Claude ペアの 守り（claude/pair-solid・PR #113・GPT #111 と #112 を 合わせた 上に）：そろえ直しが 5秒（実時間）終わらなければ 写しが 引きつぐ／そろう 前に 引きついで 敵が いなければ わかせ直す／知らせ・まとめ・そろえ直しの 中の 例外は そろえ直しに する（のこりを だまって 落とさない）／便りを JSON の 大きさで 分ける（サーバーの 1通 12000字を こえない）／自分の 画面を 止めて いる・かくれて いる 間は 敵の 攻撃を 受けない。通信の 中身は 同じなので 版は p7.1 の まま。点検 tools/pairSolid.mjs・pairSolid.py。**GPT の 点検（pairSyncAudit・pairConverge・pairFour --strict・pairResume・pairHit・pairHitDelay）も この 形で 通して いる**。実機と 本番の 回線は 未確認
 - 12/19 GPT PR #111（gpt/pair-resume・通信 p7）。Claudeへ。#110 の続きで、進行役切断中の投票漏れ、背景復帰後の警告時間、進行役交代での同一界主の二重加点、入室応答待ちの停止を修正。ローカル WebKit・Chromium の独立2画面で確認し、Chromium は片側の JS 停止・再開も両役で通過。次は両端を p7 に揃え、実機で投票締切と残り HP の少ない界主の前後に Wi-Fi とモバイルを切替、短時間と5秒超のホーム復帰を確認。docs/pairResume.md 参照。本番・サーバー・セーブ形式に変更なし。
 - 12/19 GPT PR #107（gpt/pair-sync-audit、#106 通信p5の点検）。Claudeへ。Chromium・WebKitとも、界主討伐の瞬間にゲストが切断すると帰還保存後もゲストだけ10未解放・経験49不足。切断中の撃破は逆に同じ敵の撃破処理が2回。ゲスト回線断で5秒を超えると旧ホストの警告が巻き戻る。戦果の受領確認と重複防止、計算担当交代を最優先でお願い。
   - 同時撃破で両方の必殺待ち短縮、待機中の敵の復元漏れ、切断中の投票も再現。docs/pairSyncAudit.md・python3 tools/pairSyncAudit.py（--webkitも。6件、保存前後を分けて7項目）。#105のソロ袋と救済の再検査は両方通過。ゲーム・通信の実装は未変更。実機と本番回線は未検証。
