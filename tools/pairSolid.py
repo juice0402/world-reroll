@@ -39,6 +39,13 @@ def until(pages, pg, js, what, tries=120, arg=None):
         step(pages)
     raise AssertionError('待っても ならない：' + what + ''.join('\n ' + str(stat(p)) + ' 敵 ' + str(p.evaluate(f"{ALIVE}.length")) for p in pages))
 
+def wait_stat(pages, pg, text):
+    """通信の 札は 0.5秒ごとに 書きかわるので、なるまで 待つ"""
+    for _ in range(60):
+        if text in pg.evaluate(TAG): return
+        step(pages)
+    raise AssertionError(f'札が {text} に ならない：' + pg.evaluate(TAG))
+
 def same_ids(a, b, pages, what):
     for _ in range(80):
         ia, ib = a.evaluate(IDS), b.evaluate(IDS)
@@ -61,7 +68,7 @@ with sync_playwright() as p:
             pg.evaluate("()=>{const c=window.__ctx;c.P.hp=c.P.max=99999;c.B.S.atk=0;window.__tune.spawnPerSec=0}")
         AB = (a, b)
         same_ids(a, b, AB, 'はじめ')
-        step(AB, 6, 2); assert stat(a)[0] == '計算' and stat(b)[0] == '写し', (stat(a), stat(b))
+        wait_stat(AB, a, '計算0'); wait_stat(AB, b, '写し0')
 
         print('  1 大量の 知らせ', flush=True)
         s0 = stat(b)[2]
@@ -95,7 +102,7 @@ with sync_playwright() as p:
         b.evaluate(UNBLOCK)
         until(AB, a, "!!window.__ctx.puppet", '元の 計算は 写しに なる')
         same_ids(a, b, AB, '引きついだ あと')
-        assert stat(b)[0] == '計算' and stat(a)[0] == '写し' and stat(b)[1] == stat(a)[1] == 1, (stat(a), stat(b))
+        wait_stat(AB, b, '計算1'); wait_stat(AB, a, '写し1')   # 世代は 2人とも 1
 
         print('  5 敵を 持たずに 引きつぐ', flush=True)
         until(AB, a, "window.__ctx.R.phase==='hunt'", '狩りの 間')
