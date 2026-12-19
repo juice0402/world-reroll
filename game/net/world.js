@@ -48,13 +48,28 @@ function setAuth(v) {
   ctx.harm = v ? (d, name, move, x, z, r) => { W.out.push(r == null ? ['h', r1(d), name, move] : ['h', r1(d), name, move, r2(x), r2(z), r2(r)]); } : null;
   ctx.fxTap = v ? (k, ...a) => { W.out.push(k === 'w' ? ['w', r2(a[0]), r2(a[1]), r2(a[2]), r2(a[3]), (a[4] && a[4].id) || 0] : ['r', r2(a[0]), r2(a[1]), r2(a[2]), r2(a[3]), r2(a[4]), a[5], a[6]]); } : null;
   ctx.onShots = v ? (SH, from) => { for (let i = from; i < SH.length; i++) { const s = SH[i]; W.out.push(['b', r2(s.x), r2(s.z), r2(s.vx), r2(s.vz), r1(s.dmg), s.shooter]); } } : null;
-  ctx.onRoll = v ? what => { const R = ctx.R; W.out.push(what === 'warn' ? ['rw', R.side, R.warn, R.cands, R.rares, R.post ? 1 : 0, R.bossKills, R.roll, R.seed] : ['rf', R.pick, R.seed + 1]); } : null;
+  ctx.onRoll = v ? what => { W.evT = 0; const R = ctx.R; W.out.push(what === 'warn' ? ['rw', R.side, R.warn, R.cands, R.rares, R.post ? 1 : 0, R.bossKills, R.roll, R.seed] : ['rf', R.pick, R.seed + 1]); } : null;
   ctx.onPick = id => { if (W.auth) W.out.push(['rp', id]); else if (W.synced) vote(id); };
   ctx.onStatus = v ? FO.ownStatus : (e, k) => { if (W.synced && link.s.on) FO.guestStatus(e, k); };
   ctx.onDot = v ? e => FO.mateDot(e, 'psn') || W.dot(e) : W.dot; ctx.onBurn = v ? e => FO.mateDot(e, 'brn') || W.burn(e) : W.burn;
 }
 const say = ev => link.world({ r: W.run, g: W.gen, ev });
 const vote = id => say([['v', id, ctx.R.roll, ctx.R.seed]]);
+// どちらの回線が戻ったときも、次の描画を待たず最後の投票を再送。
+// 締切後・違う世代やロールの票は受け手で除外する。
+link.onRejoin = () => {
+  const R = ctx.R;
+  if (W.on && !W.auth && link.mate()?.run === W.run && R?.phase === 'warn' && R.pick) vote(R.pick);
+};
+// 画面停止中に切断通知がなくても、崩壊や界主討伐をまたいだ可能性がある。
+export function resumeWorld() {
+  if (W.on && !W.auth) { W.quiet = 0; desync(); }
+}
+function alignWarn(t) {
+  const R = ctx.R;
+  R.t = t;
+  if (sideState(R.side) === 'warn') F.sides[R.side].t = t;
+}
 const scan = () => FO.hostScan(W.out, ctx.crowd, link.mate()?.run === W.run ? W.book : null);
 function desync() {
   if (W.synced) W.slips++;
@@ -74,7 +89,12 @@ export function tickWorld(dt) {
     scan();
     if (!there || !link.s.on || !mate.on) { if (W.out.length) { W.out.length = 0; W.evN = (W.evN + 1) & 65535; } return; }   // 送れなかった 知らせ：番号だけ 進める（相手は ぬけに 気づいて そろえ直す）
     if ((W.evT -= dt) <= 0) { W.evT = 1 / NET.evHz; flush(); }
-    if ((W.snapT -= dt) <= 0) { W.snapT = 1 / NET.foeHz; link.bin(FO.hostSnap({ gen: W.gen, run: W.run, ev: W.evN, gauge: R.gauge })); }
+    if ((W.snapT -= dt) <= 0) {
+      W.snapT = 1 / NET.foeHz;
+      // 警告中は満タン固定のゲージ欄を経過割合に使う。段階変更の通知は先に送る。
+      const gauge = R.phase === 'warn' ? Math.min(1, R.t / R.warn) : R.gauge;
+      link.bin(FO.hostSnap({ gen: W.gen, run: W.run, ev: W.evN, gauge }));
+    }
     return;
   }
   // 自分の切断時間は相手の沈黙に含めない。部屋が終了した場合は手元で続ける。
@@ -138,7 +158,9 @@ link.onBin = b => {
     if (ahead(u.h.ev, W.got)) desync();   // 通知が抜けた。古い位置の便だけなら読み飛ばす
     return;
   }
-  if (ctx.R.phase === 'hunt') ctx.R.gauge = u.h.gauge;
+  const R = ctx.R;
+  if (R.phase === 'hunt') R.gauge = u.h.gauge;
+  if (R.phase === 'warn' && Math.abs(R.t - R.warn * u.h.gauge) > 1 / NET.foeHz) alignWarn(R.warn * u.h.gauge);
   const missing = FO.guestSnap(u);
   // 待機中の敵は間引かれても総数には含まれる。単発の差では全件を要求しない。
   W.diff = ctx.R.phase !== 'fall' && FO.countDiff(u.h.count) ? W.diff + 1 : 0;
@@ -221,7 +243,7 @@ function syncRoll(h) {
   Object.assign(R, { bossDown: !!h.down, kingReady: !!h.king, roll: h.roll, next: h.next, seed: h.seed, post: !!h.post, resoOn: !!h.reso, bossKills: h.bk | 0 });
   if (h.phase === 'warn') {
     if (!sameVote) openWarn(h.side, h.warn, h.cands, h.rares || {}, h.t);
-    R.t = h.t; R.mate = h.pick || null;
+    alignWarn(h.t); R.mate = h.pick || null;
     if (!R.pick) R.pick = h.mate || null;
     if (R.pick && R.pick !== h.mate) vote(R.pick);
   }

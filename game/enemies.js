@@ -179,6 +179,19 @@ export function hitFoe(e, dmg, kx, kz, src, meta) {
   const kb = e.d.boss ? .12 : 1;   // ボスは ほとんど はじかれない
   e.hp -= dmg; e.fl = 1; e.kx += kx * kb; e.kz += kz * kb; if (e.pk) e.pk.aggro = true;
   if (e.hp > 0) { e.st = 1; sfx('hit'); return false; }   // よろめく
+  // 進行役の交代で通信の撃破番号は振り直される。交代直前に受け取った
+  // 同じ界主の戦果は、冒険内の出現ロールと種類で二重計上を防ぐ。
+  if (ctx.pair && e.big?.boss) {
+    const R = ctx.R, key = (e.lv ?? R.roll) + ':' + e.k;
+    const credited = R.creditedBoss ??= new Set();
+    if (credited.has(key)) {
+      e.dead = -1; e.ko = src;
+      ctx.bigs = ctx.bigs.filter(o => o !== e);
+      if (R.phase === 'boss') R.bossDown = true;
+      return true;
+    }
+    credited.add(key);
+  }
   finishStart(e,meta,kx,kz);
   if(!e.d.loot)burst(e.x, .4, e.z, e.pal.a, 5, 3.5, .13, .4);
   e.dead = 0; e.vx = e.vz = 0; e.mode = 'walk'; e.ko = src;   // たおれる 動き（game/foelook.js）→ 最後に 淡い つぶで 消える
