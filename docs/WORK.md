@@ -11,7 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | ペア最終点検（過負荷・致死と撃破の境目・投票締切・回線切替）と再現箇所の修正 | game/net/{link,world,foes,ledger,loot,vote}.js・game/{mate,data/net,main（ダウン精算の判定のみ）}.js・tools/pairEdge*・tools/pairLoot.py（床境界の照合）・docs/{MAP,pairEdge}.md | gpt/pair-endurance・PR #115 作業中 | 12/20 00:39 |
+| GPT | ペア最終点検（過負荷・致死と撃破の境目・投票締切・回線切替）と再現箇所の修正 | game/net/{link,world,foes,ledger,loot,vote}.js・game/{mate,data/net,main（ダウン精算の判定のみ）}.js・tools/pairEdge*・tools/pairFourMotion.py（受信が乱れる時の歩行）・tools/pairLoot.py（床境界の照合）・docs/{MAP,pairEdge}.md | gpt/pair-endurance・PR #115 作業中 | 12/20 00:39 |
 | GPT | #114 の共有素材を引き取り（しょーくん了承）・復帰と移動同期・共有素材の消失と重複の防止 | game/net/{link,smooth,loot,ledger,world,foes}.js・game/{mate,drops,data/net}.js・server/{src/logic.js,test/logic.test.mjs}・tools/pairEndurance*・tools/pairLoot.py・tools/pairAudit.mjs・docs/{MAP,pairEndurance}.md | gpt/pair-endurance・PR #115・受けわたし：2人ともp9に更新して新しい部屋で実機確認 | 12/19 23:01 |
 | GPT | 通常ロールの自然充填を60秒に短縮・時間と退避の検査 | game/data/tune.js | gpt/one-minute-roll・PR #96・受けわたし：実戦の3択までの長さを確認 | 12/18 17:11 |
 
