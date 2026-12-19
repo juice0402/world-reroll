@@ -12,6 +12,7 @@
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 | Claude | ペアの 落とし物を 共通に（通信 p8） | game/net/loot.js（新）・net/world.js・net/foes.js・net/ledger.js・drops.js・data/net.js・data/words.js・main.js（dev の 口 1つ）・tools/pairLoot.py | claude/pair-loot・PR #114 | 12/19 夜 |
+| GPT | p8 再接続・移動同期と共有報酬の耐久検査 | game/net/{link,smooth}.js・game/mate.js・tools/pairEndurance*・docs/pairEndurance.md | gpt/pair-endurance | 12/19 22:30 |
 | GPT | 通常ロールの自然充填を60秒に短縮・時間と退避の検査 | game/data/tune.js | gpt/one-minute-roll・PR #96・受けわたし：実戦の3択までの長さを確認 | 12/18 17:11 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
