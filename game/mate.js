@@ -34,13 +34,22 @@ export function openWorld() {
   sendPos = ctx.pair ? createSender(NET) : null;
   open(M);
 }
-export function hideMate() { if (pg) pg.g.visible = false; track.reset(); }
+export function hideMate() {
+  if (pg) pg.g.visible = false;
+  M.on = M.down = false; seen = 0; track.reset();
+}
 
 // 冒険が 終わった：自分が 終えた ことを 部屋へ（2人とも 終えたら 部屋は ロビーへ もどる）
 export function endMate() { if (!ctx.pair) return; ctx.pair = false; hideMate(); closeWorld(); link.end(); }
 
 export function updMate(dt) {
   if (!ctx.pair || ctx.mode !== 'battle') { if (pg && pg.g.visible) hideMate(); return; }
+  // 終了通知が届いた相手は無受信の猶予を待たず外す。残った側の世界は更新し続ける
+  if (link.mate()?.run !== link.cur()) {
+    if (M.on || track.run() !== -1) hideMate();
+    tickWorld(dt);
+    return;
+  }
   const now = clock(), msg = sendPos(ctx.P, dt, now, link.cur());
   if (msg) link.pos(msg);
   see(dt, now); tickWorld(dt);

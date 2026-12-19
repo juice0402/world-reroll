@@ -91,7 +91,7 @@ export function guestSpawn(o) {
   let e = byId.get(o.i);
   if (!e) { e = spawnFoe(o.k, o.d, o.x, o.z, null, 0, 2); if (!e) return; byId.set(o.i, e); } else if (e.hp <= 0) return;
   missing.delete(o.i);
-  Object.assign(e, { id: o.i, lv: o.l, level: difficulty(o.l || 0), hp: o.h, max: o.m, pow: o.p, drop: o.dr, pk: { aggro: false }, gap: 0, nvx: 0, nvz: 0, nry: e.ry, kr: 2, sk: 0, snapAt: T, seenT: T, pend: 0, mark: 1 });
+  Object.assign(e, { id: o.i, lv: o.l, level: difficulty(o.l || 0), hp: o.h, max: o.m, pow: o.p, drop: o.dr, pk: { aggro: false }, gap: 0, netSpan: 0, nvx: 0, nvz: 0, nry: e.ry, kr: 2, sk: 0, snapAt: T, seenT: T, pend: 0, mark: 1 });
   if (!(o.dr > 0)) e.y = 0;
   if (o.f) { e.festival = o.f; if (o.pl) e.pal = o.pl; } if (o.pz) e.prize = o.pz;
   if (o.by) e.by = byId.get(o.by) || null; if (o.ms) e.master = byId.get(o.ms) || null;
@@ -125,11 +125,16 @@ export function guestSnap(u) {
     if (hp < e.hp - e.max / 20000 - .01) { e.fl = Math.max(e.fl, .7); e.st = Math.max(e.st, .6); }   // 相手が 当てた
     e.hp = hp;
     const gap = Math.max(.06, Math.min(.6, T - e.snapAt)), dx = s.x - e.x, dz = s.z - e.z; e.snapAt = T;
-    if (dx * dx + dz * dz > 25 || e.drop > 0) { e.x = s.x; e.z = s.z; e.nvx = e.nvz = e.vx = e.vz = 0; e.gap = 0; }
-    // 気づいた直後は待機中の長い間隔を引きずらず、通常の1回分で寄せる
-    else {
-      const waking = !e.pk.aggro && (f & FLAG.aggro);
-      e.gap = waking ? 1 / NET.foeHz : Math.max(gap, 1 / NET.foeHz);
+    const interval = 1 / NET.foeHz, active = !!(f & FLAG.aggro);
+    const walking = active && e.pk.aggro && !s.mode && !(f & (FLAG.aim | FLAG.tell | FLAG.fall | FLAG.frz));
+    if (dx * dx + dz * dz > 25 || e.drop > 0) {
+      e.x = s.x; e.z = s.z; e.nvx = e.nvz = e.vx = e.vz = e.gap = e.netSpan = 0;
+    } else {
+      // 歩行中は直近の長い受信間隔を覚え、短い便の直後に止まるのを防ぐ。
+      // 余裕は最大1便分。予兆や突進、気づいた瞬間には持ち越さず、届いた位置も越えない。
+      const extra = Math.max(0, (e.netSpan || 0) - interval);
+      e.netSpan = walking ? Math.min(2 * interval, Math.max(gap, interval + extra * (1 - gap / 2))) : 0;
+      e.gap = active ? e.netSpan || interval : Math.max(gap, interval);
       e.vx = e.nvx = dx / e.gap; e.vz = e.nvz = dz / e.gap;
     }
     e.nry = s.ry; e.pk.aggro = !!(f & FLAG.aggro); e.alt = !!(f & FLAG.alt);
@@ -150,7 +155,12 @@ export function guestSnap(u) {
 export function guestStep(e, dt) {
   if (lastSnap - e.seenT > NET.foeGone) { e.hp = 0; e.dead = -1; return; }   // ホストの 所から いなく なった
   if (e.frz > 0) e.frz -= dt; if (e.psn > 0) e.psn -= dt; if (e.brn > 0) e.brn -= dt;
-  if (e.gap > 0) { const k = Math.min(dt, e.gap); e.x += e.nvx * k; e.z += e.nvz * k; if ((e.gap -= dt) <= 0) e.vx = e.vz = 0; }
+  if (e.gap > 0) {
+    const k = Math.min(dt, e.gap);
+    e.x += e.nvx * k; e.z += e.nvz * k; e.gap -= k;
+    // 描画の歩行判定はこのこまに進んだ速さ。到着したこまで足だけ止めない
+    if (k < dt) { e.vx = e.nvx * (k / dt); e.vz = e.nvz * (k / dt); }
+  } else e.vx = e.vz = 0;
   e.x += e.kx * dt; e.z += e.kz * dt; e.kx *= Math.max(0, 1 - dt * 8); e.kz *= Math.max(0, 1 - dt * 8);   // 自分が はじいた ぶんは すぐ 見せる
   if (e.mode !== 'walk') e.mt = Math.max(0, e.mt - dt * e.kr);
   let a = e.nry - e.ry; while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2;

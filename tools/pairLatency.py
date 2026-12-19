@@ -32,6 +32,15 @@ probe = """async () => {
   e.kx = e.kz = 0;
   F.guestStep(e, e.gap);
   check(Math.abs(e.x-first.x)<1e-6, '目標へ到達');
+  // 遅れがあっても予兆・突進の位置に歩行中の待ち時間を足さない
+  F.tickFoes(2 / NET.foeHz);
+  snap({...first,mode:0,flags:FLAG.aggro});
+  check(e.gap > 1 / NET.foeHz, '歩行中の揺れに追従');
+  for(const flags of [FLAG.tell,FLAG.aim,FLAG.frz,0]){
+    F.tickFoes(2 / NET.foeHz);
+    snap({...first,flags:FLAG.aggro|flags,mode:flags?0:4});
+    check(e.gap === 1 / NET.foeHz, '攻撃と凍結は遅らせない');
+  }
   // 実際の一覧から1体だけ除き、その番号のまとめを流す
   c.foesList.splice(c.foesList.indexOf(e), 1);
   check(snap(...calm) === 1, '初回で再同期しない');
