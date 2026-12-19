@@ -26,8 +26,8 @@ export function makeDrops() {
 export function clearDrops() { L.length = 0; }
 const put = d => { L.push(d); ctx.onDrop && ctx.onDrop(d); };
 export function addDrop(o) {
-  if (L.length >= CAP) { ctx.bag[o.it.id] = (ctx.bag[o.it.id] || 0) + o.amount; return; }   // 場所が ない ときは そのまま 持ち物へ
-  L.push({ y: .5, vy: 4.5, t: 0, mag: false, fall: false, pal: { a: o.it.c, w: 0xffffff }, ...o });
+  if (L.length >= CAP) { ctx.bag[o.it.id] = (ctx.bag[o.it.id] || 0) + o.amount; return false; }   // 場所が ない ときは そのまま 持ち物へ（false を 返す）
+  L.push({ y: .5, vy: 4.5, t: 0, mag: false, fall: false, pal: { a: o.it.c, w: 0xffffff }, ...o }); return true;
 }
 export function grab(id, to) { const d = L.find(d => d.id === id); if (!d || d.mag || d.fall) return; d.mag = true; d.t = 0; d.to = to; }
 
@@ -35,8 +35,11 @@ export function grab(id, to) { const d = L.find(d => d.id === id); if (!d || d.m
 function room(it, amount) {
   if (L.length < CAP) return true; if (!it) return false;
   const i = L.findIndex(d => !d.rare && !d.fall);
-  if (i < 0) { ctx.bag[it.id] = (ctx.bag[it.id] || 0) + amount; return false; }   // 場所が ない ときは そのまま 持ち物へ
-  const d = L[i]; ctx.bag[d.it.id] = (ctx.bag[d.it.id] || 0) + d.amount; L[i] = L[L.length - 1]; L.pop(); return true;
+  if (i < 0) { ctx.bag[it.id] = (ctx.bag[it.id] || 0) + amount; share({ it, amount, rare: true, x: ctx.P.pos.x, z: ctx.P.pos.z, vx: 0, vz: 0 }); return false; }   // 場所が ない ときは そのまま 持ち物へ
+  const d = L[i]; ctx.bag[d.it.id] = (ctx.bag[d.it.id] || 0) + d.amount; ctx.onGrab && ctx.onGrab(d); L[i] = L[L.length - 1]; L.pop(); return true;
+}
+// 地面に 出さずに 持ち物へ 入れた 物も、ペアの 相手に 同じ 物が 入る ように 知らせる（出た＋拾った）
+function share(d) { if (ctx.onDrop) { ctx.onDrop(d); ctx.onGrab && ctx.onGrab(d); }
 }
 // 端数だけを確率で切り上げる。落ちた後のロール変更で数量を変えない
 const units = m => Number.isInteger(m) ? m : Math.floor(m + ctx.rnd());

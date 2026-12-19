@@ -59,7 +59,7 @@ function setAuth(v) {
   ctx.onStatus = v ? FO.ownStatus : (e, k) => { if (W.synced && link.s.on) FO.guestStatus(e, k); };
   ctx.onDot = v ? e => FO.mateDot(e, 'psn') || W.dot(e) : W.dot; ctx.onBurn = v ? e => FO.mateDot(e, 'brn') || W.burn(e) : W.burn;
   // 落とし物：計算する 側が 決めて 番号を つける・拾いはじめたら 相手へ
-  LO.lootGen(W.gen); ctx.onDrop = v ? LO.made : null; ctx.onGrab = LO.picked;
+  if (v) LO.lootGen(W.gen); ctx.onDrop = v ? LO.made : null; ctx.onGrab = LO.picked;
   ctx.onKill = (e, src, meta) => LO.around(e, v, () => W.kill(e, src, meta));
 }
 const say = ev => link.world({ r: W.run, g: W.gen, ev });
@@ -169,7 +169,7 @@ function takeover() {
   // そろう 前に 引きついだ（はじめの 敵を 受けとって いない・手ばなした 直後）：敵が ほとんど いなければ 出撃の ときと 同じに わかせる
   if (ctx.R.phase === 'hunt' && FO.living() < 4) for (const i of [0, 1]) if (sideState(i) === 'ok') wave(i, 8);
 }
-function yieldTo(g) { W.gen = g; FO.release(); LO.orphan(); setAuth(false); W.got = 0; desync(); }
+function yieldTo(g) { W.gen = g; FO.release(); LO.yielded(); setAuth(false); W.got = 0; desync(); }
 // 計算する 側から 届いた 便りの 世代を 見る：自分が 計算して いて 相手の 世代が 上なら 写しに もどる。使って よい 便りなら true
 function rank(g) {
   const delta = (g - W.gen) & 255;

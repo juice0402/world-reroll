@@ -3,6 +3,8 @@
   3 ホストが 拾う → ゲストにも 入る・ゲストの 地面から 消える     4 ゲストが 拾う → ホストにも 入る
   5 2人が 同時に 同じ 物を 拾っても 1回ずつ                       6 切れて いる 間に ホストが たおして 拾った 分も、もどったら 入る
   7 切れて いる 間に ゲストが 拾った 分も、もどったら ホストに 入る  8 くずれた 側の 落とし物は 2人とも 失う
+  9 計算する 人が 入れかわっても、地面の 落とし物は ふえない・へらない。前の 世代の 物も 新しい 物も 2人に 入る
+ 10 「拾った」が 先に 届いても 入る・表に ない 物や こわれた 知らせは 出さない
 先に 手元の サーバーを 動かす：cd server && npm i && npm run public && npm run dev
   python3 tools/pairLoot.py [http://127.0.0.1:8799]"""
 import sys
@@ -11,7 +13,11 @@ from playwright.sync_api import sync_playwright
 BASE = next((a for a in sys.argv[1:] if a.startswith('http')), 'http://127.0.0.1:8799')
 ALIVE = "window.__ctx.foesList.filter(e=>e.hp>0&&!e.fall&&e.id)"
 GROUND = "()=>window.__drops.filter(d=>d.id&&!d.fall&&!d.mag).map(d=>d.id+':'+d.it.id+'x'+d.amount+(d.rare?'r':'')).sort().join()"
+TOTAL = "()=>Object.values(window.__ctx.bag).reduce((a,b)=>a+(b||0),0)+window.__drops.filter(d=>d.id&&!d.fall).reduce((a,d)=>a+d.amount,0)"   # 持ち物＋地面の 数（たおさない 間は 変わらない＝1回だけ 入った しるし）
 BAG = "()=>{const b=window.__ctx.bag,o={};for(const k of Object.keys(b).sort())if(b[k])o[k]=b[k];return JSON.stringify(o)}"
+
+BLOCK = "()=>{const l=window.__link;if(!l.__sy){l.__sy=l.onWorld;l.onWorld=m=>{if(!m.sy)l.__sy(m)}}}"   # そろえ直しの 便りだけ 受けとらない
+UNBLOCK = "()=>{const l=window.__link;if(l.__sy){l.onWorld=l.__sy;l.__sy=null}}"
 
 def open_page(br, errors, tag):
     cx = br.new_context(viewport={'width': 390, 'height': 844}, has_touch=True)
@@ -80,6 +86,7 @@ with sync_playwright() as p:
         g = same(a, b, AB, GROUND, 'ゲストが たおした あとの 地面'); n2 = len(g.split(','))
 
         print('  3 ホストが 拾う', flush=True)
+        step(AB, 6, 4); tot = [pg.evaluate(TOTAL) for pg in AB]; assert tot[0] == tot[1], tot
         d1 = a.evaluate("()=>{const d=window.__drops.find(d=>d.id&&!d.rare);return [d.id,d.it.id,d.amount]}")
         onto(a, d1[0])
         until(AB, b, "(id)=>!window.__drops.some(d=>d.id===id)", 'ゲストの 地面からも 消える', arg=d1[0])
@@ -100,6 +107,7 @@ with sync_playwright() as p:
         until(AB, b, "(id)=>!window.__drops.some(d=>d.id===id)", '同時に 拾う（ゲスト）', arg=d3[0])
         step(AB, 6, 3); near = a.evaluate(GROUND)   # 足もとの ほかの 物も 拾って いる ことが ある：2人の 持ち物が 同じなら よい
         far(AB); bag3 = same(a, b, AB, BAG, '同時に 拾った あとの 持ち物')
+        step(AB, 6, 4); now = [pg.evaluate(TOTAL) for pg in AB]; assert now == tot, ('拾った 数が 合わない（2回 入った・入らなかった）', tot, now)
         assert a.evaluate("(k)=>window.__ctx.bag[k]||0", d3[1]) >= before + d3[2]
 
         print('  6 切れて いる 間の ホストの 分', flush=True)
@@ -136,8 +144,43 @@ with sync_playwright() as p:
         for pg in AB: assert pg.evaluate("(s)=>window.__drops.filter(d=>d.id&&!d.fall&&(d.x>0?1:0)===s&&Math.abs(d.x)>3).length", side) == 0
         same(a, b, AB, GROUND, 'くずれた あとの 地面'); same(a, b, AB, BAG, 'くずれた あとの 持ち物')
 
+        print('  9 計算する 人が 入れかわる', flush=True)
+        far(AB); a.evaluate("window.__wave(0,10);window.__wave(1,10)"); step(AB, 12, 3); assert kill(a, 6) == 6; step(AB, 12, 4)
+        g0 = same(a, b, AB, GROUND, '入れかわる 前の 地面'); assert g0
+        step(AB, 6, 3); tot = [pg.evaluate(TOTAL) for pg in AB]; assert tot[0] == tot[1], tot
+        b.evaluate(BLOCK); b.evaluate(f"()=>{{const e={ALIVE}.find(e=>!e.d.loot&&e.drop<=0);e.hp=0;e.dead=-1}}")
+        until(AB, b, "()=>!window.__ctx.puppet", 'ゲストが 引きつぐ', tries=220)
+        b.evaluate(UNBLOCK); until(AB, a, "()=>!!window.__ctx.puppet", 'ホストは 写しに なる')
+        step(AB, 6, 6); g1 = same(a, b, AB, GROUND, '入れかわった あとの 地面')
+        assert g1 == g0, ('入れかわりで 落とし物が ふえた・へった', g0[:300], g1[:300])
+        now = [pg.evaluate(TOTAL) for pg in AB]; assert now == tot, (tot, now)
+        assert kill(b, 6) == 6   # 新しい 計算（ゲスト）が たおす → 2人に 同じ 落とし物
+        until(AB, a, "(n)=>window.__drops.filter(d=>d.id).length>n", '入れかわった あとの 落とし物が 元の ホストにも 出る', arg=len(g0.split(',')))
+        g2 = same(a, b, AB, GROUND, '入れかわった あとに たおした 地面'); assert g2 != g0
+        assert a.evaluate("window.__drops.some(d=>d.id>=1e6)"), '新しい 世代の 番号が ない'
+        d6 = a.evaluate("()=>{const d=window.__drops.find(d=>d.id&&d.id<1e6&&!d.rare&&!d.mag);return d?d.id:0}"); assert d6   # 前の 世代の 落とし物を 元の ホストが 拾う
+        step(AB, 6, 3); tot = [pg.evaluate(TOTAL) for pg in AB]; assert tot[0] == tot[1], tot
+        onto(a, d6); until(AB, b, "(id)=>!window.__drops.some(d=>d.id===id)", '前の 世代の 落とし物も 2人に 入る', arg=d6)
+        far(AB); same(a, b, AB, BAG, '入れかわった あとの 持ち物'); step(AB, 6, 4)
+        now = [pg.evaluate(TOTAL) for pg in AB]; assert now == tot, (tot, now)
+
+        print(' 10 知らせの 順が 逆・こわれた 知らせ', flush=True)
+        r = a.evaluate("""async()=>{const LO=await import('./game/net/loot.js'),c=window.__ctx,k='leaf',n0=c.bag[k]||0;
+          if(!LO.mine().length)return 'べつの モジュールを 読んだ';
+          LO.matePicked([999001]);                                   // 「相手が 拾った」が 先に 届く
+          LO.land([[999001,k,0,0,2,c.P.pos.x+3,c.P.pos.z,0,0]]);     // あとから 落とし物が 出る → すぐ 相手へ 飛ぶ
+          LO.land([[999002,'constructor',0,0,5,0,0,0,0],[-1,k,0,0,1,0,0,0,0],'x',null,[999003,k,0,0,1e9,1e9,'z',0,0],[999001,k,0,0,2,0,0,0,0]]);
+          const L=window.__drops,d1=L.filter(d=>d.id===999001),d3=L.find(d=>d.id===999003);
+          return JSON.stringify([d1.length,!!(d1[0]&&d1[0].mag),L.some(d=>d.id===999002||d.id<0),d3?d3.amount:0,d3?d3.x:0,n0])}""")
+        assert r.startswith('['), r
+        import json; k1, mag, bad, amt, x3, n0 = json.loads(r)
+        assert k1 == 1 and mag and not bad and amt == 999 and x3 == 40, r
+        until((a,), a, "()=>!window.__drops.some(d=>d.id===999001)", '先に 拾われて いた 物が 入る')
+        assert a.evaluate("window.__ctx.bag.leaf||0") == n0 + 2, '先に 拾われて いた 物が 1回だけ 入る'
+
         for pg in AB: pg.evaluate("window.__endRun()")
         for pg in AB: pg.wait_for_function("window.__link.s.phase==='lobby'", timeout=15000)
+        for pg in AB: assert pg.evaluate("!window.__ctx.onDrop&&!window.__ctx.onGrab&&!window.__ctx.puppet"), 'ペアを 出たのに 口が のこって いる'
         assert not errors, errors
         print(f'OK ペアの 落とし物：地面 {n1} → {n2}こ・持ち物 {bag5[:160]}'); br.close()
     except Exception:
