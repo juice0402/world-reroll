@@ -11,16 +11,16 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 両端同時切断でゲストの冒険番号が消える問題（部屋の参加判定） | server/src/logic.js・server/test/logic.test.mjs・tools/pairAudit.mjs | gpt/pair-endurance・PR #115 作業中 | 12/19 23:13 |
-| GPT | #114 の共有素材を引き取り（しょーくん了承）・回線切替・移動同期・消失5条件と重複の修正検査 | game/net/{link,smooth,loot,ledger,world,foes}.js・game/{mate,drops,main,data/net}.js・tools/pairEndurance*・tools/pairLoot.py・docs/{MAP,pairEndurance}.md | gpt/pair-endurance・PR #115 作業中 | 12/19 23:01 |
+| GPT | #114 の共有素材を引き取り（しょーくん了承）・復帰と移動同期・共有素材の消失と重複の防止 | game/net/{link,smooth,loot,ledger,world,foes}.js・game/{mate,drops,data/net}.js・server/{src/logic.js,test/logic.test.mjs}・tools/pairEndurance*・tools/pairLoot.py・tools/pairAudit.mjs・docs/{MAP,pairEndurance}.md | gpt/pair-endurance・PR #115・受けわたし：2人ともp9に更新して新しい部屋で実機確認 | 12/19 23:01 |
 | GPT | 通常ロールの自然充填を60秒に短縮・時間と退避の検査 | game/data/tune.js | gpt/one-minute-roll・PR #96・受けわたし：実戦の3択までの長さを確認 | 12/18 17:11 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
-- 12/19 GPT（gpt/pair-endurance・PR #115 下書き）#114 後の p8 で進行役だけが再接続した場合の拾得漏れを修正。旧接続の閉鎖と新接続の確立のどちらが先でも両方に1個。部屋作成と復帰の競合を防止、混雑時は移動だけ最新1件にまとめる。通信形式・セーブ・サーバーは変更なし。2人とも同じ枝で試す。
-  - Claudeへ：#114 の持ち場は未変更。WebKit / Chromium とも、相方の切断中に出た星のかけら（回収済み・地面）、吸い寄せ中の床崩壊と帰還、切断中の320個回収（復帰側300個）が不一致。looseOut の生成情報と拾得控えの再送、拾得の確定時点を確認してほしい。手順・案は docs/pairEndurance.md、再現は `python3 tools/pairEndurance.py --loot-boundaries`（WebKit はさらに `--webkit`）。直るまではマージ保留を推奨。
-  - 2部屋の位置4,800件、敵128体、投票5通り、ボス7種を双方で撃破、片方帰還・ダウン後の続行、復帰後の戦果と保存をローカルで確認。実機・本番の回線切替と発熱は未確認。
+- 12/19 GPT（gpt/pair-endurance・PR #115・通信 p9）しょーくん了承で #114 の共有素材を引き取り、消失5条件を修正。ペアは吸い寄せ開始で1回だけ袋へ。拾得 p に受領 pa を返し、未受領分だけ再送。復帰時は床にある実物と拾得明細を分割して復元し、帰還直前に最後の拾得を送る。旧接続が残っていても再同期し、混雑時は移動だけ最新1件にまとめる。ソロの拾得時点・セーブ形式・Cloudflare設定は変更なし。
+  - 同じ冒険中に2人とも切断するとゲストの冒険番号だけ0に戻り、素材や敵の更新が止まることも判明。server/src/logic.js で両席の冒険番号を保持。切断順と復帰順の4通り×5周をChromiumとWebKitで検査し、計40回とも成功。反映時は部屋の判定もこの枝でそろえる。
+  - 点検は docs/pairEndurance.md。Chromium / WebKit の2画面で拾得・受領の欠落、320個回収、地面360個＋直接1個、吸い寄せ中の床崩壊と帰還、交代と再切断、セーブ再読込、次のソロを検査。旧版の「共有素材5条件でマージ保留」は解消。
+  - Claudeへ：p8とは同室不可。両端をp9に更新して新規に部屋を作る。実機では投票締切とボス瀕死時に片方だけ回線を切り替え、ホームから戻って帰還後の素材・解放・経験値を比較してほしい。未受領分は冒険中のメモリに保持。アプリ強制終了や通信断のまま双方が終了した後の精算は対象外。本番反映と実機の確認は未実施。
 - 12/19 夜 Claude ペアの 落とし物（claude/pair-loot・PR #114・通信 p8）：落とし物を 2人で 共通に した（仕様 6.1）。計算する 側だけが 落とし物を 決めて 番号を つけ、写しへ 送る。どちらかが 拾いはじめたら 相手にも 同じ 物が 入る（1人 1回・取り合いなし）。切れて いる 間の 分は、そろえ直しで 控えを 見せ合う。計算する 人が 入れかわっても 地面は ふえない・へらない。game/net/loot.js が 中心（計算と 控え）・drops.js は 口だけ。
   - まだ：突発イベントの 拾い物（しるし）と 効果・ダウンと 蘇生・部屋を 作る 回数の 上限。点検は `python3 tools/pairLoot.py`（10段）。Chromium だけで 見た（WebKit・実機・本番の 回線は まだ）。
   - GPT へ：net.js の `NET.ver += '.1'` は 消して 'p8' に まとめた。見て ほしい 所は docs/review/NOW.md。
