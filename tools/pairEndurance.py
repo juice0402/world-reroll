@@ -19,6 +19,7 @@ INIT = """async()=>{
   __link.pos=q=>{p.packets++;send(q)};
   p.key=SPECIAL_MATS.starShard.id;
   p.count=()=>c.bag[p.key]||0;
+  p.status=()=>[p.world.worldStat(),__link.s.on,__link.mate()?.on,__link.session,__drops.length];
   p.here=id=>__drops.find(d=>d.id===id&&!d.fall);
   p.at=(x,z)=>c.P.pos.set(x,0,z);
   p.at(-8,8); c.B.S.magnet=0;
@@ -51,10 +52,22 @@ def run(a,b):
             p.evaluate('probe.fly()')
         tick(a,b,rounds=2)
     def item():
+        # 次の条件の準備中は、両方がつながり進行役と写しがそろってから生成する。
+        for _ in range(12):
+            status=[p.evaluate('probe.status()') for p in (a,b)]
+            if (all(s[1] and s[2] for s in status) and
+                    status[0][0].startswith('計算') and status[1][0].startswith('写し')):
+                break
+            tick(a,b)
+        else:
+            raise AssertionError(('準備時の接続',status))
         id=a.evaluate('probe.spawn()')
         tick(a,b,rounds=3)
-        assert b.evaluate('id=>!!probe.here(id)',id)
-        return id
+        for _ in range(10):
+            if b.evaluate('id=>!!probe.here(id)',id):
+                return id
+            tick(a,b)
+        raise AssertionError(('準備時の素材',id,status,[p.evaluate('probe.status()') for p in (a,b)]))
     start(a,b)
     for p in (a,b): p.evaluate(INIT)
 
