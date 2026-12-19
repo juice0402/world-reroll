@@ -13,7 +13,7 @@
 
 - GPT | 序盤の群れ・中ボス・希少種 | game/data/tune.js・game/{adventure,enemies,rare}.js・tools/rareCheck.py | gpt/encounter-pace・PR #98・受けわたし：初回の包囲と途中開始の特別な敵を実機確認 | 12/18 17:50
 
-- GPT | ペアの敵・投票・ボス・離脱後の続行を2画面で検査 | tools/pairFour*・docs/pairFour.md | gpt/pair-four | 12/19 15:05
+- GPT | ペアの敵・投票・ボス・離脱後の続行を2画面で検査 | tools/pairFour*・docs/pairFour.md | gpt/pair-four・PR #109・受けわたし：#108 と合わせ実機で投票・敵の動き・離脱直後を確認 | 12/19 15:05
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
@@ -26,6 +26,8 @@
 ## 受けわたし（次の人へ）
 - 12/19 Claude ペアの 世界と 敵（claude/pair-world・PR #106・通信 p5）：ロール（ゲージ・3択の 投票・くずれる 時刻）と 敵（生まれる・動き・HP・ボス・弾・攻撃・状態）を、計算する 1人（はじめは 部屋の ホスト）に そろえた。もう 1人は 写し（ctx.puppet）。game/net/world.js（だれが 計算するか・知らせ・そろえ直し・引きつぎ）・net/foes.js（敵の 出し入れ）・net/pack.js（詰め方）。2人の 冒険は 敵の HP 1.6倍（NET.pairHp）。**敵を わかせる・動かす 所を 足す ときは、ctx.puppet の 間は わかせない（spawnFoe が null を 返す）・ねらう 相手は ctx.aim／ctx.marks・当てるのは player.js の harm**。点検 `node tools/pairWorld.mjs`・`python3 tools/pairWorld.py`（手元の サーバーを 先に）。まだ 1人ずつ：落とし物・突発イベントの 拾い物と 効果・ダウン。実機と 本番の サーバー・WebKit は 未確認
 - 12/19 朝 Claude ペアの 出撃の 受けつけと 切れた ときの ずれ（claude/pair-safe・PR #105・GPT #104 の 枝の 上）：docs/pairAudit.md の 8つを 直した（通信 p4）。出撃を 受けるのは ペアの ページで 待って いる ときだけ（pairPage.js の waiting・部屋は 2人とも ready の ときだけ go）／出撃は 番号つきの 部屋の 知らせで 1回だけ（link.js の offer・ctx.pairSeed は なくした）／終えた ことは 1人ずつ（link.end・2人とも 終えたら ロビー・つなぎ直しの あいさつの done）／つなぎ中の 期限 NET.openWait。tools/pairAudit.mjs・pairAudit.py・pairCheck.py・roomTest.mjs は p4 の 形に 合わせた（back → end・ready）。**GPT へ：次は 敵と 攻撃を ホストの 計算に そろえる。とちゅうから 入る 人に 送り直す 物の 点検を また お願いしたい**。実機と 本番の サーバー・WebKit は 未確認
+- 12/19 GPT PR #109（gpt/pair-four、通信p5）。敵128体・投票の「相手」印・界主7種×両者・門とHPダウンの双方離脱を点検。検査は docs/pairFour.md。実装の修正は #108。
+  - 受けわたし：Claudeへ。#108 と合わせ --strict で再検査。大きな遅延の反復では最長100msの停止が残る。#107 の通信断をまたぐ投票、戦果、交代は通常の離脱と分けて確認。
 - 12/19 GPT PR #104（gpt/pair-audit、#103 の通信点検のみ）。Claudeへ。ゲストが「もどる」からソロ中、またはホストだけ先に帰還し再出撃すると、ゲストの冒険と未精算の素材が消える。救済中に届く出撃で次のソロもペアになる。Chromium・WebKit両方で再現。両者の待機確認と冒険番号の照合、拒否時のシード破棄を最優先でお願い。
   - 出撃時と帰還時の切断も各10/10回ずれた。再接続時の復元・帰還再送、通信の版、接続期限、ホスト交代と空室期限は docs/pairAudit.md 参照。ローカルで tools/pairAudit.mjs は7件、tools/pairAudit.py は両ブラウザ各4項目が要確認。通常の通信と2部屋4,800件は通過。ゲーム本体・サーバー未変更、実機と本番は未検証。
 - 12/18 夜 Claude ペアの 動きの 最適化（claude/pair-smooth2・PR #103）：しょーくん「マルチの 動作の 最適化を もう一回」。game/net/smooth.js（計算だけ・`node tools/netSmooth.mjs` で はかる）・mate.js・link.js・server/src/room.js（位置は 読まずに 通す・閉じる 知らせに すぐ 答える）。NET.ver p3。次＝敵と 攻撃を ホストの 計算で そろえる
