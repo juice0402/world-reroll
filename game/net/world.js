@@ -9,7 +9,8 @@ import { NET } from '../data/net.js';
 import { DIMS } from '../data/dims.js';
 import { KING } from '../data/legend.js';
 import { link } from './link.js';
-import { unpackFoes, unpackHits, SNAP, HITS } from './pack.js';
+import { unpackFoes, unpackHits, SNAP, HITS, ahead } from './pack.js';
+import { ledger, assemble } from './ledger.js';
 import * as FO from './foes.js';
 import { openWarn, collapse } from '../roll.js';
 import { hurt } from '../player.js';
@@ -19,7 +20,7 @@ import { snd } from '../foeact.js';
 import { F, rebuildSide, sideState, sideDim, sideOf, free } from '../field.js';
 import { placePortal, portalAt, removePortal } from '../adventure.js';
 
-const W = { on: false, auth: false, gen: 0, run: 0, evN: 0, got: 0, out: [], evT: 0, snapT: 0, quiet: 0, synced: false, askT: 0, part: 0, roll: -1, wasOn: true, dot: null, burn: null, fix: -1, portal: -1, slips: 0 };
+const W = { on: false, auth: false, gen: 0, run: 0, evN: 0, got: 0, out: [], evT: 0, snapT: 0, quiet: 0, synced: false, askT: 0, request: 0, roll: -1, session: -1, dot: null, burn: null, fix: -1, portal: -1, slips: 0 };
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 let M = null, MARKS = null;
 export const worldStat = () => !W.on ? '' : (W.auth ? '計算' : W.synced ? '写し' : 'そろえ中') + W.gen + '・ずれ ' + W.slips;   // ずれ＝そろえ直しを たのんだ 回数
@@ -28,30 +29,37 @@ export const worldStat = () => !W.on ? '' : (W.auth ? '計算' : W.synced ? '写
 export function openWorld(mate) {
   closeWorld(); M = mate;
   if (!ctx.pair) return;
-  Object.assign(W, { on: true, gen: 0, run: link.cur(), evN: 0, got: 0, evT: 0, snapT: 0, askT: .2, part: 0, roll: -1, wasOn: true, fix: -1, portal: -1, slips: 0, dot: ctx.onDot, burn: ctx.onBurn });
+  Object.assign(W, { on: true, gen: 0, run: link.cur(), evN: 0, got: 0, evT: 0, snapT: 0, askT: .2, request: 0, roll: -1, session: link.session, fix: -1, portal: -1, slips: 0, dot: ctx.onDot, burn: ctx.onBurn });
   W.out.length = 0; MARKS = [ctx.P, M]; FO.resetFoes(M); ctx.crowd = 1;
   setAuth(link.isHost());
 }
 export function closeWorld() {
   if (!W.on) return; W.on = false;
+  W.book = W.collect = null; W.out.length = 0;
   ctx.onDot = W.dot; ctx.onBurn = W.burn;
   ctx.puppet = ctx.onHit = ctx.aim = ctx.marks = ctx.farOf = ctx.harm = ctx.fxTap = ctx.onShots = ctx.onRoll = ctx.onPick = ctx.onStatus = null; ctx.crowd = 1;
 }
 // 計算する 側か 写しの 側かで、ゲームの 通り道（ctx の 口）を 入れかえる
 function setAuth(v) {
-  W.auth = v; W.synced = v; W.quiet = 0;
-  ctx.puppet = v ? null : FO.guestStep; ctx.onHit = v ? null : FO.guestHit;
+  W.auth = v; W.synced = v; W.quiet = W.diff = W.ackT = W.sentAck = 0;
+  W.book = ledger(); W.collect = null;
+  ctx.puppet = v ? null : FO.guestStep; ctx.onHit = v ? null : (e, d, x, z, src, meta) => FO.guestHit(e, d, x, z, src, meta, W.synced && link.s.on);
   ctx.aim = v ? FO.aim : null; ctx.farOf = v ? FO.farOf : null; ctx.marks = null;
   ctx.harm = v ? (d, name, move, x, z, r) => { W.out.push(r == null ? ['h', r1(d), name, move] : ['h', r1(d), name, move, r2(x), r2(z), r2(r)]); } : null;
   ctx.fxTap = v ? (k, ...a) => { W.out.push(k === 'w' ? ['w', r2(a[0]), r2(a[1]), r2(a[2]), r2(a[3]), (a[4] && a[4].id) || 0] : ['r', r2(a[0]), r2(a[1]), r2(a[2]), r2(a[3]), r2(a[4]), a[5], a[6]]); } : null;
   ctx.onShots = v ? (SH, from) => { for (let i = from; i < SH.length; i++) { const s = SH[i]; W.out.push(['b', r2(s.x), r2(s.z), r2(s.vx), r2(s.vz), r1(s.dmg), s.shooter]); } } : null;
-  ctx.onRoll = v ? what => { const R = ctx.R; W.out.push(what === 'warn' ? ['rw', R.side, R.warn, R.cands, R.rares, R.post ? 1 : 0, R.bossKills] : ['rf', R.pick, R.seed + 1]); } : null;
-  ctx.onPick = id => { if (W.auth) W.out.push(['rp', id]); else say([['v', id]]); };
-  ctx.onStatus = v ? FO.ownStatus : FO.guestStatus;
+  ctx.onRoll = v ? what => { const R = ctx.R; W.out.push(what === 'warn' ? ['rw', R.side, R.warn, R.cands, R.rares, R.post ? 1 : 0, R.bossKills, R.roll, R.seed] : ['rf', R.pick, R.seed + 1]); } : null;
+  ctx.onPick = id => { if (W.auth) W.out.push(['rp', id]); else if (W.synced) vote(id); };
+  ctx.onStatus = v ? FO.ownStatus : (e, k) => { if (W.synced && link.s.on) FO.guestStatus(e, k); };
   ctx.onDot = v ? e => FO.mateDot(e, 'psn') || W.dot(e) : W.dot; ctx.onBurn = v ? e => FO.mateDot(e, 'brn') || W.burn(e) : W.burn;
 }
-const say = ev => link.world({ r: W.run, ev });
-const desync = () => { if (W.synced) W.slips++; W.synced = false; W.askT = 0; };
+const say = ev => link.world({ r: W.run, g: W.gen, ev });
+const vote = id => say([['v', id, ctx.R.roll, ctx.R.seed]]);
+const scan = () => FO.hostScan(W.out, ctx.crowd, link.mate()?.run === W.run ? W.book : null);
+function desync() {
+  if (W.synced) W.slips++;
+  W.synced = false; W.askT = W.diff = 0; W.request++; W.collect = assemble();
+}
 
 // 毎こま（game/mate.js の updMate から）
 export function tickWorld(dt) {
@@ -63,18 +71,40 @@ export function tickWorld(dt) {
   if (W.auth) {
     ctx.marks = M.on && !M.down ? MARKS : null;
     if (R.roll !== W.roll) { W.roll = R.roll; ctx.crowd = there ? NET.pairHp : 1; }   // 人数の 補正は ロールごとに 決める
-    FO.hostScan(W.out, ctx.crowd);
-    if (!there || !link.s.on) { if (W.out.length) { W.out.length = 0; W.evN = (W.evN + 1) & 65535; } return; }   // 送れなかった 知らせ：番号だけ 進める（相手は ぬけに 気づいて そろえ直す）
+    scan();
+    if (!there || !link.s.on || !mate.on) { if (W.out.length) { W.out.length = 0; W.evN = (W.evN + 1) & 65535; } return; }   // 送れなかった 知らせ：番号だけ 進める（相手は ぬけに 気づいて そろえ直す）
     if ((W.evT -= dt) <= 0) { W.evT = 1 / NET.evHz; flush(); }
     if ((W.snapT -= dt) <= 0) { W.snapT = 1 / NET.foeHz; link.bin(FO.hostSnap({ gen: W.gen, run: W.run, ev: W.evN, gauge: R.gauge })); }
     return;
   }
+  // 自分の切断時間は相手の沈黙に含めない。部屋が終了した場合は手元で続ける。
+  if (!link.s.on) {
+    W.quiet = 0;
+    if (!link.inRoom()) takeover();
+    return;
+  }
+  if (W.session !== link.session) { W.session = link.session; W.quiet = 0; desync(); }
   W.quiet += dt;
-  if ((W.evT -= dt) <= 0) { W.evT = 1 / NET.evHz; const bins = [], st = FO.guestFlush(W.run, bins); for (const b of bins) link.bin(b); if (st) say(st); }
-  if (link.s.on && !W.wasOn) desync();   // つなぎ直した：受けそこねた 物が あるかも
-  W.wasOn = link.s.on;
-  if ((link.s.on && !there) || W.quiet > NET.takeover) takeover();
-  else if (!W.synced && link.s.on && (W.askT -= dt) <= 0) { W.askT = NET.syncGap; W.part = 0; say([['q']]); }
+  // 自分の端末が圏外になった直後は、ソケットがまだ開いて見えることがある。
+  if (!there || (W.quiet > NET.takeover && link.recent())) return takeover();
+  if (!W.synced) {
+    if ((W.askT -= dt) <= 0) {
+      W.askT = NET.syncGap;
+      W.collect ??= assemble();
+      say([['q', W.request, W.book.seen()]]);
+    }
+    return;
+  }
+  if ((W.evT -= dt) <= 0) {
+    W.evT = 1 / NET.evHz;
+    const bins = [], st = FO.guestFlush(W.run, bins);
+    for (const b of bins) link.bin(b);
+    if (st) say(st);
+  }
+  // 撃破の受領はまとめて返す。撃破がなければ送らない。
+  if ((W.ackT -= dt) <= 0 && W.sentAck !== W.book.seen()) {
+    W.ackT = NET.syncGap; W.sentAck = W.book.seen(); say([['ack', W.sentAck]]);
+  }
 }
 function flush() {
   for (let i = 0; i < W.out.length; i += 40) { W.evN = (W.evN + 1) & 65535; link.world({ r: W.run, g: W.gen, n: W.evN, ev: W.out.slice(i, i + 40) }); }
@@ -84,40 +114,56 @@ function takeover() { W.gen = (W.gen + 1) & 255; FO.adopt(); setAuth(true); W.ev
 function yieldTo(g) { W.gen = g; FO.release(); setAuth(false); W.got = 0; desync(); }
 // 計算する 側から 届いた 便りの 世代を 見る：自分が 計算して いて 相手の 世代が 上なら 写しに もどる。使って よい 便りなら true
 function rank(g) {
-  if (W.auth) { if (g > W.gen) yieldTo(g); return false; }
-  if (g < W.gen) return false;
-  if (g > W.gen) { W.gen = g; W.got = 0; desync(); }
+  const delta = (g - W.gen) & 255;
+  if (delta >= 128) return false;
+  if (W.auth) {
+    if (delta || !link.isHost()) yieldTo(g);
+    return false;
+  }
+  if (delta) yieldTo(g);
   W.quiet = 0; return true;
 }
 
 link.onBin = b => {
   if (!W.on || !(b instanceof ArrayBuffer) || b.byteLength < 6) return;
   const t = new Uint8Array(b, 0, 1)[0];
-  if (t === HITS) { const u = W.auth && unpackHits(b); if (u && u.h.run === (W.run & 65535)) FO.hostHits(u); return; }
+  if (t === HITS) {
+    const u = W.auth && unpackHits(b);
+    if (u && u.h.run === (W.run & 65535) && FO.hostHits(u)) { scan(); flush(); }   // 撃破の返事は次の定期便を待たせない
+    return;
+  }
   const u = t === SNAP && unpackFoes(b);
   if (!u || u.h.run !== (W.run & 65535) || !rank(u.h.gen) || !W.synced) return;   // そろえ直しを 待つ 間は 使わない
-  if (u.h.ev !== W.got) return desync();   // 知らせを 受けそこねた
+  if (u.h.ev !== W.got) {
+    if (ahead(u.h.ev, W.got)) desync();   // 通知が抜けた。古い位置の便だけなら読み飛ばす
+    return;
+  }
   if (ctx.R.phase === 'hunt') ctx.R.gauge = u.h.gauge;
-  if (FO.guestSnap(u) >= 5) desync();   // 知らない 敵が つづく
+  const missing = FO.guestSnap(u);
+  // 待機中の敵は間引かれても総数には含まれる。単発の差では全件を要求しない。
+  W.diff = ctx.R.phase !== 'fall' && FO.countDiff(u.h.count) ? W.diff + 1 : 0;
+  if (missing >= 5 || W.diff > NET.idleEvery || FO.stalled(link.rtt / 1000)) desync();
 };
 link.onWorld = m => {
   if (!W.on || m.r !== W.run) return;
   if (m.n == null) {   // 写しの 側からの 便り
-    if (!W.auth || !Array.isArray(m.ev)) return;
-    FO.index();
+    if (!W.auth || m.g !== W.gen || !Array.isArray(m.ev)) return;
+    let indexed = false;
     for (const e of m.ev) {
-      if (e[0] === 'q') { flush(); sendSync(); }
-      else if (e[0] === 'v') { const R = ctx.R; if (R.phase === 'warn' && R.cands.includes(e[1])) R.mate = e[1]; }
-      else if (e[0] === 'st') FO.hostStatus(e[1], e[2], +e[3], +e[4]);
+      if (e[0] === 'q') { W.book.ack(e[2]); scan(); flush(); sendSync(e[1]); }
+      else if (e[0] === 'ack') W.book.ack(e[1]);
+      else if (e[0] === 'v') { const R = ctx.R; if (R.phase === 'warn' && R.roll === e[2] && R.seed === e[3] && R.cands.includes(e[1])) R.mate = e[1]; }
+      else if (e[0] === 'st') { if (!indexed) { FO.index(); indexed = true; } FO.hostStatus(e[1], e[2], +e[3], +e[4]); }
     }
     return;
   }
   if (!rank(m.g | 0)) return;
   if (m.sy) return applySync(m);
   if (!W.synced) return;
+  if (!ahead(m.n, W.got)) return;   // 通し番号が同じか過去の便
   if (m.n !== ((W.got + 1) & 65535)) return desync();
   W.got = m.n; FO.index();
-  if (Array.isArray(m.ev)) for (const e of m.ev) event(e);
+  if (Array.isArray(m.ev)) for (const e of m.ev) { event(e); if (!W.synced) break; }
 };
 
 const near = (x, z) => Math.abs(ctx.P.pos.x - x) < 11 && Math.abs(ctx.P.pos.z - z) < 11;
@@ -125,33 +171,44 @@ function event(e) {
   const R = ctx.R, P = ctx.P;
   switch (e[0]) {
     case 's': FO.guestSpawn(e[1]); break;
-    case 'k': FO.guestKill(e[1], e[2], e[3], e[4]); break;
+    case 'k': if (!W.book.receive(e[5], () => FO.confirm(e[1], e[2], e[3], e[4]))) desync(); break;
     case 'x': FO.guestGone(e[1]); break;
     case 'h': if (e.length > 4 && Math.hypot(P.pos.x - e[4], P.pos.z - e[5]) >= e[6] + .3) break;   // 当たる 中心と とどく 距離が ついて いたら、いまの 位置で もう一度 見る（よけた 人に 甘く）
       hurt(+e[1] || 0, String(e[2]), String(e[3])); break;
     case 'b': addShot({ shooter: String(e[6]), x: +e[1], z: +e[2], vx: +e[3], vz: +e[4], t: 0, dmg: +e[5] || 0 }); break;
     case 'w': { const o = e[5] ? FO.foeOf(e[5]) : undefined; if (o) o.tell = o.tell || {}; warnFx(e[1], e[2], e[3], e[4], o); break; }
     case 'r': ring(e[1], e[2], e[3], e[4], e[5], e[6], e[7]); if (e[4] >= 1.5 && near(e[1], e[2])) { snd('slam', .2); ctx.shake = Math.max(ctx.shake || 0, .16); } break;
-    case 'rw': if (R.phase === 'fall' || R.phase === 'build' || !Array.isArray(e[3])) { desync(); break; }
+    case 'rw': if (R.roll !== e[7] || R.seed !== e[8] || R.phase === 'fall' || R.phase === 'build' || !Array.isArray(e[3])) { desync(); break; }
       openWarn(e[1] ? 1 : 0, Math.max(1, +e[2] || 3), e[3], e[4] || {}); R.post = !!e[5]; R.bossKills = e[6] | 0; if (e[3].includes(KING)) R.kingReady = false; break;
     case 'rp': R.mate = R.cands.includes(e[1]) ? e[1] : null; break;
-    case 'rf': if (R.phase !== 'warn') { desync(); break; } R.seed = (e[2] | 0) - 1; collapse(e[1]); break;
+    case 'rf': if (R.phase !== 'warn') { desync(); break; } R.seed = e[2] - 1; collapse(e[1]); break;
   }
 }
 
 // そろえ直し：ロールの 進み・左右の 世界（世界の 名前と シード）・敵 ぜんぶ。とちゅうから 入った 人・つなぎ直した 人・引きつぎの あとに
-function sendSync() {
-  const R = ctx.R, recs = FO.allRecs(), at = portalAt(), parts = Math.max(1, Math.ceil(recs.length / 50));
-  const head = { roll: R.roll, gauge: r2(R.gauge), phase: R.phase, next: R.next, side: R.side, t: r2(R.t), warn: R.warn, cands: R.cands, rares: R.rares || {}, pick: R.pick, seed: R.seed, post: R.post ? 1 : 0, reso: R.resoOn ? 1 : 0, bk: R.bossKills,
+function sendSync(request) {
+  const R = ctx.R, recs = FO.allRecs(), at = portalAt(), kills = W.book.pending();
+  const size = 32, parts = Math.max(1, Math.ceil((kills.length + recs.length) / size));
+  const head = { roll: R.roll, gauge: r2(R.gauge), phase: R.phase, next: R.next, side: R.side, t: r2(R.t), warn: R.warn, cands: R.cands, rares: R.rares || {}, pick: R.pick, mate: R.mate, seed: R.seed, king: !!R.kingReady, down: !!R.bossDown, post: R.post ? 1 : 0, reso: R.resoOn ? 1 : 0, bk: R.bossKills,
     portal: at ? sideOf(at[0], at[1]) : -1, sides: [0, 1].map(i => ({ d: sideDim(i), s: F.sides[i] ? F.sides[i].seed : 0 })) };
-  for (let i = 0; i < parts; i++) link.world({ r: W.run, g: W.gen, n: W.evN, sy: { i, of: parts, R: i ? null : head, foes: recs.slice(i * 50, i * 50 + 50) } });
+  for (let i = 0; i < parts; i++) {
+    const from = i * size, start = from - kills.length;
+    link.world({ r: W.run, g: W.gen, n: W.evN, sy: { request, i, of: parts, R: i ? null : head,
+      kills: kills.slice(from, from + size), foes: recs.slice(Math.max(0, start), Math.max(0, start + size)) } });
+  }
 }
 function applySync(m) {
-  const s = m.sy; if (s.i !== W.part) { W.part = 0; return; }   // とちゅうが ぬけた：もう一度 たのむ
-  if (s.i === 0) { if (!s.R) return; syncRoll(s.R); FO.syncBegin(); }
-  for (const o of s.foes || []) FO.guestSpawn(o);
-  W.part++;
-  if (s.i >= s.of - 1) { FO.syncEnd(); W.got = m.n; W.synced = true; W.part = 0; }
+  if (W.synced || m.sy.request !== W.request || !W.collect) return;
+  const batch = W.collect(m);
+  if (!batch) return;
+  FO.index();
+  for (const k of batch.kills) {
+    if (!W.book.receive(k.n, () => FO.confirm(k.foe.i, k.by, 0, 0, k.foe))) return desync();
+  }
+  syncRoll(batch.R);
+  FO.resetPrediction(); FO.syncBegin();
+  for (const o of batch.foes) FO.guestSpawn(o);
+  FO.syncEnd(); W.got = batch.n; W.synced = true; W.collect = null;
 }
 const same = (i, a) => !!F.sides[i] && sideDim(i) === a.d && F.sides[i].seed === a.s;
 function syncRoll(h) {
@@ -160,10 +217,16 @@ function syncRoll(h) {
     const a = h.sides && h.sides[i], st = sideState(i); if (!a || !DIMS[a.d] || (falling && i === h.side)) continue;
     if (!same(i, a) || !(st === 'ok' || st === 'build' || (st === 'warn' && h.phase === 'warn' && i === h.side))) { rebuildSide(i, a.d, a.s); W.fix = i; }
   }
-  Object.assign(R, { roll: h.roll, next: h.next, seed: h.seed, post: !!h.post, resoOn: !!h.reso, bossKills: h.bk | 0 });
-  if (h.phase === 'warn') { if (R.phase !== 'warn' || R.side !== h.side || R.cands.join() !== h.cands.join()) openWarn(h.side, h.warn, h.cands, h.rares || {}, h.t); R.mate = h.pick || null; }
-  else if (falling) { if (R.phase !== 'fall' || R.side !== h.side) { Object.assign(R, { side: h.side, cands: h.cands || [] }); collapse(h.pick); } }
-  else if (h.phase === 'build') { if (R.phase !== 'build' || R.side !== h.side) Object.assign(R, { phase: 'build', side: h.side, pick: h.pick, t: 0 }); }
+  const sameVote = R.phase === 'warn' && R.roll === h.roll && R.seed === h.seed && R.side === h.side && R.cands.join() === h.cands.join();
+  Object.assign(R, { bossDown: !!h.down, kingReady: !!h.king, roll: h.roll, next: h.next, seed: h.seed, post: !!h.post, resoOn: !!h.reso, bossKills: h.bk | 0 });
+  if (h.phase === 'warn') {
+    if (!sameVote) openWarn(h.side, h.warn, h.cands, h.rares || {}, h.t);
+    R.t = h.t; R.mate = h.pick || null;
+    if (!R.pick) R.pick = h.mate || null;
+    if (R.pick && R.pick !== h.mate) vote(R.pick);
+  }
+  else if (falling) { R.pick = h.pick; if (R.phase !== 'fall' || R.side !== h.side) { Object.assign(R, { side: h.side, cands: h.cands || [] }); collapse(h.pick); } }
+  else if (h.phase === 'build') Object.assign(R, { phase: 'build', side: h.side, pick: h.pick, t: h.t });
   else Object.assign(R, { phase: h.phase === 'boss' ? 'boss' : 'hunt', side: h.side, gauge: h.gauge, cands: [], pick: h.phase === 'boss' ? h.pick : null, t: 0 });
   W.portal = h.portal >= 0 ? h.portal : -1; if (W.portal < 0 && h.phase !== 'build' && !falling && portalAt()) removePortal();
 }

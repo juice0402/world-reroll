@@ -43,6 +43,8 @@ export const link = { s: fresh(), onChange: null, onGo: null, onNo: null, onPos:
   world(o) { if (ws && ws.readyState === 1 && link.s.on) { try { ws.send('{"t":"w",' + JSON.stringify(o).slice(1)); } catch {} } },   // 世界と 敵の 知らせ（位置と 同じく サーバーは 通すだけ・game/net/world.js）
   bin(b) { if (ws && ws.readyState === 1 && link.s.on) { try { ws.send(b); } catch {} } },   // 文字で ない 便り（詰め方は game/net/pack.js）
   rtt: 0,
+  session: 0,  // 画面が止まっている間に切れて戻った場合も世界を再取得
+  recent: () => performance.now() - rx < NET.takeover * 500,
 };
 
 function set(o) { Object.assign(link.s, o); link.onChange && link.onChange(link.s); }
@@ -62,7 +64,7 @@ function connect() {
     if (m.t === 'p') { link.onPos && link.onPos(m); return; }
     if (m.t === 'w') { link.onWorld && link.onWorld(m); return; }
     if (m.t === 'pong') { const d = performance.now() - m.n; link.rtt = link.rtt ? link.rtt + (d - link.rtt) * .3 : d; return; }
-    if (m.t === 'room') { tries = 0; lostAt = 0; const { t, ...r } = m; set({ ...r, on: true, busy: false, err: '' }); offer(); const me = link.s.seats[link.s.you]; if (me && !!me.ready !== wait) send({ t: 'ready', v: wait ? 1 : 0 }); return; }   // 部屋が 思って いる「待つ」が ちがえば 送り直す
+    if (m.t === 'room') { if (!link.s.on) link.session++; tries = 0; lostAt = 0; const { t, ...r } = m; set({ ...r, on: true, busy: false, err: '' }); offer(); const me = link.s.seats[link.s.you]; if (me && !!me.ready !== wait) send({ t: 'ready', v: wait ? 1 : 0 }); return; }   // 部屋が 思って いる「待つ」が ちがえば 送り直す
     if (m.t === 'no') { link.onNo && link.onNo('no'); return; }
     if (m.t === 'err') { if (['full', 'ver', 'key'].includes(m.err)) fatal = m.err; else link.onNo && link.onNo(m.err); }
   };
