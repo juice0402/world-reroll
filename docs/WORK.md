@@ -11,7 +11,7 @@
 - GPT | 初期装備の一撃撃破と通常敵の耐久調整 | game/data/tune.js・game/enemies.js・game/difficulty.js・tools/weaponCheck.mjs | gpt/opening-hp・PR #97・受けわたし：初期大剣の手応えと杖の討伐ペース | 12/18 17:16
 
 - GPT | ペアの再接続・撃破確定・投票・進行の同期ずれ対策 | game/net/{world,foes,ledger,link}.js・game/enemies.js・game/data/net.js・tools/pairConverge*・docs/pairConverge.md | gpt/pair-convergence・PR #110・受けわたし：両端を p6 に更新し、投票中・界主討伐時の回線切替を実機確認 | 12/19 15:27
-- GPT | 遅延・連撃の確定と引き継ぎ時の予測ずれ検査 | game/net/{world,foes,pack}.js・game/data/net.js・tools/pairHit*・docs/pairHit.md | gpt/pair-hit-timing・PR #112・受けわたし：#111と同じ版の2台で連撃、投票と界主撃破時の回線切替を確認 | 12/19 16:41
+- GPT | 遅延・連撃の確定と引き継ぎ時の予測ずれ検査 | game/net/{world,foes,pack}.js・game/data/net.js・tools/pairHit*・docs/pairHit.md | gpt/pair-hit-timing・PR #112・受けわたし：#111と同じ版の2台で連撃、投票と界主撃破時の回線切替を確認 | 12/19 16:41・17:10〜 マージ前に両端の反映遅延と連戦を再点検中
 
 マージが 済んだ 持ち場の 行は 消す（12/16 夜に #58 までの 行を 片づけた。受けわたしの メモは 下に 残して ある）。
 
