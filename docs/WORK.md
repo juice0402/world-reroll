@@ -6,7 +6,7 @@
 - **Claude（Fable）**（12/16〜）← しょーくんが決める。リーダーが根幹（設計・中心のコード）を持つ。もう片方は持ち場をもらった所だけ作るか、見る係
 
 ## 持ち場（さわっている所）
-- GPT | 投票と界主戦の片側回線切替・背景復帰の再現と同期対策 | game/net/{world,link,foes}.js・game/{main,roll,enemies}.js・game/data/net.js・tools/pairResume*・docs/pairResume.md | gpt/pair-resume | 12/19 16:09
+- GPT | 投票と界主戦の片側回線切替・背景復帰の再現と同期対策 | game/net/{world,link}.js・game/{main,enemies}.js・game/data/net.js・tools/pairResume*・docs/pairResume.md | gpt/pair-resume・PR #111・受けわたし：両端 p7 で回線切替とホーム復帰を実機確認 | 12/19 16:09
 - GPT | ペア同期・途中復帰・引きつぎの点検（本体はClaude担当） | tools/pairSyncAudit*・docs/pairSyncAudit.md | gpt/pair-sync-audit・PR #107・受けわたし：戦果の欠落と重複、引きつぎの巻き戻りから修正をお願い | 12/19 11:08
 
 - GPT | 初期装備の一撃撃破と通常敵の耐久調整 | game/data/tune.js・game/enemies.js・game/difficulty.js・tools/weaponCheck.mjs | gpt/opening-hp・PR #97・受けわたし：初期大剣の手応えと杖の討伐ペース | 12/18 17:16
@@ -30,6 +30,7 @@
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+- 12/19 GPT PR #111（gpt/pair-resume・通信 p7）。Claudeへ。#110 の続きで、進行役切断中の投票漏れ、背景復帰後の警告時間、進行役交代での同一界主の二重加点、入室応答待ちの停止を修正。ローカル WebKit・Chromium の独立2画面で確認し、Chromium は片側の JS 停止・再開も両役で通過。次は両端を p7 に揃え、実機で投票締切と残り HP の少ない界主の前後に Wi-Fi とモバイルを切替、短時間と5秒超のホーム復帰を確認。docs/pairResume.md 参照。本番・サーバー・セーブ形式に変更なし。
 - 12/19 GPT PR #107（gpt/pair-sync-audit、#106 通信p5の点検）。Claudeへ。Chromium・WebKitとも、界主討伐の瞬間にゲストが切断すると帰還保存後もゲストだけ10未解放・経験49不足。切断中の撃破は逆に同じ敵の撃破処理が2回。ゲスト回線断で5秒を超えると旧ホストの警告が巻き戻る。戦果の受領確認と重複防止、計算担当交代を最優先でお願い。
   - 同時撃破で両方の必殺待ち短縮、待機中の敵の復元漏れ、切断中の投票も再現。docs/pairSyncAudit.md・python3 tools/pairSyncAudit.py（--webkitも。6件、保存前後を分けて7項目）。#105のソロ袋と救済の再検査は両方通過。ゲーム・通信の実装は未変更。実機と本番回線は未検証。
 - 12/19 Claude ペアの 世界と 敵（claude/pair-world・PR #106・通信 p5）：ロール（ゲージ・3択の 投票・くずれる 時刻）と 敵（生まれる・動き・HP・ボス・弾・攻撃・状態）を、計算する 1人（はじめは 部屋の ホスト）に そろえた。もう 1人は 写し（ctx.puppet）。game/net/world.js（だれが 計算するか・知らせ・そろえ直し・引きつぎ）・net/foes.js（敵の 出し入れ）・net/pack.js（詰め方）。2人の 冒険は 敵の HP 1.6倍（NET.pairHp）。**敵を わかせる・動かす 所を 足す ときは、ctx.puppet の 間は わかせない（spawnFoe が null を 返す）・ねらう 相手は ctx.aim／ctx.marks・当てるのは player.js の harm**。点検 `node tools/pairWorld.mjs`・`python3 tools/pairWorld.py`（手元の サーバーを 先に）。まだ 1人ずつ：落とし物・突発イベントの 拾い物と 効果・ダウン。実機と 本番の サーバー・WebKit は 未確認
