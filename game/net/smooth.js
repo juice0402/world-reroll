@@ -72,17 +72,19 @@ export function createTrack(N) {   // N：data/net.js の NET
 // 毎回、単独で読める絶対位置を送る。p5の受け側が0として扱う項目だけ省ける
 const r2 = v => Math.round(v * 100) / 100;
 export function createSender(N) {
-  let left = 0, wasMove = false, wasDown = false, lx, lz, vx = 0, vz = 0;
+  let left = 0, wasMove = false, wasDown = false, wasWarp = false, lx, lz, vx = 0, vz = 0;
   return (P, dt, now, run) => {
     const { x, z } = P.pos, down = !!P.down, move = !!P.moving && !down;
-    if (!move || !wasMove) vx = vz = 0;
-    if (move && lx != null && dt > 0) {
+    // 床の作り直しなどで置き直した距離を歩行速度として先読みしない。
+    const warp = lx != null && (x - lx) ** 2 + (z - lz) ** 2 > (N.vmax * dt + .01) ** 2;
+    if (!move || !wasMove || warp) vx = vz = 0;
+    if (move && !warp && lx != null && dt > 0) {
       const k = Math.min(1, dt * N.hz);
       vx += ((x - lx) / dt - vx) * k; vz += ((z - lz) / dt - vz) * k;
     }
-    lx = x; lz = z; left -= dt;
-    const change = move !== wasMove || down !== wasDown;
-    if (!change && left > 0) return null;
+    const change = lx == null || (warp && !wasWarp) || move !== wasMove || down !== wasDown;
+    wasWarp = warp; lx = x; lz = z; left -= dt;
+    if (!change && left > 1e-9) return null;
     const interval = 1 / (move ? N.hz : N.idleHz);
     left = change ? interval : Math.max(0, left + interval);
     wasMove = move; wasDown = down;

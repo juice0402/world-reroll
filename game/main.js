@@ -24,7 +24,7 @@ import { makeSky, updSky } from './sky.js';
 import { makeBits, updBits, clearBits, bitCount } from './bits.js';
 import { makePlayer, updPlayer, resetPlayer, applyLook, setDown } from './player.js';
 import { mountPair } from './pairPage.js'; import { NET } from './data/net.js';
-import { resumeWorld } from './net/world.js';
+import { resumeWorld, waitingForBoss } from './net/world.js';
 import { updMate, endMate, mateOf, openWorld } from './mate.js'; import { link } from './net/link.js';
 import { makeFoes, updFoes, clearFoes, wave, foeCount, foes, hitFoe, spawnFoe } from './enemies.js';
 import { makeDrops, updDrops, clearDrops, spawnDrop, drops, dropCount } from './drops.js';
@@ -327,7 +327,10 @@ function tick(dt) {
   if (ctx.mode !== 'battle') return;
   if (!ctx.practice) updFestival(dt);
   flushKills();
-  if (ctx.P.down && ctx.P.downT > 1.8 && !runDone) return endRun();
+  if (ctx.P.down && !runDone) {
+    const over = ctx.P.downT - 1.8;
+    if (over > 0 && !waitingForBoss(over)) return endRun();
+  }
   walkView.follow(target(), dt);
   if (ctx.lite) ctx.shake = 0;   // エフェクト軽減（設定）：画面の ゆれ なし
   if (ctx.shake > 0) { ctx.shake = Math.max(0, ctx.shake - dt); const k = ctx.shake * .6 * (budget.busy ? C.shake : 1); walkView.align((Math.random() - .5) * k, (Math.random() - .5) * k); }

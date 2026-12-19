@@ -23,37 +23,88 @@ export const link = { s: fresh(), onChange: null, onGo: null, onNo: null, onPos:
   mate: () => link.s.seats[1 - link.s.you] || null,
   isHost: () => link.s.you === link.s.host,
 
-  async create(l) {
-    look = l || look; done = cur = 0; set({ ...fresh(), busy: true });
-    try {
-      const r = await fetch(API + '/v1/rooms', { method: 'POST' }), j = await r.json();
-      if (!j.code) throw 0;
-      link.s.code = j.code; connect();
-    } catch { set({ ...fresh(), err: 'net' }); }
+  create(l) {
+    resetConnection(); look = l || look; set({ ...fresh(), busy: true });
+    return request(true);
   },
-  join(code, l) { look = l || look; done = cur = 0; set({ ...fresh(), busy: true, code }); connect(); },
-  leave() { clearTimeout(timer); send({ t: 'leave' }); const w = ws; ws = null; done = cur = 0; try { w && w.close(1000); } catch {} set(fresh()); },
+  join(code, l) { resetConnection(); look = l || look; set({ ...fresh(), busy: true, code }); connect(); },
+  leave() { send({ t: 'leave' }); resetConnection(); set(fresh()); },
   ready(v) { v = !!v; if (v === wait) return; wait = v; send({ t: 'ready', v: v ? 1 : 0 }); },   // ペアの 待つ 画面に いる・はなれた
   go(seed, start) { link.ready(true); send({ t: 'go', seed, start }); },
-  end(run = cur, no = false) { if (!(run > 0)) return; if (run > done) done = run; if (cur === run) cur = 0; send(no ? { t: 'end', run, no: 1 } : { t: 'end', run }); },   // 冒険を 終えた（no＝出撃を ことわった）。届かなくても、つなぎ直しの あいさつ（done）で 伝わる
+  end(run = cur, no = false) { if (!(run > 0)) return; if (run > done) done = run; if (cur === run) { cur = 0; clearPosition(); } send(no ? { t: 'end', run, no: 1 } : { t: 'end', run }); },   // 冒険を 終えた（no＝出撃を ことわった）。届かなくても、つなぎ直しの あいさつ（done）で 伝わる
   cur: () => cur,   // いま 入って いる 冒険の 番号（0＝入って いない）
   look(l) { look = l; send({ t: 'look', look }); },
   kick() { cut(); },   // 点検用：わざと 切る
-  pos(o) { if (ws && ws.readyState === 1 && link.s.on) { try { ws.send('{"t":"p",' + JSON.stringify(o).slice(1)); } catch {} } },   // 位置：サーバーは 中を 読まずに 相手へ 通す（頭の 形を 変えない）
+  pos(o) {
+    if (!ws || ws.readyState !== 1 || !link.s.on) return;
+    nextPos = o;
+    if (posTimer && ws.bufferedAmount > 0) return;
+    clearTimeout(posTimer);
+    flushPosition();
+  },
   world(o) { if (ws && ws.readyState === 1 && link.s.on) { try { ws.send('{"t":"w",' + JSON.stringify(o).slice(1)); } catch {} } },   // 世界と 敵の 知らせ（位置と 同じく サーバーは 通すだけ・game/net/world.js）
+  snapBlocked: () => (ws?.bufferedAmount || 0) >= NET.snapBacklog,
   bin(b) { if (ws && ws.readyState === 1 && link.s.on) { try { ws.send(b); } catch {} } },   // 文字で ない 便り（詰め方は game/net/pack.js）
   rtt: 0,
   onRejoin: null,
-  session: 0,  // 画面が止まっている間に切れて戻った場合も世界を再取得
+  session: 0,  // どちらの接続が戻っても冒険中なら世界を再取得
   recent: () => performance.now() - rx < NET.takeover * 500,
 };
 
 function set(o) { Object.assign(link.s, o); link.onChange && link.onChange(link.s); }
 function send(o) { if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(o)); } catch {} } }
 
+// 絶対位置だけは古い順に並べる必要がない。送信待ちがある間は最新の1件を残す。
+// 止まった直後の最終位置も送る。投票・攻撃・報酬はこの待ち列に入れない。
+let nextPos = null, posTimer = 0;
+function clearPosition() { clearTimeout(posTimer); posTimer = 0; nextPos = null; }
+function flushPosition() {
+  posTimer = 0;
+  if (!nextPos || !ws || ws.readyState !== 1 || !link.s.on) { nextPos = null; return; }
+  if (ws.bufferedAmount > 0) {
+    posTimer = setTimeout(flushPosition, 1000 / NET.hz);
+    return;
+  }
+  try { ws.send('{"t":"p",' + JSON.stringify(nextPos).slice(1)); } catch {}
+  nextPos = null;
+}
+
+let pending = null, offline = null, waking = false;
+function resetConnection() {
+  clearTimeout(timer); clearPosition();
+  pending?.abort(); pending = offline = null;
+  const old = ws; ws = null;
+  try { old?.close(1000); } catch {}
+  done = cur = tries = lostAt = link.rtt = 0;
+}
+// 入室前のHTTPにも接続期限を適用。取り消した後の返事で次の部屋を上書きしない。
+async function request(create) {
+  const job = pending = new AbortController();
+  const fail = err => {
+    if (pending !== job) return;
+    pending = null;
+    set({ ...fresh(), err });
+  };
+  const timeout = setTimeout(() => { job.abort(); fail('net'); }, NET.openWait * 1000);
+  try {
+    const r = await fetch(API + (create ? '/v1/rooms' : '/v1/health'), {
+      signal: job.signal, method: create ? 'POST' : 'GET'
+    });
+    if (!create) return fail(r.ok ? 'none' : 'net');
+    const j = await r.json();
+    if (pending !== job) return;
+    if (!j.code) return fail('net');
+    pending = null; link.s.code = j.code; connect();
+  } catch { fail('net'); }
+  finally { clearTimeout(timeout); }
+}
+
 function connect() {
-  clearTimeout(timer);
-  const code = link.s.code, w = new WebSocket(API.replace(/^http/, 'ws') + '/v1/rooms/' + encodeURIComponent(code) + '/ws'); ws = w; w.binaryType = 'arraybuffer';
+  clearTimeout(timer); clearPosition(); offline = null; waking = false;
+  let w;
+  try { w = new WebSocket(API.replace(/^http/, 'ws') + '/v1/rooms/' + encodeURIComponent(link.s.code) + '/ws'); }
+  catch { lost(); return; }
+  ws = w; w.binaryType = 'arraybuffer'; link.rtt = 0;
   let fatal = '';
   const guard = setTimeout(() => { if (ws === w && !link.s.on) { ws = null; try { w.close(); } catch {} lost(); } }, NET.openWait * 1000);   // つなぎ中の まま 返事が ない：あきらめて 次へ
   w.onopen = () => { if (ws === w) send({ t: 'hello', key: myKey(), ver: NET.ver, look, ready: wait ? 1 : 0, done }); };
@@ -62,13 +113,28 @@ function connect() {
     rx = performance.now();
     if (typeof e.data !== 'string') { link.onBin && link.onBin(e.data); return; }
     let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (!m) return;
     if (m.t === 'p') { link.onPos && link.onPos(m); return; }
     if (m.t === 'w') { link.onWorld && link.onWorld(m); return; }
-    if (m.t === 'pong') { const d = performance.now() - m.n; link.rtt = link.rtt ? link.rtt + (d - link.rtt) * .3 : d; return; }
+    if (m.t === 'pong') {
+      const d = performance.now() - m.n;
+      if (d >= 0 && d <= NET.dead * 1000) link.rtt = link.rtt ? link.rtt + (d - link.rtt) * .3 : d;
+      return;
+    }
     if (m.t === 'room') {
+      // 新しいソケットも hello が済む前に一斉通知を受ける。席 -1 は入室の返事ではない。
+      if ((m.you !== 0 && m.you !== 1) || !Array.isArray(m.seats) || !m.seats[m.you]?.on) return;
       clearTimeout(guard);   // 回線が開いても、部屋から返事が来るまで復帰は未完了
-      const back = !link.s.on || !link.mate()?.on;
-      if (!link.s.on) link.session++;
+      // 古い接続が消える前に同じ席へ入り直すと、サーバーは「切れた」を挟まず
+      // room を再通知する。冒険中の2席がそのままで、出撃準備の変化もない場合。
+      const playing = s => s?.on && s.run === cur && s.ready === false;
+      const replaced = cur > 0 && m.phase === 'run' && link.s.seats.every(playing) && m.seats.every(playing);
+      const back = !link.s.on || !link.mate()?.on || replaced;
+      const peer = m.seats[1 - m.you];
+      if (!link.s.on || (back && cur && peer?.on && peer.run === cur)) {
+        link.session++;
+        clearPosition();
+      } else if (!peer?.on || peer.run !== cur) clearPosition();
       tries = 0; lostAt = 0;
       const { t, ...r } = m; set({ ...r, on: true, busy: false, err: '' });
       if (back && link.mate()?.on) link.onRejoin?.();
@@ -91,7 +157,8 @@ function connect() {
 }
 // つなぎが なくなった：入る 前なら わけを 調べる・入って いたら 間を あけて つなぎ直す
 function lost() {
-  if (link.s.you < 0) { set({ ...fresh(), busy: true }); return fetch(API + '/v1/health').then(r => r.ok ? 'none' : 'net', () => 'net').then(err => set({ ...fresh(), err })); }   // まだ 入れて いない：部屋が ない か 電波
+  clearPosition();
+  if (link.s.you < 0) { set({ ...fresh(), busy: true }); return request(false); }   // まだ 入れて いない：部屋が ない か 電波
   if (link.s.on || !lostAt) lostAt = performance.now();
   if (performance.now() - lostAt > NET.giveUp * 1000) return set({ ...fresh(), err: 'net' });   // 長く もどれない：部屋を あきらめる
   set({ on: false }); timer = setTimeout(connect, NET.retry[Math.min(tries++, NET.retry.length - 1)] * 1000);   // 入っていた：つなぎ直す
@@ -112,5 +179,19 @@ if (typeof setInterval === 'function' && loc) setInterval(() => {
   send({ t: 'ping', n: performance.now() });
 }, 2000);
 // 電波が もどった・画面に もどって きた：待たずに すぐ つなぎ直す
-function wake() { if (link.s.code && link.s.you >= 0 && (!link.s.on || !ws || ws.readyState !== 1 || performance.now() - rx > NET.dead * 1000)) cut(); }
-if (typeof addEventListener === 'function') { addEventListener('online', wake); addEventListener('pageshow', wake); if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); }
+function wake(e) {
+  if (!link.s.code || link.s.you < 0) return;
+  const online = e?.type === 'online';
+  const old = online && ws && offline === ws;
+  // 復帰通知が重なっても、新しい回線を開いている途中なら入室の返事を待つ。
+  if (!old && !link.s.on && ws && ws.readyState < 2 && (waking || !online)) return;
+  if (old || !link.s.on || !ws || ws.readyState !== 1 || performance.now() - rx > NET.dead * 1000) {
+    cut(); waking = true;
+  }
+}
+if (typeof addEventListener === 'function') {
+  addEventListener('offline', () => { offline = ws; });
+  addEventListener('online', wake);
+  addEventListener('pageshow', wake);
+  if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+}

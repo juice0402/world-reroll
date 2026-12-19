@@ -123,6 +123,10 @@ test('同時再接続を5回繰り返しても1冒険・2席、位置は双方�
     a.kick(); b.kick();
     await until(() => a.s.on && b.s.on && a.mate()?.on && b.mate()?.on);
     assert.deepEqual([a.s.you,b.s.you,a.s.run,b.s.run], [0,1,1,1]);
+    for (const l of [a,b]) {
+      assert.equal(l.cur(),1);
+      assert.deepEqual(l.s.seats.map(s=>s.run),[1,1], '部屋と2人の冒険番号を照合');
+    }
     let pa, pb;
     a.onPos = p => pa=p; b.onPos = p => pb=p;
     a.pos({x:i,z:1,c:i,r:1}); b.pos({x:i,z:2,c:i,r:1});
