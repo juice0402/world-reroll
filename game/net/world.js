@@ -42,7 +42,8 @@ export function closeWorld() {
 // 計算する 側か 写しの 側かで、ゲームの 通り道（ctx の 口）を 入れかえる
 function setAuth(v) {
   W.auth = v; W.synced = v; W.quiet = W.diff = W.ackT = W.sentAck = 0;
-  W.book = ledger(); W.collect = null;
+  W.book = ledger(); W.collect = null; W.fastT = W.lastFrame = W.rejected = 0;
+  W.evLate = W.snapLate = 0;
   ctx.puppet = v ? null : FO.guestStep; ctx.onHit = v ? null : (e, d, x, z, src, meta) => FO.guestHit(e, d, x, z, src, meta, W.synced && link.s.on);
   ctx.aim = v ? FO.aim : null; ctx.farOf = v ? FO.farOf : null; ctx.marks = null;
   ctx.harm = v ? (d, name, move, x, z, r) => { W.out.push(r == null ? ['h', r1(d), name, move] : ['h', r1(d), name, move, r2(x), r2(z), r2(r)]); } : null;
@@ -76,6 +77,24 @@ function desync() {
   W.synced = false; W.askT = W.diff = 0; W.request++; W.collect = assemble();
 }
 
+// 定期便の締切を越えた端数は次回に使う。丸め誤差だけで1こま余計に待たない。
+// 残り0は初回・前倒し。休止中の便をまとめて送り直すことはしない。
+function prepareClock(timer, late, dt) {
+  const left = W[timer] - W[late];
+  W[late] = left > 0 ? Math.max(0, dt - left) : 0;
+  W[timer] = left <= dt + 1e-9 ? 0 : left;
+}
+
+// 撃破だけは次の描画で先に送る。大量撃破は同じ便にまとめ、優先送信の連発を防ぐ。
+function prepareEvents(dt, kill) {
+  prepareClock('evT', 'evLate', dt);
+  W.fastT -= dt;
+  if (kill && W.evT > 0 && W.fastT <= 1e-9) {
+    W.evT = 0;
+    W.fastT = 1 / NET.evHz;
+  }
+}
+
 // 毎こま（game/mate.js の updMate から）
 export function tickWorld(dt) {
   if (!W.on) return;
@@ -86,8 +105,10 @@ export function tickWorld(dt) {
   if (W.auth) {
     ctx.marks = M.on && !M.down ? MARKS : null;
     if (R.roll !== W.roll) { W.roll = R.roll; ctx.crowd = there ? NET.pairHp : 1; }   // 人数の 補正は ロールごとに 決める
-    scan();
+    const killed = scan();
     if (!there || !link.s.on || !mate.on) { if (W.out.length) { W.out.length = 0; W.evN = (W.evN + 1) & 65535; } return; }   // 送れなかった 知らせ：番号だけ 進める（相手は ぬけに 気づいて そろえ直す）
+    prepareEvents(dt, killed);
+    prepareClock('snapT', 'snapLate', dt);
     if ((W.evT -= dt) <= 0) { W.evT = 1 / NET.evHz; flush(); }
     if ((W.snapT -= dt) <= 0) {
       W.snapT = 1 / NET.foeHz;
@@ -115,9 +136,10 @@ export function tickWorld(dt) {
     }
     return;
   }
+  prepareEvents(dt, FO.pendingKill());
   if ((W.evT -= dt) <= 0) {
     W.evT = 1 / NET.evHz;
-    const bins = [], st = FO.guestFlush(W.run, bins);
+    const bins = [], st = FO.guestFlush(W.run, bins, W.gen);
     for (const b of bins) link.bin(b);
     if (st) say(st);
   }
@@ -149,12 +171,22 @@ link.onBin = b => {
   const t = new Uint8Array(b, 0, 1)[0];
   if (t === HITS) {
     const u = W.auth && unpackHits(b);
-    if (u && u.h.run === (W.run & 65535) && FO.hostHits(u)) { scan(); flush(); }   // 撃破の返事は次の定期便を待たせない
+    if (u && u.h.run === (W.run & 65535) && u.h.gen === W.gen && FO.hostHits(u)) { scan(); flush(); }   // 撃破の返事は次の定期便を待たせない
     return;
   }
   const u = t === SNAP && unpackFoes(b);
-  if (!u || u.h.run !== (W.run & 65535) || !rank(u.h.gen) || !W.synced) return;   // そろえ直しを 待つ 間は 使わない
-  if (u.h.ev !== W.got) {
+  if (!u || !u.h.serial || u.h.run !== (W.run & 65535) || !rank(u.h.gen) || !W.synced) return;   // そろえ直しを 待つ 間は 使わない
+  // 位置の通し番号は1〜255。前の便でHPや移動を巻き戻さない。
+  if (W.lastFrame) {
+    const delta = (u.h.serial - W.lastFrame + 255) % 255;
+    if (!delta || delta > 127) {
+      // 長い中断で半周以上飛んだ場合、次の一周を待たずに取り直す。
+      if (++W.rejected >= NET.idleEvery) desync();
+      return;
+    }
+  }
+  if (u.h.ev === W.got) { W.lastFrame = u.h.serial; W.rejected = 0; }
+  else {
     if (ahead(u.h.ev, W.got)) desync();   // 通知が抜けた。古い位置の便だけなら読み飛ばす
     return;
   }
@@ -193,7 +225,7 @@ function event(e) {
   const R = ctx.R, P = ctx.P;
   switch (e[0]) {
     case 's': FO.guestSpawn(e[1]); break;
-    case 'k': if (!W.book.receive(e[5], () => FO.confirm(e[1], e[2], e[3], e[4]))) desync(); break;
+    case 'k': if (!W.book.receive(e[5], () => FO.confirm(e[1], e[2], e[3], e[4], null, e[6]))) desync(); break;
     case 'x': FO.guestGone(e[1]); break;
     case 'h': if (e.length > 4 && Math.hypot(P.pos.x - e[4], P.pos.z - e[5]) >= e[6] + .3) break;   // 当たる 中心と とどく 距離が ついて いたら、いまの 位置で もう一度 見る（よけた 人に 甘く）
       hurt(+e[1] || 0, String(e[2]), String(e[3])); break;
@@ -211,7 +243,7 @@ function event(e) {
 function sendSync(request) {
   const R = ctx.R, recs = FO.allRecs(), at = portalAt(), kills = W.book.pending();
   const size = 32, parts = Math.max(1, Math.ceil((kills.length + recs.length) / size));
-  const head = { roll: R.roll, gauge: r2(R.gauge), phase: R.phase, next: R.next, side: R.side, t: r2(R.t), warn: R.warn, cands: R.cands, rares: R.rares || {}, pick: R.pick, mate: R.mate, seed: R.seed, king: !!R.kingReady, down: !!R.bossDown, post: R.post ? 1 : 0, reso: R.resoOn ? 1 : 0, bk: R.bossKills,
+  const head = { frame: FO.serial(), roll: R.roll, gauge: r2(R.gauge), phase: R.phase, next: R.next, side: R.side, t: r2(R.t), warn: R.warn, cands: R.cands, rares: R.rares || {}, pick: R.pick, mate: R.mate, seed: R.seed, king: !!R.kingReady, down: !!R.bossDown, post: R.post ? 1 : 0, reso: R.resoOn ? 1 : 0, bk: R.bossKills,
     portal: at ? sideOf(at[0], at[1]) : -1, sides: [0, 1].map(i => ({ d: sideDim(i), s: F.sides[i] ? F.sides[i].seed : 0 })) };
   for (let i = 0; i < parts; i++) {
     const from = i * size, start = from - kills.length;
@@ -230,7 +262,7 @@ function applySync(m) {
   syncRoll(batch.R);
   FO.resetPrediction(); FO.syncBegin();
   for (const o of batch.foes) FO.guestSpawn(o);
-  FO.syncEnd(); W.got = batch.n; W.synced = true; W.collect = null;
+  FO.syncEnd(); W.rejected = 0; W.lastFrame = batch.R.frame; W.got = batch.n; W.synced = true; W.collect = null;
 }
 const same = (i, a) => !!F.sides[i] && sideDim(i) === a.d && F.sides[i].seed === a.s;
 function syncRoll(h) {
