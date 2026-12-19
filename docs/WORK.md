@@ -19,7 +19,7 @@
 
 - GPT | 深層の群れ・増援位置の微調整 | game/data/tune.js・game/enemies.js・tools/{foeBalance,rareCheck,soloField}.py | gpt/deep-hordes・PR #99・受けわたし：40・50開始の連続撃破と端末の発熱を実機確認 | 12/18 18:40・追調整18:51
 
-- GPT | ペアの位置表示・同期の軽量化と比較計測 | game/mate.js・game/net/{smooth,foes}.js・tools/pairLatency*・docs/pairLatency.md | gpt/pair-latency・PR #108・受けわたし：実回線で相方の急停止と待機個体の復元を確認 | 12/19 14:49
+- GPT | ペアの位置表示・同期の軽量化と比較計測 | game/mate.js・game/net/{smooth,foes}.js・tools/pairLatency*・docs/pairLatency.md | gpt/pair-latency・PR #108・受けわたし：実回線で相方の急停止と待機個体の復元を確認 | 12/19 14:49・12/19 15:08 敵の移動補間を再調整中
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
