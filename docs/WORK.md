@@ -13,6 +13,8 @@
 
 - GPT | 序盤の群れ・中ボス・希少種 | game/data/tune.js・game/{adventure,enemies,rare}.js・tools/rareCheck.py | gpt/encounter-pace・PR #98・受けわたし：初回の包囲と途中開始の特別な敵を実機確認 | 12/18 17:50
 
+- GPT | ペアの敵・投票・ボス・離脱後の続行を2画面で検査 | tools/pairFour*・docs/pairFour.md | gpt/pair-four | 12/19 15:02
+
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 | GPT | 通常ロールの自然充填を60秒に短縮・時間と退避の検査 | game/data/tune.js | gpt/one-minute-roll・PR #96・受けわたし：実戦の3択までの長さを確認 | 12/18 17:11 |
