@@ -13,7 +13,7 @@
 
 - GPT | 序盤の群れ・中ボス・希少種 | game/data/tune.js・game/{adventure,enemies,rare}.js・tools/rareCheck.py | gpt/encounter-pace・PR #98・受けわたし：初回の包囲と途中開始の特別な敵を実機確認 | 12/18 17:50
 
-- GPT | ペアの敵・投票・ボス・離脱後の続行を2画面で検査 | tools/pairFour*・docs/pairFour.md | gpt/pair-four | 12/19 15:02
+- GPT | ペアの敵・投票・ボス・離脱後の続行を2画面で検査 | tools/pairFour*・docs/pairFour.md | gpt/pair-four | 12/19 15:05
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
