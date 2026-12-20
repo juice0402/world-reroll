@@ -123,7 +123,7 @@ function shell(k,S,add) {
       const u=(step+((q>0)===(i===1)?0:.5))%1;
       const a=joint(body,q*7,-1,4-i*5,.24,q*(PI/2+(i-1)*.28+.21*gait*sin(T*u)));
       add('shank',a);
-      add('shank',joint(a,0,0,7,-1.37+.52*gait*max(0,sin(T*u))));
+      add('shin',joint(a,0,0,7,-1.37+.52*gait*max(0,sin(T*u))));
     }
     const open=alt?0:wind*.44-hit*.31;
     const arm=joint(body,q*7,0,4,.3*wind,q*(.65+open));
@@ -135,7 +135,7 @@ function shell(k,S,add) {
   if(k==='scorp'){
     let tail=joint(body,0,2,-6,2.12+(alt ? .43*wind-.75*hit:0));
     for(let i=0;i<6;i++){
-      add('joint',tail);
+      add(i%2?'jointBand':'joint',tail);
       const curl=-.46+.055*sin(4*t-i*.4)+(alt ? .1*wind-.11*hit:0);
       tail=joint(tail,0,0,5,curl);
     }

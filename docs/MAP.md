@@ -25,7 +25,8 @@
 - summon.js：召喚の こぺん（むれ描き 1つ・召喚数まで・つつく）
 - penguin.js：ペンギンの 形（設定画 17：たまご型の ボクセルを InstancedMesh 1つ・表面の 箱だけ・φ と t で 色〔おなか・顔・頭の 黒の さかい・ほお〕・目は 体の ボクセルに 黒を ぬる〔出っぱらない・eyeCells〕と 平たい ハイライト・とじた 目〔白で おおって shut へ・blink ー・squint ＞＜〕・くちばし・ひれ・足・杖の 先の 光 pg.tip）・装着点 rig（指南書 44：pg.S の head_top・face・neck・torso_front・back・acc_1／acc_2・wing_R_grip／wing_L_grip・foot_R／foot_L・torso・head〔論理の 頭〕。数は data/models.js の PENGUIN.sock）・つける attach(pg, 装着点, fn)・確かめの 点 showSocketsと 装備の 見た目 dress（旅人 cloth＝赤い マフラーの 輪と なびく 尾・ななめがけの ベルト・留め具・腰の ポーチ／none＝素体）。必殺技の 準備の 金の ふち（体を 少し 大きく して 先に 描く hull）・きらめき・ダウンの 星。体の 表面の 点 surf(φ, t)
 - poses.js：ポーズ posePenguin（指南書 38。下半身〔歩き・前かがみの ばね・曲がる 慣性〕と 上半身〔ひれ・武器・ひねり〕を 重ねる。待機の まばたき・首かしげ・持ち直しは 1羽ごとに ばらばら pg.L・呼吸・速さで 歩はば・武器ごとの ため ch〔剣 ひく・盾 胸へ・杖 先に 光 pg.tip・弓 ひく〕と 攻撃 sw・被弾 hurt〔目 ＞＜〕・盾で 受ける guard・必殺技の ため spW → 解放 spR・ダウン・起きる getup・すわる sit〔冒険終了〕・帰還 cheer・拠点で 武器を 前に hold）。部品の 回転と 大きさだけ。主人公・拠点・店主・アイコン・見本で 同じ
-- tools/zfight.mjs：同じ 面に 重なる 箱（ちらつきの もと）を さがす（武器・アイコン・こぺん・防具の かざり）。形を 足したら 走らせる
+- tools/zfight.mjs：同じ 面に 重なる 箱（ちらつきの もと）を さがす（武器・アイコン・こぺん・防具の かざり・島・敵）。形を 足したら 走らせる
+- tools/foeFaces.mjs：node tools/zfight.mjs から敵の全7こまと、大型の図鑑・戦闘での関節の向きを反映した姿勢を点検。node tools/zfight.mjs --full で各動作を61段階に分ける。
 - gallery.js：見本の ページ（調整パネルの「見本」・?scene=pose 動き／pose2 しぐさ／foe 敵の くりかえし／bosses ボスと 共鳴の 中ボス／foe3 新しい 敵／foe4 通常世界の増援と骨兵／foe2 予告〔予備動作で 止める〕／gear 武器／rig 装着点〔店主と 旅人に 色の 点〕。&gt=秒 で 時間を 止めて 撮る）。浮き島に 2列 × 3段。名前は #gal。下の ボタンは GAL_LABEL（名前の 表）から PAGES の ページ ぜんぶを 作る（横スクロール・もどるは 右に 固定）
 - foelook.js：敵の 見た目の 動き foeMotion（こま 7つ〔data/foes.js の foeFrames〕・はずむ・飛ぶ・はねる・しぐさ・予備動作・攻撃・もどり・よろめき・たおれ方 roll／pop／flip／crumble。返す：こま・高さ・つぶれ・rx rz ry・前への ずれ oz）・むれ描きの 部品 foeParts（こまの ビット）・色 foePal・見本用の 1体 foeModel（くりかえし か 形で 止める）
 - foecast.js・data/foes3.js：通常6世界の群れに1枠だけ追加の敵を混ぜる（data/tune.js の RAID）。詠唱で狙いを固定して三方向弾・地面攻撃・召喚。術者を倒したときに消える骨兵には撃破と報酬なし。点検は python3 tools/foetest.py。
@@ -188,7 +189,7 @@
 - crown.js：界主の固有素材で同じ世界の防具か装飾品を選択。星喰いの王と別の解放条件。
 - festival.js：category 0 素材、1 強化、2 オーブ、3 祝福。表示と抽選は同じID。
 - foeArt.js：+Z が顔。色名はディメンションに合わせる部分、固定色は頬・金具など。
-- foeRigShapes.js：48 の試作の形を部位ごとに保持。外側に見える同色のボクセルを直方体にまとめる。
+- foeRigShapes.js：48 の試作の形を部位ごとに保持。外側に見える同色のボクセルを直方体にまとめる。edge は関節の面の重なりを防ぐ部位ごとの縁の調整量（順に幅・高さ・奥行き）。
 - guide.js：冒険図鑑。固有名・出現先は戦闘と同じ表から引く。prism は敵と素材で別の項目。
 - legend.js：既存の品を上書きせず、図鑑・装備・展示で同じIDを使う。
 - legendRig.js：星喰いの王。水晶洞の石をまとい、胸の心核を金の輪で守る。

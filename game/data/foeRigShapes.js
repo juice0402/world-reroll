@@ -2,6 +2,30 @@
 const { PI, sin, cos, floor, round, min, max } = Math, T=PI*2;
 const library = new Map();
 export function model(name, fn) { library.set(name, fn); }
+// 胴と同じ面に並ぶ関節の縁だけ、部位の中心から外側（負なら内側）へずらす。
+// 単位は模型の1ボクセル。箱ごとに縮めると同じ部位の色の境目に隙間ができるので、
+// 共有する面には必ず同じ補正を使う。形を初めて作る時だけ適用し、関節の軸は動かさない。
+const edge = {
+  head:[.02], foxHead:[.02], hareHead:[.02], mane:[.04,.02,.02],
+  'horn-1':[.04,.02,.02], horn1:[.04,.02,.02], brush:[.02],
+  thigh:[-.03], foxThigh:[-.03], hareThigh:[-.03],
+  leg:[-.05], foxLeg:[-.05], hareLeg:[-.05], foot:[.04,0,.02],
+  limb:[-.02,0,-.02], boot:[.02],
+  plume0:[-.02,-.02,-.02], silk0:[-.02,-.02,-.02], spark:[.02,.02,.04],
+  branch:[0,0,-.02], flower:[.02,.02,.02], prism:[0,0,.02],
+  crabArm:[0,-.02], scorpArm:[0,-.02], beetleArm:[0,-.02],
+  crabClaw:[0,.02], scorpClaw:[0,.02], beetleClaw:[0,.02], pincer:[-.02],
+  joint:[.02], jointBand:[-.02], sting:[.04], shank:[.02], shin:[-.02],
+};
+function fitEdges(boxes,offset) {
+  for(const box of boxes) offset.forEach((amount,i)=>{
+    if(!amount) return;
+    const half=box[i+3]/2;
+    const left=Math.sign(box[i]-half)*amount, right=Math.sign(box[i]+half)*amount;
+    box[i]+=(right+left)/2;
+    box[i+3]+=right-left;
+  });
+}
 export function shape(name) {
   const make = library.get(name);
   if (typeof make !== 'function') return make;
@@ -26,6 +50,7 @@ export function shape(name) {
     for(let i=0;i<w;i++) for(let j=0;j<h;j++) for(let k=0;k<d;k++) visible.delete(id+key(i,j,k));
     boxes.push([x+(w-1)/2,y+(h-1)/2,z+(d-1)/2,w,h,d,c]);
   }
+  if(edge[name]) fitEdges(boxes,edge[name]);
   library.set(name,boxes);
   return boxes;
 }
@@ -212,7 +237,7 @@ for(const [k,c,trim] of [['beetle',0x472135,0xff6c1a],['crab',0x326494,ice],['sc
   model(k+'Arm',(b,e)=>{e(0,0,4,3,3,6,c);b(-3,-3,5,3,3,6,trim);});
   model(k+'Claw',(b,e)=>{e(0,0,3,4,4,6,trim);b(-3,-3,6,3,-1,10,c);});
 }
-model('joint',(b,e)=>{e(0,0,2,3,3,4,0x792d30);b(-2,-2,3,2,2,4,gold);});
+for(const name of ['joint','jointBand']) model(name,(b,e)=>{e(0,0,2,3,3,4,0x792d30);b(-2,-2,3,2,2,4,gold);});
 model('sting',(b,e)=>{e(0,0,1,3,3,3,gold);b(-1,-1,3,1,1,7,shine);});
 model('pincer',(b,e)=>e(0,0,3,2,2,5,milkGold));
-model('shank',b=>{b(-1,-1,0,1,1,7,navy);b(-1,-2,6,1,1,8,deep);});
+for(const name of ['shank','shin']) model(name,b=>{b(-1,-1,0,1,1,7,navy);b(-1,-2,6,1,1,8,deep);});

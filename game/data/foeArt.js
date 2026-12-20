@@ -5,7 +5,7 @@ const gem = (x,y,z,c) => [[.11,.13,.09,x,y,z,c],[.055,.055,.055,x-.018,y+.04,z+.
 const eyes = (x,y,z,blink=false) => [
   ...both(.062,blink ? .022 : .09,.028,x,y,z,ink),
   ...(blink ? [] : both(.024,.026,.014,x-.012,y+.02,z+.019,0xffffff)),
-  ...both(.066,.031,.02,x+.047,y-.057,z-.004,pink),
+  ...both(.066,.031,.02,x+.047,y-.063,z-.004,pink),
 ];
 const feet = step => [-1,1].map(s => [.14,.1,.17,s*.12,.05,s*step,0x81432f]);
 

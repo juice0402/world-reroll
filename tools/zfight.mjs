@@ -1,7 +1,8 @@
 // 同じ 面に 重なる 箱を さがす（ちらつきの もと）：同じ 向きの 面が 同じ 平面に あり、面どうしが 重なって いて、色が ちがう 組み
-// 使い方：node tools/zfight.mjs   （武器・アイコン・こぺん・防具の かざりの 箱を 見る。回した 箱〔8つ目の 数〕は 見ない）
+// 使い方：node tools/zfight.mjs   （敵・武器・アイコン・こぺん・防具・島。大型の敵は回転も調べる。ほかの回した箱〔8つ目の数〕は除く）
 import { WEAPON_MODEL, ARMOR_LOOK, MINI } from '../game/data/models.js';
 import { ICON_MODEL } from '../game/data/iconmodels.js';
+import { scanFoes } from './foeFaces.mjs';
 const E = 1e-4;
 function scan(name, list) {
   const B = list.filter(b => !b[7]).map(b => ({ lo: [b[3] - b[0] / 2, b[4] - b[1] / 2, b[5] - b[2] / 2], hi: [b[3] + b[0] / 2, b[4] + b[1] / 2, b[5] + b[2] / 2], c: b[6] }));
@@ -18,7 +19,7 @@ function scan(name, list) {
   }
   return out;
 }
-let all = [];
+const all = scanFoes(scan, process.argv.includes('--full'));
 // ホームの 島と 朝の 飾り（three.js が 読める ときだけ）
 try { const { island } = await import('../game/base3d.js'), { gardenBlocks } = await import('../game/garden.js'); all.push(...scan('ホームの 島', island()), ...scan('朝の 飾り', gardenBlocks())); } catch (e) { console.log('ホームは 見られなかった：' + e.message); }
 for (const k in WEAPON_MODEL) all.push(...scan('武器 ' + k, WEAPON_MODEL[k]));
