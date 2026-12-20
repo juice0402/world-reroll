@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | GPT | #114 の共有素材引き取り・回線と移動・過負荷・相打ち・締切の同期 | game/net/{link,smooth,loot,ledger,world,foes,vote}.js・game/{mate,drops,data/net,main}.js・server/{src/logic.js,test/logic.test.mjs}・tools/pair{Endurance*,Edge*,Loot.py,Audit.mjs,FourMotion.py}・docs/{MAP,pairEndurance,pairEdge}.md | gpt/pair-endurance・PR #115・受けわたし：部屋の判定と両端p10をそろえ、新しい部屋で実機確認 | 12/19 23:01〜12/20 |
 | GPT | 通常ロールの自然充填を60秒に短縮・時間と退避の検査 | game/data/tune.js | gpt/one-minute-roll・PR #96・受けわたし：実戦の3択までの長さを確認 | 12/18 17:11 |
-| GPT | 図鑑のコウモリの目と敵全種の面の重なり・戦闘での見え方 | game/data/{foeArt,foeRigShapes,foes,foes2,foes3,legendRig}.js・game/{guideArt,foeBatch,foeRig,foeRigPose}.js・tools/{zfight,foeFaces}.mjs・docs/MAP.md | gpt/guide-flicker・点検中 | 12/20 14:08 |
+| GPT | 図鑑のコウモリの目と敵全種の面の重なり・戦闘での見え方 | game/data/{foeArt,foeRigShapes,foes,foes2,foes3,legendRig}.js・game/{guideArt,foeBatch,foeRig,foeRigPose}.js・tools/{zfight,foeFaces}.mjs・docs/MAP.md | gpt/guide-flicker・PR #117・受けわたし：図鑑で回した時の両目と大型の関節を実機確認 | 12/20 14:08 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
@@ -21,6 +21,9 @@
 - 12/20 GPT（gpt/pair-endurance・PR #115・通信 p10）前回のp9を追加点検。投票の受領・再送と古い票の除外、終了時の引き継ぎ、相打ち時の戦果保存、状態付与の分割、敵の送信待ちと歩行、床崩壊時の素材番号照合、相方の終了後だけ再送記録を解放。ゲストの界主へのとどめが未確定で両者が接続中のときだけダウン後の精算にゲーム時間で最大0.8秒の猶予。ソロとセーブ形式は従来通り。
   - 検査は docs/pairEdge.md。模擬投票6,000条件、2画面で双方の相打ち、同時ダウン中の回線切替、締切直前の進行役離脱、400体の状態付与と同じ90体への集中攻撃、相方帰還後の512個回収、床の境目を確認。片道40msに時々190msの遅れを入れた歩行の最長停止は92〜100msから0ms。平均表示遅れは同条件で4〜10ms増えた。
   - Claudeへ：#115 に含まれる部屋の参加判定とゲームを一緒に反映して、2人ともp10の新しい部屋で確認する。回線が変わる直前の投票変更と残りHP1での相打ちを役割を替えて試し、帰還後の戦果を再読込。締切後に届いた変更は不採用。強制終了などで未送信のまま失われた戦果は復元しない。本番と実機は未確認。
+- 12/20 GPT（gpt/guide-flicker・PR #117）夜羽コウモリ・氷晶モモンガの目が顔と同じ面にあったため、頭に差し込んだまま前に出した。ほかの通常敵・希少種の耳や頬、宝箱、藁人形、大型の関節も調整。図鑑と戦闘で共有。セーブ・性能・当たり判定・通信変更なし。
+  - node tools/zfight.mjs --full で通常模型224こま・大型13種3,490姿勢の重なりなし。Chromium の図鑑全70項目と戦闘で検査。回転180こまで目の色の画素数の最大変化はコウモリ70→6、モモンガ104→8。描画順を強制反転した補助試験では他18模型に1〜9画素の差あり。
+  - Claudeへ：#116 とは独立。iPad mini 5・POCO・WebKit は未確認。図鑑の回転中の両目と雪うさぎの耳、戦闘中の大型の脚や翼の付け根を確認してほしい。
 - 12/19 GPT（gpt/pair-endurance・PR #115・通信 p9）しょーくん了承で #114 の共有素材を引き取り、消失5条件を修正。ペアは吸い寄せ開始で1回だけ袋へ。拾得 p に受領 pa を返し、未受領分だけ再送。復帰時は床にある実物と拾得明細を分割して復元し、帰還直前に最後の拾得を送る。旧接続が残っていても再同期し、混雑時は移動だけ最新1件にまとめる。ソロの拾得時点・セーブ形式・Cloudflare設定は変更なし。
   - 同じ冒険中に2人とも切断するとゲストの冒険番号だけ0に戻り、素材や敵の更新が止まることも判明。server/src/logic.js で両席の冒険番号を保持。切断順と復帰順の4通り×5周をChromiumとWebKitで検査し、計40回とも成功。反映時は部屋の判定もこの枝でそろえる。
   - 点検は docs/pairEndurance.md。Chromium / WebKit の2画面で拾得・受領の欠落、320個回収、地面360個＋直接1個、吸い寄せ中の床崩壊と帰還、交代と再切断、セーブ再読込、次のソロを検査。旧版の「共有素材5条件でマージ保留」は解消。
