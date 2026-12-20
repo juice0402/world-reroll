@@ -11,7 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 3択中の薄暗転と金の鎖・施錠音・解除の演出 | game/{rollLock,lockModel,signs,hud,roll,sound,scenes,data/tune}.js・game/style.css・index.html・tools/{rollBreak,rollLock}.py・docs/MAP.md | gpt/roll-break・PR #116 更新中 | 12/20 11:54 |
+| GPT | 3択中の薄暗転と金の鎖・施錠音・解除の演出 | game/{rollLock,lockModel,signs,hud,main,roll,sound,scenes,data/tune}.js・game/style.css・index.html・tools/{rollBreak,rollLock}.py・docs/MAP.md | gpt/roll-break・PR #116 更新中 | 12/20 11:54 |
 | GPT | ゲスト移動直後の誤ポーズと3択中の戦闘停止・退避・同期 | game/{iosSession,main,roll,signs,hud,mate,scenes,combat,net/world,data/tune,data/net}.js・game/style.css・tools/{rollBreak.py,pairFour.py,pairEdge.py,pairSyncAudit.py,soloField.js}・docs/MAP.md | gpt/roll-break・PR #116・受けわたし：両端p11でゲストの歩き始めと選択後の退避を実機確認 | 12/20 11:24 |
 | GPT | #114 の共有素材引き取り・回線と移動・過負荷・相打ち・締切の同期 | game/net/{link,smooth,loot,ledger,world,foes,vote}.js・game/{mate,drops,data/net,main}.js・server/{src/logic.js,test/logic.test.mjs}・tools/pair{Endurance*,Edge*,Loot.py,Audit.mjs,FourMotion.py}・docs/{MAP,pairEndurance,pairEdge}.md | gpt/pair-endurance・PR #115・受けわたし：部屋の判定と両端p10をそろえ、新しい部屋で実機確認 | 12/19 23:01〜12/20 |
 | GPT | 通常ロールの自然充填を60秒に短縮・時間と退避の検査 | game/data/tune.js | gpt/one-minute-roll・PR #96・受けわたし：実戦の3択までの長さを確認 | 12/18 17:11 |
