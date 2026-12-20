@@ -47,6 +47,8 @@
 - net/ledger.js（GPT #110）：たおした 知らせの 控え（計算だけ）。ledger＝計算する 側が 確定した 撃破に 通し番号を つけ、写しが 受けとった 番号まで 消す（つなぎ直しでは まだ 届いて いない 撃破だけ 送り直す）／assemble＝分かれて 届く そろえ直しの 便りが ぜんぶ そろうまで 画面に さわらない。**#110 から 写しの 側は「手ごたえと HP の へりは すぐ・とどめと 報酬は 計算する 側の 返事で 1回だけ」**（enemies.js の hitFoe・foes.js の guestHit と confirm）。通信 p6・メモ docs/pairConverge.md（#107 の 点検 docs/pairSyncAudit.md・#108 の 動き docs/pairLatency.md・#109 の 4つの 点検 docs/pairFour.md）。点検 `node tools/pairConverge.mjs`・`node tools/pairLatency.mjs`・2画面 `python3 tools/pairConverge.py`・`pairSyncAudit.py`・`pairFour.py --strict`・`pairFourMotion.py --strict`・`pairLatency.py`（WebKit は --webkit・ソフト描画は --light）
 - ペア通信の つづき（12/19 夕方）：GPT #111 片方だけ 回線が 切りかわる・ホームから もどる（投票の 送り直し・警告の のこり時間・界主の 戦果は 冒険の 中で 1回だけ＝enemies.js の hitFoe の R.creditedBoss・link.onRejoin・main.js の resumeWorld）docs/pairResume.md・点検 `node tools/pairResume.mjs`・`python3 tools/pairResume.py`（--freeze）／GPT #112 連撃の とどめの 判定・交代の ときの HP・撃破の 知らせを 前倒し（攻撃の 便りに 世代・敵の まとめに 通し番号）docs/pairHit.md・点検 `node tools/pairHit.mjs`・`python3 tools/pairHit.py`・`pairHitDelay.py`／**守り（Claude #113・world.js）**：そろえ直しが NET.takeover 秒（実時間）終わらなければ 写しが 引きつぐ（W.since）・はじめての 便りは 長めに 待つ・引きついだ とき 敵が 4体より 少なければ 出撃の ときと 同じに わかせる（foes.js の living）・知らせ／まとめ／そろえ直しの 中で こけたら そろえ直す・便りは 大きさで 分ける（ledger.js の chunks＝8000字・40こ／そろえ直しは 7000字・32こ）・自分の 画面を 止めて いる 間は 敵の 攻撃を 受けない。点検 `node tools/pairSolid.mjs`・`python3 tools/pairSolid.py`。通信 p7.1
 - net/loot.js（#114・#115、通信 p9→p10）：共有素材。計算側で発行した番号と品目は k／d で伝え、吸い寄せ開始で確定。拾得 p と受領 pa の間だけ明細を再送（messages）。took で同じ冒険内の重複を防ぐ。net/world.js・net/ledger.js の分割再取得で今の床と未受領分を組み立ててから反映（syncOut／syncIn）。docs/pairEndurance.md、tools/pairEndurance.py（通常・--handoff・--repeat）と tools/pairLoot.py（いずれも --webkit 対応）。
+- ペア通信 p15（#119）。mate.js と net/link.js で同じこまの便をまとめる。net/wire.js で等速時の位置選別、位置と敵の圧縮、分割、復元。net/smooth.js で等速時の受信間隔を補正。送信数と本文サイズの比較は docs/pairTraffic.md、tools/pairTraffic.mjs・pairTraffic.py。
+- ペア通信 p14（#119）。net/settle.js は帰還・ダウン直後の相互確認。net/world.js の sendPending と sendSync、net/loot.js の pickedCount を使う。再現と検査は docs/pairRace.md、tools/pairRace.py・pairRace.mjs。
 - ペア通信 p12：3択中も通信と札は進める。進行役が rw で戦闘を止め、re で決定札と退避秒数を送り、rf で崩壊と落下する敵・残る素材の番号、rb で組み上げ、rn で完成を伝える。warn と escape の時計はそれぞれ R.t / R.warn、再接続時は段階と決定札も復元。敵の位置は戦闘停止中のみ NET.idleHz。ローカルの部屋で python3 tools/rollBreak.py（ゲストの入力・3択停止・再接続・退避・ソロの落下）。
 - 3択の同期検査は docs/pairLock.md、tools/pairLock.py・pairLock.mjs。停止位置は net/foes.js の guestSnap と net/smooth.js の stopped。境目の敵は enemies.js の fallSide、床の切り替えは roll.js の syncBuild と field.js の restoreSide。
 - ペア通信 p10（#115） net/vote.js の ballot で投票の番号・受領・締切前の再送。net/world.js は状態異常の分割、送信待ち時の定期便抑制、崩壊時の素材番号、終了前の最終状態、相方終了後の控えの解放。main.js はダウン時の界主のとどめに限り waitingForBoss で結果を待つ。docs/pairEdge.md、node --test tools/pairEdge.mjs、python3 tools/pairEdge.py（--stress、--webkit）。
@@ -145,7 +147,8 @@
 - crownDeath.js：撃破後の表示だけを置き換える。報酬・撃破判定・乱数・敵の座標を変更しない。
 - crownResult.js
 - difficulty.js：現在の絶対ロールで決める。開始位置との差は救済枠の判定だけに使う。
-- festival.js：抽選・拾い物・効果は冒険ごと。時間は戦闘のtickのみで進める。
+- festival.js：抽選・拾い物・効果は冒険ごと。時間は戦闘のtickのみで進める。p13 で次元の核・大磁石・吸引も素材の拾得を相手に知らせる。
+- outerTreasure.js は宝箱と強化を歩いて行ける外側へ。treasureView.js は両方の縁と宝箱の光・画面外の印。設定は data/tune.js の TREASURE と TOKEN_EDGE。詳細は docs/treasure.md。
 - festivalAllies.js：分身は装備した本人の模型を再利用し、味方の当たり判定は増やさない。
 - festivalAura.js：拾い物の残り時間と同じ時計。最大8粒、独立タイマー・ライト・乱数なし。
 - festivalBudget.js：密度と端末の描画負荷は別々に判定。閾値付近で毎こま切り替わらないようにする。
@@ -210,6 +213,7 @@
 - festivalBudget.py：同じ配置から全回収。表示密度を変えても加算の時刻と戦利品は同じ。
 - festivalCheck.py：実際の戦闘時計で24種と固定ラッシュ、回収、解除を検証。
 - festivalGlow.py：拾い物の発光、軽減、消去、描画バッファの再利用を確認。
+- treasureCheck.mjs で配置と到達性、treasureCheck.py で実際の描画と開封、treasurePair.py で2画面の位置・再接続・共有報酬を検査。
 - foeBalance.py：実際の戦闘を固定地形で再生。python3 tools/foeBalance.py
 - foePerf.py：通常敵の新旧描画を同じ入力で比べる。描画準備のCPU時間と配列のバイト数のみ。
 - foerig.py：戦闘の敵リストで大型12体の生成・攻撃・こおり・消去を検証。

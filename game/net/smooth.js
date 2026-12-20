@@ -29,7 +29,8 @@ export function createTrack(N) {   // N：data/net.js の NET
     off = Math.min(...offs);   // 時計の ずれ＋いちばん 速い 通信（ここ 数秒の 最小）
     // 一時的な遅れは経過秒で忘れる。静止中の低頻度送信でも、歩行中と同じ速さで戻す
     jit = Math.max(jit * Math.exp(lastAt - now), d - off);
-    if (last && m.m && last.m && m.c - last.c < .5) gap += (m.c - last.c - gap) * .1;
+    // 等速時に意図して省いた1便を、回線の遅れとして蓄積しない。
+    if (last && m.m && last.m && m.c - last.c < .5 && !last.stride) gap += (m.c - last.c - gap) * .1;
     buf.push(m); if (buf.length > 40) buf.shift(); S.n++;
     lastAt = now;
   }
@@ -45,7 +46,7 @@ export function createTrack(N) {   // N：data/net.js の NET
     const z = buf[n - 1]; let o, under = false;
     if (play >= z.c) {   // 次が まだ：速さで 先へ（N.ahead 秒まで）
       const k = z.m ? Math.min(play - z.c, N.ahead) : 0;
-      o = { x: z.x + (z.vx || 0) * k, z: z.z + (z.vz || 0) * k, f: z.f, m: z.m, w: z.w, d: z.d }; under = !!z.m && play - z.c > .02;
+      o = { x: z.x + (z.vx || 0) * k, z: z.z + (z.vz || 0) * k, f: z.f, m: z.m, w: z.w, d: z.d }; under = !!z.m && play - z.c > .02 + (z.stride ? 1 / N.hz : 0);
     } else {
       let i = n - 1; while (i > 0 && buf[i - 1].c > play) i--;
       const a = buf[i - 1] || buf[i], b = buf[i], T = b.c - a.c, k = T > 0 ? clamp((play - a.c) / T, 0, 1) : 1;
@@ -57,7 +58,10 @@ export function createTrack(N) {   // N：data/net.js の NET
     }
     // とびを 出さない：先へ 進めた あとの もどり・間が あいた あとの 追いつきは、ずれとして 持って 少しずつ ならす
     const hop = rx == null ? 0 : Math.hypot(o.x - rx, o.z - rz);
-    if (rx != null && ((was && !under) || hop > N.vmax * dt + .01)) { ex = px - o.x; ez = pz - o.z; if (Math.hypot(ex, ez) > N.snap) ex = ez = 0; }
+    // 等速の先読みと実際の歩幅が合っているなら、受信再開で1こま足を止めない。
+    const matched = was && !under && z.stride && Math.hypot(o.x - rx - (z.vx || 0) * dt,
+      o.z - rz - (z.vz || 0) * dt) <= N.strideError;
+    if (rx != null && ((was && !under && !matched) || hop > N.vmax * dt + .01)) { ex = px - o.x; ez = pz - o.z; if (Math.hypot(ex, ez) > N.snap) ex = ez = 0; }
     rx = o.x; rz = o.z;
     if (under && !was) S.under++;
     was = under;
@@ -81,7 +85,7 @@ export function createTrack(N) {   // N：data/net.js の NET
 const r2 = v => Math.round(v * 100) / 100;
 export function createSender(N) {
   let left = 0, wasMove = false, wasDown = false, wasWarp = false, lx, lz, vx = 0, vz = 0;
-  return (P, dt, now, run) => {
+  return (P, dt, now, run, withSnapshot = false) => {
     const { x, z } = P.pos, down = !!P.down, move = !!P.moving && !down;
     // 床の作り直しなどで置き直した距離を歩行速度として先読みしない。
     const warp = lx != null && (x - lx) ** 2 + (z - lz) ** 2 > (N.vmax * dt + .01) ** 2;
@@ -92,9 +96,11 @@ export function createSender(N) {
     }
     const change = lx == null || (warp && !wasWarp) || move !== wasMove || down !== wasDown;
     wasWarp = warp; lx = x; lz = z; left -= dt;
-    if (!change && left > 1e-9) return null;
+    // 敵と歩行の送信周期がずれた時だけ位置を前倒し。同じこまに合わせ、次の定期便まで待たせない。
+    const align = move && withSnapshot && left > 1e-9;
+    if (!change && !align && left > 1e-9) return null;
     const interval = 1 / (move ? N.hz : N.idleHz);
-    left = change ? interval : Math.max(0, left + interval);
+    left = change || align ? interval : Math.max(0, left + interval);
     wasMove = move; wasDown = down;
     return { c: Math.round(now * 1000) / 1000, x: r2(x), z: r2(z), f: r2(P.face),
       vx: r2(vx) || undefined, vz: r2(vz) || undefined, m: move ? 1 : undefined,

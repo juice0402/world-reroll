@@ -205,7 +205,7 @@ export function guestSnap(u) {
       if (dx || dz || e.ry !== s.ry) ctx.R.redraw = true;
       e.ry = s.ry;
     }
-    if (locked || (f & FLAG.fall) || dx * dx + dz * dz > 25 || e.drop > 0) {
+    if (locked || e.d.act === 'idle' || (f & FLAG.fall) || dx * dx + dz * dz > 25 || e.drop > 0) {
       e.x = s.x; e.z = s.z; e.nvx = e.nvz = e.vx = e.vz = e.gap = e.netSpan = e.netTail = 0;
     } else {
       // 歩行中は直近の長い受信間隔を覚え、短い便の直後に止まるのを防ぐ。
@@ -243,6 +243,8 @@ export function guestStep(e, dt) {
     // 描画の歩行判定はこのこまに進んだ速さ。到着したこまで足だけ止めない
     if (k < dt) { e.vx = e.nvx * (k / dt); e.vz = e.nvz * (k / dt); }
   } else e.vx = e.vz = 0;
+  // 宝箱は進行役の think と同様に動かさない。攻撃の手応えは点滅とよろめきで出す。
+  if (e.d.act === 'idle') e.kx = e.kz = 0;
   e.x += e.kx * dt; e.z += e.kz * dt; e.kx *= Math.max(0, 1 - dt * 8); e.kz *= Math.max(0, 1 - dt * 8);   // 自分が はじいた ぶんは すぐ 見せる
   if (e.mode !== 'walk') e.mt = Math.max(0, e.mt - dt * e.kr);
   let a = e.nry - e.ry; while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2;

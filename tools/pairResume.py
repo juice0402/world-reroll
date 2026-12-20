@@ -203,6 +203,8 @@ def run(br,url):
         bosses(*pages)
         for p in pages:
             p.evaluate('__ctx.onReturn()')
+        for p in pages:
+            p.wait_for_function('__ctx.mode==="base" && __SAVE.last?.ok',timeout=5000)
         saved=same(pages,"""async()=>{
           const {loadSave}=await import('/game/build.js');
           const s=loadSave();

@@ -2,6 +2,8 @@ import { timers,floatPickups,shades } from './festivalHud.js';
 import { rise,hideAura } from './festivalAura.js';
 import { budget } from './festivalBudget.js';
 import { CLARITY as C } from './data/tune.js';
+import { chests } from './enemies.js';
+import { treasureLight,hideBeams,chestHint } from './treasureView.js';
 import { drawModels,hideModels } from './festivalModels.js';
 // カットイン・拾い物・飛跡を一枚にまとめ、ゲームの時計だけで描く。
 import { T } from '../engine/core.js';
@@ -16,7 +18,7 @@ const colors=['#5cbaff','#60ffc1','#ce8bff','#ffbf49'];
 const names=['TREASURE','POWER UP','REROLL','MIRACLE'];
 let layer,c,w,h,bar,still;
 const pos=(x,y,z)=>ctx.cam.project(point.set(x,y,z));
-export function hideFestival() { hideAura();hideModels();if(layer) layer.hidden=true; }
+export function hideFestival() { chestHint();hideBeams();hideAura();hideModels();if(layer) layer.hidden=true; }
 function surface() {
   if (!layer) {
     layer=document.createElement('canvas');
@@ -110,6 +112,7 @@ function hint(list) {
   c.save();c.translate(u,v>h*.48 ? v+24 : v-27);
   poly('#251c24d9',-30,-9,30,-9,26,9,-26,9);
   label(name,0,4,11,ivory,50);c.restore();
+  return [u,v];
 }
 function flying(s) {
   const p=ctx.P.pos,[x,y]=pos(p.x,.85,p.z);
@@ -171,15 +174,16 @@ export function drawFestival() {
   if (!s) return;
   hideAura();
   const keys=Object.keys(s.active);
-  if (!keys.length && !s.ground.length && !s.flights.length && !s.flash && !s.notices?.length) {hideFestival();return;}
   still=ctx.lite||motion?.matches;
+  const clue=treasureLight(chests,still);
   drawModels(s.ground,still);
   if (!keys.length && !s.flights.length && !s.flash && !s.notices?.length && !s.ground.some(o=>o.id)) {
+    chestHint(clue);
     if(layer) layer.hidden=true;
     return;
   }
   surface();
-  hint(s.ground);
+  chestHint(clue,hint(s.ground));
   flying(s);
   aura(s);
   if (s.cut.length) intro(s);

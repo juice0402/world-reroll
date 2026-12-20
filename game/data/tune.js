@@ -120,14 +120,19 @@ export const CLARITY={
 };
 // 突発イベント。追加枠は当選した場合のみ。上限ロール、当選、追加、祝福。
 export const FEST_UI={pitch:36,height:42,slide:.085,fade:.22,life:1.2,interval:.4,line:24,lift:72,limit:9};
-// 強化アイテムの ふちどり（敵と 見分ける・game/festivalModels.js）：w＝太さ（箱の 外へ）・c＝色・dark＝地面が 明るい 世界（明るさ bright より 上＝雪・黄金・覚醒）の 色
+// 強化アイテムと宝箱の ふちどり（敵と 見分ける・game/festivalModels.js）：w＝太さ（箱の 外へ）・c＝色・dark＝地面が 明るい 世界（明るさ bright より 上＝雪・黄金・覚醒）の 色
 export const TOKEN_EDGE={w:.03,c:0xfff6dc,dark:0x2a2433,bright:.79};
+// 外側の抽選率。距離は左右の境目から、幅はその行の片側だけで測る。
+export const TREASURE={
+  outer:{rainbow:1,chest:.85,rapid:.75,power:.75,thunder:.75,rain:.6,magnet:.8},
+  fraction:.54, seam:6, gap:2, pathExtra:5, maxSteps:16,
+  light:0xffd36c, prism:0xb9fff7, height:2.35, width:.42, opacity:.39, reach:3, collectDelay:.25 };
 export const FEST={
   odds:[[5,.35,0,.015],[10,.45,.05,.03],[20,.60,.15,.055],[30,.75,.25,.08],[50,.85,.35,.11],[Infinity,1,.5,.16]],
   delay:4, seconds:20, cut:2.35, firstPower:6, powerGap:24, bonusTime:10,
   instant:.25, secondsByRank:[.15,.5,1.5,5], threshold:[.66,.94,.995,1],
   orbMax:160, flights:32, magnet:1.8, collect:1.05, fly:.43, attract:20,
-  waves:4, perWave:6, waveGap:2.1, magnetAt:7, spawnRadius:6, near:3.4,
+  waves:4, perWave:6, waveGap:2.1, magnetAt:7, spawnRadius:6,
   chestAt:16, chestRate:.42, chestCount:5, cap:32,
   harvest:3, lucky:5, fever:3, torrent:2, power:2, rapid:3, giant:1.6, sp:7,
   echoAtk:1.35, echoHeal:.025, regen:.06, revive:.6, ward:2, rainGap:1.25,
@@ -240,7 +245,6 @@ export const TUNE_UI = [
   ['spEasy', 'ツリー はじめの 点の 数', 0, 12, 1],
   ['spMax', 'ツリーの ポイント 何点まで', 4, 25, 1],
 ];
-
 // 通常世界の増援。ロールは開始地点を含む絶対値。各群れで通常枠を最大1つ置換。
 export const RAID = {
   first: 3, chance: .65, batRoll: 5, batChance: .28, perKind: 5,
@@ -256,7 +260,6 @@ export const RAID = {
   bat: { hp: 13, spd: 2.4, dmg: 5, r: .31,
     atk: { kind: 'dive', reach: 2.7, wind: .5, hitT: .36, lunge: 10, rec: .55, cd: 1.8 } },
 };
-
 // 大型の敵専用。1ボクセルの幅と見本の縮尺、予備動作を見せる秒数
 export const LEGEND = {
   period:20, cost:1, drops:1, xp:60,
@@ -333,7 +336,6 @@ export const RIG = {
     greatOwl:[.056,.032], queenBee:[.049,.033], giantScorp:[.054,.038], magmaBeetle:[.058,.042], prismCrab:[.056,.041],
   },
 };
-
 // 開始ロールと継続時で共通の仮調整。行はボス1区間ごと。
 // 敵HP・攻撃・通常素材・レア抽選・固有素材・スキル経験値・特殊敵抽選の倍率
 // 12/16 夜：HP と 攻撃の のびを ゆるく（前は 10ロールごとに HP 2倍＝ロール 50 の ボスは 約30倍で、そろえた ビルドでも 約 280秒）。ねらい＝ふだんは 0〜30 を 回す・ロール 50 の ボスは そろえた ビルド＋自動スキル 3つで 約 100秒
@@ -365,7 +367,6 @@ export const RARE = {
   echoHp: 95, guardianHp: 165, reward: [0,1,2,3],
   intro: 2.05, boundary: 1.4, pulse: 1.25, landing: .75,
 };
-
 // 界主の耐久だけを通常敵から分離。絶対ロールごとに補間し、深層では上限を設ける。
 export const BOSS_TRIAL = {
   hp: [[0,1],[10,2.5],[30,5],[50,7],[100,10]],
@@ -382,7 +383,6 @@ export const BOSS_TRIAL = {
 };
 // 立てて 持つ 武器の かたむき（ラジアン）：杖を 放つ ときに 前へ たおす／ための とき 後ろへ ひく／弓の 前への かたむきと 体から はなす 長さ
 export const HOLD = { staffAim: 1.15, staffBack: .25, bowLean: .1, bowOut: .16 };
-
 // 界主の防具と装飾品。追加の攻撃は通常攻撃の命中として数えない。
 export const BOSS_GIFTS={
   tuskMail:[add('def',14),step(7,{do:'barrier',of:'def',pow:58})],

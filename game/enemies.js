@@ -8,8 +8,9 @@ import { guest, cast } from './foecast.js';
 import { TUNE, RARE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
 import { FOES } from './data/foes.js';
+import { makeEdges } from './treasureView.js';
 import { makeFoeBatch } from './foeBatch.js';
-import { foePal, foeMotion, DIE_SEC } from './foelook.js';
+import { foeParts, foePal, foeMotion, DIE_SEC } from './foelook.js';
 import { tryAttack, stepAttack, stomp, snd, close, slamAt } from './foeact.js';
 import { SHOT } from './data/models.js';
 import { F, free, flyAt, sideOf, sideState, sideDim, randomSpot } from './field.js';
@@ -20,7 +21,8 @@ import { sfx } from './sound.js';
 import { ctx } from './state.js';
 
 const CAP = 420, L = [], SH = [];
-let batch;
+let batch, chestEdges;
+export const chests=[];
 let shotSw = null, head = null, next = null, gw = 0, gh = 0, acc = 0, rmax = 0;   // rmax：表に いる 敵の いちばん 大きい 半径
 export const foes = L;
 
@@ -28,7 +30,7 @@ export function makeFoes() {
   batch = makeFoeBatch(ctx.scene, CAP);
   shotSw = createSwarm(ctx.scene, SHOT, 200, { shadow: false, mat: { emissive: 0x7a2a10 } });
 }
-export function clearFoes() { beginFinales(); clearRigs(); acc = want = remaining = 0; L.length = 0; SH.length = 0; }
+export function clearFoes() { chests.length=0; chestEdges?.hide(); beginFinales(); clearRigs(); acc = want = remaining = 0; L.length = 0; SH.length = 0; }
 
 const pickW = (o, r) => { let t = 0; for (const k in o) t += o[k]; let v = r() * t; for (const k in o) { v -= o[k]; if (v <= 0) return k; } return Object.keys(o)[0]; };
 
@@ -351,7 +353,7 @@ const FROZEN = { f: 0, y: 0, sx: 1.04, sy: 1.04, rx: 0, rz: 0, ry: 0, oz: 0 };
 const ST = { t: 0, mv: false, mode: 'walk', k: 0, alt: false, q: 0, st: 0, dead: null, seed: 0 };
 export function drawFoes() {
   beginFinales();beginRigs();
-  batch.begin(L.length);
+  batch.begin(L.length); chests.length=0; chestEdges?.begin();
   for (const e of L) {
     if (e.d.boss) { drawRig(ctx.scene,e,ctx.P); continue; }
     if(e.hp<=0&&finale(e))continue;
@@ -364,9 +366,14 @@ export function drawFoes() {
       m = foeMotion(d, ST);flight=launchPose(e,m);
     }
     const ry = e.ry + m.ry, ox = Math.sin(e.ry) * m.oz, oz = Math.cos(e.ry) * m.oz;
+    if (d.loot && e.hp>0 && !e.fall) {
+      chests.push(e);
+      chestEdges??=makeEdges(foeParts(d),'YXZ');
+      chestEdges.at(e.x,e.z).put(e.x+ox,e.y+m.y,e.z+oz,ry,m.sx,m.sy,m.sx,null,0,m.rx,m.rz,m.f);
+    }
     batch.put(d, e.x + ox+(flight?Math.sin(e.launchDir)*flight:0), e.y + m.y, e.z + oz+(flight?Math.cos(e.launchDir)*flight:0), ry, m.sx, m.sy, fz ? frzPal(e.pal) : e.brn > 0 ? brnPal(e.pal) : e.psn > 0 ? psnPal(e.pal) : e.pal, e.hp <= 0 ? Math.min(.85, e.dead * 1.2) : e.fl * .8, e.fall ? e.vy * -.05 : m.rx, m.rz, m.f);
   }
-  endFinales();batch.end();
+  endFinales();batch.end();chestEdges?.end();
   endRigs();
   shotSw.begin();
   for (const s of SH) shotSw.put(s.x, .55, s.z, Math.atan2(s.vx, s.vz), 1, 1, 1, null, 0, 0, s.t * 8);

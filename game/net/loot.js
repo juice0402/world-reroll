@@ -39,6 +39,7 @@ export function lootGen(g, previous) {
   previousOwners.delete(gen);
 }
 export const mine = () => [...took];
+export const pickedCount = () => took.size;
 
 // 計算側の新しい落とし物。撃破に伴う分は敵の知らせ、ほかは d で送る。
 export function made(d) {

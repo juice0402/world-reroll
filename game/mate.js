@@ -60,14 +60,17 @@ export function updMate(dt) {
     return;
   }
   const now = clock();
-  if (link.s.on && link.mate().on) {
-    // 静止中も復帰した最初のこまで現在地を通知する。
-    if (sending !== link.session) { sending = link.session; sendPos = createSender(NET); }
-    const msg = sendPos(ctx.P, dt, now, link.cur());
-    if (msg) link.pos(msg);
-  }
   see(dt, now, ctx.R.phase === 'warn');
-  tickWorld(dt);
+  link.beginFrame();
+  try {
+    tickWorld(dt);
+    if (link.s.on && link.mate()?.on) {
+      // 静止中も復帰した最初のこまで現在地を通知する。
+      if (sending !== link.session) { sending = link.session; sendPos = createSender(NET); }
+      const msg = sendPos(ctx.P, dt, now, link.cur(), link.withSnapshot());
+      if (msg) link.pos(msg);
+    }
+  } finally { link.endFrame(); }
 }
 function see(dt, now, locked) {
   ready();   // 相手の 形は 出撃の しゅんかんに 作って おく（はじめて 届いた こまで 止まらない）

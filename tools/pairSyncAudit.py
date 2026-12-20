@@ -84,6 +84,8 @@ def begin(a, b):
 def next_run(a, b, previous):
     for p in (a, b):
         p.evaluate('__ctx.onReturn()')
+    for p in (a, b):
+        wait(p, '__ctx.mode!=="battle"')   # 帰還は 最後の 戦果を 送り合ってから 確定する
     if previous is boss:
         loaded = [p.evaluate("""async()=>{
           const {loadSave}=await import('/game/build.js');
