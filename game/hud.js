@@ -65,7 +65,7 @@ export function updHud(dt) {
   // 3つの 世界：ロープで つるした 札（signs.js）
   updSigns(dt);
   // くずれる 側の 赤み（画面の 外でも 向きが わかるように はしに 帯）
-  const dz = $('danger'), doomed = R.phase === 'warn' ? R.side : -1;
+  const dz = $('danger'), doomed = R.phase === 'escape' ? R.side : -1;
   if (doomed >= 0) {
     const [bx] = scr(splitX(P.pos.z), 0, P.pos.z), cx = Math.max(0, Math.min(w, bx)), k = 1 - warnLeft();
     dz.hidden = false; dz.className = doomed === 0 ? 'l' : 'r';
@@ -90,7 +90,7 @@ export function updHud(dt) {
   }
   if (!hb.hidden) { hb.style.transform = `translate(${hx.toFixed(0)}px,${(hy - 6).toFixed(0)}px)`; hb.firstChild.style.transform = `scaleX(${(P.hp / P.max).toFixed(3)})`; hb.classList.toggle('low', P.hp < P.max * .3); }
   placeTitle($('battleTitle'), equipped(), hx, hy-13, P.down || onDoom || !ctx.practice);   // 冒険の 間は 出さない（12/17 しょーくん「戦闘中は 見えないから 無くして」）。試し斬りと ホームの 札だけ
-  guide(w, h, P); $('stick').classList.toggle('off', P.down);
+  guide(w, h, P); $('stick').classList.toggle('off', P.down || R.phase === 'warn');
   // めずらしい 素材の 1行・はじめの ヒント
   if (noteT > 0 && (noteT -= dt) <= 0) $('note').classList.remove('on');
   if (!spTold && P.spT <= 0 && !P.down && R.phase === 'hunt') { spTold = true; tip(U.tipSp, 3); }   // はじめて 必殺技が 使える とき 1回
@@ -132,7 +132,7 @@ function portalArrow(w, h, P) {
 // 8方向（TUNE.dirs 8）のときは 8つ（おしている 向きが こい）・360度の ときは おしている 向きに 1つだけ
 function guide(w, h, P) {
   const g = $('guide'), eight = TUNE.dirs === 8, on = TUNE.guide && !TUNE.stick && !P.down && (eight || P.moving);
-  g.hidden = !on; if (!on) return;
+  g.hidden = !on || ctx.R.phase === 'warn'; if (g.hidden) return;
   const [cx, cy] = scr(P.pos.x, .5, P.pos.z), top = $('hud').getBoundingClientRect().bottom + 10, m = 18, bot = h - m;
   for (let i = 0; i < 8; i++) {
     const el0 = g.children[i]; el0.hidden = !eight && i > 0; if (el0.hidden) continue;

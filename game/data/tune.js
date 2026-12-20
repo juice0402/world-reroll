@@ -69,8 +69,8 @@ export const TUNE = {
   hp: 120, iframes: .5, regen: 2,
   // 撃破ゲージ（何もしなくても 満タンまで 何秒・1体 たおすと 何％）
   gaugeSec: 60, perKill: .45,
-  // ロール（くずれる 警告の 秒〔この 間に 3つから えらぶ〕・落ちる 秒・組み上がる 秒）
-  warnSec: 7, fallSec: 1.8, buildSec: 1.8,
+  // ロール（戦闘を止めて3択・再開して退避・落下・組み上がり）
+  warnSec: 7, escapeSec: 5, fallSec: 1.8, buildSec: 1.8,
   // 敵（1秒に わく 数〔ならした 数〕・いっしょに いる 数まで・新しい 世界の 最初の 波・強さと 速さの 倍）
   spawnPerSec: 1.6, enemyMax: 140, waveBurst: 26, enemyHp: 1, enemySpd: 1, enemyDmg: 1,
   // 敵の編成（特殊な敵の抽選単位・小隊内の半径・小隊が気づく距離）
@@ -211,7 +211,7 @@ export const TUNE_UI = [
   ['guide', '方向の ガイド（長押しの とき・1 出す・0 けす）', 0, 1, 1],
   ['gaugeSec', 'ゲージが 自然に たまる 秒', 20, 240, 5],
   ['perKill', '1体で ゲージ ％', 0, 2, .05],
-  ['warnSec', 'くずれる 警告の 秒', 3, 12, .5],
+  ['warnSec', '3択で 戦闘を 止める 秒', 3, 12, .5],
   ['spawnPerSec', '敵が わく 速さ（体/秒）', 0, 12, .2],
   ['enemyMax', '敵の 数まで', 20, 400, 10],
   ['waveBurst', '新しい 世界の 最初の 波', 0, 80, 2],

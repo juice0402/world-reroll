@@ -199,7 +199,7 @@ function slash(P, W, dmg, area, o, F) {
 // ためは 見た目と 同じ 時間（解放の しゅんかんに 効果が 出る）。たおれたら 取り消し（待ちは もどさない）
 const SP_COL = { blast: 0xffd27a, heal: 0x9fe8a8, barrier: 0xbfe4ff, gale: 0xe8f6ff, vortex: 0xd6c2ff, quake: 0xd8c08a, silverBreath: 0xbfe8ff, starfall: 0xffe28a, bloom: 0xb48ad8, march: 0xc9b3ff, lance: 0xffffff, torrent: 0xf4f0e6, aurora: 0x9fe8a8, inferno: 0xff8a3a, thunderCall: 0xffe14a, counterEcho: 0xffe2a0, starBless: 0xfff6b0, guardianSpirit: 0xbfe8ff };
 export function special() {
-  const P = ctx.P, B = ctx.B; if (P.down || P.spT > 0 || P.spW > 0 || ctx.mode !== 'battle') return false;
+  const P = ctx.P, B = ctx.B; if (P.down || P.spT > 0 || P.spW > 0 || ctx.mode !== 'battle' || ctx.R?.phase === 'warn') return false;
   P.spT = B.spCd; P.spCut = B.spCd * TUNE.spCutMax;
   if (TUNE.spWind <= 0) { release(P, B); return true; }
   P.spW = TUNE.spWind; sfx('charge');

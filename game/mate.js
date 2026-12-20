@@ -66,7 +66,8 @@ export function updMate(dt) {
     const msg = sendPos(ctx.P, dt, now, link.cur());
     if (msg) link.pos(msg);
   }
-  see(dt, now); tickWorld(dt);
+  if (ctx.R.phase !== 'warn') see(dt, now);
+  tickWorld(dt);
 }
 function see(dt, now) {
   ready();   // 相手の 形は 出撃の しゅんかんに 作って おく（はじめて 届いた こまで 止まらない）

@@ -1,7 +1,7 @@
 // ペアの 世界を そろえる（#106）：計算は 1人（はじめは 部屋の ホスト）・もう 1人は 写し（ctx.puppet）
 // ここ：だれが 計算するか・知らせの 送り受け・ロール（ゲージ・3択の 投票・くずれる 時刻）・そろえ直し・引きつぎ。敵の 出し入れは game/net/foes.js・詰め方は pack.js
 // 便り：世界の 知らせ（文字・{ r 冒険の 番号・g 世代・n 通し番号・ev [[種類, …]] }）／敵の まとめ（文字で ない・毎秒 NET.foeHz）／当てた ダメージ（文字で ない・写し → 計算）
-//   計算 → 写し：s 生まれた・k たおした・x 消えた・h 当たった・b 弾・w 予告・r 輪・rw 警告（3択）・rp えらんだ 札・va 票の受領・rf くずれる／sy そろえ直し（ロールと 敵 ぜんぶ）
+//   計算 → 写し：s 生まれた・k たおした・x 消えた・h 当たった・b 弾・w 予告・r 輪・rw 3択・rp えらんだ 札・va 票の受領・re 決定と退避・rf くずれる／sy そろえ直し（ロールと 敵 ぜんぶ）
 //   写し → 計算：q そろえ直しを たのむ・v 札に 投票・st かけた 状態
 //   落とし物（p10・game/net/loot.js）：k 撃破時・d それ以外・p 拾得・pa 受領。そろえ直しは現在の床と未受領の拾得
 // 引きつぎ：計算する 側が 冒険を 終えた・NET.takeover 秒 何も 届かない → 写しが 世代を 1つ 上げて 計算を 引きつぐ。世代が 上の 便りを 受けた 計算は 写しに もどる（もどって 来ても 引きついだ 人が つづける）
@@ -16,7 +16,7 @@ import { unpackFoes, unpackHits, SNAP, HITS, ahead } from './pack.js';
 import { ledger, assemble, chunks } from './ledger.js';
 import * as FO from './foes.js';
 import * as LO from './loot.js';
-import { openWarn, collapse } from '../roll.js';
+import { openWarn, startEscape, collapse } from '../roll.js';
 import { hurt } from '../player.js';
 import { addShot, wave } from '../enemies.js';
 import { warnFx, ring } from '../fx3d.js';
@@ -78,9 +78,10 @@ function setAuth(v, previous) {
   ctx.fxTap = v ? (k, ...a) => { W.out.push(k === 'w' ? ['w', r2(a[0]), r2(a[1]), r2(a[2]), r2(a[3]), (a[4] && a[4].id) || 0] : ['r', r2(a[0]), r2(a[1]), r2(a[2]), r2(a[3]), r2(a[4]), a[5], a[6]]); } : null;
   ctx.onShots = v ? (SH, from) => { for (let i = from; i < SH.length; i++) { const s = SH[i]; W.out.push(['b', r2(s.x), r2(s.z), r2(s.vx), r2(s.vz), r1(s.dmg), s.shooter]); } } : null;
   ctx.onRoll = v ? what => {
-    W.evT = 0;
+    W.evT = W.snapT = 0;
     const R = ctx.R;
     if (what === 'warn') W.out.push(['rw', R.side, R.warn, R.cands, R.rares, R.post ? 1 : 0, R.bossKills, R.roll, R.seed]);
+    else if (what === 'escape') W.out.push(['re', R.pick, R.warn]);
     else {
       collectDrops();   // 直前の撃破と落とし物を先に伝えてから、床に残る番号を確定する
       W.out.push(['rf', R.pick, R.seed + 1, LO.floorIds()]);
@@ -176,9 +177,10 @@ export function tickWorld(dt) {
     prepareClock('snapT', 'snapLate', dt);
     if ((W.evT -= dt) <= 0) { W.evT = 1 / NET.evHz; W.out.push(...LO.messages(true)); flush(); }
     if ((W.snapT -= dt) <= 0) {
-      W.snapT = 1 / NET.foeHz;
+      // 3択中の敵は静止。投票と受領を遅らせず、位置の定期便だけ静止時の頻度にする。
+      W.snapT = 1 / (R.phase === 'warn' ? NET.idleHz : NET.foeHz);
       // 警告中は満タン固定のゲージ欄を経過割合に使う。段階変更の通知は先に送る。
-      const gauge = R.phase === 'warn' ? Math.min(1, R.t / R.warn) : R.gauge;
+      const gauge = isTimed(R) ? Math.min(1, R.t / R.warn) : R.gauge;
       // 混雑中は古い座標を積まず、再開した最初の便に待機中の敵も全員のせる。
       if (link.snapBlocked()) W.heldSnap = true;
       else {
@@ -255,6 +257,7 @@ link.onBin = b => {
   if (!u || !u.h.serial || u.h.run !== (W.run & 65535) || !rank(u.h.gen) || !W.synced) return;   // そろえ直しを 待つ 間は 使わない
   try { snapshot(u); } catch (err) { console.warn('pair snapshot', err); desync(); }
 };
+const isTimed = R => R.phase === 'warn' || R.phase === 'escape';
 function snapshot(u) {
   // 位置の通し番号は1〜255。前の便でHPや移動を巻き戻さない。
   if (W.lastFrame) {
@@ -272,7 +275,7 @@ function snapshot(u) {
   }
   const R = ctx.R;
   if (R.phase === 'hunt') R.gauge = u.h.gauge;
-  if (R.phase === 'warn' && Math.abs(R.t - R.warn * u.h.gauge) > 1 / NET.foeHz) alignWarn(R.warn * u.h.gauge);
+  if (isTimed(R) && Math.abs(R.t - R.warn * u.h.gauge) > 1 / NET.foeHz) alignWarn(R.warn * u.h.gauge);
   const missing = FO.guestSnap(u);
   // 待機中の敵は間引かれても総数には含まれる。単発の差では全件を要求しない。
   W.diff = ctx.R.phase !== 'fall' && FO.countDiff(u.h.count) ? W.diff + 1 : 0;
@@ -313,7 +316,7 @@ function event(e) {
     case 'p': LO.matePicked(e.slice(1)); break;
     case 'pa': LO.acknowledge(e.slice(1)); break;
     case 'x': FO.guestGone(e[1]); break;
-    case 'h': if (ctx.paused || (typeof document !== 'undefined' && document.hidden)) break;   // 自分の 画面が 止まって いる 間は 受けない（ソロで 止めた ときと 同じ）
+    case 'h': if (R.phase === 'warn' || ctx.paused || (typeof document !== 'undefined' && document.hidden)) break;
       if (e.length > 4 && Math.hypot(P.pos.x - e[4], P.pos.z - e[5]) >= e[6] + .3) break;   // 当たる 中心と とどく 距離が ついて いたら、いまの 位置で もう一度 見る（よけた 人に 甘く）
       hurt(+e[1] || 0, String(e[2]), String(e[3])); break;
     case 'b': addShot({ shooter: String(e[6]), x: +e[1], z: +e[2], vx: +e[3], vz: +e[4], t: 0, dmg: +e[5] || 0 }); break;
@@ -323,7 +326,9 @@ function event(e) {
       openWarn(e[1] ? 1 : 0, Math.max(1, +e[2] || 3), e[3], e[4] || {}); R.post = !!e[5]; R.bossKills = e[6] | 0; if (e[3].includes(KING)) R.kingReady = false; break;
     case 'va': W.ballot.confirm(e[1]); break;
     case 'rp': R.mate = R.cands.includes(e[1]) ? e[1] : null; break;
-    case 'rf': if (R.phase !== 'warn') { desync(); break; } R.seed = e[2] - 1; collapse(e[1]); LO.alignFloor(e[3]); break;
+    case 're': if (R.phase !== 'warn' || !R.cands.includes(e[1])) return desync();
+      startEscape(e[1], Math.max(3, +e[2] || 3)); break;
+    case 'rf': if (R.phase !== 'escape') { desync(); break; } R.seed = e[2] - 1; collapse(e[1]); LO.alignFloor(e[3]); break;
   }
 }
 
@@ -365,7 +370,7 @@ function syncRoll(h) {
   const R = ctx.R, falling = h.phase === 'fall';
   for (const i of [0, 1]) {
     const a = h.sides && h.sides[i], st = sideState(i); if (!a || !DIMS[a.d] || (falling && i === h.side)) continue;
-    if (!same(i, a) || !(st === 'ok' || st === 'build' || (st === 'warn' && h.phase === 'warn' && i === h.side))) { rebuildSide(i, a.d, a.s); W.fix = i; }
+    if (!same(i, a) || !(st === 'ok' || st === 'build' || (st === 'warn' && h.phase === 'escape' && i === h.side))) { rebuildSide(i, a.d, a.s); W.fix = i; }
   }
   const sameVote = R.phase === 'warn' && R.roll === h.roll && R.seed === h.seed && R.side === h.side && R.cands.join() === h.cands.join();
   Object.assign(R, { bossDown: !!h.down, kingReady: !!h.king, roll: h.roll, next: h.next, seed: h.seed, post: !!h.post, resoOn: !!h.reso, bossKills: h.bk | 0 });
@@ -374,6 +379,11 @@ function syncRoll(h) {
     alignWarn(h.t); R.mate = h.pick || null;
     if (!R.pick) R.pick = h.mate || null;
     if (R.pick && R.pick !== h.mate) W.ballot.submit(R);
+  } else if (h.phase === 'escape') {
+    const sameEscape = R.phase === 'escape' && R.side === h.side && sideState(h.side) === 'warn';
+    Object.assign(R, { side: h.side, cands: h.cands, rares: h.rares, pick: h.pick, warn: h.warn, gauge: 1 });
+    if (!sameEscape) startEscape(h.pick, h.warn);
+    alignWarn(h.t);
   }
   else if (falling) { R.pick = h.pick; if (R.phase !== 'fall' || R.side !== h.side) { Object.assign(R, { side: h.side, cands: h.cands || [] }); collapse(h.pick); } }
   else if (h.phase === 'build') Object.assign(R, { phase: 'build', side: h.side, pick: h.pick, t: h.t });

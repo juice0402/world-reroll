@@ -1,5 +1,5 @@
 // 3つから えらぶ カード：上に 挿絵つきの カードが 3まい（上に のこり 秒）。上から どんっと 落ちて はずむ
-// えらぶと 金に 光って ほかは うすく。くずれ はじめると 上へ もどる。戦いは 止めない（カードの 外は さわれる）
+// 3択の間は戦闘停止。投票が締め切られたら、札をしまって退避の時計に切り替える。
 import { DIMS } from './data/dims.js';
 import { FOES } from './data/foes.js';
 import { BOSSES, RESO } from './data/bosses.js';
@@ -12,7 +12,7 @@ import { ctx } from './state.js';
 
 const $ = id => document.getElementById(id);
 const S = [], K = 260, C = 13;   // ばねの 強さ・とまりやすさ
-let key = '', tm = null, ty = -200, tv = 0, secs = -1;
+let key = '', tm = null, ty = -200, tv = 0, secs = '', label = '';
 
 export function mountSigns() {
   const box = $('signs');
@@ -20,11 +20,10 @@ export function mountSigns() {
     '<div class="tm"><b id="sgSec"></b><small id="sgSide"></small></div></div>';
   box.addEventListener('click', e => { const b = e.target.closest('.sign'); if (b && !b.classList.contains('out')) choose(+b.dataset.i); });
   tm = box.querySelector('.tm');
-  for (const el of box.querySelectorAll('.sign')) S.push({ el, cv: el.querySelector('img'), name: el.querySelector('b'), tags: el.querySelector('.tags'), y: -300, vy: 0, wait: 0, out: true, id: '', landed: true });
+  for (const el of box.querySelectorAll('.sign')) S.push({ el, cv: el.querySelector('img'), name: el.querySelector('b'), tags: el.querySelector('.tags'), y: -300, vy: 0, wait: 0, out: true, id: '' });
 }
 
 function setup(R) {
-  $('sgSide').textContent = R.side === 0 ? '◀ 左側' : '右側 ▶';
   S.forEach((s, i) => {
     s.id = R.cands[i]; const boss = !!BOSSES[s.id];   // ボスの カードは ボスの 形と 名前・金と 赤の わく
     s.cv.src = iconURL(boss ? 'foe:' + s.id : 'world:' + s.id); s.name.textContent = boss ? FOES[s.id].name : DIMS[s.id] ? DIMS[s.id].name : s.id;
@@ -40,9 +39,9 @@ function setup(R) {
     hint.textContent = BOSSES[s.id]?.hint || ''; hint.hidden = !hint.textContent;
     s.tags.innerHTML = reso ? `<i class="reso">${boss ? WORDS.resoBoss : WORDS.reso}</i>` : tag ? `<i class="reso">${tag}</i>` : '';
     s.el.dataset.mate = WORDS.ui.pMatePick;   // ペア：相手が えらんだ 札の しるし（.sign.mate）
-    s.y = -260 - i * 30; s.vy = 0; s.wait = .05 + i * .09; s.out = false; s.landed = false;
+    s.y = -260 - i * 30; s.vy = 0; s.wait = .05 + i * .09; s.out = false; s.el.disabled = false;
   });
-  ty = -200; tv = 0; secs = -1; sfx('boing');
+  ty = -200; tv = 0; secs = ''; sfx('boing');
 }
 
 // 札が 落ちて はずんでいる あいだ（帰還の 矢印を 札に かさねない）
@@ -50,18 +49,23 @@ export const signsMoving = () => S.some(s => !s.out && (Math.abs(s.vy) > 30 || M
 export function updSigns(dt) {
   if (!tm) return;
   dt = Math.min(dt, .05);
-  const R = ctx.R, show = R && R.phase === 'warn';
+  const R = ctx.R, show = R?.phase === 'warn', timed = show || R?.phase === 'escape';
   if (show) { const k = R.roll + ':' + R.cands.join(); if (k !== key) { key = k; setup(R); } }
-  else if (key) { key = ''; S.forEach((s, i) => { s.out = true; s.wait = i * .04; }); }
-  $('signs').classList.toggle('on', show || S.some(s => s.y > -250));
+  else if (key) { key = ''; S.forEach((s, i) => { s.out = true; s.wait = i * .04; s.el.disabled = true; }); }
+  $('signs').classList.toggle('on', timed || S.some(s => s.y > -250));
   // のこり 秒（上の 小さな 札）
-  tv += (K * ((show ? 0 : -200) - ty) - C * tv) * dt; ty += tv * dt; tm.style.transform = `translateY(${ty.toFixed(1)}px)`;
-  if (show) { const n = Math.max(0, Math.ceil(R.warn - R.t)); if (n !== secs) { secs = n; $('sgSec').textContent = n + '秒'; tm.classList.toggle('hot', n <= 3); } }
+  tv += (K * ((timed ? 0 : -200) - ty) - C * tv) * dt; ty += tv * dt; tm.style.transform = `translateY(${ty.toFixed(1)}px)`;
+  if (timed) {
+    const n = Math.max(0, Math.ceil(R.warn - R.t));
+    const text = R.side === 0 ? '◀ 左側' : '右側 ▶';
+    if (label !== text) { label = text; $('sgSide').textContent = text; }
+    const timer = n ? (show ? '停止 ' : '') + n + '秒' : '同期中';
+    if (timer !== secs) { secs = timer; $('sgSec').textContent = timer; tm.classList.toggle('hot', n <= 3); }
+  }
   S.forEach(s => {
     if ((s.wait -= dt) > 0) return;
     const target = s.out ? -300 : 0;
     s.vy += ((s.out ? K * .7 : K) * (target - s.y) - C * s.vy) * dt; s.y += s.vy * dt;
-    if (!s.out && !s.landed && s.y > -4 && s.vy > 0) { s.landed = true; if (S.every(o => o.landed)) ctx.shake = Math.max(ctx.shake || 0, .08); }   // どんっ
     const sq = 1 + Math.max(-.06, Math.min(.08, s.vy * .00025)), pick = show && R.pick === s.id;
     s.el.style.transform = `translateY(${s.y.toFixed(1)}px) scale(${1 / Math.sqrt(sq)},${sq.toFixed(3)})`;
     s.el.setAttribute('aria-pressed', String(!!pick));

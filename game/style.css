@@ -21,7 +21,7 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #gDot{position:absolute;top:50%;left:var(--g,0%);width:10px;height:10px;margin:-5px 0 0 -5px;transform:rotate(45deg);background:#fff6dc;box-shadow:0 0 8px #ffe2a0,0 0 0 1px rgba(120,90,30,.5)}
 #gauge.full #gFill{background:linear-gradient(90deg,#e8836a,#ffd9a0)}
 
-/* 3つの 世界：上に 挿絵つきの カード 3まいと のこり 秒（game/signs.js が 落とす・はずませる）。カードの 外は 戦いを さわれる */
+/* 3択中は戦闘停止。決定後は退避の残り時間だけを表示する */
 #signs{position:absolute;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 50px);z-index:3;pointer-events:none;visibility:hidden}
 #signs.on{visibility:visible}
 #signs .row{position:relative;margin:auto;max-width:480px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gx)}
@@ -40,6 +40,10 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #signs .tm b{order:1;font-size:16px;font-variant-numeric:tabular-nums;color:var(--gd2)}
 #signs .tm small{font-size:12px;font-weight:800}
 #signs .tm.hot b{color:#ff9a7e}
+@media(max-width:360px){
+  #rollN{letter-spacing:.1em;font-size:13px}
+  #signs .tm{gap:6px;padding-inline:8px}
+}
 
 /* くずれる 側の 赤み（--x が 境目の 画面の 位置） */
 #danger{position:absolute;top:0;bottom:0;z-index:1;pointer-events:none;--x:50%}
@@ -68,6 +72,7 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #stick i::before{inset:0;background:radial-gradient(circle,rgba(255,250,232,.95) 0,rgba(255,228,170,.6) 16%,rgba(244,209,141,.34) 40%,rgba(244,209,141,0) 70%);transform:scale(calc(.72 + var(--k) * .4));animation:aura 1.6s ease-in-out infinite}
 #stick i::after{inset:34%;background:conic-gradient(rgba(255,214,160,.0),rgba(255,236,190,.7),rgba(170,222,255,.0),rgba(255,228,172,.6),rgba(255,214,160,0));animation:orb 2.4s linear infinite;opacity:calc(.5 + var(--k) * .5)}
 #stick.on i{opacity:calc(.36 + var(--k) * .2)}
+#stick.off{visibility:hidden}
 @keyframes orb{to{transform:rotate(1turn)}}
 @keyframes aura{50%{filter:brightness(1.18)}}
 

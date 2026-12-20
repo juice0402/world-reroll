@@ -162,7 +162,7 @@ def votes(a,b):
 
 
 def finish(pages):
-    for _ in range(24):
+    for _ in range(40):
         step(pages,6)
         if all(p.evaluate('__ctx.R.phase==="hunt"') for p in pages):
             break
@@ -217,7 +217,7 @@ def deadline(a,b):
     wait(b,'__link.mate()?.run===0')
     step([b],3,3)
     state=b.evaluate('[__ctx.R.pick,__ctx.R.phase,!!__ctx.puppet,__ctx.P.down]')
-    check('締切直前の進行役ダウンで残った側が決定',state==[cards[1],'fall',False,False],state)
+    check('締切直前の進行役ダウンで残った側が決定',state==[cards[1],'escape',False,False],state)
     finish([b])
     assert b.evaluate('__ctx.R.roll===2 && __ctx.crowd===1')
 
@@ -342,6 +342,9 @@ def boundary(a,b):
       }
     }""",ids)
     a.evaluate('q.pick(0);__ctx.R.t=__ctx.R.warn')
+    step([a,b],2,3)
+    assert same([a,b],'__ctx.R.phase')=='escape'
+    a.evaluate('__ctx.R.t=__ctx.R.warn')
     step([a,b],2,3)
     expected=[ids[1-side],ids[3-side]]
     actual=[p.evaluate('ids=>ids.filter(id=>__drops.some(d=>d.id===id&&!d.fall&&!d.mag))',ids) for p in (a,b)]

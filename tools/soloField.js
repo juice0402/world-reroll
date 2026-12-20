@@ -48,7 +48,7 @@ async () => {
     if(a.idleBoss==='stopped' && r.phase==='boss'){stick.sim(null);return}
     if(a.style!=='flee'&&e&&near(e)<5&&!p.spT&&!p.spW)__special();
     if(a.style==='still')return;
-    const gate=c.portalAt(), warn=r.phase==='warn';
+    const gate=c.portalAt(), warn=r.phase==='escape';
     let tx=8*Math.cos(t*.52),tz=10*Math.sin(t*.52);
     if(gate)[tx,tz]=gate;
     else if(warn||r.phase==='fall'||r.phase==='build'){

@@ -210,6 +210,9 @@ def warn(a,b,roll):
 def resolve(a,b):
     a.evaluate('__ctx.R.t=__ctx.R.warn')
     cycle([a,b],2)
+    assert a.evaluate('__ctx.R.phase') == 'escape'
+    a.evaluate('__ctx.R.t=__ctx.R.warn')
+    cycle([a,b],2)
     assert a.evaluate('__ctx.R.phase') == 'fall'
     chosen = a.evaluate('__ctx.R.pick')
     for _ in range(24):
