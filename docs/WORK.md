@@ -11,7 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 宝箱・強化の外周配置、宝箱の縁取りと光、ペアでの確認 | game/{outerTreasure,treasureView,festival,festivalModels,festivalView,adventure,enemies,foeBatch,field,net/foes,data/tune,data/net}.js・index.html・tools/treasure*・docs/{MAP,treasure}.md | gpt/outer-treasure | 12/20 16:19 |
+| GPT | 宝箱・強化の外周配置、宝箱の縁取りと光、ペアでの確認 | game/{outerTreasure,treasureView,festival,festivalModels,festivalView,adventure,enemies,foeBatch,net/foes,data/tune,data/net}.js・index.html・tools/treasure*・docs/{MAP,treasure}.md | gpt/outer-treasure・PR #119・受けわたし：実機で外周への寄り道・雪原の縁・ペアの全回収 | 12/20 16:19 |
 | GPT | 3択の崩壊予告・退避の金矢印と安全到達の合図 | game/{field,signs,hud,escapeGuide,data/tune}.js・game/style.css・index.html・tools/escapeGuide.py・docs/MAP.md | gpt/roll-break・PR #116・受けわたし：両端p12、左右の色と退避方向、到達時の光を実機確認 | 12/20 14:35 |
 | GPT | 3択の施錠・投票締切・退避前後で両画面の同期を再点検 | tools/{rollBreak,pairLock,pairEdge,pairResume}.py・tools/pairLock.mjs・game/{net/world,net/vote,net/foes,net/smooth,field,enemies,roll,signs,rollLock,main,mate,data/net}.js・docs/{MAP,pairLock}.md | gpt/roll-break・PR #116・受けわたし：両端p12で停止位置・境界の落下・復帰後の退避と次のロールを実機確認 | 12/20 13:21 |
 | GPT | 3択中の薄暗転と金の鎖・施錠音・解除の演出 | game/{rollLock,lockModel,signs,hud,main,roll,sound,scenes,data/tune}.js・game/style.css・index.html・tools/{rollBreak,rollLock}.py・docs/MAP.md | gpt/roll-break・PR #116・受けわたし：両端で金の鎖の音量と解錠直後の移動を実機確認 | 12/20 11:54 |
@@ -24,6 +24,8 @@
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+- 12/20 GPT（gpt/outer-treasure・PR #119・通信 p13）宝箱と強化は歩ける外側を優先。設定は TREASURE、強化と共通の縁は TOKEN_EDGE。光と最寄りの画面外の印は退避時に消す。ゲストの攻撃で宝箱だけずれる現象、核・大磁石・吸引で共有素材の数がずれる現象を修正。既存セーブ・サーバーの変更なし。
+  - docs/treasure.md。112コース・16,562か所、描画と発光軽減、ペアの再接続・両者の開封・全回収・投票・引き継ぎ、既存の通信と基本検査は通過。実機と本番回線は未確認。両端を同版にして、iPad mini 5 と POCO で外側の取りやすさ、雪原での縁、混戦での見やすさと負荷を確認してほしい。
 - 12/20 GPT（gpt/roll-break・PR #116 追記）3択から危険な地表だけ赤くして亀裂を予告。投票7秒と退避5秒を区別し、上の時計の矢印を外した。解錠後は落下判定と同じ sideOf で危険な人だけに金の矢印と「右へ退避／左へ退避」。渡ると消えて最初の1回だけ足元が光り、戻ると再案内。軽減時は静止矢印で光なし。床の着色は選択時に1回、退避中は最大18段階/秒。通信p12、セーブ、判定、投票と退避の時間は変更なし。
   - Chromium の python3 tools/escapeGuide.py --pair（ローカルの部屋）で14世界×左右・7画面・軽減・境界の往復・ダウン・途中復帰・同期待ち・別々の側にいる2人を2ロールとゲスト再接続で確認。rollBreak、rollLock、shot、perf start horde、Node同期21件、地形56面、面の重なり、データ、セーブ、先読みも確認。
   - Claudeへ：iPad mini 5 と POCO で草原・雪・火山の赤み、金の案内が敵の予兆を隠さないか、片方だけが境界を渡る時と解錠直後の負荷を見てほしい。実機・本番・WebKitは未確認。調整は game/data/tune.js の ESCAPE。
