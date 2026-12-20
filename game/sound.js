@@ -53,3 +53,14 @@ export function sfx(n) { if(n==='kill'){kills++;return;} const s = S[n]; if (!s)
 export const audio = A;
 // 解放・取得の ちいさな ファンファーレ（3つの 音）
 export function chime() { sfx('c1'); setTimeout(() => sfx('c2'), 90); setTimeout(() => sfx('c3'), 180); }
+
+// 動きの節目で鳴らす。鎖の歯送り、重い噛み合わせと高い金属の余韻、軽い解錠。
+const hardware = {
+  draw:[[540,220,.14,.062,'triangle'],[2560,1880,.09,.027]],
+  ratchet:[[710,375,.065,.066,'triangle'],[3211,2470,.1,.034],[1571,1380,.12,.052]],
+  shut:[[219,57,.26,.23,'triangle'],[534,135,.08,.1,'square'],[1064,1017,.38,.11],[2673,2640,.26,.052],[3948,3904,.18,.025]],
+  open:[[480,143,.115,.13,'triangle'],[1421,1522,.18,.08],[2532,2568,.32,.045],[3760,3720,.22,.03]],
+};
+export function lockSound(cue) {
+  hardware[cue].forEach(([f,f2,d,v,type='sine'],i)=>A.tone('seal-'+cue+i,{f,f2,d,type},v,.1));
+}

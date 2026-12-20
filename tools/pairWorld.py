@@ -119,6 +119,7 @@ with sync_playwright() as p:
         for kind, move in (('shooter', '飛び道具'), ('golem', 'たたきつけ'), ('boar', '突進')):
             pos = a.evaluate(f"()=>{{const e={ALIVE}.find(e=>!e.d.loot&&e.drop<=0&&e.d.act!=='idle');return [e.x,e.z,e.dim]}}")
             b.evaluate("(p)=>{const c=window.__ctx;c.P.pos.set(p[0],0,p[1]);c.REP.loss=null}", pos)
+            a.evaluate("window.__ctx.R.gauge=0")   # この 段の 間に ロールが 始まらない ように
             fid = a.evaluate("([k,p])=>{const e=window.__foe(k,p[2],p[0],p[1],null,0,true);window.__step(1);return e.id}", [kind, pos])
             until(AB, b, "(m)=>{const l=window.__ctx.REP.loss;return !!l&&[...l.sources.keys()].some(k=>k.endsWith(m))}", 'ゲストが 受ける：' + move, tries=400, arg=move)
             a.evaluate("(i)=>{const e=window.__ctx.foesList.find(e=>e.id===i);if(e&&e.hp>0)window.__hit(e,e.hp+5,0,0,'atk',{depth:0})}", fid)
@@ -135,7 +136,7 @@ with sync_playwright() as p:
         b.evaluate("document.querySelectorAll('#signs .sign')[2].click()")
         want = cb.split(',')[2]
         until(AB, a, "(w)=>window.__ctx.R.mate===w", 'ホストに 投票が 届く', arg=want)
-        assert a.evaluate("document.querySelectorAll('#signs .sign')[2].classList.contains('mate')")
+        until(AB, a, "document.querySelectorAll('#signs .sign')[2].classList.contains('mate')", 'ホストの 札に 相手の しるし')   # 札は 次の こまで 書きかわる
         a.screenshot(path=str(OUT / 'world-3-vote.png'))
         until(AB, a, "window.__ctx.R.phase==='hunt'&&window.__ctx.R.roll===1", 'ホストが 次の ロールへ', tries=300)
         until(AB, b, "window.__ctx.R.phase==='hunt'&&window.__ctx.R.roll===1", 'ゲストも 次の ロールへ', tries=300)

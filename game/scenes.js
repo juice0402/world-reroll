@@ -4,6 +4,7 @@
 // drop 札が 落ちてくる とちゅう／signs 札が つるされた／choose 札を えらんだ
 // pause 一時停止／hurt 体力が へった／fx エフェクト／start ふつう／walk スティックを 右上に たおして あるく／choose 3つから えらぶ／danger くずれる 側に いる／fall 落ちる／build 組み上がる／horde 敵 200体／staff 杖／dead たおれた
 import { fillGauge, choose } from './roll.js';
+import { TUNE } from './data/tune.js';
 import { wave, foes } from './enemies.js';
 import { setDown } from './player.js';
 import { applyBuild, SAVE } from './build.js';
@@ -54,11 +55,11 @@ export function applyScene(name, step, toBase) {
   else if (name === 'pause') { wave(0, 14); wave(1, 10); run(1); P.hp = P.max * .6; run(.1); document.getElementById('pauseBtn').click(); }
   else if (name === 'hurt') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(1); P.hp = P.max * .55; run(.1); }
   else if (name === 'choose') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(.8); fillGauge(); run(1.5); choose(1); run(.2); }
-  else if (name === 'drop') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(.6); fillGauge(); run(.45); }
+  else if (name === 'drop') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(.6); fillGauge(); run(.35); }
   else if (name === 'signs') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(.6); fillGauge(); run(1.6); }
-  else if (name === 'danger') { P.pos.set(-4, 0, 5); wave(0, 12); wave(1, 8); run(.6); fillGauge(); run(R.warn ? 4.6 : 4.6); }
-  else if (name === 'fall') { P.pos.set(3, 0, 5); wave(0, 16); run(.6); fillGauge(); run(.1); choose(2); run(ctx.R.warn - .1 + .55); }
-  else if (name === 'build') { P.pos.set(3, 0, 5); wave(0, 6); fillGauge(); run(.1); choose(0); run(ctx.R.warn + 1.8 + .9); }
+  else if (name === 'danger') { P.pos.set(-4, 0, 5); wave(0, 12); wave(1, 8); run(.6); fillGauge(); run(R.warn + TUNE.escapeSec - 2.4); }
+  else if (name === 'fall') { P.pos.set(3, 0, 5); wave(0, 16); run(.6); fillGauge(); run(.1); choose(2); run(R.warn + TUNE.escapeSec - .1 + .55); }
+  else if (name === 'build') { P.pos.set(3, 0, 5); wave(0, 6); fillGauge(); run(.1); choose(0); run(R.warn + TUNE.escapeSec + TUNE.fallSec + .9); }
   else if (name === 'walk') { wave(0, 8); wave(1, 8); ctx.hold.stick.sim(.45, -.89); run(1.4); }
   else if (name === 'horde') { wave(0, 100); wave(1, 100); run(1.5); }
   else if (name === 'loot') {

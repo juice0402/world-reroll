@@ -3,7 +3,7 @@ const loc = typeof location === 'undefined' ? null : location;
 export const NET = {
   show: !!loc && /[?&]net=1/.test(loc.search),   // ?net=1：通信の 札を 出す（おくれ・ゆれ・往復）
   api: 'https://reroll-api.juice-juice-0402.workers.dev',   // 部屋の サーバー（試しの ページが 同じ 場所に あるときは そこを 使う）
-  ver: 'p10',          // 通信の 版：送る 中身や 戦いの 計算を 変えたら 上げる（ちがう 版どうしは 入れない）
+  ver: 'p12',          // 通信の 版：送る 中身や 戦いの 計算を 変えたら 上げる（ちがう 版どうしは 入れない）
   hz: 20,             // 自分の 位置を 送る 回数／秒（歩いて いる 間）
   idleHz: 4,          // 止まって いる 間の 回数／秒（止まった・歩きだした しゅんかんは すぐ 送る）
   delayMin: .07,      // 相手は 少し 前の 姿を 見せる（届いた 位置の あいだを つなぐ ため）。その 秒の 下限と 上限

@@ -207,7 +207,15 @@ export function dismiss(e) {
 }
 
 // 片側が くずれた：そこの 敵は いっしょに 落ちる（落とし物なし）
-export function fallSide(i) { for (const e of L) if (sideOf(e.x, e.z) === i) { e.fall = true; e.vy = 0; } for (const s of SH) if (sideOf(s.x, s.z) === i) s.t = 99; }
+export function fallSide(i, falling) {
+  // 写しは補間中の座標で再判定しない。全件再取得のときは後続の敵一覧に任せる。
+  const ids = falling ? new Set(falling) : null;
+  for (const e of L) {
+    if (ids ? e.fall || !ids.has(e.id) : sideOf(e.x, e.z) !== i) continue;
+    e.fall = true; e.vy = 0;
+  }
+  for (const s of SH) if (sideOf(s.x, s.z) === i) s.t = 99;
+}
 
 function think(e, dt, P, sight) {
   if (e.d.act === 'idle') { e.vx = e.vz = 0; e.kx = e.kz = 0; return; }   // 宝箱：動かない
@@ -327,7 +335,7 @@ export function updFoes(dt) {
     if (gone) { SH[i] = SH[SH.length - 1]; SH.pop(); }
   }
   grid();   // 消えた 敵の 所に うつした 敵も、動いた 後の 場所で さがせるように（同じ こまの 攻撃が 見うしなわない）
-  draw();
+  drawFoes();
 }
 
 // こおった・毒の 色（目 e・光る 目 g は そのまま）
@@ -341,7 +349,7 @@ const frzPal = p => tinted(FRZ, p, .6, 190, 230, 245), psnPal = p => tinted(PSN,
 
 const FROZEN = { f: 0, y: 0, sx: 1.04, sy: 1.04, rx: 0, rz: 0, ry: 0, oz: 0 };
 const ST = { t: 0, mv: false, mode: 'walk', k: 0, alt: false, q: 0, st: 0, dead: null, seed: 0 };
-function draw() {
+export function drawFoes() {
   beginFinales();beginRigs();
   batch.begin(L.length);
   for (const e of L) {

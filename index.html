@@ -108,6 +108,7 @@
 <link rel="modulepreload" href="game/data/weapons.js">
 <link rel="modulepreload" href="game/describe.js">
 <link rel="modulepreload" href="game/difficulty.js">
+<link rel="modulepreload" href="game/escapeGuide.js">
 <link rel="modulepreload" href="game/festivalAllies.js">
 <link rel="modulepreload" href="game/festivalAura.js">
 <link rel="modulepreload" href="game/festivalHud.js">
@@ -168,12 +169,14 @@
 <link rel="modulepreload" href="game/dojo.js">
 <link rel="modulepreload" href="game/foeRigPose.js">
 <link rel="modulepreload" href="game/gemshop.js">
+<link rel="modulepreload" href="game/rollLock.js">
 <link rel="modulepreload" href="game/rookPose.js">
 <link rel="modulepreload" href="game/skillFinale.js">
 <link rel="modulepreload" href="game/skillSigns.js">
 <link rel="modulepreload" href="game/study.js">
 <link rel="modulepreload" href="game/weaponMotion.js">
 <link rel="modulepreload" href="game/data/legendRig.js">
+<link rel="modulepreload" href="game/lockModel.js">
 <!-- preload:end -->
 </head>
 <body>
@@ -194,7 +197,8 @@
     <div id="gauge"><span id="rollN">00 / 10</span><span class="bar"><i id="gFill"></i><em id="gDot"></em></span><span id="bagN" hidden></span></div>
   </header>
   <div id="hpb" hidden aria-hidden="true"><i></i></div>
-  <div id="flee" hidden>退避</div>
+  <div id="safeGlow" hidden aria-hidden="true"></div>
+  <div id="flee" hidden><b></b><span aria-hidden="true"><i></i><i></i><i></i></span></div>
   <div id="note" role="status"></div>
   <div id="tip" hidden></div>
   <button type="button" id="tgtBtn" aria-label="ねらいを かえる"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg><b></b></button>

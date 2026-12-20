@@ -136,6 +136,10 @@ def resolve(pages, choices):
     first=pages[0]
     first.evaluate('__ctx.R.t=__ctx.R.warn')
     step(pages,3,2)
+    assert same(pages,'__ctx.R.phase')=='escape'
+    assert same(pages,'__ctx.R.pick') in choices
+    first.evaluate('__ctx.R.t=__ctx.R.warn')
+    step(pages,3,2)
     assert same(pages,'__ctx.R.phase')=='fall'
     chosen=same(pages,'__ctx.R.pick')
     assert chosen in choices,(chosen,choices)

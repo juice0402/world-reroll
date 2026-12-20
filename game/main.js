@@ -1,6 +1,5 @@
 // WORLD REROLL（仮）：つなぐ・1こまの 動き・画面合わせ・拠点 ⇔ 出撃（ctx.mode：'base' 拠点／'battle' 戦い）
 import { budget,assess,resetBudget } from './festivalBudget.js';
-import { CLARITY as C } from './data/tune.js';
 import { clearFestival, festivalKill, updFestival } from './festival.js';
 import { drawFestival } from './festivalView.js';
 import { T, createStage, makeRnd } from '../engine/core.js';
@@ -13,7 +12,7 @@ import { mountSession } from './iosSession.js';
 import { createHold } from '../engine/hold.js';
 import { motionStick, motionMeter } from './motionFrame.js';
 import { mountTunePanel, isDev, sceneName } from '../engine/tunepanel.js';
-import { TUNE, TUNE_UI, THRIFT } from './data/tune.js';
+import { TUNE, TUNE_UI, THRIFT, CLARITY as C, PRACTICE, GESTURE } from './data/tune.js';
 import { rareLoot, clearRare } from './rare.js';
 import { clearImpact, updateImpact, holdPicture } from './impact.js';
 import { startDiary,visit,trophy,bindDiary } from './results.js';
@@ -26,7 +25,7 @@ import { makePlayer, updPlayer, resetPlayer, applyLook, setDown } from './player
 import { mountPair } from './pairPage.js'; import { NET } from './data/net.js';
 import { resumeWorld, waitingForBoss } from './net/world.js';
 import { updMate, endMate, mateOf, openWorld } from './mate.js'; import { link } from './net/link.js';
-import { makeFoes, updFoes, clearFoes, wave, foeCount, foes, hitFoe, spawnFoe } from './enemies.js';
+import { makeFoes, updFoes, drawFoes, clearFoes, wave, foeCount, foes, hitFoe, spawnFoe } from './enemies.js';
 import { makeDrops, updDrops, clearDrops, spawnDrop, drops, dropCount } from './drops.js';
 import { makeCombat, updCombat, clearCombat, special } from './combat.js';
 import { initRoll, updRoll, addKill, fillGauge } from './roll.js';
@@ -55,10 +54,8 @@ import { updAtelier } from './atelier.js';
 import { clearSeamBloom } from './seamBloom.js';
 import { makeSeam, updSeam } from './seam.js';
 import { mountPractice, openPractice, closePractice, updatePractice, drawPractice } from './practice.js';
-import { PRACTICE, GESTURE } from './data/tune.js';
 import { KING } from './data/legend.js';
 import { ctx } from './state.js';
-
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search), stageEl = $('stage'), fixedScene = qs.has('scene');
 if (qs.has('res')) TUNE.res = +qs.get('res');   // 確かめ用（?res=2 など）
@@ -77,7 +74,6 @@ stage.renderer.debug.checkShaderErrors = isDev;   // ふだんは シェーダ�
 const cam = createCamera(stage.cam), vox = createVoxBatch(stage.scene);
 const walkView = createWalkView(stage, cam);
 Object.assign(ctx, { stage, scene: stage.scene, cam, stageEl, rnd: makeRnd(fixedScene ? 7 : (Date.now() % 100000) + 1), shake: 0 });
-
 // 初回選択・ホームを先に表示。戦闘用の模型とエフェクトは表示後に分けて準備する。
 // すぐ出撃／訓練に入った場合も、残りだけを同じ順番で同期的に作る。
 const prep = [
@@ -104,8 +100,9 @@ let gal;
 const v3 = new T.Vector3(), focus = new T.Vector3();
 // あるく：下の まん中に 固定の スティック（TUNE.stick 1）か、長押し（0・キャラ → 指の 向き）
 const charAt = () => cam.project(v3.set(ctx.P.pos.x, .5, ctx.P.pos.z)), tapChar = () => { if (!ctx.paused) special(); };   // 止めて いる 間は 受けない
-const stick = motionStick({ stage: stageEl, el: $('stick'), charAt, onTapChar: tapChar, dirs: () => TUNE.dirs, dead: () => TUNE.dead, on: () => !!TUNE.stick && ctx.mode === 'battle' && !ctx.paused });
-const hold = createHold({ stage: stageEl, charAt, onTapChar: tapChar, dirs: () => TUNE.dirs, dead: () => TUNE.dead, on: () => !TUNE.stick && ctx.mode === 'battle' && !ctx.paused });
+const playable = () => ctx.mode === 'battle' && !ctx.paused && ctx.R?.phase !== 'warn';
+const stick = motionStick({ stage: stageEl, el: $('stick'), charAt, onTapChar: tapChar, dirs: () => TUNE.dirs, dead: () => TUNE.dead, on: () => !!TUNE.stick && playable() });
+const hold = createHold({ stage: stageEl, charAt, onTapChar: tapChar, dirs: () => TUNE.dirs, dead: () => TUNE.dead, on: () => !TUNE.stick && playable() });
 ctx.hold = { vec: () => (TUNE.stick ? stick : hold).vec(), clear: () => { stick.clear(); hold.clear(); }, stick };
 mountOrb($('stick'));
 // たおした：ゲージ・落とし物・必殺技の 待ちを ちぢめる（必殺技から 始まった 分は ちぢめない・1回の 待ちで 待ちの TUNE.spCutMax まで）
@@ -141,7 +138,6 @@ ctx.tgt = 'near';
 const tgtShow = () => { const b = $('tgtBtn'); b.classList.toggle('boss', ctx.tgt === 'boss'); b.querySelector('b').textContent = ctx.tgt === 'boss' ? U.boss : U.nearT; };
 $('tgtBtn').addEventListener('click', () => { ctx.tgt = ctx.tgt === 'boss' ? 'near' : 'boss'; tgtShow(); note(ctx.tgt === 'boss' ? U.tgtBoss : U.tgtNear); });
 tgtShow();
-
 // 出撃（もう一度）：ビルドを 計算して 体に うつす
 let runN = 0, runDone = false;
 function startRun(start = 0, training = 0, pair = null) {   // pair＝{ seed, seat }：ペアの 部屋から 届いた 出撃（その 1回だけに 使う）
@@ -177,11 +173,10 @@ function safeStart(x, z) {
   return [x, z];
 }
 const target = () => focus.set(ctx.P.pos.x, 0, ctx.P.pos.z - TUNE.camLead);
-
 let landscape, stickRadius;
 function layout() {
   pDrawn = false; const w = stageEl.clientWidth, h = stageEl.clientHeight; if (!w || !h) return;
-  if (landscape !== undefined && landscape !== (w > h)) interrupt();
+  if (landscape !== undefined && landscape !== (w > h)) interrupt(true);
   landscape = w > h;
   stage.renderer.setSize(w, h, false);
   const top = $('hud').getBoundingClientRect().bottom;
@@ -230,7 +225,7 @@ function goBase(p) {
   if (ctx.practice) closePractice(); else if (ctx.mode === 'battle') finishRun();
   clearFestival();
   if (ctx.mode === 'battle') {
-    clearGrass(); clearSeamBloom(); clearField();
+    clearRunNotices(); clearGrass(); clearSeamBloom(); clearField();
     // 次の戦闘まで前の地形の描画リストを残さない。
     stage.renderer.renderLists.dispose();
   }
@@ -258,7 +253,6 @@ function applyOpt(soft) {
   if (ctx.mode === 'battle') applyLook(); if (!soft && !$('pause').hidden && pv === 'set') pauseView('set');
 }
 applyOpt();
-// 一時停止（左上の ボタン・アプリが 裏に 回ったら 自動で）
 // 一時停止（右上の ボタン・アプリが 裏に 回ったら 自動で）：戦闘に戻る／設定／冒険を終了（もう一度 押して 確定）
 let pv = 'menu'; const QA = { q: 0 };
 // 冒険を 終える 前に：今回 すすんだ 数と、いまの 救済枠・次の 枠まで（data/bosses.js の RESCUE）
@@ -286,11 +280,12 @@ $('pause').addEventListener('click', e => {
   // 終える 確認：前の 押下から 少し あけた 2度目で 決める（連打では 決まらない・base.js の arm2）
   else if (id === 'pQuit') { if (ctx.practice) return exitPractice(); const r = arm2(QA, 'q'); if (r === 'go') endRun(); else if (r === 'arm') { sfx('warn'); const b = $('pQuit'); b.textContent = U.quitAsk; b.classList.add('arm'); } }
 });
-function interrupt() {
+function interrupt(transient = false) {
   ctx.hold.clear();
   if (fixedScene) return;
   if (ctx.mode === 'base') cancelRescuePrompt();
   if (ctx.mode !== 'battle' || ctx.P.down) return;
+  if (transient && ctx.pair && !ctx.paused && !document.hidden) return;
   if (!ctx.paused) setPause(true);
   else if (QA.q) pauseView('menu');
 }
@@ -315,13 +310,20 @@ mountTunePanel({
 
 // 1こま
 function tick(dt) {
-  assess(dt,foes,drops,bitCount(),pace.level());
-  ctx.t += dt;
   if (!ctx.P.down && !ctx.practice) {
     const previous=ctx.R.roll;
     updRoll(dt);
+    // 3択中も投票・再接続・引き継ぎと札の時計は進める。通常ポーズとは別。
+    if (ctx.R.phase === 'warn') {
+      if (ctx.fest) clearFestival();
+      updMate(dt);
+      if (ctx.R.redraw) { drawFoes(); ctx.R.redraw = pDrawn = false; }
+      updHud(dt); return;
+    }
     if (previous!==ctx.R.roll) visit(ctx.R.roll,sideDim(ctx.R.side));
   }
+  assess(dt,foes,drops,bitCount(),pace.level());
+  ctx.t += dt;
   updField(dt); updPlayer(dt); updMate(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updSeam(); updDrops(dt); updFx3d(dt); updFx16(dt); updBits(dt); updSky(dt);
   if (ctx.practice) updatePractice(dt); else updAdventure(dt);
   if (ctx.mode !== 'battle') return;
@@ -352,8 +354,10 @@ let errN = 0, fpsN = 0, fpsT = 0, fps = 60;
 function frame(now) {
   requestAnimationFrame(frame);
   if (suspended()) { meter?.pause(); return; }
-  if (meter && (ctx.mode !== 'battle' || ctx.paused)) meter.pause();
-  const dt = pace.step(now); if (dt < 0 || guideFrame(dt)) return;
+  if (meter && (ctx.mode !== 'battle' || ctx.paused || ctx.R.phase === 'warn')) meter.pause();
+  const level = pace.level();
+  const dt = pace.step(now); if (level !== pace.level()) pDrawn = false;
+  if (dt < 0 || guideFrame(dt)) return;
   if (ctx.mode === 'gal') { const w = stageEl.clientWidth, h = stageEl.clientHeight; gal.view(w, h, 56, 70); gal.upd(dt); shadowTurn('gal'); stage.renderer.render(gal.scene, gal.cam); return; }
   if (ctx.mode === 'base') {   // 拠点：見本の ペンギンだけ 描く
     const w = stageEl.clientWidth, h = stageEl.clientHeight, v = stageInfo();
@@ -361,12 +365,13 @@ function frame(now) {
   }
   if (ctx.paused && !fixedScene) { if (pDrawn) return; pDrawn = true; }   // 止めて いる 間は 1回 描いたら 休む（電池と 熱）
   // スティックの位置を読むのはHUD更新前。
-  if (TUNE.stick && TUNE.stickOrb) drawOrb(dt, stick.state(), stickRadius * TUNE.orbK, TUNE.orbA);
+  if (TUNE.stick && TUNE.stickOrb && ctx.R.phase !== 'warn') drawOrb(dt, stick.state(), stickRadius * TUNE.orbK, TUNE.orbA);
   const held = holdPicture();
   try { if (!ctx.paused) tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) location.reload(); }
   if (ctx.mode !== 'battle') return;
-  // 歩行中は強打でスクロールを止めない。静止時は従来どおり一瞬だけ絵を保つ。
-  if (!ctx.paused && !ctx.P.moving && held && holdPicture()) return;
+  // 投票中の3Dは初回・同期位置の確定・レイアウトや解像度の変更時だけ描き直す。
+  if (!ctx.paused) { const voting = ctx.R.phase === 'warn' && !ctx.P.down; if (voting && pDrawn) return; pDrawn = voting; }
+  if (!ctx.paused && !pDrawn && !ctx.P.moving && held && holdPicture()) return;
   vox.sync(); shadowTurn('battle', ctx.paused || ctx.P.moving); stage.renderer.render(stage.scene, stage.cam);   // 歩いて いる 間は 影を 毎こま（自分の 影が おくれて ちらつかない ように）
   if (meter && !ctx.paused) meter.frame(now, ctx.P.moving, pace.ratio(), performance.now() - now);
   if (isDev) { fpsN++; fpsT += dt; if (fpsT >= .5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; devInfo(fps, { foes: foeCount(), drops: dropCount(), bits: bitCount() }); } }

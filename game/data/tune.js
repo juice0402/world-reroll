@@ -32,13 +32,17 @@ export const SYNERGY = {
   shell: link('heal',4,24,40,{do:'barrier',of:'heal'}),
   thunder: link('status',3.2,55,90,{do:'chain',n:3,r:4}),
 };
-
+// 鎖の演出（秒）。投票と退避の時計は別。面積は端末ごとの描画上限。
+export const SEAL = {
+  shut:.25, settle:.68, release:.28, shine:2.6, sweep:.74, dim:.22, sparks:12,
+  width:390, height:770, maxScale:1.48, pixels:1.15e6, litePixels:5e5, shineHz:24,
+};
+export const ESCAPE = { red:0xf43b42, fissure:0x351327, pitch:5, initial:.38, tint:.39, deepen:.21, paintHz:18, arrowSec:.86, glowSec:.52 };
 // UI演出（ミリ秒）。入力受付・戦闘の時刻には使わない
 export const UI_MOTION = {
   island: 760, logo: 520, row: 340, page: 240, panel: 290,
   step: 44, tap: 290, select: 230, gate: 410, shine: 4700,
 };
-
 // 数字は ぜんぶ ここ（仕様書の「仮の値」。実機で 調整パネル ?dev=1 から 決める・製品の 決まった値に しない）
 export const SKILL_SHOW = {
   boxes:320, light:144, crowded:100, marks:12, quietMarks:4, specials:12,
@@ -69,8 +73,8 @@ export const TUNE = {
   hp: 120, iframes: .5, regen: 2,
   // 撃破ゲージ（何もしなくても 満タンまで 何秒・1体 たおすと 何％）
   gaugeSec: 60, perKill: .45,
-  // ロール（くずれる 警告の 秒〔この 間に 3つから えらぶ〕・落ちる 秒・組み上がる 秒）
-  warnSec: 7, fallSec: 1.8, buildSec: 1.8,
+  // ロール（戦闘を止めて3択・再開して退避・落下・組み上がり）
+  warnSec: 7, escapeSec: 5, fallSec: 1.8, buildSec: 1.8,
   // 敵（1秒に わく 数〔ならした 数〕・いっしょに いる 数まで・新しい 世界の 最初の 波・強さと 速さの 倍）
   spawnPerSec: 1.6, enemyMax: 140, waveBurst: 26, enemyHp: 1, enemySpd: 1, enemyDmg: 1,
   // 敵の編成（特殊な敵の抽選単位・小隊内の半径・小隊が気づく距離）
@@ -100,7 +104,6 @@ export const TUNE = {
 };
 // お店の通常入荷。戦闘の開始地点や界主討伐の解放とは独立。
 export const CATALOG_ROLLS = [0,1,3,5,7,10,13,16,20,25,30,35,40];
-
 // 環境だけに使用。島ごとの上限と主人公の視認範囲。
 export const AIR={butterflies:2,cap:88,low:8,pools:5,tint:.26,samples:490,width:10,depth:15,clear:1.85,life:4.6};
 // 拾い物の光。足元はぼかし、予兆の輪と区別する。
@@ -132,7 +135,6 @@ export const FEST={
   packs:{parade:9,thief:3,beast:3,kings:2}, weak:.35, weakDmg:.2, kingHp:.35,
   gems:4, coreSeconds:3, speed:3.6, bonusDrops:5,
 };
-
 // 命中・撃破（秒、半径は表示ピクセル）。通常・撃破・会心／必殺・大型撃破。
 // 武器の構え・命中の強調。攻撃倍率と間隔は weapons.js のまま。
 export const RHYTHM = {
@@ -152,7 +154,6 @@ export const IMPACT = {
   victory: 1.45, stop: .038, stopBoss: .075, cooldown: .38, beat: .14,
   life: [0,.15,.23,.28,.42], radius: [0,21,32,47,72], rays: [0,4,6,9,14],
 };
-
 // ペンギンの道具。入荷は通常の操作を覚えてから1系統ずつ。
 // ひれの先・道具の支点（胴の座標）と動作のタイミング
 export const ROOK_HOLD = {
@@ -182,7 +183,6 @@ export const ROOK = {
     pineNest:[10,{wood:22,sand:10}],thornNest:[16,{wood:18,gleaf:1}],boltNest:[35,{gemShard:20,prism:1}],
   },
 };
-
 // 調整パネルの 行：[名前, ラベル, 最小, 最大, きざみ]
 export const TUNE_UI = [
   ['fieldW', 'フィールドの はば（作りなおすと 変わる）', 20, 48, 2],
@@ -211,7 +211,7 @@ export const TUNE_UI = [
   ['guide', '方向の ガイド（長押しの とき・1 出す・0 けす）', 0, 1, 1],
   ['gaugeSec', 'ゲージが 自然に たまる 秒', 20, 240, 5],
   ['perKill', '1体で ゲージ ％', 0, 2, .05],
-  ['warnSec', 'くずれる 警告の 秒', 3, 12, .5],
+  ['warnSec', '3択で 戦闘を 止める 秒', 3, 12, .5],
   ['spawnPerSec', '敵が わく 速さ（体/秒）', 0, 12, .2],
   ['enemyMax', '敵の 数まで', 20, 400, 10],
   ['waveBurst', '新しい 世界の 最初の 波', 0, 80, 2],

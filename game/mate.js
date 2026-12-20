@@ -55,7 +55,7 @@ export function updMate(dt) {
   if (!ctx.pair || ctx.mode !== 'battle') { if (pg && pg.g.visible) hideMate(); return; }
   // 終了通知が届いた相手は無受信の猶予を待たず外す。残った側の世界は更新し続ける
   if (link.mate()?.run !== link.cur()) {
-    if (M.on || track.run() !== -1) hideMate();
+    if (M.on || track.run() !== -1) { if (ctx.R.phase === 'warn') ctx.R.redraw = true; hideMate(); }
     tickWorld(dt);
     return;
   }
@@ -66,11 +66,19 @@ export function updMate(dt) {
     const msg = sendPos(ctx.P, dt, now, link.cur());
     if (msg) link.pos(msg);
   }
-  see(dt, now); tickWorld(dt);
+  see(dt, now, ctx.R.phase === 'warn');
+  tickWorld(dt);
 }
-function see(dt, now) {
+function see(dt, now, locked) {
   ready();   // 相手の 形は 出撃の しゅんかんに 作って おく（はじめて 届いた こまで 止まらない）
-  const g = track.run() === link.cur() && track.age(now) < NET.lost ? track.sample(now, dt) : null;
+  const fresh = track.run() === link.cur() && track.age(now) < NET.lost;
+  const g = fresh ? (locked ? track.stopped() : track.sample(now, dt)) : null;
+  if (locked) {
+    // 動いている便からの先読みはしない。最後の停止位置が届いた時だけ反映する。
+    if (fresh && !g) return;
+    if (!g ? !M.on : pg.g.visible && g.x === M.pos.x && g.z === M.pos.z && g.f === pg.g.rotation.y && !!g.d === M.down) return;
+    ctx.R.redraw = true; seen = dt = 0;
+  }
   M.on = !!g; if (!g) { pg.g.visible = false; return; }
   M.pos.x = g.x; M.pos.z = g.z; M.down = !!g.d;
   const p = pg.g.position, v = pg.g.visible && dt > 0 ? Math.hypot(g.x - p.x, g.z - p.z) / dt : 0;

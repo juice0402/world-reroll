@@ -21,10 +21,14 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #gDot{position:absolute;top:50%;left:var(--g,0%);width:10px;height:10px;margin:-5px 0 0 -5px;transform:rotate(45deg);background:#fff6dc;box-shadow:0 0 8px #ffe2a0,0 0 0 1px rgba(120,90,30,.5)}
 #gauge.full #gFill{background:linear-gradient(90deg,#e8836a,#ffd9a0)}
 
-/* 3つの 世界：上に 挿絵つきの カード 3まいと のこり 秒（game/signs.js が 落とす・はずませる）。カードの 外は 戦いを さわれる */
+/* 金鎖の暗幕は戦場だけ。3択とポーズは常に手前で操作できる。 */
+#rollSeal{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;background:rgba(12,10,22,var(--dim,0))}
+#app.inbase #rollSeal,#app.sealed #tgtBtn{visibility:hidden}
+/* 3択中は戦闘停止。決定後は退避の残り時間だけを表示する */
 #signs{position:absolute;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 50px);z-index:3;pointer-events:none;visibility:hidden}
 #signs.on{visibility:visible}
-#signs .row{position:relative;margin:auto;max-width:480px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gx)}
+/* 札はゲージの下から出入りし、ロール数や残り秒にかぶらない */
+#signs .row{position:relative;clip-path:inset(-8px -22px -120px);margin:auto;max-width:480px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gx)}
 .sign{position:relative;display:grid;justify-items:stretch;grid-template-rows:clamp(54px,10vh,100px) auto auto;padding:4px 4px 7px;cursor:pointer;pointer-events:auto;transform-origin:50% 0;will-change:transform;font:inherit;color:var(--iv);border:1px solid var(--bd);transition:opacity .2s,box-shadow .2s}
 .sign.out{pointer-events:none}
 .sign img{width:100%;height:100%;object-fit:contain;border-radius:5px;background:linear-gradient(155deg,#fff6,transparent),linear-gradient(var(--sky),#fff1ce)}
@@ -36,22 +40,40 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 .sign.dim img{opacity:.76}
 .sign .tags{position:absolute;left:7px;top:7px}
 .sign .reso{padding:3px 6px;font:700 11px sans-serif;color:var(--gd2);background:#36313b;border:1px solid var(--gd);border-radius:5px}
-#signs .tm{position:absolute;justify-self:center;top:-43px;display:flex;align-items:center;gap:10px;padding:3px 12px;color:var(--iv);border:1px solid var(--bd)}
-#signs .tm b{order:1;font-size:16px;font-variant-numeric:tabular-nums;color:var(--gd2)}
-#signs .tm small{font-size:12px;font-weight:800}
+#signs .tm{position:absolute;left:50%;width:max-content;top:-43px;display:flex;align-items:center;gap:7px;padding:3px 11px;color:var(--iv);border:1px solid var(--bd);white-space:nowrap}
+#signs .tm b{font-variant-numeric:tabular-nums;color:var(--gd2)}
+#signs .tm small{font-weight:800;color:#ffb59d}
+#sgVote{font-size:12px;margin-right:-4px}
 #signs .tm.hot b{color:#ff9a7e}
+@media(max-width:399px){
+  #rollN{letter-spacing:.1em;font-size:13px}
+  #signs .tm{left:max(50%,176px);gap:6px;padding-inline:8px}
+}
+@media(max-width:359px){
+  #rollN{letter-spacing:.05em;font-size:12px}
+  #signs .tm{left:calc(50% + 15px);gap:5px;padding-inline:6px}
+  #app #signs .tm :is(#sgSide,#sgSec){font-size:12px}
+  #app #sgSide{padding-right:5px}
+  #sgVote{font-size:11px;margin-right:-3px}
+}
 
-/* くずれる 側の 赤み（--x が 境目の 画面の 位置） */
-#danger{position:absolute;top:0;bottom:0;z-index:1;pointer-events:none;--x:50%}
-#danger.l{left:0;width:max(var(--x),10px);background:linear-gradient(90deg,rgba(216,100,74,.55),rgba(216,100,74,.18))}
-#danger.r{left:min(var(--x),calc(100% - 10px));right:0;background:linear-gradient(270deg,rgba(216,100,74,.55),rgba(216,100,74,.18))}
-/* 退避の 札（12/18 しょーくん「スタイリッシュさが 合ってない」）：上の 札と 同じ こい ガラスに 朱の ふち・矢じるしは 逃げる 向きへ 光が 流れる */
-#flee{position:absolute;left:0;top:0;z-index:3;pointer-events:none;display:inline-flex;align-items:center;gap:7px;padding:4px 11px 4px 12px;border-radius:999px;white-space:nowrap;font-size:12px;font-weight:800;line-height:18px;letter-spacing:.2em;color:#fff;background:rgba(22,27,38,.84);box-shadow:0 0 0 1px rgba(255,150,120,.75),0 0 12px rgba(232,110,84,.55),0 2px 6px rgba(0,0,0,.35)}
-#flee::before,#flee::after{font-size:15px;line-height:18px;letter-spacing:.02em;font-weight:900;color:transparent;background:linear-gradient(90deg,rgba(255,150,120,.55) 0 30%,#fff0dc 50%,rgba(255,150,120,.55) 70% 100%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;animation:fleeRun .8s linear infinite}
-#flee.r::after{content:'›››'}
-#flee.l{padding:4px 12px 4px 11px}#flee.l::before{content:'‹‹‹';animation-direction:reverse}
-@keyframes fleeRun{from{background-position:100% 0}to{background-position:0 0}}
-@media(prefers-reduced-motion:reduce){#flee::before,#flee::after{animation:none;background-position:50% 0}}
+/* 危険側の端だけを染める。段差のある境界は地面の箱で表現する。 */
+#danger{position:absolute;inset-block:0;width:min(11vw,64px);z-index:1;pointer-events:none;background:linear-gradient(90deg,#be311f9e,#ea422339 34%,#ec2d1800)}
+#danger.l{left:0}
+#danger.r{right:0;transform:scaleX(-1)}
+/* 退避の札。金の山形は厚み、２つの斜面、上の照り返しを重ねる。 */
+#flee{position:absolute;left:0;top:0;z-index:3;pointer-events:none;display:flex;gap:5px;align-items:center;white-space:nowrap;padding:3px 10px 3px 12px;border-radius:var(--r);background:linear-gradient(155deg,#40373aef,#1e1c28f7);border:1px solid #ffe29a;box-shadow:inset 0 0 0 2px #7b532e75,0 2px 5px #20101b78}
+#flee b{font-size:13px;line-height:22px;color:var(--iv);font-weight:800;letter-spacing:.05em}
+#flee.l{flex-direction:row-reverse;padding-inline:10px 12px}
+#flee span{display:flex;align-items:center;padding-right:3px}
+#flee.l span{transform:scaleX(-1)}
+#flee i{position:relative;width:13px;height:18px;background:#98511c;margin-left:-1px}
+#flee i,#flee i::before,#flee i::after{clip-path:polygon(0 0,49% 0,100% 50%,49% 100%,0 100%,48% 50%)}
+#flee i::before,#flee i::after{content:'';position:absolute;inset:0 0 2px;background:linear-gradient(#fffce2 4%,#ffeb98 21%,#ffc452 49%,#bc6219 51%,#ffb234 78%,#ffdc65)}
+#flee i::after{inset:0 2px 8px 0;clip-path:polygon(0 0,56% 0,100% 81%,48% 18%,15% 18%);background:#fffceb}
+/* 踏み越えた瞬間だけ足元に広がる薄い金色の光。 */
+#safeGlow{position:absolute;left:-48px;top:-30px;width:96px;height:60px;z-index:1;pointer-events:none;border-radius:50%;background:radial-gradient(ellipse closest-side,#ffda5900 24%,#ffeb9990 55%,#fff9dc 63%,#ffda67ad 69%,#ffc64a00 100%)}
+#app.inbase #safeGlow{display:none}
 
 /* 方向の ガイド（画面の はしに 8つ・おしている 向きが こくなる） */
 #guide{position:absolute;inset:0;z-index:2;pointer-events:none}
@@ -68,6 +90,7 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #stick i::before{inset:0;background:radial-gradient(circle,rgba(255,250,232,.95) 0,rgba(255,228,170,.6) 16%,rgba(244,209,141,.34) 40%,rgba(244,209,141,0) 70%);transform:scale(calc(.72 + var(--k) * .4));animation:aura 1.6s ease-in-out infinite}
 #stick i::after{inset:34%;background:conic-gradient(rgba(255,214,160,.0),rgba(255,236,190,.7),rgba(170,222,255,.0),rgba(255,228,172,.6),rgba(255,214,160,0));animation:orb 2.4s linear infinite;opacity:calc(.5 + var(--k) * .5)}
 #stick.on i{opacity:calc(.36 + var(--k) * .2)}
+#stick.off{visibility:hidden}
 @keyframes orb{to{transform:rotate(1turn)}}
 @keyframes aura{50%{filter:brightness(1.18)}}
 

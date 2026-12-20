@@ -3,10 +3,10 @@ export function mountSession({ interrupt: stop, layout, canvas, clear, gap }) {
   let away = false, lost = false, request = 0;
   const active = new Set();
   let last;
-  function interrupt() {
+  function interrupt(transient = false) {
     active.clear();
     last = null;
-    stop();
+    stop(transient && !blocked());
   }
   const blocked = () => away || lost || document.hidden;
   function refresh() {
@@ -19,9 +19,10 @@ export function mountSession({ interrupt: stop, layout, canvas, clear, gap }) {
   document.addEventListener('visibilitychange', () => document.hidden ? interrupt() : refresh());
   window.addEventListener('pagehide', () => { away = true; interrupt(); });
   window.addEventListener('pageshow', () => { away = false; refresh(); });
-  window.addEventListener('blur', interrupt);
+  // 表示中のフォーカス移動・向きの通知と、実際に隠れた場合を区別する。
+  window.addEventListener('blur', () => interrupt(true));
   window.addEventListener('focus', refresh);
-  window.addEventListener('orientationchange', () => { interrupt(); refresh(); });
+  window.addEventListener('orientationchange', () => { interrupt(true); refresh(); });
   window.visualViewport?.addEventListener('resize', refresh);
   canvas.addEventListener('webglcontextlost', e => {
     e.preventDefault(); lost = true; interrupt();

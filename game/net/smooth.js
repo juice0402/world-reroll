@@ -66,7 +66,15 @@ export function createTrack(N) {   // N：data/net.js の NET
     S.delay = delay; S.jit = jit;
     return o;
   }
-  return { push, sample, reset, stat: S, age: now => now - lastAt, run: () => buf.length ? buf[buf.length - 1].r : -1 };
+  // 施錠後に届く停止位置。解除直後に古い歩行経路へ戻らないよう補間もここで終える。
+  function stopped() {
+    const last = buf[buf.length - 1];
+    if (!last || last.m) return null;
+    if (buf.length > 1) buf.splice(0, buf.length - 1);
+    play = rx = null; ex = ez = 0; was = false;
+    return last;
+  }
+  return { push, sample, stopped, reset, stat: S, age: now => now - lastAt, run: () => buf.length ? buf[buf.length - 1].r : -1 };
 }
 
 // 毎回、単独で読める絶対位置を送る。p5の受け側が0として扱う項目だけ省ける

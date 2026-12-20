@@ -2,13 +2,13 @@
 // 片側の ようす state：ok（あそべる）→ warn（くずれる 警告・まだ 歩ける）→ fall（落ちる・もう 歩けない）→ gone（ない）→ build（組み上がる）→ ok
 // 床の 当たり（歩けるか）は 箱の 動きと べつ（演出の 箱は 落ちても、当たりは state で すぐ 決まる）
 import { T, BOX, bounce, makeRnd } from '../engine/core.js';
-import { TUNE, THRIFT } from './data/tune.js';
+import { TUNE, THRIFT, ESCAPE } from './data/tune.js';
 import { buildSide } from './terrain.js';
 import { makeGround, stepGround, dropGround } from './ground.js';
 import { ctx } from './state.js';
 
 const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), P = new T.Vector3(), S = new T.Vector3();
-const C = new T.Color(), WARN = new T.Color(0xd8644a), CRACK = new T.Color(0x3b2e26);
+const C = new T.Color(), WARN = new T.Color(ESCAPE.red), CRACK = new T.Color(ESCAPE.fissure);
 const MAT = new T.MeshLambertMaterial({ color: 0xffffff });   // 地面は 画面の 大半：つやの 計算の ない 軽い 材料（熱を へらす）
 const NB = 10;   // 箱 1つの 数字：x y z はば 高さ おく 回り 層 列（中心からの 近さ 0〜1） 乱数
 export const F = { W: 32, H: 48, hw: 16, res: 3, sides: [null, null], split: new Int16Array(48).fill(16) };
@@ -84,14 +84,84 @@ export function initField(dimL, dimR, seed = 1, lazy = false) {
   for (const s of F.sides) { rest(s); if (lazy) s.lazy = true; else still(s, true); }
 }
 
+// 地表の箱ごとに亀裂が届く順番を一度だけ記録する。戦闘・投票の乱数は進めない。
+// マスをまたいで枝分かれさせ、曲がった境界や島の外はその側に実在する箱だけで切る。
+function fissures(s) {
+  const r = F.res, w = F.W*r, h = F.H*r, pitch = ESCAPE.pitch*r;
+  const grid = new Uint8Array(w*h), rnd = makeRnd(s.seed), order = new Uint8Array(s.n);
+  function branch(x,z,dx,dz,len,delay) {
+    for (let p=0; p<len && x>=0 && z>=0 && x<w && z<h; p++) {
+      const index = x+z*w, start = 1+Math.floor(254*(delay+(1-delay)*p/len));
+      if (!grid[index] || grid[index]>start) grid[index]=start;
+      if (rnd()<.63) x+=dx; else z+=dz;
+      if (rnd()<.19) dz=-dz;
+    }
+  }
+  for (let z=0; z<h; z+=pitch) for (let x=0; x<w; x+=pitch) {
+    const a=Math.floor(x+pitch*rnd()), b=Math.floor(z+pitch*rnd()), d=rnd()<.5?1:-1;
+    branch(a,b,1,d,pitch,0);
+    branch(a,b,-1,-d,pitch*.7,0);
+    branch(a,b,-1,d,pitch*.55,.4);
+  }
+  for (let j=0; j<s.n; j++) {
+    const o=j*NB;
+    if (s.a[o+7]!==1) continue;
+    const x=Math.floor(s.a[o]*r+w/2), z=Math.floor(s.a[o+2]*r+h/2);
+    order[j]=grid[x+z*w];
+  }
+  return order;
+}
+
+function paintWarning(s,k) {
+  s.cracks ??= fissures(s);
+  const cracks = s.cracks;
+  const reach = 255*(ESCAPE.initial+(1-ESCAPE.initial)*k), tint = ESCAPE.tint+k*ESCAPE.deepen;
+  for (let j=0; j<s.n; j++) {
+    if (s.a[j*NB+7]!==1) continue;
+    C.setRGB(s.col[j*3],s.col[j*3+1],s.col[j*3+2]).lerp(WARN,tint);
+    // 草原・砂漠でも黄土色に寄らないよう緑を抑え、雪の明暗は残す。
+    C.g *= .52; C.b *= .57;
+    if (cracks[j] && cracks[j]<=reach) C.lerp(CRACK,.65+.25*k);
+    s.im.setColorAt(j,C);
+  }
+  s.im.instanceColor.needsUpdate = true;
+}
+
+// 3択中は戦闘の時計も床の当たりも変えない。静止画を描く最初の1回だけ着色。
+export function previewSide(i) {
+  for (const s of F.sides) {
+    if (!s || s.state!=='ok') continue;
+    const show = s.i===i;
+    if (Boolean(s.preview)===show) continue;
+    s.preview=show;
+    if (s.preview) { still(s,false); paintWarning(s,0); }
+    else { paint(s); still(s,!!s.st); }
+  }
+}
+
 // ロール（roll.js から）
-export function warnSide(i, sec) { const s = F.sides[i]; s.state = 'warn'; s.t = 0; s.warnSec = sec; s.lazy = false; still(s, false); }
+export function warnSide(i, sec) {
+  const s = F.sides[i];
+  s.state = 'warn'; s.t = 0; s.warnSec = sec; s.lazy = false;
+  s.paintFrame = s.preview ? 0 : -1; s.preview = false; still(s, false);
+}
 export function collapseSide(i) { const s = F.sides[i]; s.state = 'fall'; s.t = 0; }
 export function rebuildSide(i, dim, seed) {
   drop(F.sides[i]); const s = makeSide(i, dim, seed); s.state = 'build'; s.t = 0; F.sides[i] = s; animate(s, 0);
 }
 
-// 毎こま：警告の 点めつ・落ちる・組み上がる
+// 再接続時に計算側で完成している床はすぐ歩ける形に戻す。
+// 3択中は updField が止まる。見逃した組み上げを再生せず、軽い地面への変換だけ後へ回す。
+export function restoreSide(i, dim, seed) {
+  let s = F.sides[i];
+  if (!s || s.dim !== dim || s.seed !== seed) {
+    drop(s); s = F.sides[i] = makeSide(i, dim, seed);
+  }
+  s.state = 'ok'; s.t = 0; s.shook = false; s.preview = false; s.lazy = !s.st;
+  rest(s); paint(s); still(s, !!s.st);
+}
+
+// 毎こま：亀裂の進行・落ちる・組み上がる
 export function updField(dt) {
   // 左右で同じ時間枠を使う。先に完成した側から軽い地面へ切り替える。
   let built=false;
@@ -113,14 +183,8 @@ function animate(s, dt) {
   const a = s.a, n = s.n;
   if (s.state === 'warn') {
     const left = Math.max(0, s.warnSec - s.t), k = 1 - left / s.warnSec;
-    const blink = (.5 + .5 * Math.sin(s.t * (5 + k * 16))) * (.25 + .4 * k);
-    for (let j = 0; j < n; j++) {
-      if (a[j * NB + 7] !== 1) continue;
-      C.setRGB(s.col[j * 3], s.col[j * 3 + 1], s.col[j * 3 + 2]);
-      if (a[j * NB + 9] < k * .45) C.lerp(CRACK, .35 + .25 * k);   // ひびが ふえる
-      C.lerp(WARN, blink); s.im.setColorAt(j, C);
-    }
-    s.im.instanceColor.needsUpdate = true;
+    const frame = Math.floor(Math.min(s.t,s.warnSec)*ESCAPE.paintHz);
+    if (frame!==s.paintFrame) { paintWarning(s,k); s.paintFrame=frame; }
     if (left < 3) {   // のこり 3秒：ブロックが 1つずつ ガタガタ ゆれはじめる（だんだん 強く）
       const g = (1 - left / 3) ** 1.5;
       for (let j = 0; j < n; j++) {
@@ -152,7 +216,8 @@ function animate(s, dt) {
       else if (s.t - dt < d + .45) setM(s, j, 0, 0, 0, 1);
     }
     s.im.instanceMatrix.needsUpdate = true;
-    if (s.t > TUNE.buildSec) { s.state = 'ok'; rest(s); still(s, true); }
+    // 写しは組み上がっても、計算側の完成通知か引き継ぎまで通行を待つ。
+    if (!ctx.puppet && s.t > TUNE.buildSec) { s.state = 'ok'; rest(s); still(s, true); }
   } else if (s.state === 'ok' && !(s.st && s.st.visible)) { s.shook = false; rest(s); paint(s); still(s, true); }   // 警告が とちゅうで おわった
   else if (s.shook) { s.shook = false; rest(s); paint(s); }
 }
