@@ -11,6 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | 同時撃破・全回収・投票と崩壊の境目・離脱と復帰の再検査 | game/{net/{world,foes,loot,ledger,vote},data/net,main,mate,roll,festival,drops,enemies}.js・tools/pairRace*・docs/{pairRace,MAP}.md | gpt/outer-treasure（#119 続き） | 12/20 17:31 |
 | GPT | 宝箱・強化の外周配置、宝箱の縁取りと光、ペアでの確認 | game/{outerTreasure,treasureView,festival,festivalModels,festivalView,adventure,enemies,foeBatch,net/foes,data/tune,data/net}.js・index.html・tools/treasure*・docs/{MAP,treasure}.md | gpt/outer-treasure・PR #119・受けわたし：実機で外周への寄り道・雪原の縁・ペアの全回収 | 12/20 16:19 |
 | GPT | 3択の崩壊予告・退避の金矢印と安全到達の合図 | game/{field,signs,hud,escapeGuide,data/tune}.js・game/style.css・index.html・tools/escapeGuide.py・docs/MAP.md | gpt/roll-break・PR #116・受けわたし：両端p12、左右の色と退避方向、到達時の光を実機確認 | 12/20 14:35 |
 | GPT | 3択の施錠・投票締切・退避前後で両画面の同期を再点検 | tools/{rollBreak,pairLock,pairEdge,pairResume}.py・tools/pairLock.mjs・game/{net/world,net/vote,net/foes,net/smooth,field,enemies,roll,signs,rollLock,main,mate,data/net}.js・docs/{MAP,pairLock}.md | gpt/roll-break・PR #116・受けわたし：両端p12で停止位置・境界の落下・復帰後の退避と次のロールを実機確認 | 12/20 13:21 |
