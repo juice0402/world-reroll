@@ -5,6 +5,7 @@
 ## 出口と外の部品
 - AGENTS.md：GPT（Codex）が 自動で 読む 決まり・docs/WORK.md：Claude と GPT の 作業板（いまの リーダー・持ち場・受けわたし。作業の 前に 読む・書く）
 - index.html：遊ぶ人が 開く ページ（場所と 名前は 変えない）。game/style.css・game/boot.js・game/main.js を 読む
+- assets/app.webmanifest・reroll-*.png はホーム画面起動用。game/browser.js・browser.css が全画面とタッチ、browserSave.js が初回の引き継ぎ。実機での手順は docs/browser.md。
 - assets/three.<中身の印>.js：three.js r187 の 使っている 部品だけを 縮めた 1ファイル。tools/slim-three.mjs が 作る・手で 直さない・読まない。engine/core.js だけが import する・three.LICENSE
 
 ## engine/（ボクセルエンジン。ぺたぺたアイランド penguin-island の engine/ を 12/15 に 写した〔main 96e0480〕）
@@ -214,6 +215,7 @@
 - foerig.py：戦闘の敵リストで大型12体の生成・攻撃・こおり・消去を検証。
 - guideCheck.py：図鑑の全模型、称号装着、戦闘記録、保存、見本の分離を確認。
 - impact.py：実戦のダメージ処理を通し、連撃・多段・再出撃・軽減を検証する。
+- browserPlay.py は全画面・戦闘中の下ドラッグ・ファイル引き継ぎ。--pair でローカルの2画面を追加。browserIcon.py はペンギンのモデルから起動用アイコンを生成。
 - iosFlow.py：独立したブラウザ領域で通常起動。タッチ・連打・割り込み・復帰・保存を検査。
 - iosGPU.py：横向きの左右余白と描画コンテキストの消失・復旧。
 - iosLayout.py：実際の文字の折返し・ボタンの欠け・端の余白を、複数の画面で記録する。
