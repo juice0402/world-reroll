@@ -11,8 +11,8 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | ペア通信のまとめ送り・重複の削減、送信数と遅れの比較 | game/{net/{link,smooth,wire,world,foes},mate,data/net}.js・index.html・tools/pairTraffic*・docs/{MAP,pairTraffic}.md | gpt/outer-treasure（#119 通信効率） | 12/20 19:31 |
-| GPT | 同時撃破・全回収・投票と崩壊の境目・離脱と復帰の再検査 | game/{net/{world,settle,loot},data/net,main,festival}.js・index.html・tools/{pairRace*,pairResume.py}・docs/{pairRace,treasure,MAP}.md | gpt/outer-treasure・PR #119・受けわたし：両端p14で同時帰還・相打ち直後の保存と回線切替を実機確認 | 12/20 17:31 |
+| GPT | ペア通信のまとめ送り・重複の削減、送信数と遅れの比較 | game/{net/{link,smooth,wire},mate,data/net}.js・index.html・tools/pairTraffic*・docs/{MAP,pairTraffic}.md | gpt/outer-treasure・PR #119・受けわたし：両端p15で反転・急停止・相打ちと本番の受信数を確認 | 12/20 19:31 |
+| GPT | 同時撃破・全回収・投票と崩壊の境目・離脱と復帰の再検査 | game/{net/{world,settle,loot},data/net,main,festival}.js・index.html・tools/{pairRace*,pairResume.py}・docs/{pairRace,treasure,MAP}.md | gpt/outer-treasure・PR #119・受けわたし：両端p15で同時帰還・相打ち直後の保存と回線切替を実機確認 | 12/20 17:31 |
 | GPT | 宝箱・強化の外周配置、宝箱の縁取りと光、ペアでの確認 | game/{outerTreasure,treasureView,festival,festivalModels,festivalView,adventure,enemies,foeBatch,net/foes,data/tune,data/net}.js・index.html・tools/treasure*・docs/{MAP,treasure}.md | gpt/outer-treasure・PR #119・受けわたし：実機で外周への寄り道・雪原の縁・ペアの全回収 | 12/20 16:19 |
 | GPT | 3択の崩壊予告・退避の金矢印と安全到達の合図 | game/{field,signs,hud,escapeGuide,data/tune}.js・game/style.css・index.html・tools/escapeGuide.py・docs/MAP.md | gpt/roll-break・PR #116・受けわたし：両端p12、左右の色と退避方向、到達時の光を実機確認 | 12/20 14:35 |
 | GPT | 3択の施錠・投票締切・退避前後で両画面の同期を再点検 | tools/{rollBreak,pairLock,pairEdge,pairResume}.py・tools/pairLock.mjs・game/{net/world,net/vote,net/foes,net/smooth,field,enemies,roll,signs,rollLock,main,mate,data/net}.js・docs/{MAP,pairLock}.md | gpt/roll-break・PR #116・受けわたし：両端p12で停止位置・境界の落下・復帰後の退避と次のロールを実機確認 | 12/20 13:21 |
@@ -26,9 +26,11 @@
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+- 12/20 GPT（gpt/outer-treasure・PR #119 追記・通信 p15）位置・敵・攻撃を同じ描画内でまとめ、静止・等速時の重複と往復計測、出撃時の未変更の見た目の保存を削減。2人の60秒相当の比較でゲーム通信の送信数20.0〜58.3%減。請求額や本番の実測ではない。サーバー・セーブ形式は変更なし。
+  - docs/pairTraffic.md に条件と手順。Node 70件、ローカル2画面で送受信、相打ち・締切、400体、ボス7種、復帰と保存、描画・負荷を確認。両端をp15にして新規の部屋で反転、急停止、回線切替直後の帰還を実機確認。公開後は同じプレイ時間・部屋数で受信数と使用時間を比較する。
 - 12/20 GPT（gpt/outer-treasure・PR #119 追記・通信 p14）同時帰還の素材不足、相打ちで片側に経験値と開始地点が入らない件、ダウン・投票開始と重なった虹宝箱の報酬抜け、進行役交代で99.6%と残り1msが満了する件を修正。サーバーとセーブ形式は変更なし。
-  - docs/pairRace.md に手順と結果。ローカル2画面の追加13件、保存の期限1,604条件、投票6,000条件、400体・同じ90体への同時攻撃、両側のボス撃破、片側停止と復帰後の再読込を確認。帰還・ダウンの最終確認は最大0.8秒。切断のまま未達の戦果は精算できない。両端p14で回線切替直後の帰還、ホーム復帰ととどめの重なりを実機・本番回線で確認してほしい。
-- 12/20 GPT（gpt/outer-treasure・PR #119・当初は通信 p13、現在は p14）宝箱と強化は歩ける外側を優先。設定は TREASURE、強化と共通の縁は TOKEN_EDGE。光と最寄りの画面外の印は退避時に消す。ゲストの攻撃で宝箱だけずれる現象、核・大磁石・吸引で共有素材の数がずれる現象を修正。既存セーブ・サーバーの変更なし。
+  - docs/pairRace.md に手順と結果。ローカル2画面の追加13件、保存の期限1,604条件、投票6,000条件、400体・同じ90体への同時攻撃、両側のボス撃破、片側停止と復帰後の再読込を確認。帰還・ダウンの最終確認は最大0.8秒。切断のまま未達の戦果は精算できない。両端p15で回線切替直後の帰還、ホーム復帰ととどめの重なりを実機・本番回線で確認してほしい。
+- 12/20 GPT（gpt/outer-treasure・PR #119・当初は通信 p13、現在は p15）宝箱と強化は歩ける外側を優先。設定は TREASURE、強化と共通の縁は TOKEN_EDGE。光と最寄りの画面外の印は退避時に消す。ゲストの攻撃で宝箱だけずれる現象、核・大磁石・吸引で共有素材の数がずれる現象を修正。既存セーブ・サーバーの変更なし。
   - docs/treasure.md。112コース・16,562か所、描画と発光軽減、ペアの再接続・両者の開封・全回収・投票・引き継ぎ、既存の通信と基本検査は通過。実機と本番回線は未確認。両端を同版にして、iPad mini 5 と POCO で外側の取りやすさ、雪原での縁、混戦での見やすさと負荷を確認してほしい。
 - 12/20 GPT（gpt/roll-break・PR #116 追記）3択から危険な地表だけ赤くして亀裂を予告。投票7秒と退避5秒を区別し、上の時計の矢印を外した。解錠後は落下判定と同じ sideOf で危険な人だけに金の矢印と「右へ退避／左へ退避」。渡ると消えて最初の1回だけ足元が光り、戻ると再案内。軽減時は静止矢印で光なし。床の着色は選択時に1回、退避中は最大18段階/秒。通信p12、セーブ、判定、投票と退避の時間は変更なし。
   - Chromium の python3 tools/escapeGuide.py --pair（ローカルの部屋）で14世界×左右・7画面・軽減・境界の往復・ダウン・途中復帰・同期待ち・別々の側にいる2人を2ロールとゲスト再接続で確認。rollBreak、rollLock、shot、perf start horde、Node同期21件、地形56面、面の重なり、データ、セーブ、先読みも確認。
