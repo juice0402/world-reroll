@@ -11,13 +11,16 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | ゲスト移動直後の誤ポーズと3択中の戦闘停止・退避・同期 | game/{iosSession,main,roll,signs,hud,mate,scenes,combat,net/world,net/foes,net/vote,data/tune,data/net,data/words}.js・game/style.css・tools/{rollBreak*,pair*,iosFlow.py,soloField.js}・docs/MAP.md・index.html | gpt/roll-break | 12/20 11:24 |
+| GPT | ゲスト移動直後の誤ポーズと3択中の戦闘停止・退避・同期 | game/{iosSession,main,roll,signs,hud,mate,scenes,combat,net/world,data/tune,data/net}.js・game/style.css・tools/{rollBreak.py,pairFour.py,pairEdge.py,pairSyncAudit.py,soloField.js}・docs/MAP.md | gpt/roll-break・PR #116・受けわたし：両端p11でゲストの歩き始めと選択後の退避を実機確認 | 12/20 11:24 |
 | GPT | #114 の共有素材引き取り・回線と移動・過負荷・相打ち・締切の同期 | game/net/{link,smooth,loot,ledger,world,foes,vote}.js・game/{mate,drops,data/net,main}.js・server/{src/logic.js,test/logic.test.mjs}・tools/pair{Endurance*,Edge*,Loot.py,Audit.mjs,FourMotion.py}・docs/{MAP,pairEndurance,pairEdge}.md | gpt/pair-endurance・PR #115・受けわたし：部屋の判定と両端p10をそろえ、新しい部屋で実機確認 | 12/19 23:01〜12/20 |
 | GPT | 通常ロールの自然充填を60秒に短縮・時間と退避の検査 | game/data/tune.js | gpt/one-minute-roll・PR #96・受けわたし：実戦の3択までの長さを確認 | 12/18 17:11 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+- 12/20 GPT（gpt/roll-break・PR #116・通信 p11）ゲストの移動中、画面が見えていてもフォーカス離脱・向き変更・縦横比の反転でポーズになる経路を再現。ペアでは入力だけ解除。手動停止・非表示・ページ離脱・描画障害とソロの保護は維持。実機でどの通知が出たかは未特定。
+  - ソロとペアの3択中は戦闘を止めて7秒間選択。進行役が決定したら戦闘を再開し、5秒退避してから崩壊（秒数は仮・従来より崩壊まで5秒延長）。投票・通信・離脱時の精算は動く。ローカルの Chromium 2画面で tools/rollBreak.py・pairFour・pairResume・pairEdge 通常と過負荷を確認。セーブとサーバーは変更なし。
+  - Claudeへ：両端をp11にそろえて新しい部屋で確認。ゲストは部屋コード入力後の最初のスティック操作と再操作、両者とも崩れる側にいる状態での選び直し・退避を確認してほしい。実機・本番・WebKitは未確認。
 - 12/20 GPT（gpt/pair-endurance・PR #115・通信 p10）前回のp9を追加点検。投票の受領・再送と古い票の除外、終了時の引き継ぎ、相打ち時の戦果保存、状態付与の分割、敵の送信待ちと歩行、床崩壊時の素材番号照合、相方の終了後だけ再送記録を解放。ゲストの界主へのとどめが未確定で両者が接続中のときだけダウン後の精算にゲーム時間で最大0.8秒の猶予。ソロとセーブ形式は従来通り。
   - 検査は docs/pairEdge.md。模擬投票6,000条件、2画面で双方の相打ち、同時ダウン中の回線切替、締切直前の進行役離脱、400体の状態付与と同じ90体への集中攻撃、相方帰還後の512個回収、床の境目を確認。片道40msに時々190msの遅れを入れた歩行の最長停止は92〜100msから0ms。平均表示遅れは同条件で4〜10ms増えた。
   - Claudeへ：#115 に含まれる部屋の参加判定とゲームを一緒に反映して、2人ともp10の新しい部屋で確認する。回線が変わる直前の投票変更と残りHP1での相打ちを役割を替えて試し、帰還後の戦果を再読込。締切後に届いた変更は不採用。強制終了などで未送信のまま失われた戦果は復元しない。本番と実機は未確認。
