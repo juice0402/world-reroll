@@ -2,6 +2,8 @@
 // 見る 所：link.s（code・you・host・phase・run・seats〔on・look・ready・run〕・on・busy・err）／知らせ：link.onChange・onGo・onNo・onPos・onWorld（世界と 敵の 知らせ）・onBin（敵の まとめ・ダメージ＝文字で ない 便り）
 // 出撃は 部屋の 知らせ（phase run・run）で 届く：同じ 番号の 冒険は 1回だけ onGo（false を 返すと ことわる）。終えた 番号は done に おぼえ、つなぎ直しの あいさつで 伝える
 import { NET } from '../data/net.js';
+import { SNAP } from './pack.js';
+import { positionFilter, position, transmit, receive, compress } from './wire.js';
 
 const loc = typeof location === 'undefined' ? null : location;   // 点検（node）では 場所が ない
 const q = loc && new URLSearchParams(loc.search).get('api');
@@ -18,6 +20,7 @@ function myKey() {   // この タブの 合鍵（つなぎ直しても 同じ �
 
 const fresh = () => ({ code: '', you: -1, host: 0, phase: 'lobby', seats: [null, null], seed: 0, start: 0, run: 0, on: false, busy: false, err: '' });
 let ws = null, tries = 0, timer = 0, look = {}, rx = 0, lostAt = 0, wait = false, done = 0, cur = 0;
+let readingRoom = false, sentLook = '';
 export const link = { s: fresh(), onChange: null, onGo: null, onNo: null, onPos: null, onWorld: null, onBin: null,
   inRoom: () => !!link.s.code,
   mate: () => link.s.seats[1 - link.s.you] || null,
@@ -29,22 +32,50 @@ export const link = { s: fresh(), onChange: null, onGo: null, onNo: null, onPos:
   },
   join(code, l) { resetConnection(); look = l || look; set({ ...fresh(), busy: true, code }); connect(); },
   leave() { send({ t: 'leave' }); resetConnection(); set(fresh()); },
-  ready(v) { v = !!v; if (v === wait) return; wait = v; send({ t: 'ready', v: v ? 1 : 0 }); },   // ペアの 待つ 画面に いる・はなれた
+  ready(v) { v = !!v; if (v === wait) return; wait = v; if (!readingRoom) send({ t: 'ready', v: v ? 1 : 0 }); },
   go(seed, start) { link.ready(true); send({ t: 'go', seed, start }); },
   end(run = cur, no = false) { if (!(run > 0)) return; if (run > done) done = run; if (cur === run) { cur = 0; clearPosition(); } send(no ? { t: 'end', run, no: 1 } : { t: 'end', run }); },   // 冒険を 終えた（no＝出撃を ことわった）。届かなくても、つなぎ直しの あいさつ（done）で 伝わる
   cur: () => cur,   // いま 入って いる 冒険の 番号（0＝入って いない）
-  look(l) { look = l; send({ t: 'look', look }); },
+  look(l) {
+    look = l;
+    const key = JSON.stringify(look);
+    // 出撃ごとの保存を省く。変更の返事が届く前に元の装備へ戻す場合は必ず送る。
+    if (key === sentLook && key === JSON.stringify(link.s.seats[link.s.you]?.look)) return;
+    if (send({ t: 'look', look })) sentLook = key;
+  },
   kick() { cut(); },   // 点検用：わざと 切る
   pos(o) {
     if (!ws || ws.readyState !== 1 || !link.s.on) return;
     nextPos = o;
     if (posTimer && ws.bufferedAmount > 0) return;
-    clearTimeout(posTimer);
-    flushPosition();
+    clearTimeout(posTimer); posTimer = 0;
+    if (!frame) flushPosition();
   },
-  world(o) { if (ws && ws.readyState === 1 && link.s.on) { try { ws.send('{"t":"w",' + JSON.stringify(o).slice(1)); } catch {} } },   // 世界と 敵の 知らせ（位置と 同じく サーバーは 通すだけ・game/net/world.js）
-  snapBlocked: () => (ws?.bufferedAmount || 0) >= NET.snapBacklog,
-  bin(b) { if (ws && ws.readyState === 1 && link.s.on) { try { ws.send(b); } catch {} } },   // 文字で ない 便り（詰め方は game/net/pack.js）
+  beginFrame() { frame = ws; hasSnapshot = false; },
+  withSnapshot: () => !!frame && hasSnapshot,
+  endFrame() {
+    const socket = frame;
+    frame = null;
+    try {
+      if (socket && socket === ws && link.s.on) {
+        if (nextPos && !posTimer) flushPosition(true);
+        transmit(parts, write);
+      }
+    }
+    finally { parts.length = 0; }
+  },
+  world(o) { if (ws && ws.readyState === 1 && link.s.on) relay('{"t":"w",' + JSON.stringify(o).slice(1)); },
+  snapBlocked() {
+    // 同梱のため手元に残っている撃破などの通知も送信待ちに含める。
+    let waiting = ws?.bufferedAmount || 0;
+    for (const p of parts) waiting += typeof p === 'string' ? encoder.encode(p).length : p.byteLength;
+    return waiting >= NET.snapBacklog;
+  },
+  bin(b) {
+    if (!ws || ws.readyState !== 1 || !link.s.on) return;
+    if (frame && new Uint8Array(b)[0] === SNAP) hasSnapshot = true;
+    relay(compress(b));
+  },
   rtt: 0,
   onRejoin: null,
   session: 0,  // どちらの接続が戻っても冒険中なら世界を再取得
@@ -52,21 +83,38 @@ export const link = { s: fresh(), onChange: null, onGo: null, onNo: null, onPos:
 };
 
 function set(o) { Object.assign(link.s, o); link.onChange && link.onChange(link.s); }
-function send(o) { if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(o)); } catch {} } }
+function send(o) { if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(o)); return true; } catch {} } }
+
+// 同じ描画の中だけまとめる。札のタップ、再取得の返事、最後の戦果など描画外の便は即送る。
+let frame = null, hasSnapshot = false, filter = positionFilter(), pingAt = 0;
+const parts = [];
+const encoder = new TextEncoder();
+function write(p) { try { ws.send(p); } catch {} }
+function relay(p) { if (frame && frame === ws) parts.push(p); else write(p); }
+function dispatch(p) {
+  if (p instanceof ArrayBuffer) return link.onBin?.(p);
+  // バイナリは部屋が席を追記せず相手にだけ中継する。
+  p.s = 1 - link.s.you;
+  if (p.t === 'p') link.onPos?.(p);
+  else link.onWorld?.(p);
+}
 
 // 絶対位置だけは古い順に並べる必要がない。送信待ちがある間は最新の1件を残す。
 // 止まった直後の最終位置も送る。投票・攻撃・報酬はこの待ち列に入れない。
 let nextPos = null, posTimer = 0;
-function clearPosition() { clearTimeout(posTimer); posTimer = 0; nextPos = null; }
-function flushPosition() {
+function clearPosition() { clearTimeout(posTimer); posTimer = 0; nextPos = null; filter = positionFilter(); }
+function flushPosition(inFrame = false) {
   posTimer = 0;
   if (!nextPos || !ws || ws.readyState !== 1 || !link.s.on) { nextPos = null; return; }
   if (ws.bufferedAmount > 0) {
     posTimer = setTimeout(flushPosition, 1000 / NET.hz);
     return;
   }
-  try { ws.send('{"t":"p",' + JSON.stringify(nextPos).slice(1)); } catch {}
+  const m = filter(nextPos, inFrame && parts.length > 0);
   nextPos = null;
+  if (!m) return;
+  const packet = position(m) || '{"t":"p",' + JSON.stringify(m).slice(1);
+  if (inFrame) parts.unshift(packet); else write(packet);
 }
 
 let pending = null, offline = null, waking = false;
@@ -107,11 +155,15 @@ function connect() {
   ws = w; w.binaryType = 'arraybuffer'; link.rtt = 0;
   let fatal = '';
   const guard = setTimeout(() => { if (ws === w && !link.s.on) { ws = null; try { w.close(); } catch {} lost(); } }, NET.openWait * 1000);   // つなぎ中の まま 返事が ない：あきらめて 次へ
-  w.onopen = () => { if (ws === w) send({ t: 'hello', key: myKey(), ver: NET.ver, look, ready: wait ? 1 : 0, done }); };
+  w.onopen = () => {
+    if (ws !== w) return;
+    sentLook = JSON.stringify(look);
+    send({ t: 'hello', key: myKey(), ver: NET.ver, look, ready: wait ? 1 : 0, done });
+  };
   w.onmessage = e => {
     if (ws !== w) return;
     rx = performance.now();
-    if (typeof e.data !== 'string') { link.onBin && link.onBin(e.data); return; }
+    if (typeof e.data !== 'string') { if (link.s.on) receive(e.data, dispatch); return; }
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (!m) return;
     if (m.t === 'p') { link.onPos && link.onPos(m); return; }
@@ -136,9 +188,13 @@ function connect() {
         clearPosition();
       } else if (!peer?.on || peer.run !== cur) clearPosition();
       tries = 0; lostAt = 0;
-      const { t, ...r } = m; set({ ...r, on: true, busy: false, err: '' });
-      if (back && link.mate()?.on) link.onRejoin?.();
-      offer();
+      // 入室時は画面側でも待機を更新し、出撃時は部屋が先に解除する。最終差分を1回だけ返す。
+      readingRoom = true;
+      try {
+        const { t, ...r } = m; set({ ...r, on: true, busy: false, err: '' });
+        if (back && link.mate()?.on) link.onRejoin?.();
+        offer();
+      } finally { readingRoom = false; }
       const me = link.s.seats[link.s.you];
       if (me && !!me.ready !== wait) send({ t: 'ready', v: wait ? 1 : 0 });
       return;
@@ -172,12 +228,16 @@ function offer() {
 }
 // つなぎを 手放して、すぐ つなぎ直す（閉じる 知らせを 待たない＝電波が 切れた ときは 知らせが 来ない ことが ある）
 function cut() { if (!link.s.code || link.s.you < 0) return; clearTimeout(timer); const w = ws; ws = null; try { w && w.close(); } catch {} tries = 0; if (link.s.on || !lostAt) lostAt = performance.now(); set({ on: false }); connect(); }
-// 2秒ごとに 往復を はかる（?net=1 の 札）。NET.dead 秒 なにも 届かなければ 切れたと みなす
+// 無通信の判定は2秒ごと。相手の便が届いている間だけ、往復計測のための通信を減らす。
 if (typeof setInterval === 'function' && loc) setInterval(() => {
   if (!link.s.on) return;
-  if (performance.now() - rx > NET.dead * 1000) return cut();
-  send({ t: 'ping', n: performance.now() });
-}, 2000);
+  const now = performance.now(), quiet = now - rx;
+  if (quiet > NET.dead * 1000) return cut();
+  const active = cur ? quiet < NET.lost * 500 : quiet < NET.pingCheck * 1500;
+  if (!NET.show && link.rtt && active && now - pingAt < NET.pingGap * 1000) return;
+  pingAt = now;
+  send({ t: 'ping', n: now });
+}, NET.pingCheck * 1000);
 // 電波が もどった・画面に もどって きた：待たずに すぐ つなぎ直す
 function wake(e) {
   if (!link.s.code || link.s.you < 0) return;
