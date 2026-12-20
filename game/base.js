@@ -4,6 +4,7 @@
 import { SAVE, save, saveRescue, calc, unlock, canUnlock, setCustom, pointsAll, firstSkill, pointsLeft, HOLE_OWNER } from './build.js';
 import { watchGoods,newsList,repHtml } from './report.js';
 export { repHtml, actLine, canUnlock as canBuy };
+import { browserTap } from './browser.js';
 import { starterPage, starterShow, starterTap, FIRST } from './starter.js';
 import { pageMotion, leaveBase } from './uiMotion.js';
 import { slots, snapshot, restorePreset, preview } from './preset.js';
@@ -55,10 +56,8 @@ function calmed() {
   if (t < calmT || mash) return true;
   calmT = 0; return false;
 }
-
 export function mountBase(o) {
-  O = o; $('base').addEventListener('click', onClick); $('pause').addEventListener('click', onClick);
-  for (const el of [$('base'), $('pause')]) el.addEventListener('input', onRange);
+  O = o; for (const el of [$('base'), $('pause')]) { el.addEventListener('click', onClick); el.addEventListener('input', onRange); }
 }
 // つまみ（効果音・スティックの 濃さ）：動かすと すぐ うつす
 function onRange(e) {
@@ -264,6 +263,7 @@ function onClick(e) {
   action = { ...b.dataset };
   queueMicrotask(() => { action = null; });
   const a = b.dataset.a, id = b.dataset.id, k = b.dataset.k;
+  if (a === 'browser') return browserTap(b);
   if (UI.page === 'starter' && e.currentTarget === $('base')) {
     const r = starterTap($('bpage'), a, id);
     if (r === 'go') { firstSkill(FIRST.skill); put('weapon', FIRST.weapon); sfx('equip'); O.onGo(0); }

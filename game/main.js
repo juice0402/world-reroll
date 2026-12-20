@@ -9,7 +9,7 @@ import { createWalkView } from './walkView.js';
 import { pixelCap, createShadowTurn } from './thrift.js';
 import { createCamera } from '../engine/camera.js';
 import { createPace } from '../engine/pace.js';
-import { mountSession } from './iosSession.js';
+import { mountSession } from './iosSession.js'; import { mountBrowser } from './browser.js';
 import { createHold } from '../engine/hold.js';
 import { motionStick, motionMeter } from './motionFrame.js';
 import { mountTunePanel, isDev, sceneName } from '../engine/tunepanel.js';
@@ -248,7 +248,7 @@ function rebuild() {
   ctx.B = calc(); applyLook(); initProc(); ctx.P.spT = Math.min(ctx.P.spT, ctx.B.spCd);
 }
 
-mountGuide();
+mountBrowser(layout); mountGuide();
 mountPractice(n=>startRun(0,n),exitPractice);
 mountHud(startRun); mountPair(startRun);
 mountBase({ greet:()=>base3d.greet(), practice:()=>startRun(0,1), onGo: startRun, react: () => base3d.react(), turn: () => base3d.turn(), onOpt: applyOpt, onPauseBack: () => pauseView('menu') });

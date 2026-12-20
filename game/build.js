@@ -36,7 +36,7 @@ import { fixSave } from './saveFix.js';
 // はじめから 持つ 物：武器 6本と カスタム 4つ（12/18 しょーくん「カスタムも 最初から もう少しだけ 選択肢」＝攻め・速さ・守り・足）
 const starterOwn = Object.fromEntries([...STARTERS.map(w => w.id), 'sharp', 'quick', 'wall', 'swift'].map(id => [id, 1]));
 export let firstVisit = true;
-const KEY = 'world-reroll.save.v1';
+export const KEY = 'world-reroll.save.v1';
 const fresh = () => ({
   v: 1, sp: 2, mats: {}, exp: 0,
   own: { ...starterOwn, cloth: 1, luckyCharm: 1, shock: 1, blast: 1 },

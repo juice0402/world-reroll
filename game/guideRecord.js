@@ -5,7 +5,7 @@ import { trophies } from './data/crown.js';
 import { KING, relics } from './data/legend.js';
 import { BOSS_IDS, RESO } from './data/bosses.js';
 
-const key = 'world-reroll.guide.v1';
+export const key = 'world-reroll.guide.v1';
 const demo = typeof location !== 'undefined' && new URLSearchParams(location.search).has('scene');
 const count = n => Number.isSafeInteger(n) && n>0 ? n : 0;
 const book = {foes:{},mats:{},returns:0,distance:0,best:0,equipped:'',fresh:[]};

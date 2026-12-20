@@ -1,0 +1,32 @@
+/* 戦闘だけを固定。スクロールが必要な各パネルとOSのアクセシビリティ設定を尊重する。 */
+body{overscroll-behavior:none}
+#app:not(.inbase) :is(#stage,#stage canvas,#signs,#signs button,#signs img,#training,#training button,#pauseBtn,#tgtBtn){touch-action:none;overscroll-behavior:none}
+#pbox,#sList,#browserDialog{overscroll-behavior:contain}
+:fullscreen::backdrop{background:#1d2030}
+#base[data-p=set] .setst{min-height:110px}
+.webTools{display:flex;gap:var(--gx);flex-wrap:wrap}
+#app .webTools button{display:flex;flex:1 0 auto;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 9px;font:inherit;font-size:13px;white-space:nowrap}
+.webTools .gy,#browserDialog .gy{color:var(--gd2);width:19px;height:19px}
+.webTools small{flex-basis:100%;color:var(--iv2);text-align:center}
+.firstPanel[data-step=skill] [data-web=import]{display:none}
+#app .firstBtns [data-web=import]{font-size:13px;color:var(--gd2);padding-inline:12px}
+#browserDialog{
+ color:var(--iv);width:min(380px,calc(100% - 32px - var(--inL) - var(--inR)));
+ max-height:calc(100% - var(--inT) - var(--inB) - 32px);margin:auto;padding:20px;overflow:auto;
+ border-radius:var(--r);border:1px solid var(--bd);background:linear-gradient(145deg,#403e49,#21212f);
+ box-shadow:0 15px 50px #0c071c80;text-align:left
+}
+#browserDialog::backdrop{background:#110f1cc2}
+#browserDialog header{display:flex;align-items:center;justify-content:center;gap:8px;font-size:18px;letter-spacing:.06em}
+#browserDialog p,#browserDialog section{font-size:14px;line-height:1.75;text-wrap:pretty;overflow-wrap:anywhere}
+#browserDialog .webHelp{background:#15122257;border-radius:var(--r);padding:12px;border:1px solid var(--bd);margin-bottom:14px;color:var(--gd2)}
+#browserDialog .webHelp p{margin:5px 0 0;font-size:13px;color:var(--iv)}
+#browserDialog section{color:var(--gd2)}
+#browserDialog button{font:inherit;font-size:15px;width:100%;min-height:46px;margin-top:10px;cursor:pointer;border-radius:var(--r)}
+#browserDialog .glass{background:#fff1;color:var(--iv);border:1px solid var(--bd)}
+#browserDialog .gold{background:var(--gold-face);color:#34201b;border:1px solid #ffecaa;font-weight:800}
+#browserDialog button:disabled{opacity:.55}
+@media(max-width:359px){
+ #app .webTools button{font-size:12px;padding-inline:5px;gap:5px}
+ #app .firstBtns [data-a=firstGo]{letter-spacing:0;font-size:15px}
+}

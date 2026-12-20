@@ -1,3 +1,4 @@
+import { importButton } from './browser.js';
 import { STARTERS, STARTER_SKILLS } from './data/starter.js';
 import { iconImg } from './icons.js';
 import { nameOf } from './data/words.js';
@@ -21,7 +22,7 @@ export function starterPage() {
         <p>えらばなかったスキルは、あとでスキル屋で買えるよ。</p>
         <div class="firstGrid two" role="group" aria-label="最初のスキル">${STARTER_SKILLS.map(s => btn('trySkill', s, nameOf(s.id))).join('')}</div>
       </div>
-      <div class="firstBtns"><button type="button" class="glass" data-a="firstBack">もどる</button><button type="button" class="gold" data-a="firstGo"></button></div>
+      <div class="firstBtns">${importButton()}<button type="button" class="glass" data-a="firstBack">もどる</button><button type="button" class="gold" data-a="firstGo"></button></div>
     </div>`;
 }
 
