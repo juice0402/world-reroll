@@ -1,7 +1,7 @@
 // ペアの 世界を そろえる（#106）：計算は 1人（はじめは 部屋の ホスト）・もう 1人は 写し（ctx.puppet）
 // ここ：だれが 計算するか・知らせの 送り受け・ロール（ゲージ・3択の 投票・くずれる 時刻）・そろえ直し・引きつぎ。敵の 出し入れは game/net/foes.js・詰め方は pack.js
 // 便り：世界の 知らせ（文字・{ r 冒険の 番号・g 世代・n 通し番号・ev [[種類, …]] }）／敵の まとめ（文字で ない・毎秒 NET.foeHz）／当てた ダメージ（文字で ない・写し → 計算）
-//   計算 → 写し：s 生まれた・k たおした・x 消えた・h 当たった・b 弾・w 予告・r 輪・rw 3択・rp えらんだ 札・va 票の受領・re 決定と退避・rf くずれる／sy そろえ直し（ロールと 敵 ぜんぶ）
+//   計算 → 写し：s 生まれた・k たおした・x 消えた・h 当たった・b 弾・w 予告・r 輪・rw 3択・rp えらんだ 札・va 票の受領・re 決定と退避・rf 残る素材と落ちる敵の番号・rb 組み上げ・rn 完成／sy そろえ直し（ロールと 敵 ぜんぶ）
 //   写し → 計算：q そろえ直しを たのむ・v 札に 投票・st かけた 状態
 //   落とし物（p10・game/net/loot.js）：k 撃破時・d それ以外・p 拾得・pa 受領。そろえ直しは現在の床と未受領の拾得
 // 引きつぎ：計算する 側が 冒険を 終えた・NET.takeover 秒 何も 届かない → 写しが 世代を 1つ 上げて 計算を 引きつぐ。世代が 上の 便りを 受けた 計算は 写しに もどる（もどって 来ても 引きついだ 人が つづける）
@@ -16,14 +16,13 @@ import { unpackFoes, unpackHits, SNAP, HITS, ahead } from './pack.js';
 import { ledger, assemble, chunks } from './ledger.js';
 import * as FO from './foes.js';
 import * as LO from './loot.js';
-import { openWarn, startEscape, collapse } from '../roll.js';
+import { openWarn, startEscape, collapse, syncBuild } from '../roll.js';
 import { hurt } from '../player.js';
 import { addShot, wave } from '../enemies.js';
 import { warnFx, ring } from '../fx3d.js';
 import { snd } from '../foeact.js';
-import { F, rebuildSide, sideState, sideDim, sideOf, free } from '../field.js';
+import { F, rebuildSide, restoreSide, sideState, sideDim, sideOf, free } from '../field.js';
 import { placePortal, portalAt, removePortal } from '../adventure.js';
-
 const W = { on: false, auth: false, gen: 0, run: 0, evN: 0, got: 0, out: [], evT: 0, snapT: 0, quiet: 0, synced: false, askT: 0, request: 0, roll: -1, session: -1, dot: null, burn: null, fix: -1, portal: -1, slips: 0 };
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 let M = null, MARKS = null;
@@ -80,11 +79,12 @@ function setAuth(v, previous) {
   ctx.onRoll = v ? what => {
     W.evT = W.snapT = 0;
     const R = ctx.R;
-    if (what === 'warn') W.out.push(['rw', R.side, R.warn, R.cands, R.rares, R.post ? 1 : 0, R.bossKills, R.roll, R.seed]);
+    if (what === 'warn') { W.heldSnap = true; W.out.push(['rw', R.side, R.warn, R.cands, R.rares, R.post ? 1 : 0, R.bossKills, R.roll, R.seed]); }   // 停止時は待機中の敵も最初の便で合わせる
     else if (what === 'escape') W.out.push(['re', R.pick, R.warn]);
+    else if (what === 'build' || what === 'ready') W.out.push([what === 'build' ? 'rb' : 'rn', R.seed]);
     else {
       collectDrops();   // 直前の撃破と落とし物を先に伝えてから、床に残る番号を確定する
-      W.out.push(['rf', R.pick, R.seed + 1, LO.floorIds()]);
+      W.out.push(['rf', R.pick, R.seed + 1, LO.floorIds(), FO.fallingIds()]);
     }
   } : null;
   let lastCards, lastPick;
@@ -142,7 +142,6 @@ function prepareClock(timer, late, dt) {
   W[late] = left > 0 ? Math.max(0, dt - left) : 0;
   W[timer] = left <= dt + 1e-9 ? 0 : left;
 }
-
 // 撃破だけは次の描画で先に送る。大量撃破は同じ便にまとめ、優先送信の連発を防ぐ。
 function prepareEvents(dt, kill) {
   prepareClock('evT', 'evLate', dt);
@@ -152,7 +151,6 @@ function prepareEvents(dt, kill) {
     W.fastT = 1 / NET.evHz;
   }
 }
-
 // 毎こま（game/mate.js の updMate から）
 export function tickWorld(dt) {
   if (!W.on) return;
@@ -328,7 +326,9 @@ function event(e) {
     case 'rp': R.mate = R.cands.includes(e[1]) ? e[1] : null; break;
     case 're': if (R.phase !== 'warn' || !R.cands.includes(e[1])) return desync();
       startEscape(e[1], Math.max(3, +e[2] || 3)); break;
-    case 'rf': if (R.phase !== 'escape') { desync(); break; } R.seed = e[2] - 1; collapse(e[1]); LO.alignFloor(e[3]); break;
+    case 'rb': case 'rn': if (!syncBuild(e[0], e[1])) desync(); break;
+    case 'rf': if (R.phase !== 'escape' || !Array.isArray(e[4])) return desync();
+      R.seed = e[2] - 1; collapse(e[1], e[4]); LO.alignFloor(e[3]); break;
   }
 }
 
@@ -370,13 +370,16 @@ function syncRoll(h) {
   const R = ctx.R, falling = h.phase === 'fall';
   for (const i of [0, 1]) {
     const a = h.sides && h.sides[i], st = sideState(i); if (!a || !DIMS[a.d] || (falling && i === h.side)) continue;
-    if (!same(i, a) || !(st === 'ok' || st === 'build' || (st === 'warn' && h.phase === 'escape' && i === h.side))) { rebuildSide(i, a.d, a.s); W.fix = i; }
+    const building = h.phase === 'build' && i === h.side;
+    if (same(i, a) && (st === 'ok' || (building && st === 'build') || (st === 'warn' && h.phase === 'escape' && i === h.side))) continue;
+    if (building) rebuildSide(i, a.d, a.s); else restoreSide(i, a.d, a.s);
+    W.fix = i;
   }
   const sameVote = R.phase === 'warn' && R.roll === h.roll && R.seed === h.seed && R.side === h.side && R.cands.join() === h.cands.join();
   Object.assign(R, { bossDown: !!h.down, kingReady: !!h.king, roll: h.roll, next: h.next, seed: h.seed, post: !!h.post, resoOn: !!h.reso, bossKills: h.bk | 0 });
   if (h.phase === 'warn') {
     if (!sameVote) openWarn(h.side, h.warn, h.cands, h.rares || {}, h.t);
-    alignWarn(h.t); R.mate = h.pick || null;
+    alignWarn(h.t); R.mate = h.pick || null; R.redraw = true;
     if (!R.pick) R.pick = h.mate || null;
     if (R.pick && R.pick !== h.mate) W.ballot.submit(R);
   } else if (h.phase === 'escape') {
@@ -385,7 +388,7 @@ function syncRoll(h) {
     if (!sameEscape) startEscape(h.pick, h.warn);
     alignWarn(h.t);
   }
-  else if (falling) { R.pick = h.pick; if (R.phase !== 'fall' || R.side !== h.side) { Object.assign(R, { side: h.side, cands: h.cands || [] }); collapse(h.pick); } }
+  else if (falling) { R.pick = h.pick; if (R.phase !== 'fall' || R.side !== h.side) { Object.assign(R, { side: h.side, cands: h.cands || [] }); collapse(h.pick, []); } }
   else if (h.phase === 'build') Object.assign(R, { phase: 'build', side: h.side, pick: h.pick, t: h.t });
   else Object.assign(R, { phase: h.phase === 'boss' ? 'boss' : 'hunt', side: h.side, gauge: h.gauge, cands: [], pick: h.phase === 'boss' ? h.pick : null, t: 0 });
   W.portal = h.portal >= 0 ? h.portal : -1; if (W.portal < 0 && h.phase !== 'build' && !falling && portalAt()) removePortal();

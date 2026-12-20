@@ -25,7 +25,7 @@ import { makePlayer, updPlayer, resetPlayer, applyLook, setDown } from './player
 import { mountPair } from './pairPage.js'; import { NET } from './data/net.js';
 import { resumeWorld, waitingForBoss } from './net/world.js';
 import { updMate, endMate, mateOf, openWorld } from './mate.js'; import { link } from './net/link.js';
-import { makeFoes, updFoes, clearFoes, wave, foeCount, foes, hitFoe, spawnFoe } from './enemies.js';
+import { makeFoes, updFoes, drawFoes, clearFoes, wave, foeCount, foes, hitFoe, spawnFoe } from './enemies.js';
 import { makeDrops, updDrops, clearDrops, spawnDrop, drops, dropCount } from './drops.js';
 import { makeCombat, updCombat, clearCombat, special } from './combat.js';
 import { initRoll, updRoll, addKill, fillGauge } from './roll.js';
@@ -56,7 +56,6 @@ import { makeSeam, updSeam } from './seam.js';
 import { mountPractice, openPractice, closePractice, updatePractice, drawPractice } from './practice.js';
 import { KING } from './data/legend.js';
 import { ctx } from './state.js';
-
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search), stageEl = $('stage'), fixedScene = qs.has('scene');
 if (qs.has('res')) TUNE.res = +qs.get('res');   // 確かめ用（?res=2 など）
@@ -75,7 +74,6 @@ stage.renderer.debug.checkShaderErrors = isDev;   // ふだんは シェーダ�
 const cam = createCamera(stage.cam), vox = createVoxBatch(stage.scene);
 const walkView = createWalkView(stage, cam);
 Object.assign(ctx, { stage, scene: stage.scene, cam, stageEl, rnd: makeRnd(fixedScene ? 7 : (Date.now() % 100000) + 1), shake: 0 });
-
 // 初回選択・ホームを先に表示。戦闘用の模型とエフェクトは表示後に分けて準備する。
 // すぐ出撃／訓練に入った場合も、残りだけを同じ順番で同期的に作る。
 const prep = [
@@ -140,7 +138,6 @@ ctx.tgt = 'near';
 const tgtShow = () => { const b = $('tgtBtn'); b.classList.toggle('boss', ctx.tgt === 'boss'); b.querySelector('b').textContent = ctx.tgt === 'boss' ? U.boss : U.nearT; };
 $('tgtBtn').addEventListener('click', () => { ctx.tgt = ctx.tgt === 'boss' ? 'near' : 'boss'; tgtShow(); note(ctx.tgt === 'boss' ? U.tgtBoss : U.tgtNear); });
 tgtShow();
-
 // 出撃（もう一度）：ビルドを 計算して 体に うつす
 let runN = 0, runDone = false;
 function startRun(start = 0, training = 0, pair = null) {   // pair＝{ seed, seat }：ペアの 部屋から 届いた 出撃（その 1回だけに 使う）
@@ -176,7 +173,6 @@ function safeStart(x, z) {
   return [x, z];
 }
 const target = () => focus.set(ctx.P.pos.x, 0, ctx.P.pos.z - TUNE.camLead);
-
 let landscape, stickRadius;
 function layout() {
   pDrawn = false; const w = stageEl.clientWidth, h = stageEl.clientHeight; if (!w || !h) return;
@@ -257,7 +253,6 @@ function applyOpt(soft) {
   if (ctx.mode === 'battle') applyLook(); if (!soft && !$('pause').hidden && pv === 'set') pauseView('set');
 }
 applyOpt();
-// 一時停止（左上の ボタン・アプリが 裏に 回ったら 自動で）
 // 一時停止（右上の ボタン・アプリが 裏に 回ったら 自動で）：戦闘に戻る／設定／冒険を終了（もう一度 押して 確定）
 let pv = 'menu'; const QA = { q: 0 };
 // 冒険を 終える 前に：今回 すすんだ 数と、いまの 救済枠・次の 枠まで（data/bosses.js の RESCUE）
@@ -319,7 +314,12 @@ function tick(dt) {
     const previous=ctx.R.roll;
     updRoll(dt);
     // 3択中も投票・再接続・引き継ぎと札の時計は進める。通常ポーズとは別。
-    if (ctx.R.phase === 'warn') { if (ctx.fest) clearFestival(); updMate(dt); updHud(dt); return; }
+    if (ctx.R.phase === 'warn') {
+      if (ctx.fest) clearFestival();
+      updMate(dt);
+      if (ctx.R.redraw) { drawFoes(); ctx.R.redraw = pDrawn = false; }
+      updHud(dt); return;
+    }
     if (previous!==ctx.R.roll) visit(ctx.R.roll,sideDim(ctx.R.side));
   }
   assess(dt,foes,drops,bitCount(),pace.level());
@@ -369,7 +369,7 @@ function frame(now) {
   const held = holdPicture();
   try { if (!ctx.paused) tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) location.reload(); }
   if (ctx.mode !== 'battle') return;
-  // 投票の札はDOMだけ更新し、3Dは初回とレイアウト・解像度の変更時だけ描き直す。
+  // 投票中の3Dは初回・同期位置の確定・レイアウトや解像度の変更時だけ描き直す。
   if (!ctx.paused) { const voting = ctx.R.phase === 'warn' && !ctx.P.down; if (voting && pDrawn) return; pDrawn = voting; }
   if (!ctx.paused && !pDrawn && !ctx.P.moving && held && holdPicture()) return;
   vox.sync(); shadowTurn('battle', ctx.paused || ctx.P.moving); stage.renderer.render(stage.scene, stage.cam);   // 歩いて いる 間は 影を 毎こま（自分の 影が おくれて ちらつかない ように）

@@ -12,7 +12,7 @@ import { TUNE, RARE, LEGEND, FEST } from './data/tune.js';
 import { DIMS, DIM_IDS, ADV_IDS, TREASURE_IDS, CHOICE_W } from './data/dims.js';
 import { KING } from './data/legend.js';
 import { BOSSES, BOSS_IDS } from './data/bosses.js';
-import { warnSide, collapseSide, rebuildSide, sideState, sideOf } from './field.js';
+import { warnSide, collapseSide, rebuildSide, restoreSide, sideState, sideOf } from './field.js';
 import { fallSide, wave } from './enemies.js';
 import { fallDrops } from './drops.js';
 import { setDown } from './player.js';
@@ -73,16 +73,35 @@ export function startEscape(pick, warn = Math.max(3, TUNE.escapeSec)) {
   Object.assign(R, { phase: 'escape', t: 0, warn, mate: null, beep: 0 });
   warnSide(R.side, warn); ctx.onRoll?.('escape');
 }
-export function collapse(pick) {
+export function collapse(pick, falling) {
   const R = ctx.R, P = ctx.P;
   if (pick) R.pick = pick;
-  collapseSide(R.side); fallSide(R.side); fallDrops(R.side);
+  collapseSide(R.side); fallSide(R.side, falling); fallDrops(R.side);
   if (!P.down && sideOf(P.pos.x, P.pos.z) === R.side) setDown('fall');
   Object.assign(R, { phase: 'fall', t: 0 }); ctx.shake = .45; sfx('rumble'); dust(R.side, 70); ctx.onRoll && ctx.onRoll('fall');
 }
 
+function startBuild() {
+  const R = ctx.R;
+  R.seed++;
+  rebuildSide(R.side, BOSSES[R.pick]?.dim || R.pick, R.seed);
+  Object.assign(R, { phase: 'build', t: 0 }); sfx('build');
+  ctx.onRoll?.('build');
+}
+
+// 端末の速度差で次のロールを先取りしない。遅い側も計算側の合図で同じ床を完成させる。
+// 完成後の訪問記録・帰還の門・共鳴は、両端とも次の updRoll を通す。
+export function syncBuild(kind, seed) {
+  const R = ctx.R;
+  if (kind === 'rb' && R.phase === 'fall' && R.seed + 1 === seed) startBuild();
+  else if (kind === 'rn' && R.phase === 'build' && R.seed === seed) {
+    restoreSide(R.side, BOSSES[R.pick]?.dim || R.pick, seed);
+  } else return false;
+  return true;
+}
+
 export function updRoll(dt) {
-  const R = ctx.R, G = ctx.puppet; R.t += dt;   // G：ペアの 写しの 側。ゲージ・3択・くずれる 時刻は ホストの 知らせで（落ちる → 組み上がるは 自分で 進める）
+  const R = ctx.R, G = ctx.puppet; R.t += dt;   // G：ペアの 写しの 側。ゲージ・3択・くずれ・組み上げ・完成は進行役の知らせで進める
   if (R.phase === 'hunt') { if (G) return; R.gauge = Math.min(1, R.gauge + dt / TUNE.gaugeSec); if (R.gauge >= 1) startWarn(); }
   else if (R.phase === 'boss') {   // ボスを たおすまで すすまない（時間では ロールしない）
     if (G) return;
@@ -97,7 +116,7 @@ export function updRoll(dt) {
     if (left <= 0 && !G) collapse();
   } else if (R.phase === 'fall') {
     if (R.t < 1.5 && (R.crack = (R.crack || 0) - dt) <= 0) { R.crack = .05 + Math.random() * .09; sfx('crack'); }   // バラバラ
-    if (sideState(R.side) === 'gone') { R.seed++; rebuildSide(R.side, BOSSES[R.pick] ? BOSSES[R.pick].dim : R.pick, R.seed); Object.assign(R, { phase: 'build', t: 0 }); sfx('build'); }
+    if (!G && sideState(R.side) === 'gone') startBuild();
   } else if (R.phase === 'build') {
     if (sideState(R.side) === 'ok') {
       const boss = BOSSES[R.pick]; R.roll++;   // 新しい 側の 敵・ボス・宝箱は 新しい ロールの 強さで
@@ -106,7 +125,7 @@ export function updRoll(dt) {
       else { const D = DIMS[R.pick] || {}; wave(R.side, Math.round(TUNE.waveBurst * (D.burst || 1))); if (R.rares?.[R.pick]) spawnRare(R.rares[R.pick], R.side); if (D.chests) spawnChests(R.side, D.chests); }
       dust(R.side, 36);
       Object.assign(R, { phase: boss ? 'boss' : 'hunt', t: 0, gauge: boss ? 1 : 0, next: 1 - R.side, cands: [], post: false, pick: boss ? R.pick : null });
-      checkReso(R.side);
+      checkReso(R.side); ctx.onRoll?.('ready');
     }
   }
 }

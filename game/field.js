@@ -91,6 +91,17 @@ export function rebuildSide(i, dim, seed) {
   drop(F.sides[i]); const s = makeSide(i, dim, seed); s.state = 'build'; s.t = 0; F.sides[i] = s; animate(s, 0);
 }
 
+// 再接続時に計算側で完成している床はすぐ歩ける形に戻す。
+// 3択中は updField が止まる。見逃した組み上げを再生せず、軽い地面への変換だけ後へ回す。
+export function restoreSide(i, dim, seed) {
+  let s = F.sides[i];
+  if (!s || s.dim !== dim || s.seed !== seed) {
+    drop(s); s = F.sides[i] = makeSide(i, dim, seed);
+  }
+  s.state = 'ok'; s.t = 0; s.shook = false; s.lazy = !s.st;
+  rest(s); paint(s); still(s, !!s.st);
+}
+
 // 毎こま：警告の 点めつ・落ちる・組み上がる
 export function updField(dt) {
   // 左右で同じ時間枠を使う。先に完成した側から軽い地面へ切り替える。
@@ -152,7 +163,8 @@ function animate(s, dt) {
       else if (s.t - dt < d + .45) setM(s, j, 0, 0, 0, 1);
     }
     s.im.instanceMatrix.needsUpdate = true;
-    if (s.t > TUNE.buildSec) { s.state = 'ok'; rest(s); still(s, true); }
+    // 写しは組み上がっても、計算側の完成通知か引き継ぎまで通行を待つ。
+    if (!ctx.puppet && s.t > TUNE.buildSec) { s.state = 'ok'; rest(s); still(s, true); }
   } else if (s.state === 'ok' && !(s.st && s.st.visible)) { s.shook = false; rest(s); paint(s); still(s, true); }   // 警告が とちゅうで おわった
   else if (s.shook) { s.shook = false; rest(s); paint(s); }
 }

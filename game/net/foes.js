@@ -10,7 +10,7 @@ import { FOES } from '../data/foes.js';
 import { foes, spawnFoe, hitFoe, dismiss } from '../enemies.js';
 import { difficulty } from '../difficulty.js';
 import { showEncounter } from '../rare.js';
-import { packFoes, packHits, MODES, FLAG, ahead } from './pack.js';
+import { packFoes, packHits, MODES, FLAG, POS, ahead } from './pack.js';
 
 const byId = new Map(), acc = new Map(), pend = [], stat = new Map(), gone = new Map();
 let urgent = false;
@@ -36,8 +36,10 @@ export function aim(e) {
 }
 export const farOf = (x, z) => { const P = ctx.P.pos, a = Math.hypot(x - P.x, z - P.z); return M && M.on ? Math.min(a, Math.hypot(x - M.pos.x, z - M.pos.z)) : a; };
 
+// 出現・復帰と定期便で丸め方をそろえ、止まった敵が次の便で微動しないようにする。
+const coord = v => Math.round(v * POS) / POS;
 const rec = e => {
-  const o = { i: e.id, k: e.k, d: e.dim, x: r2(e.x), z: r2(e.z), h: Math.max(.001, r1(e.hp)), m: r1(e.max), p: r3(e.pow), l: e.lv, dr: r2(Math.max(0, e.drop)) };
+  const o = { i: e.id, k: e.k, d: e.dim, x: coord(e.x), z: coord(e.z), h: Math.max(.001, r1(e.hp)), m: r1(e.max), p: r3(e.pow), l: e.lv, dr: r2(Math.max(0, e.drop)) };
   if (e.receipt) o.hit = e.receipt;
   if (e.big) o.b = e.big; if (e.enc) o.e = 1; if (e.festival) { o.f = e.festival; o.pl = e.pal; } if (e.prize) o.pz = e.prize;
   if (e.by && e.by.id) o.by = e.by.id; if (e.master && e.master.id) o.ms = e.master.id;
@@ -65,6 +67,8 @@ export function hostScan(out, crowd, book) {
   }
   return killed;
 }
+// 崩壊時は位置の定期便が送信待ちでも、落下が決まった敵を同じ知らせで伝える。
+export const fallingIds = () => foes.filter(e => e.id && e.hp > 0 && e.fall).map(e => e.id);
 export const allRecs = () => foes.filter(e => e.id && e.hp > 0 && !e.fall).map(rec);
 export const living = () => { let n = 0; for (const e of foes) if (e.hp > 0 && !e.fall && !e.d.loot) n++; return n; };   // 生きて いる 敵（宝箱は 数えない）
 // 敵の まとめ（気づいて いない 敵と 宝箱は NET.idleEvery 回に 1回）
@@ -157,7 +161,7 @@ export function guestSpawn(o) {
   let e = byId.get(o.i);
   if (!e) { e = spawnFoe(o.k, o.d, o.x, o.z, null, 0, 2); if (!e) return; byId.set(o.i, e); } else if (e.hp <= 0) return;
   missing.delete(o.i);
-  Object.assign(e, { id: o.i, lv: o.l, level: difficulty(o.l || 0), hp: o.h, confirmedHp: o.h, max: o.m, pow: o.p, drop: o.dr, pk: { aggro: false }, gap: 0, netSpan: 0, netTail: 0, nvx: 0, nvz: 0, nry: e.ry, kr: 2, sk: 0, snapAt: T, seenT: T, pend: 0, mark: 1 });
+  Object.assign(e, { id: o.i, x: o.x, z: o.z, lv: o.l, level: difficulty(o.l || 0), hp: o.h, confirmedHp: o.h, max: o.m, pow: o.p, drop: o.dr, pk: { aggro: false }, gap: 0, netSpan: 0, netTail: 0, nvx: 0, nvz: 0, nry: e.ry, kr: 2, sk: 0, snapAt: T, seenT: T, pend: 0, mark: 1 });
   if (!(o.dr > 0)) e.y = 0;
   if (o.f) { e.festival = o.f; if (o.pl) e.pal = o.pl; } if (o.pz) e.prize = o.pz;
   if (o.by) e.by = byId.get(o.by) || null; if (o.ms) e.master = byId.get(o.ms) || null;
@@ -173,6 +177,7 @@ const flag = (e, k, on) => { if (on) e[k] = Math.max(e[k] || 0, .35); else if (!
 export function guestSnap(u) {
   index();
   while (pend.length && !ahead(pend[0].seq, u.h.ack)) for (const q of pend.shift().list) { const e = byId.get(q.id); if (e) e.pend = Math.max(0, (e.pend || 0) - q.dmg); }
+  const locked = ctx.R?.phase === 'warn';
   let span = 0; lastSnap = T; snapN++;
   // 待機中の敵は毎回は届かない。同じ番号を見失った期間だけ数え、単発の抜けは忘れる
   for (const [id, m] of missing) if (snapN - m.last > NET.idleEvery) missing.delete(id);
@@ -195,7 +200,12 @@ export function guestSnap(u) {
     const gap = Math.max(.06, Math.min(.6, T - e.snapAt)), dx = s.x - e.x, dz = s.z - e.z; e.snapAt = T;
     const interval = 1 / NET.foeHz, active = !!(f & FLAG.aggro);
     const walking = active && e.pk.aggro && !s.mode && !(f & (FLAG.aim | FLAG.tell | FLAG.fall | FLAG.frz));
-    if (dx * dx + dz * dz > 25 || e.drop > 0) {
+    // 停止中は次の歩行補間が来ない。最後の位置・向きを反映し、同じ便では描き直さない。
+    if (locked) {
+      if (dx || dz || e.ry !== s.ry) ctx.R.redraw = true;
+      e.ry = s.ry;
+    }
+    if (locked || (f & FLAG.fall) || dx * dx + dz * dz > 25 || e.drop > 0) {
       e.x = s.x; e.z = s.z; e.nvx = e.nvz = e.vx = e.vz = e.gap = e.netSpan = e.netTail = 0;
     } else {
       // 歩行中は直近の長い受信間隔を覚え、短い便の直後に止まるのを防ぐ。
