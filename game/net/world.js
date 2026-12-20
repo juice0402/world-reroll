@@ -14,6 +14,7 @@ import { ballot } from './vote.js';
 import { link } from './link.js';
 import { unpackFoes, unpackHits, SNAP, HITS, ahead } from './pack.js';
 import { ledger, assemble, chunks } from './ledger.js';
+import { settlement } from './settle.js';
 import * as FO from './foes.js';
 import * as LO from './loot.js';
 import { openWarn, startEscape, collapse, syncBuild } from '../roll.js';
@@ -38,27 +39,22 @@ export function openWorld(mate) {
   // はじめての 便りは 長めに 待つ（相手の 端末が 出撃の 用意で 数秒 止まる ことが ある）
   if (!W.auth) { W.quiet = -NET.takeover; W.since = performance.now() + NET.takeover * 1000; }
 }
-// 相打ちで写し側のとどめの確認だけが残ったら、確定前にリザルトを保存しない。
-// 切断や欠落で結果画面を止めないよう、猶予は再取得の間隔1回まで。
-export function waitingForBoss(over) {
-  if (!W.on || W.auth || over >= NET.syncGap || !link.s.on) return false;
-  const mate = link.mate();
-  return mate?.on && mate.run === W.run && ctx.bigs.some(e => e.big?.boss && e.hp > 0 && e.finHit);
+export const exitSync = settlement(W, sendPending, sendSync, LO.pickedCount);
+function sendPending() {
+  if (W.auth) {
+    collectDrops();
+    W.out.push(...LO.messages(true, true)); flush();
+  } else {
+    if (W.synced) sendAttacks();
+    sendPickups(true);
+  }
 }
 export function closeWorld() {
   if (!W.on) return;
-  // 最後の拾得と帰還が同じこまでも、部屋を抜ける前に確定済みの分を渡す。
-  const mate = link.mate();
-  if (!W.alone && link.s.on && mate?.on && mate.run === W.run && link.cur() === W.run) {
-    if (W.auth) {
-      collectDrops();
-      W.out.push(...LO.messages(true, true)); flush();
-      // 相方が再取得を待っていると通常の撃破通知を読めない。退室より前に最後の状態を渡す。
-      sendSync(-1);
-    } else {
-      if (W.synced) sendAttacks();
-      sendPickups(true);
-    }
+  exitSync.cancel();
+  if (exitSync.connected()) {
+    sendPending();
+    if (W.auth) sendSync(-1);   // 相方が再取得を待っているときも最後の状態を渡す
   }
   W.on = false; LO.resetLoot(null);
   W.book = W.collect = W.final = W.ballot = null; W.out.length = 0;
@@ -281,6 +277,7 @@ function snapshot(u) {
 }
 link.onWorld = m => {
   if (!W.on || W.alone || m.r !== W.run) return;
+  if (m.end) return exitSync.receive(m);
   if (m.n == null) {   // 写しの 側からの 便り
     if (!W.auth || m.g !== W.gen || !Array.isArray(m.ev)) return;
     let indexed = false;
@@ -338,7 +335,8 @@ function sendSync(request) {
   // たおした 控えと 敵を 順に ならべ、大きさで 分ける（1通に 32こまで）
   const parts = chunks([...kills.map(k => [0, k]), ...recs.map(o => [1, o]), ...LO.syncOut().map(d => [2, d])], 7000, 32);
   if (!parts.length) parts.push([]);
-  const head = { frame: FO.serial(), roll: R.roll, gauge: r2(R.gauge), phase: R.phase, next: R.next, side: R.side, t: r2(R.t), warn: R.warn, cands: R.cands, rares: R.rares || {}, pick: R.pick, mate: R.mate, seed: R.seed, king: !!R.kingReady, down: !!R.bossDown, post: R.post ? 1 : 0, reso: R.resoOn ? 1 : 0, bk: R.bossKills,
+  // 交代後の判定に使うゲージと時計は丸めない。99.6%や残り1msを締切にしない。
+  const head = { frame: FO.serial(), roll: R.roll, gauge: R.gauge, phase: R.phase, next: R.next, side: R.side, t: R.t, warn: R.warn, cands: R.cands, rares: R.rares || {}, pick: R.pick, mate: R.mate, seed: R.seed, king: !!R.kingReady, down: !!R.bossDown, post: R.post ? 1 : 0, reso: R.resoOn ? 1 : 0, bk: R.bossKills,
     portal: at ? sideOf(at[0], at[1]) : -1, sides: [0, 1].map(i => ({ d: sideDim(i), s: F.sides[i] ? F.sides[i].seed : 0 })) };
   parts.forEach((part, i) => link.world({ r: W.run, g: W.gen, n: W.evN, sy: { request, i, of: parts.length, R: i ? null : head,
     kills: part.filter(x => x[0] === 0).map(x => x[1]), foes: part.filter(x => x[0] === 1).map(x => x[1]), loot: part.filter(x => x[0] === 2).map(x => x[1]) } }));

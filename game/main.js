@@ -23,7 +23,7 @@ import { makeSky, updSky } from './sky.js';
 import { makeBits, updBits, clearBits, bitCount } from './bits.js';
 import { makePlayer, updPlayer, resetPlayer, applyLook, setDown } from './player.js';
 import { mountPair } from './pairPage.js'; import { NET } from './data/net.js';
-import { resumeWorld, waitingForBoss } from './net/world.js';
+import { resumeWorld, exitSync } from './net/world.js';
 import { updMate, endMate, mateOf, openWorld } from './mate.js'; import { link } from './net/link.js';
 import { makeFoes, updFoes, drawFoes, clearFoes, wave, foeCount, foes, hitFoe, spawnFoe } from './enemies.js';
 import { makeDrops, updDrops, clearDrops, spawnDrop, drops, dropCount } from './drops.js';
@@ -209,7 +209,7 @@ function finishRun(kind = 'lost') {
   SAVE.last = summarize(ctx.REP, { roll: R.roll, got, bag: ok ? bag : {}, lost: ok ? {} : bag, pts: pointsAll() - p0, ok, slots, went });
   bindDiary(SAVE.last,ctx.REP); save();
 }
-ctx.onReturn = () => { finishRun('ok'); goBase('res'); };   // 帰還ポータルに 入った
+ctx.onReturn = () => exitSync.start(() => { finishRun('ok'); goBase('res'); });   // 帰還ポータルに 入った
 ctx.onBossDown = roll => {
   const fresh = roll > (SAVE.unlock || 0);
   if (fresh) { SAVE.unlock = roll; save(); }
@@ -269,6 +269,7 @@ function pauseView(v) {
   if (entering) pauseMotion(box);
 }
 function setPause(on) {
+  if (exitSync.active()) return;
   on = !!on && ctx.mode === 'battle' && !ctx.P.down; ctx.paused = on; pDrawn = false; $('pause').hidden = !on; $('pauseBtn').classList.toggle('on', on); if (on) { ctx.hold.clear(); pauseView('menu'); }
 }
 $('pauseBtn').addEventListener('click', () => { sfx('tap'); setPause(true); });
@@ -310,6 +311,7 @@ mountTunePanel({
 
 // 1こま
 function tick(dt) {
+  if (exitSync.waiting(dt)) return;
   if (!ctx.P.down && !ctx.practice) {
     const previous=ctx.R.roll;
     updRoll(dt);
@@ -326,13 +328,10 @@ function tick(dt) {
   ctx.t += dt;
   updField(dt); updPlayer(dt); updMate(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updSeam(); updDrops(dt); updFx3d(dt); updFx16(dt); updBits(dt); updSky(dt);
   if (ctx.practice) updatePractice(dt); else updAdventure(dt);
-  if (ctx.mode !== 'battle') return;
+  if (ctx.mode !== 'battle' || exitSync.active()) return;
   if (!ctx.practice) updFestival(dt);
   flushKills();
-  if (ctx.P.down && !runDone) {
-    const over = ctx.P.downT - 1.8;
-    if (over > 0 && !waitingForBoss(over)) return endRun();
-  }
+  if (ctx.P.down && !runDone && ctx.P.downT > 1.8) return exitSync.start(endRun);
   walkView.follow(target(), dt);
   if (ctx.lite) ctx.shake = 0;   // エフェクト軽減（設定）：画面の ゆれ なし
   if (ctx.shake > 0) { ctx.shake = Math.max(0, ctx.shake - dt); const k = ctx.shake * .6 * (budget.busy ? C.shake : 1); walkView.align((Math.random() - .5) * k, (Math.random() - .5) * k); }

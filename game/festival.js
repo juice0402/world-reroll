@@ -99,22 +99,22 @@ function attract(s) {
   }
 }
 export function festivalKill(e) {
-  const s=ctx.fest;
+  const s=ctx.fest,kind=e.festival;
+  // ダウン演出中や3択に切り替わった直後も、確定した撃破の素材は失わない。
+  const rainbow=e.d.loot && (kind==='rainbow'||s?.active.rainbow);
+  if (kind==='rush') spawnItem(e.x,e.z,DIMS[e.dim].drop,false);
+  if (e.prize) spawnItem(e.x,e.z,{id:e.prize,c:BOSS_MATS[e.prize]});
+  if (['thief','beast','parade'].includes(kind)) spawnItem(e.x,e.z,DIMS[e.dim].rare,true,kind==='thief'?F.bonusDrops:1);
+  if (rainbow) spawnItem(e.x,e.z,SPECIAL_MATS.starShard,true,F.gems);
   if (!s || ctx.R.phase!=='hunt' || ctx.P.down) return;
-  const a=s.active,kind=e.festival;
+  const a=s.active;
   const rank=s.rnd(), base=F.threshold.findIndex(v=>rank<v);
   const n=a.fever?F.fever:1;
   for (let i=0;i<n;i++) orb(s,e.x+.36*Math.sin(i*2.1),e.z+.36*Math.cos(i*2.1),
     Math.min(3,(e.d.loot?2:base)+(a.shine?1:0)));
-  if (kind==='rush') spawnItem(e.x,e.z,DIMS[e.dim].drop,false);
-  if (e.prize) spawnItem(e.x,e.z,{id:e.prize,c:BOSS_MATS[e.prize]});
-  if (['thief','beast','parade'].includes(kind)) spawnItem(e.x,e.z,DIMS[e.dim].rare,true,kind==='thief'?F.bonusDrops:1);
   if (e.d.loot) {
     token(s,'core',e);
-    if (a.rainbow || kind==='rainbow') {
-      spawnItem(e.x,e.z,SPECIAL_MATS.starShard,true,F.gems);
-      orb(s,e.x,e.z,3);
-    }
+    if (rainbow) orb(s,e.x,e.z,3);
   }
 }
 function buff(s,id,duration) {
