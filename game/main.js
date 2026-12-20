@@ -229,7 +229,7 @@ function goBase(p) {
   if (ctx.practice) closePractice(); else if (ctx.mode === 'battle') finishRun();
   clearFestival();
   if (ctx.mode === 'battle') {
-    clearGrass(); clearSeamBloom(); clearField();
+    clearRunNotices(); clearGrass(); clearSeamBloom(); clearField();
     // 次の戦闘まで前の地形の描画リストを残さない。
     stage.renderer.renderLists.dispose();
   }

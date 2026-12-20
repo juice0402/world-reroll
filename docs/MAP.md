@@ -84,6 +84,7 @@
 - orb.js：スティックの 白い ガラスの 玉（キャンバス 1まい・押す 向きに 虹色の 光の 波が よって うねる・うすい 虹の 膜・こさは TUNE.orbA）
 - bits.js：かけら（当たり・たおした・剣の すじ・必殺技）。むれ描き 1つ
 - signs.js：3つから えらぶ カード（上に 挿絵つきの カード 3まいと のこり 秒・上から どんっと 落ちて はずむ・えらぶと 金に 光って ほかは うすく・決定したら 上へ・退避中は残り秒数と崩れる側だけ表示）。札の ひとこと：のこる 側と そろって 中ボスが 出る 札に「共鳴」・特別な 世界と 帰還の地に WORDS.hint
+- rollLock.js・lockModel.js：選択中の暗幕と金の鎖、錠の開閉。箱組みの部品を初回だけ作り、静止中は照り返しの間だけ再描画。音は sound.js、時間・濃さ・画素上限は data/tune.js の SEAL。python3 tools/rollLock.py で施錠・解除と軽減設定を検査。
 - hud.js：左上の「ROLL 07」と 細い 金の ゲージ（右上は 一時停止・main.js）・カード（signs.js）・下の 帯 note(字, アイコン)・くずれる 側の 赤み・にげて・方向の ガイド（長押しの ときだけ・画面の はしに・360度なら おしている 向きに 1つ・8方向なら 8つ）・頭の 上の 小さな 体力（へったときだけ）・めずらしい 素材の 1行・たおれた・?dev=1 の こまの 速さ。帰還の 門が 画面の 外なら はしに 金の 矢印（portalArrow・札／ボスの 名前／ヒントの 下 topEdge・札が はずむ あいだは 出さない signsMoving・キャラが 札の うらでも 画面の 中）・はじめの ヒントは 上（3択の 間は かくす）
 - scenes.js：?scene= の 場面（w_左_右 その 世界で はじめる〔例 w_volcano_forest・w_crystal_gold・w_slime_star〕・拠点 home base go diff set chg det cus tree res smith scholar jeweler master・戦闘 pause hurt・fx エフェクト〔バリア・回復・燃える・毒の もや・こげ跡〕・pose foe gear は 見本の ページ・drop signs〔札〕・拠点 base sheet stats tree go・ビルドで 戦う b_plain b_shield b_mage b_summon b_amber・start walk choose danger fall build horde staff drops dead）。icons は 品の アイコンの 見本（&p=0〜4 ページ・&s=画素・&only=id,id）
 - sky.js：島の 下を 流れる 雲

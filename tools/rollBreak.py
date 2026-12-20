@@ -42,7 +42,8 @@ def frozen(pages):
           const old=rollN.textContent;rollN.textContent='ROLL 100';
           const t=document.querySelector('#signs .tm').getBoundingClientRect();
           const ok=rollN.getBoundingClientRect().right<t.left&&t.right<pauseBtn.getBoundingClientRect().left;
-          rollN.textContent=old;return ok&&sgSec.textContent.includes('停止');
+          rollN.textContent=old;return ok&&!rollSeal.hidden&&document.querySelector('#signs .tm')
+            .getAttribute('aria-label').includes('戦闘停止')&&!sgSec.textContent.includes('停止');
         }""")
         p.evaluate("""()=>{
           const c=__ctx;c.paused=false;c.P.spT=0;c.P.hp=1;c.P.iT=0;
@@ -107,7 +108,7 @@ def run(br,url):
     wait(b,'__ctx.R.phase==="escape"')
     step(pages,2,2)
     assert same(pages,'__ctx.R.pick===__ctx.R.cands[2] && !flee.hidden && !__ctx.hold.vec().m')
-    assert same(pages,"!sgSec.textContent.includes('停止') && !document.querySelector('.sign:enabled')")
+    assert same(pages,"document.querySelector('#signs .tm').getAttribute('aria-label').includes('退避') && !document.querySelector('.sign:enabled')")
     for p,t in zip(pages,clocks):
         assert 0 < p.evaluate('__ctx.t')-t < 1
         p.evaluate("""()=>{

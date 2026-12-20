@@ -55,7 +55,7 @@ export function applyScene(name, step, toBase) {
   else if (name === 'pause') { wave(0, 14); wave(1, 10); run(1); P.hp = P.max * .6; run(.1); document.getElementById('pauseBtn').click(); }
   else if (name === 'hurt') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(1); P.hp = P.max * .55; run(.1); }
   else if (name === 'choose') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(.8); fillGauge(); run(1.5); choose(1); run(.2); }
-  else if (name === 'drop') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(.6); fillGauge(); run(.45); }
+  else if (name === 'drop') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(.6); fillGauge(); run(.35); }
   else if (name === 'signs') { P.pos.set(3, 0, 5); wave(0, 14); wave(1, 10); run(.6); fillGauge(); run(1.6); }
   else if (name === 'danger') { P.pos.set(-4, 0, 5); wave(0, 12); wave(1, 8); run(.6); fillGauge(); run(R.warn + TUNE.escapeSec - 2.4); }
   else if (name === 'fall') { P.pos.set(3, 0, 5); wave(0, 16); run(.6); fillGauge(); run(.1); choose(2); run(R.warn + TUNE.escapeSec - .1 + .55); }

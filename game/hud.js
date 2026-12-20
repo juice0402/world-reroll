@@ -7,7 +7,7 @@ import { DIMS } from './data/dims.js';
 import { F, sideOf, sideState, splitX } from './field.js';
 import { warnLeft } from './roll.js';
 import { portalAt } from './adventure.js';
-import { mountSigns, updSigns, signsMoving } from './signs.js';
+import { mountSigns, updSigns, signsMoving, clearSigns } from './signs.js';
 import { ctx } from './state.js';
 import { WORDS, fill } from './data/words.js';
 const U = WORDS.ui;
@@ -30,6 +30,7 @@ export function mountHud(onAgain) {
 let lastLoot = '', count = 0;
 // 拠点では戦闘の時計が止まる。前の冒険の通知や拾得数を次の出撃・試し斬りに持ち越さない。
 export function clearRunNotices() {
+  clearSigns();
   noteT = tipT = count = 0; lastLoot = ''; hadPortal = false;
   const n = $('note'); n.classList.remove('on'); n.textContent = '';
   const t = $('tip'); t.hidden = true; t.textContent = ''; t.classList.remove('off', 'low');
@@ -63,7 +64,7 @@ export function updHud(dt) {
   const live = o => o.hp > 0 && !o.fall, big = ctx.bigs && (ctx.bigs.find(o => live(o) && o.big.boss) || ctx.bigs.find(live)), bb = $('bossBar');
   bb.hidden = !big || R.phase === 'warn'; if (big) { set(bb.querySelector('b'), 'bossN', big.d.name); bb.querySelector('em').style.transform = `scaleX(${Math.max(0, big.hp / big.max).toFixed(3)})`; bb.classList.toggle('reso', !!big.big.reso); }
   // 3つの 世界：ロープで つるした 札（signs.js）
-  updSigns(dt);
+  updSigns(dt,w,h);
   // くずれる 側の 赤み（画面の 外でも 向きが わかるように はしに 帯）
   const dz = $('danger'), doomed = R.phase === 'escape' ? R.side : -1;
   if (doomed >= 0) {

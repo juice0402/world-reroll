@@ -71,7 +71,7 @@ export function startEscape(pick, warn = Math.max(3, TUNE.escapeSec)) {
   else if (R.mate && R.mate !== R.pick && (!R.pick || ctx.rnd() < .5)) R.pick = R.mate;
   if (!R.pick) R.pick = R.cands[ctx.rnd() * R.cands.length | 0];
   Object.assign(R, { phase: 'escape', t: 0, warn, mate: null, beep: 0 });
-  warnSide(R.side, warn); sfx('warn'); ctx.onRoll?.('escape');
+  warnSide(R.side, warn); ctx.onRoll?.('escape');
 }
 export function collapse(pick) {
   const R = ctx.R, P = ctx.P;

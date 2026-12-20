@@ -7,7 +7,8 @@ import { WORDS } from './data/words.js';
 import { sideDim } from './field.js';
 import { choose } from './roll.js';
 import { iconURL } from './icons.js';
-import { sfx } from './sound.js';
+import { mountLock, updLock, resetLock } from './rollLock.js';
+import { SEAL } from './data/tune.js';
 import { ctx } from './state.js';
 
 const $ = id => document.getElementById(id);
@@ -16,14 +17,22 @@ let key = '', tm = null, ty = -200, tv = 0, secs = '', label = '';
 
 export function mountSigns() {
   const box = $('signs');
+  mountLock(box);
   box.innerHTML = '<div class="row">' + [0, 1, 2].map(i => `<button type="button" class="sign" data-i="${i}"><img alt=""><span class="tags"></span><b></b><small></small><small hidden></small></button>`).join('') +
-    '<div class="tm"><b id="sgSec"></b><small id="sgSide"></small></div></div>';
+    '</div><div class="tm" role="timer"><b id="sgSec"></b><small id="sgSide"></small></div>';
   box.addEventListener('click', e => { const b = e.target.closest('.sign'); if (b && !b.classList.contains('out')) choose(+b.dataset.i); });
   tm = box.querySelector('.tm');
   for (const el of box.querySelectorAll('.sign')) S.push({ el, cv: el.querySelector('img'), name: el.querySelector('b'), tags: el.querySelector('.tags'), y: -300, vy: 0, wait: 0, out: true, id: '' });
 }
 
+export function clearSigns() {
+  resetLock();key='';ty=-200;tv=0;
+  for(const s of S){s.out=true;s.y=-300;s.vy=0;s.wait=0;}
+  $('signs').classList.remove('on');
+}
+
 function setup(R) {
+  const snap = R.t>=SEAL.shut || $('app').classList.contains('uiQuiet');
   S.forEach((s, i) => {
     s.id = R.cands[i]; const boss = !!BOSSES[s.id];   // ボスの カードは ボスの 形と 名前・金と 赤の わく
     s.cv.src = iconURL(boss ? 'foe:' + s.id : 'world:' + s.id); s.name.textContent = boss ? FOES[s.id].name : DIMS[s.id] ? DIMS[s.id].name : s.id;
@@ -39,36 +48,48 @@ function setup(R) {
     hint.textContent = BOSSES[s.id]?.hint || ''; hint.hidden = !hint.textContent;
     s.tags.innerHTML = reso ? `<i class="reso">${boss ? WORDS.resoBoss : WORDS.reso}</i>` : tag ? `<i class="reso">${tag}</i>` : '';
     s.el.dataset.mate = WORDS.ui.pMatePick;   // ペア：相手が えらんだ 札の しるし（.sign.mate）
-    s.y = -260 - i * 30; s.vy = 0; s.wait = .05 + i * .09; s.out = false; s.el.disabled = false;
+    s.y = snap ? 0 : -260 - i * 30; s.vy = 0;
+    s.wait = snap ? 0 : SEAL.shut + i * .05;
+    s.out = false; s.el.disabled = false;
+    s.el.style.transform = 'translateY('+s.y+'px)';
   });
-  ty = -200; tv = 0; secs = ''; sfx('boing');
+  ty = snap ? 0 : -200; tv = 0; secs = '';
 }
 
 // 札が 落ちて はずんでいる あいだ（帰還の 矢印を 札に かさねない）
 export const signsMoving = () => S.some(s => !s.out && (Math.abs(s.vy) > 30 || Math.abs(s.y) > 3));
-export function updSigns(dt) {
+export function updSigns(dt,w,h) {
   if (!tm) return;
   dt = Math.min(dt, .05);
-  const R = ctx.R, show = R?.phase === 'warn', timed = show || R?.phase === 'escape';
+  const R = ctx.R, show = R?.phase === 'warn' && !ctx.P.down, timed = show || R?.phase === 'escape';
+  updLock(R,dt,w,h);
+  if (!timed && !key && !$('signs').classList.contains('on')) return;
+  const quiet = $('app').classList.contains('uiQuiet');
   if (show) { const k = R.roll + ':' + R.cands.join(); if (k !== key) { key = k; setup(R); } }
   else if (key) { key = ''; S.forEach((s, i) => { s.out = true; s.wait = i * .04; s.el.disabled = true; }); }
   $('signs').classList.toggle('on', timed || S.some(s => s.y > -250));
   // のこり 秒（上の 小さな 札）
-  tv += (K * ((timed ? 0 : -200) - ty) - C * tv) * dt; ty += tv * dt; tm.style.transform = `translateY(${ty.toFixed(1)}px)`;
+  if (quiet) { ty=timed?0:-200; tv=0; }
+  tv += (K * ((timed ? 0 : -200) - ty) - C * tv) * dt; ty += tv * dt; tm.style.transform = `translate(-50%,${ty.toFixed(1)}px)`;
   if (timed) {
     const n = Math.max(0, Math.ceil(R.warn - R.t));
     const text = R.side === 0 ? '◀ 左側' : '右側 ▶';
     if (label !== text) { label = text; $('sgSide').textContent = text; }
-    const timer = n ? (show ? '停止 ' : '') + n + '秒' : '同期中';
-    if (timer !== secs) { secs = timer; $('sgSec').textContent = timer; tm.classList.toggle('hot', n <= 3); }
+    const timer = n ? n + '秒' : '同期中';
+    const status=(show?'戦闘停止中・選択':'退避')+timer;
+    if (status !== secs) {
+      secs = status; $('sgSec').textContent = timer;
+      tm.setAttribute('aria-label',status); tm.classList.toggle('hot', n <= 3);
+    }
   }
   S.forEach(s => {
-    if ((s.wait -= dt) > 0) return;
     const target = s.out ? -300 : 0;
+    if (quiet) { s.y=target; s.vy=0; s.wait=0; }
+    if ((s.wait -= dt) > 0) return;
     s.vy += ((s.out ? K * .7 : K) * (target - s.y) - C * s.vy) * dt; s.y += s.vy * dt;
     const sq = 1 + Math.max(-.06, Math.min(.08, s.vy * .00025)), pick = show && R.pick === s.id;
     s.el.style.transform = `translateY(${s.y.toFixed(1)}px) scale(${1 / Math.sqrt(sq)},${sq.toFixed(3)})`;
-    s.el.setAttribute('aria-pressed', String(!!pick));
+    if (s.el.getAttribute('aria-pressed') !== String(!!pick)) s.el.setAttribute('aria-pressed', String(!!pick));
     s.el.classList.toggle('on', pick); s.el.classList.toggle('mate', show && !!R.mate && R.mate === s.id); s.el.classList.toggle('dim', show && !!R.pick && !pick); s.el.classList.toggle('out', s.out);
   });
 }
