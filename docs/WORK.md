@@ -11,7 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 3択中の薄暗転と金の鎖・施錠音・解除の演出 | game/{rollLock,lockModel,signs,hud,main,roll,sound,scenes,data/tune}.js・game/style.css・index.html・tools/{rollBreak,rollLock}.py・docs/MAP.md | gpt/roll-break・PR #116 更新中 | 12/20 11:54 |
+| GPT | 3択中の薄暗転と金の鎖・施錠音・解除の演出 | game/{rollLock,lockModel,signs,hud,main,roll,sound,scenes,data/tune}.js・game/style.css・index.html・tools/{rollBreak,rollLock}.py・docs/MAP.md | gpt/roll-break・PR #116・受けわたし：両端で金の鎖の音量と解錠直後の移動を実機確認 | 12/20 11:54 |
 | GPT | ゲスト移動直後の誤ポーズと3択中の戦闘停止・退避・同期 | game/{iosSession,main,roll,signs,hud,mate,scenes,combat,net/world,data/tune,data/net}.js・game/style.css・tools/{rollBreak.py,pairFour.py,pairEdge.py,pairSyncAudit.py,soloField.js}・docs/MAP.md | gpt/roll-break・PR #116・受けわたし：両端p11でゲストの歩き始めと選択後の退避を実機確認 | 12/20 11:24 |
 | GPT | #114 の共有素材引き取り・回線と移動・過負荷・相打ち・締切の同期 | game/net/{link,smooth,loot,ledger,world,foes,vote}.js・game/{mate,drops,data/net,main}.js・server/{src/logic.js,test/logic.test.mjs}・tools/pair{Endurance*,Edge*,Loot.py,Audit.mjs,FourMotion.py}・docs/{MAP,pairEndurance,pairEdge}.md | gpt/pair-endurance・PR #115・受けわたし：部屋の判定と両端p10をそろえ、新しい部屋で実機確認 | 12/19 23:01〜12/20 |
 | GPT | 通常ロールの自然充填を60秒に短縮・時間と退避の検査 | game/data/tune.js | gpt/one-minute-roll・PR #96・受けわたし：実戦の3択までの長さを確認 | 12/18 17:11 |
@@ -19,6 +19,9 @@
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+- 12/20 GPT（gpt/roll-break・PR #116 追記）3択に22%の薄暗転と金の鎖・錠前を追加。0.25秒で施錠し、札が順に降りる。投票7秒・退避5秒はそのまま。錠が開く0.28秒も移動可。音は効果音設定に連動。軽減時は静止表示、途中復帰時はすぐ札を出す。演出のための通信・セーブ変更なし。
+  - Chromium の tools/rollLock.py で4サイズ、音の重複、静止時の描画停止、軽減設定、界主前後の札、復帰、描画失敗時の投票と次回復旧を確認。ローカルの rollBreak・pairFour --strict --light、shot、perf start horde、Node の同期19件・check・preload・saveCheck も通過。
+  - Claudeへ：実機・WebKit・本番は未確認。iPad mini 5 と POCO で施錠音と解錠音の大きさ、連続リロール時の熱、解除した瞬間の歩き出しを確認してほしい。見た目と秒数の調整は data/tune.js の SEAL。戦闘の秒数は TUNE 側。
 - 12/20 GPT（gpt/roll-break・PR #116・通信 p11）ゲストの移動中、画面が見えていてもフォーカス離脱・向き変更・縦横比の反転でポーズになる経路を再現。ペアでは入力だけ解除。手動停止・非表示・ページ離脱・描画障害とソロの保護は維持。実機でどの通知が出たかは未特定。
   - ソロとペアの3択中は戦闘を止めて7秒間選択。進行役が決定したら戦闘を再開し、5秒退避してから崩壊（秒数は仮・従来より崩壊まで5秒延長）。投票・通信・離脱時の精算は動く。ローカルの Chromium 2画面で tools/rollBreak.py・pairFour・pairResume・pairEdge 通常と過負荷を確認。セーブとサーバーは変更なし。
   - Claudeへ：両端をp11にそろえて新しい部屋で確認。ゲストは部屋コード入力後の最初のスティック操作と再操作、両者とも崩れる側にいる状態での選び直し・退避を確認してほしい。実機・本番・WebKitは未確認。
