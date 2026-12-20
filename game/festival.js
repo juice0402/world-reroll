@@ -1,15 +1,16 @@
+import { treasurePicker } from './outerTreasure.js';
 import { announce } from './festivalHud.js';
 // 抽選・拾い物・効果は冒険ごと。時間は戦闘のtickのみで進める。
 import { makeRnd } from '../engine/core.js';
 import { ctx } from './state.js';
-import { FEST as F,FEST_UI,TUNE } from './data/tune.js';
+import { FEST as F,FEST_UI,TUNE,TREASURE } from './data/tune.js';
 import { plan,POOLS,TOKENS } from './data/festival.js';
 import { DIMS,SPECIAL_MATS } from './data/dims.js';
 import { RESO,BOSS_MATS } from './data/bosses.js';
 import { FOES } from './data/foes.js';
 import { free,sideDim,sideOf } from './field.js';
 import { foes,spawnFoe } from './enemies.js';
-import { spawnItem,drops } from './drops.js';
+import { spawnItem,drops,grab } from './drops.js';
 import { ring } from './fx3d.js';
 import { burst } from './bits.js';
 import { audio,sfx } from './sound.js';
@@ -31,19 +32,29 @@ function reset(r) {
     nextPower:F.firstPower,cut:[],age:0,flash:0,chain:0,chainT:0,dropChest:r.roll===0||rnd()<F.chestRate,
     nextWave:0,wave:0,nextMeteor:0,bolt:0,twin:0,scale:1,power:1,speed:1};
 }
-function spot(s,radius=F.spawnRadius) {
+function spot(s) {
   const p=ctx.P.pos, a=s.rnd()*Math.PI*2;
   for(let i=0;i<48;i++) {
-    const angle=a+i*2.4,d=radius*(1-.12*(i%4));
+    const angle=a+i*2.4,d=F.spawnRadius*(1-.12*(i%4));
     const x=p.x+Math.cos(angle)*d,z=p.z+Math.sin(angle)*d;
     const dim=sideDim(sideOf(x,z));
     if (free(x,z,.35) && !DIMS[dim]?.peace) return {x,z,dim};
   }
 }
+function rainbowChest(e) {
+  e.pal={a:0x8957cc,b:0x57dfda,g:0xffe581};
+  e.festival='rainbow';
+}
 function summon(s,kind,n) {
+  const chest=kind==='rainbow'||kind==='vault';
+  const rainbow=kind==='rainbow'||s.active.rainbow;
+  const place=chest && !ctx.puppet ? treasurePicker(foes) : null;
   let room=F.cap-foes.filter(e=>e.festival && e.hp>0 && !e.fall).length;
   for(let i=0;i<n && room>0;i++) {
-    const p=spot(s); if (!p) continue;
+    // 写し側の宝箱は進行役から受信。以降のイベント抽選は両方で同じ回数だけ進める。
+    if (chest && ctx.puppet) { s.rnd(); continue; }
+    const p=chest?place(rainbow?'rainbow':'chest',s.rnd()):spot(s);
+    if (!p) continue;
     const {x,z,dim}=p, lord=Object.values(RESO)[i%Object.keys(RESO).length];
     const rare=kind==='beast'?Object.keys(FOES).filter(id=>FOES[id].rareRank===1):[];
     const id=kind==='kings'?lord.foe:kind==='thief'?'fennec':kind==='parade'?'bunny':
@@ -53,15 +64,15 @@ function summon(s,kind,n) {
     room--; e.festival=kind;
     if (kind==='kings') {e.prize=lord.mat;e.callT=Infinity;}
     if (id==='chest') {
-      if (kind==='rainbow') e.pal={a:0x8957cc,b:0x57dfda,g:0xffe581};
+      if (rainbow) rainbowChest(e);
       continue;
     }
     e.pow*=F.weakDmg; e.hp=e.max=Math.max(1,e.hp*(e.prize?F.kingHp:F.weak));
     if (!e.prize) e.pal={...e.pal,a:kind==='beast'?0xba76ff:0xffc343,w:0xfffabb};
   }
 }
-function token(s,id,p=spot(s,F.near)) {
-  if (!p) p=ctx.P.pos;
+function token(s,id,p=treasurePicker(foes)(id,s.rnd())) {
+  if (!p) return;
   if (s.ground.length>=F.orbMax) {
     const i=s.ground.findIndex(o=>!o.id);
     if (i>=0) flight(s,s.ground.splice(i,1)[0]);
@@ -81,7 +92,11 @@ function orb(s,x,z,rank) {
 }
 function attract(s) {
   for (const o of s.ground) if (!o.id) o.mag=true;
-  for (const d of drops) if (!d.fall && !d.mag) { d.mag=true; d.t=0; }
+  // 大磁石・次元の核・吸引でも、近くで拾ったときと同じ時点でペアの袋に反映する。
+  for (const d of drops) if (!d.fall && !d.mag) {
+    grab(d,null);
+    ctx.onGrab?.(d);
+  }
 }
 export function festivalKill(e) {
   const s=ctx.fest;
@@ -118,9 +133,7 @@ export function beginEvent(s,ids) {
     if (id==='rainbow'||id==='vault') summon(s,id,F.chestCount);
     if (id!=='rush' && F.packs[id]) summon(s,id,F.packs[id]);
   }
-  if (s.active.rainbow) for(const e of foes) if(e.d.loot) {
-    e.pal={a:0x8957cc,b:0x57dfda,g:0xffe581};e.festival='rainbow';
-  }
+  if (s.active.rainbow) for(const e of foes) if(e.d.loot) rainbowChest(e);
   const p=ctx.P.pos;
   ring(p.x,p.z,.35,5,.68,0x63fff0,.85);
   if (!ctx.lite) burst(p.x,.8,p.z,0xffd668,22,4,.12,.72);
@@ -151,7 +164,7 @@ function collect(s,dt) {
     const o=s.ground[i]; o.t+=dt;
     const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz);
     if (o.id) {
-      if (d>F.collect || o.t<.25) continue;
+      if (d>F.collect || o.t<TREASURE.collectDelay) continue;
       pickup(s,o);
     } else {
       if (o.t<.18) continue;

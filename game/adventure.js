@@ -5,7 +5,8 @@ import { beginEncounter, victory, clearRare, updRare } from './rare.js';
 import { BOSSES, RESO, BOSS_MATS } from './data/bosses.js';
 import { DIMS, SPECIAL_MATS } from './data/dims.js';
 import { F, randomSpot, sideDim, sideState, walkAt } from './field.js';
-import { spawnFoe, wave } from './enemies.js';
+import { treasurePicker } from './outerTreasure.js';
+import { spawnFoe, wave, foes } from './enemies.js';
 import { BOSS_TRIAL } from './data/tune.js';
 import { prepareBoss, stepBoss } from './foeBoss.js';
 import { sideOf } from './field.js';
@@ -51,8 +52,12 @@ export function onBigKill(e) {
 }
 // 黄金郷の 宝箱（動かない・たおすと たくさん 落とす）
 export function spawnChests(side, n) {
-  const P = ctx.P, dim = sideDim(side);
-  for (let k = 0; k < n; k++) { const c = randomSpot(side, ctx.rnd, (x, z) => Math.hypot(x - P.pos.x, z - P.pos.z) > 3); if (c) spawnFoe('chest', dim, c[0], c[1], null, k * .12); }
+  if (ctx.puppet) return;
+  const place=treasurePicker(foes,side);
+  for (let k=0;k<n;k++) {
+    const c=place('chest',ctx.rnd());
+    if (c) spawnFoe('chest',c.dim,c.x,c.z,null,k*.12);
+  }
 }
 // 星降る世界：ときどき 空から 星の かけらが 落ちてくる（光の すじ → 地面に 落とし物）
 let starT = 3; const starQ = [];   // 落ちる 星（戦いの 時間で すすむ・止めて いる 間と 次の 冒険には とどかない）

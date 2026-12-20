@@ -40,6 +40,7 @@ export function makeFoeBatch(scene, cap) {
     const size = Math.max(count * largest, im ? im.instanceMatrix.count * 2 : cap * largest);
     if (im) { scene.remove(im); im.dispose(); }
     im = new T.InstancedMesh(BOX,mat,size);
+    im.renderOrder = 2;   // 宝箱も拾い物と同じく、縁のあとに本体を描く
     im.castShadow = true;
     im.frustumCulled = false;
     im.setColorAt(0,white);

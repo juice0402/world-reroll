@@ -145,7 +145,8 @@
 - crownDeath.js：撃破後の表示だけを置き換える。報酬・撃破判定・乱数・敵の座標を変更しない。
 - crownResult.js
 - difficulty.js：現在の絶対ロールで決める。開始位置との差は救済枠の判定だけに使う。
-- festival.js：抽選・拾い物・効果は冒険ごと。時間は戦闘のtickのみで進める。
+- festival.js：抽選・拾い物・効果は冒険ごと。時間は戦闘のtickのみで進める。p13 で次元の核・大磁石・吸引も素材の拾得を相手に知らせる。
+- outerTreasure.js は宝箱と強化を歩いて行ける外側へ。treasureView.js は両方の縁と宝箱の光・画面外の印。設定は data/tune.js の TREASURE と TOKEN_EDGE。詳細は docs/treasure.md。
 - festivalAllies.js：分身は装備した本人の模型を再利用し、味方の当たり判定は増やさない。
 - festivalAura.js：拾い物の残り時間と同じ時計。最大8粒、独立タイマー・ライト・乱数なし。
 - festivalBudget.js：密度と端末の描画負荷は別々に判定。閾値付近で毎こま切り替わらないようにする。
@@ -210,6 +211,7 @@
 - festivalBudget.py：同じ配置から全回収。表示密度を変えても加算の時刻と戦利品は同じ。
 - festivalCheck.py：実際の戦闘時計で24種と固定ラッシュ、回収、解除を検証。
 - festivalGlow.py：拾い物の発光、軽減、消去、描画バッファの再利用を確認。
+- treasureCheck.mjs で配置と到達性、treasureCheck.py で実際の描画と開封、treasurePair.py で2画面の位置・再接続・共有報酬を検査。
 - foeBalance.py：実際の戦闘を固定地形で再生。python3 tools/foeBalance.py
 - foePerf.py：通常敵の新旧描画を同じ入力で比べる。描画準備のCPU時間と配列のバイト数のみ。
 - foerig.py：戦闘の敵リストで大型12体の生成・攻撃・こおり・消去を検証。
