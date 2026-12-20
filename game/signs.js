@@ -19,7 +19,7 @@ export function mountSigns() {
   const box = $('signs');
   mountLock(box);
   box.innerHTML = '<div class="row">' + [0, 1, 2].map(i => `<button type="button" class="sign" data-i="${i}"><img alt=""><span class="tags"></span><b></b><small></small><small hidden></small></button>`).join('') +
-    '</div><div class="tm" role="timer"><b id="sgSec"></b><small id="sgSide"></small></div>';
+    '</div><div class="tm" role="timer"><small id="sgSide"></small><span id="sgVote">選択</span><b id="sgSec"></b></div>';
   box.addEventListener('click', e => { const b = e.target.closest('.sign'); if (b && !b.classList.contains('out')) choose(+b.dataset.i); });
   tm = box.querySelector('.tm');
   for (const el of box.querySelectorAll('.sign')) S.push({ el, cv: el.querySelector('img'), name: el.querySelector('b'), tags: el.querySelector('.tags'), y: -300, vy: 0, wait: 0, out: true, id: '' });
@@ -73,10 +73,14 @@ export function updSigns(dt,w,h) {
   tv += (K * ((timed ? 0 : -200) - ty) - C * tv) * dt; ty += tv * dt; tm.style.transform = `translate(-50%,${ty.toFixed(1)}px)`;
   if (timed) {
     const n = Math.max(0, Math.ceil(R.warn - R.t));
-    const text = R.side === 0 ? '◀ 左側' : '右側 ▶';
-    if (label !== text) { label = text; $('sgSide').textContent = text; }
+    // 矢印はペンギンから安全地帯へ向かうものだけ。選択と崩壊の時計を区別する。
+    const side = R.side === 0 ? '左' : '右';
+    const text = side + (show ? 'が崩れる' : '側崩壊まで');
+    if (label !== text) {
+      label = text; $('sgSide').textContent = text; $('sgVote').hidden = !show;
+    }
     const timer = n ? n + '秒' : '同期中';
-    const status=(show?'戦闘停止中・選択':'退避')+timer;
+    const status=(show ? text+'、戦闘停止中・選択' : '退避、'+text)+timer;
     if (status !== secs) {
       secs = status; $('sgSec').textContent = timer;
       tm.setAttribute('aria-label',status); tm.classList.toggle('hot', n <= 3);

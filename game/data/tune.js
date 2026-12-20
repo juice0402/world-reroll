@@ -37,6 +37,7 @@ export const SEAL = {
   shut:.25, settle:.68, release:.28, shine:2.6, sweep:.74, dim:.22, sparks:12,
   width:390, height:770, maxScale:1.48, pixels:1.15e6, litePixels:5e5, shineHz:24,
 };
+export const ESCAPE = { red:0xf43b42, fissure:0x351327, pitch:5, initial:.38, tint:.39, deepen:.21, paintHz:18, arrowSec:.86, glowSec:.52 };
 // UI演出（ミリ秒）。入力受付・戦闘の時刻には使わない
 export const UI_MOTION = {
   island: 760, logo: 520, row: 340, page: 240, panel: 290,

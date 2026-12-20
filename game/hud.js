@@ -4,8 +4,8 @@ import { equipped, placeTitle } from './guideRecord.js';
 import { T } from '../engine/core.js';
 import { TUNE } from './data/tune.js';
 import { DIMS } from './data/dims.js';
-import { F, sideOf, sideState, splitX } from './field.js';
-import { warnLeft } from './roll.js';
+import { F, sideState } from './field.js';
+import { clearEscape, updEscape } from './escapeGuide.js';
 import { portalAt } from './adventure.js';
 import { mountSigns, updSigns, signsMoving, clearSigns } from './signs.js';
 import { ctx } from './state.js';
@@ -21,7 +21,7 @@ export function mountHud(onAgain) {
   const label = document.createElement('span');
   label.id = 'battleTitle'; label.className = 'guideTitle'; label.hidden = true;
   $('app').appendChild(label);
-  mountSigns(); $('flee').textContent = U.flee;
+  mountSigns();
   const bb = document.createElement('div'); bb.id = 'bossBar'; bb.hidden = true; bb.innerHTML = '<b></b><i><em></em></i>'; $('app').appendChild(bb);   // ボスの 名前と 細い 体力（30〜32）
   const g = $('guide'); for (let i = 0; i < 8; i++) { const s = document.createElement('i'); g.appendChild(s); }
   const pa = document.createElement('div'); pa.id = 'portalArrow'; pa.hidden = true; pa.innerHTML = `<i></i><b>${U.portalGo}</b>`; $('app').appendChild(pa);   // 帰還の 門の 向き（門が 画面の 外の とき）
@@ -30,7 +30,7 @@ export function mountHud(onAgain) {
 let lastLoot = '', count = 0;
 // 拠点では戦闘の時計が止まる。前の冒険の通知や拾得数を次の出撃・試し斬りに持ち越さない。
 export function clearRunNotices() {
-  clearSigns();
+  clearSigns(); clearEscape();
   noteT = tipT = count = 0; lastLoot = ''; hadPortal = false;
   const n = $('note'); n.classList.remove('on'); n.textContent = '';
   const t = $('tip'); t.hidden = true; t.textContent = ''; t.classList.remove('off', 'low');
@@ -65,30 +65,9 @@ export function updHud(dt) {
   bb.hidden = !big || R.phase === 'warn'; if (big) { set(bb.querySelector('b'), 'bossN', big.d.name); bb.querySelector('em').style.transform = `scaleX(${Math.max(0, big.hp / big.max).toFixed(3)})`; bb.classList.toggle('reso', !!big.big.reso); }
   // 3つの 世界：ロープで つるした 札（signs.js）
   updSigns(dt,w,h);
-  // くずれる 側の 赤み（画面の 外でも 向きが わかるように はしに 帯）
-  const dz = $('danger'), doomed = R.phase === 'escape' ? R.side : -1;
-  if (doomed >= 0) {
-    const [bx] = scr(splitX(P.pos.z), 0, P.pos.z), cx = Math.max(0, Math.min(w, bx)), k = 1 - warnLeft();
-    dz.hidden = false; dz.className = doomed === 0 ? 'l' : 'r';
-    dz.style.setProperty('--x', cx + 'px'); dz.style.opacity = (.35 + .35 * k * (.5 + .5 * Math.sin(ctx.t * (6 + k * 14)))).toFixed(2);
-  } else dz.hidden = true;
-  // 退避の 札（くずれる 側に いるとき）
-  const fl = $('flee'), onDoom = doomed >= 0 && !P.down && sideOf(P.pos.x, P.pos.z) === doomed;
-  fl.hidden = !onDoom;
-  // 体力の上に退避案内。北端や横画面で札が近い時は足元へ。
   const hb = $('hpb'), [hx, hy] = scr(P.pos.x, 1.75, P.pos.z);
   hb.hidden = P.down || P.hp >= P.max - .01;
-  if (onDoom) {
-    fl.className = doomed === 0 ? 'r' : 'l';
-    const signs = $('signs');
-    if (cache.cards !== R.cands || cache.w !== w || cache.h !== h) {
-      cache.cards = R.cands; cache.w = w; cache.h = h;
-      cache.edge = signs.offsetTop + signs.offsetHeight; cache.fleeHeight = fl.offsetHeight;
-    }
-    const below = hy - 12 - cache.fleeHeight < cache.edge + 6;
-    const y = below ? Math.max(cache.edge, scr(P.pos.x, 0, P.pos.z)[1]) + 8 : hy - 12;
-    fl.style.transform = `translate(${Math.round(clamp(hx,44,w-44))}px,${Math.round(y)}px) translate(-50%,${below ? '0' : '-100%'})`;
-  }
+  const onDoom = updEscape(dt,w,h,hx,hy,scr);
   if (!hb.hidden) { hb.style.transform = `translate(${hx.toFixed(0)}px,${(hy - 6).toFixed(0)}px)`; hb.firstChild.style.transform = `scaleX(${(P.hp / P.max).toFixed(3)})`; hb.classList.toggle('low', P.hp < P.max * .3); }
   placeTitle($('battleTitle'), equipped(), hx, hy-13, P.down || onDoom || !ctx.practice);   // 冒険の 間は 出さない（12/17 しょーくん「戦闘中は 見えないから 無くして」）。試し斬りと ホームの 札だけ
   guide(w, h, P); $('stick').classList.toggle('off', P.down || R.phase === 'warn');
@@ -120,7 +99,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function portalArrow(w, h, P) {
   const p = portalAt(), el = $('portalArrow');
   if (p && !hadPortal) note(U.portalIn); hadPortal = !!p;
-  if (!p || P.down || signsMoving()) { el.hidden = true; return; }
+  if (!p || P.down || ctx.R.phase === 'warn' || ctx.R.phase === 'escape' || signsMoving()) { el.hidden = true; return; }
   const m = 30, bot = h - m - 40, top = Math.min(topEdge() + 24, bot), [x, y] = scr(p[0], .3, p[1]);
   if (x > m && x < w - m && y > top && y < bot) { el.hidden = true; return; }
   const [px, py] = scr(P.pos.x, .5, P.pos.z), cx = clamp(px, m, w - m), cy = clamp(py, top, bot), a = Math.atan2(y - cy, x - cx), dx = Math.cos(a), dy = Math.sin(a);
@@ -133,7 +112,7 @@ function portalArrow(w, h, P) {
 // 8方向（TUNE.dirs 8）のときは 8つ（おしている 向きが こい）・360度の ときは おしている 向きに 1つだけ
 function guide(w, h, P) {
   const g = $('guide'), eight = TUNE.dirs === 8, on = TUNE.guide && !TUNE.stick && !P.down && (eight || P.moving);
-  g.hidden = !on || ctx.R.phase === 'warn'; if (g.hidden) return;
+  g.hidden = !on || ctx.R.phase === 'warn' || ctx.R.phase === 'escape'; if (g.hidden) return;
   const [cx, cy] = scr(P.pos.x, .5, P.pos.z), top = $('hud').getBoundingClientRect().bottom + 10, m = 18, bot = h - m;
   for (let i = 0; i < 8; i++) {
     const el0 = g.children[i]; el0.hidden = !eight && i > 0; if (el0.hidden) continue;
