@@ -12,7 +12,7 @@
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 | GPT | #114 の共有素材引き取り・回線と移動・過負荷・相打ち・締切の同期 | game/net/{link,smooth,loot,ledger,world,foes,vote}.js・game/{mate,drops,data/net,main}.js・server/{src/logic.js,test/logic.test.mjs}・tools/pair{Endurance*,Edge*,Loot.py,Audit.mjs,FourMotion.py}・docs/{MAP,pairEndurance,pairEdge}.md | gpt/pair-endurance・PR #115・受けわたし：部屋の判定と両端p10をそろえ、新しい部屋で実機確認 | 12/19 23:01〜12/20 |
-| GPT | Safariの戦闘操作・全画面・ホーム画面起動・セーブの持ち運び | index.html・assets/{app.webmanifest,reroll-*.png}・game/{browser*,base,basepages,starter,main,build,guideRecord}.js・game/{browser,ios}.css・tools/browser*・docs/{MAP,browser}.md | gpt/browser-play | 12/20 14:55 |
+| GPT | Safariの戦闘操作・全画面・ホーム画面起動・セーブの持ち運び | index.html・assets/{app.webmanifest,reroll-*.png}・game/{browser*,base,basepages,starter,main,build,guideRecord}.js・game/{browser,ios}.css・tools/browser*・docs/{MAP,browser}.md | gpt/browser-play・PR #118・受けわたし：Safariとホーム画面版で下への移動と引き継ぎを確認 | 12/20 14:55 |
 | GPT | 通常ロールの自然充填を60秒に短縮・時間と退避の検査 | game/data/tune.js | gpt/one-minute-roll・PR #96・受けわたし：実戦の3択までの長さを確認 | 12/18 17:11 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
@@ -25,6 +25,9 @@
   - 同じ冒険中に2人とも切断するとゲストの冒険番号だけ0に戻り、素材や敵の更新が止まることも判明。server/src/logic.js で両席の冒険番号を保持。切断順と復帰順の4通り×5周をChromiumとWebKitで検査し、計40回とも成功。反映時は部屋の判定もこの枝でそろえる。
   - 点検は docs/pairEndurance.md。Chromium / WebKit の2画面で拾得・受領の欠落、320個回収、地面360個＋直接1個、吸い寄せ中の床崩壊と帰還、交代と再切断、セーブ再読込、次のソロを検査。旧版の「共有素材5条件でマージ保留」は解消。
   - Claudeへ：p9当時の手順。現在は上記のp10を使用。実機では投票締切とボス瀕死時に片方だけ回線を切り替え、ホームから戻って帰還後の素材・解放・経験値を比較してほしい。未受領分は冒険中のメモリに保持。アプリ強制終了や通信断のまま双方が終了した後の精算は対象外。本番反映と実機の確認は未実施。
+- 12/20 GPT（gpt/browser-play・PR #118）戦闘の誤スクロール抑制、設定と一時停止の設定で全画面切替、ホーム画面起動とペンギンのアイコン。セーブと図鑑をファイルで書き出し、初回の武器選びで確認後に取り込む。既存記録の上書き・自動同期なし。保存キー・形式・通信はそのまま。
+  - Chromium とローカルの部屋で tools/browserPlay.py --pair を実行。ゲストとホストの下ドラッグ、全画面切替・外部解除、2つの保存先で引き継ぎ、破損・中止・容量不足を点検。#116 と #117 も合わせた検査用コピーで同じ点検と pairLock（停止・退避・崩壊・復帰）が通った。
+  - 受けわたし：docs/browser.md の順で iPad mini 5 の Safari とホーム画面版、POCO で下端操作・回転・ファイル移行を確認。Safari固有の応答は模擬のみ。#116 のフォーカス移動への対策は別PR。サーバー変更は不要。配信時に assets/app.webmanifest と reroll-*.png も含める。
 - 12/19 夜 Claude ペアの 落とし物（claude/pair-loot・PR #114・通信 p8）：落とし物を 2人で 共通に した（仕様 6.1）。計算する 側だけが 落とし物を 決めて 番号を つけ、写しへ 送る。どちらかが 拾いはじめたら 相手にも 同じ 物が 入る（1人 1回・取り合いなし）。切れて いる 間の 分は、そろえ直しで 控えを 見せ合う。計算する 人が 入れかわっても 地面は ふえない・へらない。game/net/loot.js が 中心（計算と 控え）・drops.js は 口だけ。
   - まだ：突発イベントの 拾い物（しるし）と 効果・ダウンと 蘇生・部屋を 作る 回数の 上限。点検は `python3 tools/pairLoot.py`（10段）。Chromium だけで 見た（WebKit・実機・本番の 回線は まだ）。
   - GPT へ：net.js の `NET.ver += '.1'` は 消して 'p8' に まとめた。見て ほしい 所は docs/review/NOW.md。
