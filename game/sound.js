@@ -6,7 +6,7 @@ import { startBgm } from './bgm.js';
 
 const A = createAudio({ files: BGM_FILES, on: true, lazy: true, get: getBytes });
 // 設定を 音に うつす（曲と 効果音の 大きさ・どちらも 0 なら 止めて おく）
-export function soundOpt(o) { const se = o.se ?? .8, m = o.bgm ?? BGM.vol; A.setOn(o.snd !== 0 && (se > 0 || m > 0)); A.setVol(m, se); }
+export function soundOpt(o) { const se = o.se ?? .8, m = o.bgm ?? BGM.vol; A.setOn(o.snd !== 0 && (se > 0 || m > 0)); A.setVol(m * BGM.gain, se); }
 startBgm(A);
 const S = {
   spit:[{f:320,f2:940,d:.085,type:'sine'},.09,.09],
