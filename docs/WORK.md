@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | GPT | ボス初撃の確定・復帰時の検証 | tools/pairFour.py・game/net/foes.js・tools/pairHit.mjs | gpt/boss-ack・PR #123・受けわたし：Chromiumで界主初撃16回・投票5通り・双方の離脱、WebKitで遅延重複10便と保存復帰を確認。実機の回線切替直後のHPを確認。BGMはClaudeへ | 12/22 7時台 |
 | GPT | 図鑑の未発見時は場所と条件を残し、説明とボス・希少種の姿を伏せる | game/{guide.js,guide.css,data/guide.js}・tools/guideCheck.{mjs,py} | gpt/guide-discovery・PR #121・受けわたし：実機で初討伐前後の表示と一覧下端の切替を確認 | 12/22 6:52 |
-| Claude | 曲（BGM）を 入れる：土台の 12曲・場面ごとの 曲・設定の つまみ | game/{bgm,bgmStore,sound,basepages,data/bgm,data/words}.js・game/{main,base}.js（1行ずつ）・engine/audio.js・assets/bgm/・tools/bgm*・docs/{sounds,MAP}.md・index.html | claude/bgm | 12/22 6:00 |
+| Claude | 曲（BGM）の 起動と 読み直しの 直し（#122 の 受けわたし）・曲の 大きさを 4分の 1 に | game/{bgm,bgmStore,sound,data/bgm}.js・engine/audio.js・tools/bgmCheck.py | claude/bgm-boot | 12/22 8:10 |
 | GPT | ペア通信のまとめ送り・重複の削減、送信数と遅れの比較 | game/{net/{link,smooth,wire},mate,data/net}.js・index.html・tools/pairTraffic*・docs/{MAP,pairTraffic}.md | gpt/outer-treasure・PR #119・受けわたし：両端p15で反転・急停止・相打ちと本番の受信数を確認 | 12/20 19:31 |
 | GPT | 発売前の総点検（保存・救済・4店と入荷・ソロ・ペア・復帰・負荷）と再現した不具合の修正 | tools/{releaseCheck*,pairFour.py,iosFlow.py,shopRoute.py}・game/net/{foes,world}.js・tools/{legendSets,crownCheck}.mjs・docs/releaseCheck.md・game/{build,saveFix,browserSave,browser,guideRecord}.js・game/browser.css | gpt/release-debug・PR #122・追跡中：界主の初撃、救済と再読込、音声の切り分け（Claudeの持ち場は変更しない） | 12/22 7:06 |
 | GPT | 同時撃破・全回収・投票と崩壊の境目・離脱と復帰の再検査 | game/{net/{world,settle,loot},data/net,main,festival}.js・index.html・tools/{pairRace*,pairResume.py}・docs/{pairRace,treasure,MAP}.md | gpt/outer-treasure・PR #119・受けわたし：両端p15で同時帰還・相打ち直後の保存と回線切替を実機確認 | 12/20 17:31 |

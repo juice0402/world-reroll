@@ -15,7 +15,12 @@ def main():
         page = b.new_page(viewport={'width': 390, 'height': 844}, has_touch=True); errs = []; got = []
         page.on('pageerror', lambda e: errs.append(str(e)))
         page.on('request', lambda r: got.append(r.url.split('/')[-1]) if '/assets/bgm/' in r.url else None)
-        page.set_default_timeout(90000); page.goto(url); page.wait_for_function('window.__boot'); page.wait_for_timeout(900)
+        page.set_default_timeout(90000)
+        # 起動が おそい とき（図鑑の 部品を 1.2秒 おくらせる）でも、ページが 決まる 前に よぶんな 曲を 読まない
+        def slow(r):
+            page.wait_for_timeout(1200); r.continue_()
+        page.route('**/game/gallery.js*', slow)
+        page.goto(url); page.wait_for_function('window.__boot'); page.wait_for_timeout(900); page.unroute('**/game/gallery.js*')
         assert set(got) <= {'home-asa.mp3'}, f'起動で よぶんな 曲を 読んだ：{got}'
         print('  OK 起動で 読むのは ホームの 1曲だけ（起動の あと・うしろで）')
         page.mouse.click(195, 300)   # 最初の タッチ

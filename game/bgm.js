@@ -49,8 +49,8 @@ export function battleOf(R, practice) {
 function scene() {
   if (ctx.mode === 'battle') return battleOf(ctx.R, ctx.practice);
   const b = document.getElementById('base'), lost = !!(SAVE.last && SAVE.last.ok === false);
-  const p = ctx.mode === 'gal' || !b || b.hidden ? '' : b.dataset.p;
-  return { name: baseOf(p, b && b.dataset.shop, lost), fade: BGM.fade.base, next: null };
+  if (ctx.mode !== 'gal' && (!b || b.hidden || !b.dataset.p)) return null;   // 拠点の ページが まだ 決まって いない（起動の とちゅう）：曲を えらばない
+  return { name: baseOf(ctx.mode === 'gal' ? '' : b.dataset.p, b && b.dataset.shop, lost), fade: BGM.fade.base, next: null };
 }
 
 let A = null, asked, blockUntil = 0;
@@ -66,7 +66,7 @@ function go(name, fade) {
 function tick() {
   if (!ctx.mode || performance.now() < blockUntil) return;
   const s = scene();
-  if (!(s.name === null || BGM_FILES[s.name])) return;
+  if (!s || !(s.name === null || BGM_FILES[s.name])) return;
   if (s.name !== asked) go(s.name, s.fade);
   if (!A.live()) return;
   if (s.next && BGM_FILES[s.next]) A.warm(s.next);
