@@ -11,6 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| Claude | 曲（BGM）を 入れる：土台の 12曲・場面ごとの 曲・設定の つまみ | game/{bgm,bgmStore,sound,basepages,data/bgm,data/words}.js・game/{main,base}.js（1行ずつ）・engine/audio.js・assets/bgm/・tools/bgm*・docs/{sounds,MAP}.md・index.html | claude/bgm | 12/22 6:00 |
 | GPT | ペア通信のまとめ送り・重複の削減、送信数と遅れの比較 | game/{net/{link,smooth,wire},mate,data/net}.js・index.html・tools/pairTraffic*・docs/{MAP,pairTraffic}.md | gpt/outer-treasure・PR #119・受けわたし：両端p15で反転・急停止・相打ちと本番の受信数を確認 | 12/20 19:31 |
 | GPT | 同時撃破・全回収・投票と崩壊の境目・離脱と復帰の再検査 | game/{net/{world,settle,loot},data/net,main,festival}.js・index.html・tools/{pairRace*,pairResume.py}・docs/{pairRace,treasure,MAP}.md | gpt/outer-treasure・PR #119・受けわたし：両端p15で同時帰還・相打ち直後の保存と回線切替を実機確認 | 12/20 17:31 |
 | GPT | 宝箱・強化の外周配置、宝箱の縁取りと光、ペアでの確認 | game/{outerTreasure,treasureView,festival,festivalModels,festivalView,adventure,enemies,foeBatch,net/foes,data/tune,data/net}.js・index.html・tools/treasure*・docs/{MAP,treasure}.md | gpt/outer-treasure・PR #119・受けわたし：実機で外周への寄り道・雪原の縁・ペアの全回収 | 12/20 16:19 |

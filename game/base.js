@@ -186,7 +186,7 @@ let action = null, lastShop;
 export function render() {
   if (lastPage === 'shop' && (UI.page !== 'shop' || lastShop !== UI.shop)) leaveAtelier();
   lastShop = UI.shop;
-  const p = UI.page, b = $('base'); b.dataset.p = p; b.dataset.forge = p === 'shop' && UI.shop === 'smith' ? 'yes' : 'no'; $('app').classList.toggle('athome', p === 'home');
+  const p = UI.page, b = $('base'); b.dataset.p = p; b.dataset.shop = UI.shop; b.dataset.forge = p === 'shop' && UI.shop === 'smith' ? 'yes' : 'no'; $('app').classList.toggle('athome', p === 'home');
   $('bTitle').textContent = TITLE[p] ? TITLE[p]() : '';
   $('bX').innerHTML = p === 'tree' ? `<span class="ptx">${U.pts}<b>${pointsLeft()}</b></span>` : p === 'gear' ? `<button type="button" class="mini" data-a="stats">${GY.stats}<span>能力・連携</span></button>`
     : p === 'shop' ? `<button type="button" class="mini" data-a="mats">${iconImg('leaf')}<span>${U.mats}</span></button>` : '';
