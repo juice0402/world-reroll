@@ -76,13 +76,14 @@ const joint = Object.entries(RESO);
 const items = [...new Set(worlds.flatMap(([,d])=>[d.drop.id,d.rare.id])), ...Object.keys(BOSS_MATS), ...Object.keys(SPECIAL_MATS)];
 function creature(id) {
   const boss = BOSSES[id], pair = joint.find(([,b])=>b.foe===id);
+  const mystery = boss ? (id==='starKing' ? '裏ボス' : '界主') : pair ? '中ボス' : RARITIES[id] ? '希少種' : '';
   const guest = ['necro','bone','bat'].includes(id);
   const start = id==='bat' ? RAID.batRoll : id==='necro' || id==='bone' ? RAID.necroRoll : RAID.first;
   const where = worlds.filter(([k,d])=>RARITIES[id]?.[1].includes(k) || d.mix[id] || (id==='chest' && d.chests) ||
     (guest ? GUEST[k] : GUEST[k]===id) || boss?.dim===k || pair?.[0]===k);
   const how = id==='starKing' ? `共鳴の中ボス撃破後の界主選択か、${LEGEND.period}ロールごと` : ['','希少種','左右に両方の世界が必要','庭の主'][tier(id)] || (boss ? 'ボス戦' : pair ? '左右の世界が共鳴' : id==='bone' ? 'ネクロマンサーが召喚' :
     guest || Object.values(GUEST).includes(id) ? 'ロール'+start+'以降' : id==='chest' ? '宝箱' : '通常敵');
-  return {id,name:FOES[id].name,icon:'foe:'+id,how,where:where.map(([,d])=>d.name),text:RARITIES[id]?.[5] || beasts[id]};
+  return {id,name:FOES[id].name,icon:'foe:'+id,mystery,how,where:where.map(([,d])=>d.name),text:RARITIES[id]?.[5] || beasts[id]};
 }
 function material(id) {
   const boss = Object.entries(BOSSES).find(([,b])=>b.mat===id);
@@ -91,7 +92,7 @@ function material(id) {
     pair?.[0]===k || (id==='starShard' && d.stars));
   const how = boss ? FOES[boss[0]].name : pair ? '共鳴・'+FOES[pair[1].foe].name :
     id==='starShard' ? '流れ星' : where.some(([,d])=>d.rare.id===id) ? 'レア素材' : '通常素材';
-  return {id,name:nameOf(id),icon:id,how,where:where.map(([,d])=>d.name),text:goods[id]};
+  return {id,name:nameOf(id),icon:id,source:boss?.[0] || pair?.[1].foe,how,where:where.map(([,d])=>d.name),text:goods[id]};
 }
 export const GUIDE = { foes:FOE_IDS.map(creature), mats:items.map(material) };
 
@@ -104,7 +105,7 @@ export const TITLES = [
   ['hunter','きのこの天敵','きのこを30体倒す','shooter',30],
   ['ooze','ぷるぷる鑑定士','スライムを50体倒す','slime',50],
   ['bone','骨のあるやつ','ちび骨兵を20体倒す','bone',20],
-  ['horn','猪突猛進','大角イノシシを倒す','bossBoar',1],
+  ['horn','猪突猛進','草原の界主を倒す','bossBoar',1],
   ['echo','世界を重ねる者','共鳴の中ボスを3種類倒す','echoes',3],
   ['lords','六界の覇者','通常のボスを全種類倒す','lords',BOSS_IDS.length],
   ['bag','拾いぐせ','素材を10種類集める','goods',10],
