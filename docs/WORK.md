@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | Claude | 曲（BGM）を 入れる：土台の 12曲・場面ごとの 曲・設定の つまみ | game/{bgm,bgmStore,sound,basepages,data/bgm,data/words}.js・game/{main,base}.js（1行ずつ）・engine/audio.js・assets/bgm/・tools/bgm*・docs/{sounds,MAP}.md・index.html | claude/bgm | 12/22 6:00 |
 | GPT | ペア通信のまとめ送り・重複の削減、送信数と遅れの比較 | game/{net/{link,smooth,wire},mate,data/net}.js・index.html・tools/pairTraffic*・docs/{MAP,pairTraffic}.md | gpt/outer-treasure・PR #119・受けわたし：両端p15で反転・急停止・相打ちと本番の受信数を確認 | 12/20 19:31 |
-| GPT | 発売前の総点検（保存・救済・4店と入荷・ソロ・ペア・復帰・負荷）と再現した不具合の修正 | tools/releaseCheck.*・docs/releaseCheck.md・game/{build,saveFix,browserSave,guideRecord,pageshop,pagegear}.js（必要時に追記） | gpt/release-debug | 12/22 7:06 |
+| GPT | 発売前の総点検（保存・救済・4店と入荷・ソロ・ペア・復帰・負荷）と再現した不具合の修正 | tools/releaseCheck*・tools/{legendSets,crownCheck}.mjs・docs/releaseCheck.md・game/{build,saveFix,browserSave,browser,guideRecord}.js・game/browser.css | gpt/release-debug | 12/22 7:06 |
 | GPT | 同時撃破・全回収・投票と崩壊の境目・離脱と復帰の再検査 | game/{net/{world,settle,loot},data/net,main,festival}.js・index.html・tools/{pairRace*,pairResume.py}・docs/{pairRace,treasure,MAP}.md | gpt/outer-treasure・PR #119・受けわたし：両端p15で同時帰還・相打ち直後の保存と回線切替を実機確認 | 12/20 17:31 |
 | GPT | 宝箱・強化の外周配置、宝箱の縁取りと光、ペアでの確認 | game/{outerTreasure,treasureView,festival,festivalModels,festivalView,adventure,enemies,foeBatch,net/foes,data/tune,data/net}.js・index.html・tools/treasure*・docs/{MAP,treasure}.md | gpt/outer-treasure・PR #119・受けわたし：実機で外周への寄り道・雪原の縁・ペアの全回収 | 12/20 16:19 |
 | GPT | 3択の崩壊予告・退避の金矢印と安全到達の合図 | game/{field,signs,hud,escapeGuide,data/tune}.js・game/style.css・index.html・tools/escapeGuide.py・docs/MAP.md | gpt/roll-break・PR #116・受けわたし：両端p12、左右の色と退避方向、到達時の光を実機確認 | 12/20 14:35 |

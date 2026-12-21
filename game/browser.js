@@ -1,5 +1,6 @@
 // 戦闘の面だけでページ操作を止める。ショップ、図鑑、ポーズ、コード入力のスクロールは残す。
 import { ctx } from './state.js';
+import { watchRecords } from './saveFix.js';
 
 const $ = id => document.getElementById(id);
 const web = () => typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
@@ -52,6 +53,21 @@ async function toggle(button) {
   }
 }
 
+function showConflict() {
+  if ($('saveConflict')) return;
+  const box=document.createElement('dialog');
+  box.id='saveConflict';
+  box.setAttribute('aria-labelledby','conflictHeading');
+  box.innerHTML='<header id="conflictHeading">別の画面で記録が変わりました</header>'+
+    '<p>上書きを防ぐため、この画面では保存を止めました。続きは最新の画面で遊んでください。</p>'+
+    '<p>読み直すと、この画面で保存していない進行は失われます。</p>'+
+    '<button type="button" class="gold">最新の記録を読み込む</button>';
+  box.querySelector('button').onclick=()=>location.reload();
+  box.addEventListener('cancel',e=>e.preventDefault());
+  document.body.append(box);
+  box.showModal();
+}
+
 export function mountBrowser(layout) {
   const stopScroll = e => {
     if (e.cancelable && ctx.mode==='battle' && $('pause').hidden) e.preventDefault();
@@ -62,6 +78,7 @@ export function mountBrowser(layout) {
       $(id).addEventListener(name,stopScroll,{passive:false});
   }
   if (!web()) return;
+  watchRecords(showConflict);
   function change() {
     ctx.hold?.clear();
     refresh();
