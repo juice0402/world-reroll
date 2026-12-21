@@ -11,7 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | ボス初撃の確定・復帰時の検証 | tools/pairFour.py・game/net/foes.js・tools/pairHit.mjs | gpt/boss-ack | 12/22 7時台 |
+| GPT | ボス初撃の確定・復帰時の検証 | tools/pairFour.py・game/net/foes.js・tools/pairHit.mjs | gpt/boss-ack・PR #123・受けわたし：Chromiumで界主初撃16回・投票5通り・双方の離脱、WebKitで遅延重複10便と保存復帰を確認。実機の回線切替直後のHPを確認。BGMはClaudeへ | 12/22 7時台 |
 | Claude | 曲（BGM）を 入れる：土台の 12曲・場面ごとの 曲・設定の つまみ | game/{bgm,bgmStore,sound,basepages,data/bgm,data/words}.js・game/{main,base}.js（1行ずつ）・engine/audio.js・assets/bgm/・tools/bgm*・docs/{sounds,MAP}.md・index.html | claude/bgm | 12/22 6:00 |
 | GPT | ペア通信のまとめ送り・重複の削減、送信数と遅れの比較 | game/{net/{link,smooth,wire},mate,data/net}.js・index.html・tools/pairTraffic*・docs/{MAP,pairTraffic}.md | gpt/outer-treasure・PR #119・受けわたし：両端p15で反転・急停止・相打ちと本番の受信数を確認 | 12/20 19:31 |
 | GPT | 同時撃破・全回収・投票と崩壊の境目・離脱と復帰の再検査 | game/{net/{world,settle,loot},data/net,main,festival}.js・index.html・tools/{pairRace*,pairResume.py}・docs/{pairRace,treasure,MAP}.md | gpt/outer-treasure・PR #119・受けわたし：両端p15で同時帰還・相打ち直後の保存と回線切替を実機確認 | 12/20 17:31 |
