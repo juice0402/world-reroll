@@ -43,7 +43,8 @@ const {fused}=await import('../game/summon.js');
 const {resultProps}=await import('../game/crownResult.js');
 const {GEAR}=await import('../game/data/gear.js');
 const {fixSave}=await import('../game/saveFix.js');
-globalThis.localStorage={getItem:()=>null,setItem:noop,removeItem:noop};
+const disk=new Map();
+globalThis.localStorage={getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,v),removeItem:k=>disk.delete(k)};
 const stock=()=>['smith','jeweler'].flatMap(shopStock).flatMap(([,items])=>items).filter(id=>trophies.has(id));
 loadGuide(s);
 assert.equal(stock().length,0);
@@ -56,6 +57,7 @@ assert.equal(stock().length,12);
 for(const [id,{mat}] of trophies){
   s.mats[mat]=1;assert(!unlock(id));assert.equal(s.mats[mat],1);
   s.mats[mat]=2;assert(unlock(id));assert(!unlock(id));assert.equal(s.mats[mat],0);
+  assert(JSON.parse(disk.get('world-reroll.save.v1')).own[id]);
   assert(iconModel(id,GEAR[id].fx).children.length,id);
 }
 // 実際に装備して発動。移動・経過時間も通常のフレーム処理を通す。

@@ -31,7 +31,7 @@ import { WEAPONS } from './data/weapons.js';
 import { STARTERS, STARTER_SKILLS } from './data/starter.js';
 import { starEffects } from './legendLink.js';
 import { stars } from './data/legendSets.js';
-import { fixSave } from './saveFix.js';
+import { fixSave, readRecord, writeRecord } from './saveFix.js';
 
 // はじめから 持つ 物：武器 6本と カスタム 4つ（12/18 しょーくん「カスタムも 最初から もう少しだけ 選択肢」＝攻め・速さ・守り・足）
 const starterOwn = Object.fromEntries([...STARTERS.map(w => w.id), 'sharp', 'quick', 'wall', 'swift'].map(id => [id, 1]));
@@ -55,7 +55,7 @@ const MEMO = typeof location !== 'undefined' && new URLSearchParams(location.sea
 export function loadSave() {
   if (MEMO) return SAVE;
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    const s = JSON.parse(readRecord(KEY) || 'null');
     if (s && s.v === 1) {
       firstVisit = false;
       SAVE = fixSave(s, fresh());   // 形の こわれ・いまは ない 物の id を 手当て（game/saveFix.js）。はじめの 武器は いつも 持って いる
@@ -72,7 +72,7 @@ function fixPts() {
   const used = Math.min(TUNE.spMax, pointsUsed()); if (pointsAll() < used) { SAVE.exp = expFor(used); ch = true; }
   return ch;
 }
-function writeSave(data) { if (MEMO) return; try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (_) { return false; } }
+function writeSave(data) { if (MEMO) return; try { if (!writeRecord(KEY,data)) return false; } catch (_) { return false; } }
 export function save() { return writeSave(SAVE); }
 
 // どの 表の 物か

@@ -18,7 +18,8 @@ const report=r=>object(r) && dict(r.bag) && dict(r.lost) && stats(r.dmg) && stat
     (k==='ok' && typeof n==='boolean') || (id(k) && count(n)));
 // 難易度画面は解放した節目ごとに行を作る。異常な件数をファイルから渡さない。
 function valid({save:s,guide:g}) {
-  return build(s) && s.v===1 && s.sp===2 && dict(s.own) && dict(s.mats) && count(s.exp) &&
+  // 旧セーブには小数の経験値もある。読込時と同じ範囲で、そのまま受け渡す。
+  return build(s) && s.v===1 && s.sp===2 && dict(s.own) && dict(s.mats) && Number.isFinite(s.exp) && s.exp>=0 && s.exp<=1e9 &&
     (s.unlock===undefined || (count(s.unlock) && s.unlock<=interval*1000)) && id(s.body) && dict(s.opt,Number.isFinite) &&
     s.pend==null && (s.last===null || report(s.last)) &&
     (s.presets===undefined || (Array.isArray(s.presets) && s.presets.length<=3 && s.presets.every(p=>p===null || build(p)))) &&

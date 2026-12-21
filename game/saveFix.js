@@ -5,9 +5,43 @@ import { CUSTOMS, SKILLS, SPECIALS } from './data/kit.js';
 import { NODES } from './data/tree.js';
 import { STARTER_SKILLS } from './data/starter.js';
 
+// 同じ保存先を開いた別の画面が進めたら、古い所持品や図鑑で上書きしない。
+// 2つのキーの読込時・書込成功時の文字列を照合。保存形式に版や端末IDは足さない。
+const loaded = new Map();
+let conflict;
+export function readRecord(key) {
+  loaded.set(key,null); // 読めなかった後に保存設定が戻っても、既存記録を空扱いしない
+  const text=localStorage.getItem(key);
+  loaded.set(key,text);
+  return text;
+}
+function current() {
+  for (const [key,text] of loaded) if (localStorage.getItem(key)!==text) {
+    conflict?.();
+    return false;
+  }
+  return true;
+}
+export function watchRecords(notify) {
+  conflict=notify;
+  const check=()=>{try { current(); } catch { /* 保存不可は各操作で案内 */ }};
+  window.addEventListener('storage',e=>{ if (!e.key || loaded.has(e.key)) check(); });
+  window.addEventListener('pageshow',check);
+}
+export function writeRecord(key,data) {
+  const text=JSON.stringify(data);
+  if (!current()) return false;
+  localStorage.setItem(key,text);
+  loaded.set(key,text);
+  return true;
+}
+
 const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = v => typeof v === 'number' && isFinite(v) && v > 0 ? Math.min(v, 1e9) : 0;
 const counts = o => { const r = {}; if (obj(o)) for (const k in o) r[k] = Math.floor(num(o[k])); return r; };
+// 一部の行だけが欠けた戦績でも、開ける行と持ち帰り素材を残す。
+const rows = a => Array.isArray(a) ? a.filter(r => Array.isArray(r) && r.length===2 &&
+  typeof r[0]==='string' && r[0] && Number.isFinite(r[1]) && r[1]>=0) : [];
 // 表に ある id だけを n こ（同じ 物は 1か所だけ・足りない 所は null）
 const slots = (a, n, table) => { const r = [], seen = new Set(); for (let i = 0; i < n; i++) { const id = Array.isArray(a) ? a[i] : null, ok = typeof id === 'string' && table(id) && !seen.has(id); if (ok) seen.add(id); r.push(ok ? id : null); } return r; };
 const gearIn = slot => id => GEAR[id] && GEAR[id].slot === slot;
@@ -28,7 +62,7 @@ export function fixSave(s, f) {
   out.own = Object.assign({}, f.own); if (obj(s.own)) for (const k in s.own) if (s.own[k]) out.own[k] = 1;
   // はじめの スキルは えらんだ 1つだけ（ただで 足さない）。4つとも ない こわれた セーブだけ 衝撃波を 持たせる
   if (obj(s.own) && STARTER_SKILLS.some(o => s.own[o.id])) for (const o of STARTER_SKILLS) if (!s.own[o.id]) delete out.own[o.id];
-  out.last = obj(s.last) ? Object.assign({}, s.last, { bag: counts(s.last.bag), lost: counts(s.last.lost), dmg: Array.isArray(s.last.dmg) ? s.last.dmg : [], fires: Array.isArray(s.last.fires) ? s.last.fires : [] }) : null;
+  out.last = obj(s.last) ? Object.assign({}, s.last, { bag: counts(s.last.bag), lost: counts(s.last.lost), dmg: rows(s.last.dmg), fires: rows(s.last.fires) }) : null;
   const P = s.pend, bag = obj(P) ? counts(P.bag) : {}; for (const k in bag) if (!bag[k]) delete bag[k];
   if (obj(P) && Object.keys(bag).length && num(P.slots) >= 1) out.pend = { bag, slots: Math.floor(num(P.slots)) }; else if ('pend' in s) out.pend = null;   // 救済を えらぶ とちゅう
   if (typeof s.body !== 'string') out.body = f.body;

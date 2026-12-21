@@ -4,6 +4,7 @@ import { GUIDE, TITLES } from './data/guide.js';
 import { trophies } from './data/crown.js';
 import { KING, relics } from './data/legend.js';
 import { BOSS_IDS, RESO } from './data/bosses.js';
+import { readRecord, writeRecord } from './saveFix.js';
 
 export const key = 'world-reroll.guide.v1';
 const demo = typeof location !== 'undefined' && new URLSearchParams(location.search).has('scene');
@@ -12,7 +13,7 @@ const book = {foes:{},mats:{},returns:0,distance:0,best:0,equipped:'',fresh:[]};
 let run = {}, recent = [], transient = false;
 function write() {
   if (demo) return;
-  try { localStorage.setItem(key,JSON.stringify(book)); transient=false; }
+  try { transient=!writeRecord(key,book); }
   catch { transient=true; }
 }
 export const notSaved = () => transient;
@@ -26,7 +27,7 @@ export function reachRoll(roll) {
 }
 export function loadGuide(save) {
   let data;
-  if (!demo) try { data = JSON.parse(localStorage.getItem(key)); } catch { transient=true; }
+  if (!demo) try { data = JSON.parse(readRecord(key)); } catch { transient=true; }
   for (const group of ['foes','mats']) for (const {id} of GUIDE[group]) {
     book[group][id] = count(data?.[group]?.[id]);
     // 以前に集めた分は所持品・直近の冒険から分かる下限だけ引き継ぐ。

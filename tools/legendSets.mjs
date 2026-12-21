@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 globalThis.window={};
 globalThis.addEventListener=()=>{};
 const noop=()=>{};
-globalThis.localStorage={getItem:()=>null,setItem:noop,removeItem:noop};
+const disk=new Map();
+globalThis.localStorage={getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,v),removeItem:k=>disk.delete(k)};
 const paint={translate:noop,beginPath:noop,lineTo:noop,closePath:noop,fill:noop,stroke:noop,fillRect:noop,createRadialGradient:()=>({addColorStop:noop})};
 globalThis.document={addEventListener,createElement:()=>({getContext:()=>paint})};
 const {T}=await import('../engine/core.js');
@@ -60,6 +61,7 @@ Math.random=()=>.5;
 for(const id of relics){
   assert(availableGear(id,s));assert(!unlock(id));s.mats.starHeart=1;
   assert(unlock(id));assert(!unlock(id));assert.equal(s.mats.starHeart,0);
+  assert(JSON.parse(disk.get('world-reroll.save.v1')).own[id]);
   const [,,,skill,stone,acc]=stars[id];
   assert(SKILLS[skill]&&CUSTOMS[stone]&&GEAR[acc].slot==='acc',id);
   const clean=JSON.stringify(STAR_POWER[id]);
