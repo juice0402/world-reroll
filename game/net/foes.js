@@ -173,10 +173,17 @@ export function syncBegin() { index(); for (const e of foes) e.mark = 0; }
 export function syncEnd() { for (const e of foes) if (!e.mark && e.hp > 0) { e.hp = 0; e.dead = -1; } missing.clear(); lastSnap = T; }
 
 const flag = (e, k, on) => { if (on) e[k] = Math.max(e[k] || 0, .35); else if (!(e[k + 'H'] > T)) e[k] = 0; };
+// 確認済みでも上限超過でも、控えから外した攻撃は次のHPに二重に反映しない。
+function retireHit() {
+  for (const q of pend.shift().list) {
+    const e = byId.get(q.id);
+    if (e) e.pend = pend.length ? Math.max(0, (e.pend || 0) - q.dmg) : (acc.get(q.id)?.dmg || 0);
+  }
+}
 // まとめが 届いた（u＝unpackFoes の 結果）。返す：知らない 敵が つづいて いる 回数（多ければ そろえ直しを たのむ）
 export function guestSnap(u) {
   index();
-  while (pend.length && !ahead(pend[0].seq, u.h.ack)) for (const q of pend.shift().list) { const e = byId.get(q.id); if (e) e.pend = Math.max(0, (e.pend || 0) - q.dmg); }
+  while (pend.length && !ahead(pend[0].seq, u.h.ack)) retireHit();
   const locked = ctx.R?.phase === 'warn';
   let span = 0; lastSnap = T; snapN++;
   // 待機中の敵は毎回は届かない。同じ番号を見失った期間だけ数え、単発の抜けは忘れる
@@ -290,7 +297,7 @@ export function guestFlush(run, bins, gen) {
       if (e.stg > ctx.t && e.stg !== e.stgS) { e.stgS = e.stg; stat.set(e.id + 'stg', ['st', e.id, 'stg', r2(e.stg - ctx.t), 0]); }
       if (e.slw > ctx.t && e.slw !== e.slwS) { e.slwS = e.slw; stat.set(e.id + 'slw', ['st', e.id, 'slw', r2(e.slw - ctx.t), 0]); } }
     for (let i = 0; i < list.length; i += 255) { const part = list.slice(i, i + 255); hitSeq = (hitSeq + 1) & 65535; pend.push({ seq: hitSeq, list: part, at: T }); bins.push(packHits({ run, seq: hitSeq, gen }, part)); }
-    if (pend.length > 80) pend.splice(0, pend.length - 80);
+    while (pend.length > 80) retireHit();
   }
   if (!stat.size) return null;
   const batch = [...stat.values()]; stat.clear(); return batch;
