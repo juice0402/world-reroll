@@ -1,7 +1,13 @@
-// 音（Phase 1 は コードの 短い 音だけ・曲は まだ）。名前 → 音の 形
+// 音：コードの 短い 音（名前 → 音の 形）と、曲の 入口（曲の 表は data/bgm.js・場面と 曲は bgm.js）
 import { createAudio } from '../engine/audio.js';
+import { BGM, BGM_FILES } from './data/bgm.js';
+import { getBytes } from './bgmStore.js';
+import { startBgm } from './bgm.js';
 
-const A = createAudio({ files: {}, on: true });
+const A = createAudio({ files: BGM_FILES, on: true, lazy: true, get: getBytes });
+// 設定を 音に うつす（曲と 効果音の 大きさ・どちらも 0 なら 止めて おく）
+export function soundOpt(o) { const se = o.se ?? .8, m = o.bgm ?? BGM.vol; A.setOn(o.snd !== 0 && (se > 0 || m > 0)); A.setVol(m, se); }
+startBgm(A);
 const S = {
   spit:[{f:320,f2:940,d:.085,type:'sine'},.09,.09],
   chimeCall:[{f:1046,f2:1568,d:.24,type:'sine'},.07,.2],

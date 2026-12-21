@@ -10,6 +10,7 @@ import { PENGUIN } from './data/models.js';
 import { WORDS, nameOf, fill } from './data/words.js';
 import { iconImg } from './icons.js';
 import { GY } from './glyphs.js';
+import { BGM } from './data/bgm.js';
 import { U, UI, esc, MAT_IDS } from './base.js';
 import { allowed, difficulty, interval, unlocked } from './difficulty.js';
 
@@ -60,10 +61,10 @@ export function diffPage() {
 // 設定（34 左）：サウンド・操作と 表示・キャラクター（体色）・戻る
 export function setPage(inPause) {
   const hx = c => '#' + c.toString(16).padStart(6, '0'), o = SAVE.opt || {};
-  const se = o.se ?? .8, oa = o.oa ?? .55, lite = !!o.lite;
+  const se = o.se ?? .8, bgm = o.bgm ?? BGM.vol, oa = o.oa ?? .55, lite = !!o.lite;
   const slider = (k, v, min, max, st) => `<input type="range" class="rng" data-a="range" data-k="${k}" min="${min}" max="${max}" step="${st}" value="${v}" style="--p:${((v - min) / (max - min) * 100).toFixed(0)}%">`;
   return `${inPause ? '' : '<div id="st3d" data-m="pen" class="setst"></div>'}<div class="${inPause ? 'setin' : 'pnl'}">
-    <div class="sec"><b>${U.sndT}</b><div class="srow"><span>${U.se}</span>${o.snd === 0 ? GY.mute : GY.sound}${slider('se', se, 0, 1, .05)}</div><small class="st">BGM：${U.bgmSoon}</small></div>
+    <div class="sec"><b>${U.sndT}</b><div class="srow"><span>${U.se}</span>${o.snd === 0 ? GY.mute : GY.sound}${slider('se', se, 0, 1, .05)}</div><div class="srow"><span>${U.bgm}</span>${bgm > 0 ? GY.sound : GY.mute}${slider('bgm', bgm, 0, 1, .05)}</div></div>
     <div class="sec"><b>${U.ctrlT}</b><div class="srow"><span>${U.stickA}</span>${slider('oa', oa, .15, 1, .05)}</div>
       <div class="srow"><span>${U.lite}<small>${U.liteSub}</small></span><button type="button" class="sw2${lite ? ' on' : ''}" data-a="opt" data-k="lite" data-v="${lite ? 0 : 1}" aria-pressed="${lite}"><i></i></button></div></div>
     ${browserRows(inPause)}

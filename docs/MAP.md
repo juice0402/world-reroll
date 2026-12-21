@@ -94,7 +94,9 @@
 - hud.js：左上の「ROLL 07」と 細い 金の ゲージ（右上は 一時停止・main.js）・カード（signs.js）・下の 帯 note(字, アイコン)・退避案内（escapeGuide.js）・方向の ガイド（長押しの ときだけ・画面の はしに・360度なら おしている 向きに 1つ・8方向なら 8つ）・頭の 上の 小さな 体力（へったときだけ）・めずらしい 素材の 1行・たおれた・?dev=1 の こまの 速さ。帰還の 門が 画面の 外なら はしに 金の 矢印（portalArrow・札／ボスの 名前／ヒントの 下 topEdge・札が はずむ あいだは 出さない signsMoving・キャラが 札の うらでも 画面の 中）・はじめの ヒントは 上（3択の 間は かくす）
 - scenes.js：?scene= の 場面（w_左_右 その 世界で はじめる〔例 w_volcano_forest・w_crystal_gold・w_slime_star〕・拠点 home base go diff set chg det cus tree res smith scholar jeweler master・戦闘 pause hurt・fx エフェクト〔バリア・回復・燃える・毒の もや・こげ跡〕・pose foe gear は 見本の ページ・drop signs〔札〕・拠点 base sheet stats tree go・ビルドで 戦う b_plain b_shield b_mage b_summon b_amber・start walk choose danger fall build horde staff drops dead）。icons は 品の アイコンの 見本（&p=0〜4 ページ・&s=画素・&only=id,id）
 - sky.js：島の 下を 流れる 雲
-- sound.js：コードの 短い 音（曲は まだ）
+- sound.js：コードの 短い 音・曲の 入口（createAudio に 曲の 表を 渡す・soundOpt＝設定を 音に うつす）
+- bgm.js：曲（BGM）＝場面を 見て 曲を 決める（拠点の ページ・お店・フィールドは 10ロールごと・界主の 前は 静かに → 専用の 曲）。読めてから 切りかえ・持つのは いまの 曲＋次の 1曲。表は data/bgm.js（BGM_FILES・BGM）・取り方は bgmStore.js（端末に とって おく）・曲は assets/bgm/・出どころは docs/sounds.md。点検 tools/bgmTable.mjs・bgmCheck.py／ループの 切り直し tools/bgmLoop.py
+- engine/audio.js は 写しに 3つ 足した：lazy（ぜんぶは 読まない）・get（取り方）・warm／drop／held（持つ 曲を しぼる）
 - style.css：画面の 見た目（#vig：まわりを 少し くらく・右上から ひだまり／#stick：見えない さわる 場所〔.ring で 丸〕と 指の 所の 光の オーラ）
 - boot.js：よみこみの 見はり
 

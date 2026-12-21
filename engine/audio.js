@@ -7,7 +7,8 @@
 const MAXV = 12;          // 一度に 鳴らす 効果音の 数まで
 const LAME_LEAD = 1105;   // mp3 の頭の すき間（サンプル）。ブラウザが はずさないときだけ よける
 
-export function createAudio({ files, on = true }) {
+// lazy：はじめに ぜんぶ 読まない（曲が 多い ゲーム・warm と drop で 持つ 曲を しぼる）／get：url → ArrayBuffer の 取り方（なければ fetch）
+export function createAudio({ files, on = true, lazy = false, get = null }) {
   const AC = window.AudioContext || window.webkitAudioContext;
   let ac = null, master, mBus, duck, sBus, enabled = !!on, vol = { m: .5, s: .8 };
   const buf = {}, wait = {}, last = {}, tracks = {};   // tracks：曲の名前 → { src, g, on }
@@ -29,15 +30,15 @@ export function createAudio({ files, on = true }) {
   function load(name) {
     if (wait[name]) return wait[name];
     const it = files[name]; if (!it || !ac) return Promise.resolve(null);
-    return (wait[name] = fetch(it.f)
-      .then(r => { if (!r.ok) throw new Error(r.status + ' ' + it.f); return r.arrayBuffer(); })
+    return (wait[name] = (get ? get(it.f) : fetch(it.f)
+      .then(r => { if (!r.ok) throw new Error(r.status + ' ' + it.f); return r.arrayBuffer(); }))
       .then(a => new Promise((ok, ng) => ac.decodeAudioData(a, ok, ng)))
       .then(b => (buf[name] = b))
       .catch(e => { console.warn('音が 読めない：', name, (e && e.message) || e); return null; }));
   }
   function preload() {
     if (loaded) return; loaded = true;
-    (want ? load(want) : Promise.resolve()).then(() => { for (const k in files) load(k); });
+    (want ? load(want) : Promise.resolve()).then(() => { if (!lazy) for (const k in files) load(k); });
   }
 
   // 最初の タッチ（と 止まっていたときの タッチ）で 鳴らせるようにする
@@ -70,7 +71,7 @@ export function createAudio({ files, on = true }) {
       if (!t) {
         const src = ac.createBufferSource(), g = ac.createGain(), L = files[name].loop;
         src.buffer = b; src.loop = true; g.gain.value = 0;
-        if (L && b.duration > L + .002) {   // mp3 の すき間が のこっているとき：頭の すき間を よけて ループ1回ぶんだけ
+        if (L && b.duration > L + .0002) {   // mp3 の すき間が のこっているとき：頭の すき間を よけて ループ1回ぶんだけ（うしろに 数サンプル 余る ときも）
           const pad = b.duration - L, lead = pad >= LAME_LEAD / 44100 - .001 ? LAME_LEAD / 44100 : 0;
           src.loopStart = lead; src.loopEnd = lead + L;
         }
@@ -137,5 +138,7 @@ export function createAudio({ files, on = true }) {
     vol = { m, s }; if (!ac) return;
     mBus.gain.setTargetAtTime(m, ac.currentTime, .1); sBus.gain.setTargetAtTime(s, ac.currentTime, .1);
   }
-  return { music, jingle, play, tone, setOn, setVol, sinceJingle, isOn: () => enabled };
+  // 持つ 曲を しぼる（lazy の とき）：warm＝先に 読む／drop＝鳴って いない 曲を 手放す（まだ 鳴って いれば false）／held＝いま 持って いる 名前
+  const drop = name => { if (tracks[name]) return false; delete buf[name]; delete wait[name]; return true; };
+  return { music, jingle, play, tone, setOn, setVol, sinceJingle, isOn: () => enabled, warm: load, drop, held: () => Object.keys(wait), live: () => !!ac, wanted: () => want };
 }

@@ -39,7 +39,7 @@ import { BUILD_IDS } from './data/builds.js';
 import { GEAR_IDS } from './data/gear.js';
 import { CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
 import { WORDS, fill } from './data/words.js';
-import { audio, sfx, flushKills } from './sound.js';
+import { soundOpt, sfx, flushKills } from './sound.js';
 import { firstVisit, loadSave, save, calc, applyBuild, SAVE, pointsAll, expFor } from './build.js';
 import { initProc, updProc, onKilled, dot , burnDot } from './proc.js';
 import { makeSummons, updSummons, clearSummons } from './summon.js';
@@ -249,7 +249,7 @@ mountHud(startRun); mountPair(startRun);
 mountBase({ greet:()=>base3d.greet(), practice:()=>startRun(0,1), onGo: startRun, react: () => base3d.react(), turn: () => base3d.turn(), onOpt: applyOpt, onPauseBack: () => pauseView('menu') });
 // 設定（音・スティックの 玉）を うつす
 function applyOpt(soft) {
-  const o = SAVE.opt || {}; audio.setOn(o.snd !== 0 && (o.se ?? .8) > 0); audio.setVol(.5, (o.se ?? .8)); TUNE.orbA = o.oa ?? .55; ctx.lite = !!o.lite; motionLevel(ctx.lite);
+  const o = SAVE.opt || {}; soundOpt(o); TUNE.orbA = o.oa ?? .55; ctx.lite = !!o.lite; motionLevel(ctx.lite);
   if (ctx.mode === 'battle') applyLook(); if (!soft && !$('pause').hidden && pv === 'set') pauseView('set');
 }
 applyOpt();
