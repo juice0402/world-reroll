@@ -14,6 +14,18 @@ const num = n => String(n+1).padStart(2,'0');
 const count = key => key==='titles' ? titles().filter(t=>t.open).length : progress(key);
 const entries = key => key==='titles' ? titles() : GUIDE[key];
 const small = () => matchMedia('(prefers-reduced-motion: reduce)').matches || SAVE.opt?.lite;
+const unknown = `<span class="gdMystery" role="img" aria-label="未発見">
+  <svg viewBox="0 0 20 22" aria-hidden="true">
+    <path fill="#aa6d37" d="M4 5h4v4H4zm8 2h4v4h-2v2h-2v2H8v-4h4zm-4 11h4v4H8z"/>
+    <path fill="currentColor" d="M6 1h8v2h2v6h-2v2h-2v3H8V9h2V7h2V5H8v2H4V3h2zm2 15h4v4H8z"/>
+    <path fill="#fff4d3" d="M6 1h8v1H6zM4 3h2v1H4zm4 13h4v1H8z"/>
+  </svg></span>`;
+
+// 固有素材の入手先からも、未討伐の相手は名前の代わりに出現条件を案内する。
+function hintFor(e) {
+  if (!e.source || recorded('foes',e.source)) return e.how;
+  return GUIDE.foes.find(f=>f.id===e.source).how;
+}
 
 // 選択中の模型だけが動く。一覧の撮影は見えているものから1こま1枚。
 function stopIcons() {
@@ -41,15 +53,17 @@ function thumbnails(rows) {
 }
 function detail() {
   const e=GUIDE[tab][selected], n=recorded(tab,e.id), mat=tab==='mats';
+  const hidden=!n && e.mystery, hint=hintFor(e);
   const got = mat ? '所持 '+(SAVE.mats[e.id]||0) : (e.id==='chest'?'開封 ':'撃破 ')+n;
   dialog.querySelector('.gdDetail').innerHTML = `
-    <div class="gdArt"><canvas class="ic"></canvas><small>No. ${num(selected)}</small></div>
-    <div class="gdAbout"><small>${e.how}</small><h2>${e.name}</h2>
-    <b>${n ? '◆ '+(mat?'発見済み　':'')+got : '◇ 未記録'}</b></div>
+    <div class="gdArt">${hidden ? unknown : '<canvas class="ic"></canvas>'}<small>No. ${num(selected)}</small></div>
+    <div class="gdAbout">${hint===hidden ? '' : '<small>'+hint+'</small>'}<h2>${hidden || e.name}</h2>
+    <b>${n ? '◆ '+(mat?'発見済み　':'')+got : '◇ 未発見'}</b></div>
     <div class="gdPlace"><strong>${mat?'入手先':'出現先'}</strong><span>${e.where.join('・')}</span></div>
-    <p>${e.text}</p>`;
+    ${n ? '<p>'+e.text+'</p>' : ''}`;
   dialog.querySelector('.gdDetail').scrollTop=0;
-  inspect(e,dialog.querySelector('.gdArt canvas'),small());
+  if (hidden) stopArt();
+  else inspect(e,dialog.querySelector('.gdArt canvas'),small());
   for (const b of list.children) b.setAttribute('aria-pressed',String(+b.dataset.index===selected));
 }
 // 未獲得の特別な称号だけ、答えや達成数を伏せる。条件判定は元のまま。
@@ -85,6 +99,8 @@ function show(key) {
   list.innerHTML=rows.map((e,i)=>{
     const hint=isTitle && clue(e);
     const found= isTitle ? e.open : recorded(key,e.id)>0;
+    if (!found && e.mystery) return `<button type="button" data-index="${i}">${unknown}
+      <span><small>No. ${num(i)}　${e.mystery}</small><b>${e.where.join('・')}</b></span></button>`;
     return `<button type="button" data-index="${i}" class="${found?'found':''}">
       ${isTitle ? '<span class="gdGem">'+(found?'◆':'◇')+'</span>' : '<span data-art="'+i+'"></span>'}
       <span><small>${hint?hint[0]:isTitle?e.goal:'No. '+num(i)}</small><b>${hint?'？？？':e.name}</b></span>
@@ -128,7 +144,15 @@ export function mountGuide() {
     const a=b.dataset;
     if ('close' in a) { dialog.close(); return; }
     if (a.tab) { show(a.tab); dialog.querySelector('[data-tab="'+tab+'"]').focus({preventScroll:true}); }
-    if (a.index!=null) { selected=+a.index; if (tab==='titles') titlePanel(titles()); else detail(); }
+    if (a.index!=null) {
+      selected=+a.index;
+      if (tab==='titles') titlePanel(titles());
+      else {
+        detail();
+        // 説明が開いて一覧が縮んでも、選んだ行は見える位置に残す。
+        b.scrollIntoView({block:'nearest'});
+      }
+    }
     if (a.wear) {
       if (wear(equipped()===a.wear?'':a.wear)) { titlePanel(titles()); status(); sfx('equip'); }
     } else sfx('tap');

@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { GUIDE, TITLES } from '../game/data/guide.js';
 import { FOE_IDS } from '../game/data/foes.js';
+import { BOSSES, RESO } from '../game/data/bosses.js';
+import { RARITIES } from '../game/data/rare.js';
 import { DIMS } from '../game/data/dims.js';
 import * as g from '../game/guideRecord.js';
 
@@ -14,6 +16,14 @@ assert.equal(g.progress('mats'),2);
 assert.equal(g.progress('foes'),0);
 assert.equal(GUIDE.foes.length,FOE_IDS.length);
 assert.equal(GUIDE.mats.length,26);
+const sources=new Map(Object.entries(BOSSES).map(([id,b])=>[b.mat,id]));
+for (const b of Object.values(RESO)) sources.set(b.mat,b.foe);
+const hidden=new Set([...sources.values(),...Object.keys(RARITIES)]);
+assert.deepEqual(new Set(GUIDE.foes.filter(e=>e.mystery).map(e=>e.id)),hidden);
+for (const e of GUIDE.mats) {
+  assert(!e.mystery);
+  assert.equal(e.source,sources.get(e.id),e.id);
+}
 for (const list of Object.values(GUIDE)) {
   assert.equal(new Set(list.map(e=>e.id)).size,list.length);
   for (const e of list) {
