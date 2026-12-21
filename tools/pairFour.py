@@ -186,10 +186,23 @@ def start_boss(pages,k):
     alive=same(pages,'q.alive().filter(e=>e.big?.boss).map(e=>[e.id,e.k,Math.round(e.max*10)])')
     assert len(alive)==1 and alive[0][1]==boss,alive
     pages[1].evaluate('id=>q.hit(id,true)',alive[0][0])
-    step(pages,3,4)
-    for p in pages:
-        ratio=p.evaluate('()=>{const e=q.alive().find(o=>o.big?.boss);return e.hp/e.max}')
-        assert abs(ratio-.75)<.005, ratio
+    # 先読みのHPだけで合格にしない。計算側の反映と写しへの返事を両方確認する。
+    history=[]
+    for turn in range(12):
+        step(pages,3)
+        state=[p.evaluate("""id=>{
+          const e=q.alive().find(o=>o.id===id && o.big?.boss);
+          if(!e) throw Error('界主が消失 '+id);
+          return [e.hp/e.max,e.pend||0,!!__ctx.puppet,__link.s.on];
+        }""",alive[0][0]) for p in pages]
+        history.append(state)
+        assert [r[2] for r in state]==[False,True] and all(r[3] for r in state),history
+        assert all(r[0]>=.745 for r in state),history
+        if turn>=3 and all(abs(r[0]-.75)<.005 and not r[1] for r in state):
+            if turn>3: print('界主初撃の確認待ち',history,flush=True)
+            break
+    else:
+        raise AssertionError(('界主初撃 未確定 [HP比,未確認量,写し,接続]',history))
     return alive[0]
 
 
