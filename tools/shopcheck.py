@@ -92,6 +92,11 @@ FLOW = """async(leave)=>{const b=await import('./game/build.js'),B=await import(
   while(!leave&&a.forging()&&performance.now()<until)await s(50);
   await s(leave?2600:300);
   if(a.forging())throw Error('解放処理が終了しない '+id);
+  if(!leave){
+    const cells=[...document.querySelectorAll(".arow [data-a=spick]")];
+    const first=cells.findIndex(el=>b.SAVE.own[el.dataset.id]);
+    if(first<0||!cells.slice(first).every(el=>b.SAVE.own[el.dataset.id])||!cells.some(el=>el.dataset.id===id&&el.classList.contains("sel")))throw Error("購入後の並び "+id);
+  }
   return JSON.stringify([Object.keys(c).map((m,i)=>before[i]-b.SAVE.mats[m]),Object.values(c),!!b.SAVE.own[id]])}"""
 
 async def flow(b, port, shop, tryk):

@@ -18,8 +18,8 @@ export function newStock(from,to,save) {
   return total;
 }
 
-// 入荷直後の品を横スクロールの奥に埋めない。固有条件の限定品は先頭のまま。
+// 店の各タブで購入済みを右へ。各組の中では限定品、新着順、元の順を保つ。
 export function displayStock(ids,save) {
   const tier=id=>STOCK.get(id)??Infinity;
-  return ids.filter(id=>stocked(id,save)).sort((a,b)=>tier(b)-tier(a));
+  return ids.filter(id=>stocked(id,save)).sort((a,b)=>Number(!!save.own[a])-Number(!!save.own[b]) || tier(b)-tier(a));
 }
