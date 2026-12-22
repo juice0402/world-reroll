@@ -11,7 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 帰還と戦闘バランス・味方表示・撃破と必殺 | game/{adventure,roll,player,proc,foes,combat,hud,mate,revive,net/*,data/*,戦闘表示}・tools・docs/WORK.md | gpt/portal-battle | 12/22 夜 |
+| GPT | 帰還と戦闘バランス・味方表示・撃破と必殺 | game/{adventure,roll,player,proc,foes,combat,hud,mate,revive,net/*,data/*,戦闘表示}・tools・docs/WORK.md | gpt/portal-battle・PR #141・受けわたし：p19で両者生存・同時・ダウン中の帰還をChromium/WebKitで確認。初期鉄剣ソロ8試行は中央値ROLL 6。実機ペアの全滅時期・門での回線断と描画負荷を確認 | 12/22 夜 |
 | Claude | iPad Pro（120Hz・横・広い 画面）で 戦闘が 毎秒 21〜23こま：原因さがしの 自動しんだん ?perf=2 | game/{perfLab,motionFrame,main,data/tune}.js・index.html・docs/{MAP,WORK,review/NOW}.md | claude/perf-lab | 12/22 16:40 |
 | GPT | #132〜134の統合・機能横断の不具合修正と軽量化 | 3件の変更箇所・game/{bgm,bgmStore,net/link}.js・tools/{integration*,pair*,bgm*}・docs/{WORK,MAP,integration}.md | gpt/final-integration・PR #135・受けわたし：両端末p18で実機回線切替、QR、発熱を確認 | 12/22 夕方 |
 | GPT | BGM全曲・保存・通信の再点検 | docs/WORK.mdのみ | gpt/bgm-final-audit・PR #127・受けわたし：Claudeへ、WebKitの即時再読込と曲ごとの再試行を確認 | 12/22 昼 |
