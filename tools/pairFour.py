@@ -258,6 +258,14 @@ def leave(pages,side,portal,boss=None):
     check_exit(stay)
     step([stay],4,4)
     assert out.evaluate('[__ctx.mode,__SAVE.last.ok]')==['base',portal]
+    if portal:   # 帰還の門は 1人が 入ると 同じ 冒険の 2人で 帰還（#141）。のこった 側も 帰還成功で 拠点へ
+        assert stay.evaluate('[__ctx.mode,__SAVE.last.ok,__ctx.P.down]')==['base',True,False]
+        print('離脱側',side,'門','2人で 帰還OK',flush=True)
+        for p in pages:
+            wait(p,'__link.s.phase==="lobby"')
+            p.evaluate("async()=>{const base=await import('/game/base.js');base.showBase('pair')}")
+        stay.wait_for_timeout(700)
+        return
     assert stay.evaluate('[__ctx.mode,!!__ctx.puppet,__link.s.phase,__ctx.P.down]')==['battle',False,'run',False]
     if boss:
         remaining=stay.evaluate('q.alive().filter(e=>e.big?.boss).map(e=>[e.id,e.k,Math.round(e.max*10)])')
