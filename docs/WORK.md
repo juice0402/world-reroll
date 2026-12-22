@@ -25,6 +25,7 @@
 | GPT | 同時撃破・全回収・投票と崩壊の境目・離脱と復帰の再検査 | game/{net/{world,settle,loot},data/net,main,festival}.js・index.html・tools/{pairRace*,pairResume.py}・docs/{pairRace,treasure,MAP}.md | gpt/outer-treasure・PR #119・受けわたし：両端p15で同時帰還・相打ち直後の保存と回線切替を実機確認 | 12/20 17:31 |
 | GPT | 宝箱・強化の外周配置、宝箱の縁取りと光、ペアでの確認 | game/{outerTreasure,treasureView,festival,festivalModels,festivalView,adventure,enemies,foeBatch,net/foes,data/tune,data/net}.js・index.html・tools/treasure*・docs/{MAP,treasure}.md | gpt/outer-treasure・PR #119・受けわたし：実機で外周への寄り道・雪原の縁・ペアの全回収 | 12/20 16:19 |
 | GPT | 3択の崩壊予告・退避の金矢印と安全到達の合図 | game/{field,signs,hud,escapeGuide,data/tune}.js・game/style.css・index.html・tools/escapeGuide.py・docs/MAP.md | gpt/roll-break・PR #116・受けわたし：両端p12、左右の色と退避方向、到達時の光を実機確認 | 12/20 14:35 |
+| GPT | iPad ProのWebKit実測・レイヤー調査（ゲーム変更なし） | docs/WORK.mdのみ | gpt/ipad-layer-audit・PR #139・受けわたし：#138で実機の生rAFと描画を比較 | 12/22 夕方 |
 | GPT | 3択の施錠・投票締切・退避前後で両画面の同期を再点検 | tools/{rollBreak,pairLock,pairEdge,pairResume}.py・tools/pairLock.mjs・game/{net/world,net/vote,net/foes,net/smooth,field,enemies,roll,signs,rollLock,main,mate,data/net}.js・docs/{MAP,pairLock}.md | gpt/roll-break・PR #116・受けわたし：両端p12で停止位置・境界の落下・復帰後の退避と次のロールを実機確認 | 12/20 13:21 |
 | GPT | 3択中の薄暗転と金の鎖・施錠音・解除の演出 | game/{rollLock,lockModel,signs,hud,main,roll,sound,scenes,data/tune}.js・game/style.css・index.html・tools/{rollBreak,rollLock}.py・docs/MAP.md | gpt/roll-break・PR #116・受けわたし：両端で金の鎖の音量と解錠直後の移動を実機確認 | 12/20 11:54 |
 | GPT | ゲスト移動直後の誤ポーズと3択中の戦闘停止・退避・同期 | game/{iosSession,main,roll,signs,hud,mate,scenes,combat,net/world,data/tune,data/net}.js・game/style.css・tools/{rollBreak.py,pairFour.py,pairEdge.py,pairSyncAudit.py,soloField.js}・docs/MAP.md | gpt/roll-break・PR #116・受けわたし：両端p12でゲストの歩き始めと選択後の退避を実機確認 | 12/20 11:24 |
@@ -53,6 +54,7 @@
 - Claudeへ（#122）開発用の起動で拠点ページ未決定時に装備曲も先読み（bgmCheck.py）。WebKitで装備へ戻り即再読込すると gear.mp3 のエラー（shopRoute.py、2.2秒待つと通過）。BGM側の起動時の選曲と読込中断を確認してほしい。担当ファイル・本番の部屋は変更なし。
 - 12/20 GPT（gpt/outer-treasure・PR #119 追記・通信 p14）同時帰還の素材不足、相打ちで片側に経験値と開始地点が入らない件、ダウン・投票開始と重なった虹宝箱の報酬抜け、進行役交代で99.6%と残り1msが満了する件を修正。サーバーとセーブ形式は変更なし。
   - docs/pairRace.md に手順と結果。ローカル2画面の追加13件、保存の期限1,604条件、投票6,000条件、400体・同じ90体への同時攻撃、両側のボス撃破、片側停止と復帰後の再読込を確認。帰還・ダウンの最終確認は最大0.8秒。切断のまま未達の戦果は精算できない。両端p15で回線切替直後の帰還、ホーム復帰ととどめの重なりを実機・本番回線で確認してほしい。
+- PR #139 調査のみ。262d7fb、Linux WebKit 26.5、1590×1192 ×2。歩行中の #vig・HUD・stick・頭上HP・festival は別層。実機の45ms固定は再現せず。dev表示はdt上限50msに注意。#138に条件別の実時間rAF・render停止と両方停止を提案。詳細はPR本文。
 - 12/20 GPT（gpt/outer-treasure・PR #119・当初は通信 p13、現在は p15）宝箱と強化は歩ける外側を優先。設定は TREASURE、強化と共通の縁は TOKEN_EDGE。光と最寄りの画面外の印は退避時に消す。ゲストの攻撃で宝箱だけずれる現象、核・大磁石・吸引で共有素材の数がずれる現象を修正。既存セーブ・サーバーの変更なし。
   - docs/treasure.md。112コース・16,562か所、描画と発光軽減、ペアの再接続・両者の開封・全回収・投票・引き継ぎ、既存の通信と基本検査は通過。実機と本番回線は未確認。両端を同版にして、iPad mini 5 と POCO で外側の取りやすさ、雪原での縁、混戦での見やすさと負荷を確認してほしい。
 - 12/20 GPT（gpt/roll-break・PR #116 追記）3択から危険な地表だけ赤くして亀裂を予告。投票7秒と退避5秒を区別し、上の時計の矢印を外した。解錠後は落下判定と同じ sideOf で危険な人だけに金の矢印と「右へ退避／左へ退避」。渡ると消えて最初の1回だけ足元が光り、戻ると再案内。軽減時は静止矢印で光なし。床の着色は選択時に1回、退避中は最大18段階/秒。通信p12、セーブ、判定、投票と退避の時間は変更なし。
