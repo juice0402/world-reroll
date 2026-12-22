@@ -7,12 +7,28 @@ import { allowed } from './difficulty.js';
 import { GY } from './glyphs.js';
 import { sfx } from './sound.js';
 import { link } from './net/link.js';
-import { U, UI, $, esc, render, toast } from './base.js';
+import { U, UI, $, esc, render, toast, nav } from './base.js';
+import { qrSvg } from './qr.js';
 import { note } from './hud.js';
 
 const myLook = () => ({ gear: SAVE.gear, body: SAVE.body, title: equipped() || '' });
 const ERR = () => ({ none: U.pErrNone, full: U.pErrFull, ver: U.pErrVer, net: U.pErrNet, key: U.pErrNet, moved: U.pErrMoved });
 let go = null, hadMate = false, mateIn = false;
+// 招待：部屋の コードを のせた この ページの 住所（QR に して 見せる）。?room=コード で 開いたら、拠点が 出た ところで ペアの ページへ 行って 入る（1回だけ）
+const web = typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
+const inviteUrl = code => location.origin + location.pathname + '?room=' + code;
+let invite = web ? (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '') : '', qr = ['', ''];
+const qrOf = code => (qr[0] === code ? qr : qr = [code, qrSvg(inviteUrl(code))])[1];
+export const invited = () => invite.length === 5;
+function joinInvite() {
+  if (invite.length !== 5) { invite = ''; return; }
+  if (ctx.mode !== 'base' || $('base').hidden || UI.page === 'starter' || link.s.busy) return;   // はじめての 武器えらびが 終わるまで 待つ
+  const code = invite; invite = '';
+  try { const q = new URLSearchParams(location.search); q.delete('room'); const rest = q.toString(); history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '')); } catch (_) { }   // 読み直しで 入り直さない
+  if (link.s.code) return;   // もう どこかの 部屋に いる
+  if (UI.page !== 'pair') nav('pair');
+  link.join(code, myLook());
+}
 const waiting = () => link.s.you >= 0 && ctx.mode === 'base' && !$('base').hidden && UI.page === 'pair' && !SAVE.pend;   // 出撃を 受けられる
 
 // main.js から 1回：出撃の しかた（startRun）を もらい、部屋の 知らせを 受ける
@@ -30,7 +46,7 @@ export function mountPair(startRun) {
   };
   link.onGo = m => { if (!waiting() || go(m.start, 0, { seed: m.seed, seat: link.s.you }) === false) return false; link.ready(false); sfx('equip'); };   // 2人とも 同じ シードで 出撃（待って いなければ ことわる）
   link.onNo = () => { if (UI.page === 'pair' && ctx.mode === 'base') { toast(U.pMateBusy); sfx('hurt'); } };
-  setInterval(() => link.ready(waiting()), 300);   // 待つ 画面に 来た・はなれたを 部屋へ（変わった ときだけ 送る）
+  setInterval(() => { if (invite) joinInvite(); link.ready(waiting()); }, 300);   // 待つ 画面に 来た・はなれたを 部屋へ（変わった ときだけ 送る）
 }
 
 export function pairPage() {
@@ -49,6 +65,7 @@ export function pairPage() {
   const seat = (who, on, isHost) => `<span class="pseat${on ? ' on' : ''}">${GY.user}<b>${who}</b>${isHost ? `<em>${U.pHost}</em>` : ''}</span>`;
   return `<div id="st3d" data-m="pen" class="gost"></div><div class="pnl pair">
     <div class="card proom"><small>${U.pCode}</small><b class="pbig" aria-label="${[...s.code].join(' ')}">${esc(s.code)}</b>
+      ${!mate && web ? `<div class="pqr">${qrOf(s.code)}</div><small class="pqrn">${U.pQr}</small>` : ''}
       <div class="pseats">${seat(U.pYou, s.on, host)}${mate ? seat(U.pMate, mate.on, !host) : `<span class="pseat wait">${U.pWaitMate}</span>`}</div></div>
     <p class="pnote" aria-live="polite">${!s.on ? U.pRe : !both ? U.pWaitMate : busy ? U.pMateBusy : host ? `${U.starting} ROLL ${String(st).padStart(2, '0')}` : U.pWaitHost}</p>
     ${host ? `<button type="button" class="gold go${ready ? '' : ' off'}" data-a="pairGo"><span>${U.go2}</span>${GY.arrow}</button>` : ''}

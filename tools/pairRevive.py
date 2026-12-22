@@ -146,7 +146,9 @@ with sync_playwright() as p:
 
         print('  7 あきらめる', flush=True)
         m = a.evaluate(ME); put(b, m['x'] + 6 if abs(m['x'] + 6) < 14 else m['x'] - 6, m['z']); step(AB, 6, 2)
-        down(a); step(AB, 6, 3); a.click('#revive button')
+        down(a); step(AB, 6, 3); a.click('#giveUp'); step(AB, 6, 2)
+        assert a.evaluate(ME)['wait'], '1回 押しただけで あきらめた'
+        a.click('#giveUp')
         until(AB, a, "()=>window.__ctx.mode!=='battle'", 'あきらめた ホストの 冒険が 終わる', tries=120)
         assert a.evaluate("window.__SAVE.last.ok===false"), 'あきらめたのに 帰還成功に なった'
         until((b,), b, "()=>!window.__ctx.puppet", 'ゲストが 計算を 引きつぐ', tries=200)

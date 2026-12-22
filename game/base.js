@@ -28,7 +28,7 @@ import { sfx, chime } from './sound.js';
 import { iconImg } from './icons.js';
 import { GY } from './glyphs.js';
 import { homePage, goPage, diffPage, setPage, resPage } from './basepages.js';
-import { pairPage, pairTap } from './pairPage.js';
+import { pairPage, pairTap, invited } from './pairPage.js';
 import { gearPage, chgPage, detPage, cusPage } from './pagegear.js';
 import { shopPage, treePage } from './pageshop.js';
 import { ATELIER, forgeAt, forging, leaveAtelier, matInfo, itemInfo } from './atelier.js';
@@ -266,7 +266,7 @@ function onClick(e) {
   if (a === 'browser') return browserTap(b);
   if (UI.page === 'starter' && e.currentTarget === $('base')) {
     const r = starterTap($('bpage'), a, id);
-    if (r === 'go') { firstSkill(FIRST.skill); put('weapon', FIRST.weapon); sfx('equip'); O.onGo(0); }
+    if (r === 'go') { firstSkill(FIRST.skill); put('weapon', FIRST.weapon); sfx('equip'); if (invited()) showBase('pair'); else O.onGo(0); }   // 招待で 来た 人は はじめの ソロへ 行かずに 部屋へ
     else if (r) { previewGear.weapon = FIRST.weapon; sfx('tap'); }
     return;
   }

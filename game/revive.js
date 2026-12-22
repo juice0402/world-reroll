@@ -16,7 +16,7 @@ import { burst } from './bits.js';
 import { sfx } from './sound.js';
 
 const U = WORDS.ui;
-let both = 0, gaveUp = false, helpT = 0, el = null, shown = '';
+let both = 0, gaveUp = false, helpT = 0, el = null, btn = null, armed = 0, shown = '';
 export const waiting = () => !!ctx.P.wait;
 export function giveUp() { if (ctx.P.wait) gaveUp = true; }
 // たおれた しゅんかんに 決める（game/player.js の setDown）：相手が この 冒険に いれば 待つ
@@ -69,19 +69,25 @@ export function updRevive(dt) {
   draw({ x: P.pos.x, z: P.pos.z, k: P.reviveT / NET.reviveSec, text: P.reviveT > 0 ? U.reviving : U.downWait, mine: true });
 }
 
-// 画面の 札：たおれた 人の 上に 進みの 輪と ひとこと（画面の 外なら ふちに よせる）・たおれた 本人には「あきらめる」
+// 画面の 札：たおれた 人の 上に 進みの 輪と ひとこと（画面の 外なら ふちに よせる）
+// たおれた 本人には 画面の 下に「あきらめる」（まちがえて 押さない ように 2回・3秒 たつと もどる）
 function mount() {
-  el = document.createElement('div'); el.id = 'revive'; el.hidden = true;
-  el.innerHTML = '<i></i><b></b><button type="button"></button>';
-  el.lastChild.textContent = U.giveUp;
-  el.lastChild.addEventListener('click', e => { e.stopPropagation(); giveUp(); });
-  for (const k of ['pointerdown', 'touchstart']) el.lastChild.addEventListener(k, e => e.stopPropagation());
-  ctx.stageEl.parentNode.appendChild(el);
+  el = document.createElement('div'); el.id = 'revive'; el.hidden = true; el.innerHTML = '<i></i><b></b>';
+  btn = document.createElement('button'); btn.id = 'giveUp'; btn.type = 'button'; btn.hidden = true; btn.textContent = U.giveUp;
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (performance.now() < armed) return giveUp();
+    armed = performance.now() + 3000; btn.textContent = U.giveUp2;
+  });
+  for (const k of ['pointerdown', 'touchstart']) btn.addEventListener(k, e => e.stopPropagation());
+  ctx.stageEl.parentNode.append(el, btn);
 }
 function draw(v) {
   if (typeof document === 'undefined' || !ctx.stageEl) return;
+  if (btn && btn.hidden === !!(v && v.mine)) { btn.hidden = !(v && v.mine); armed = 0; btn.textContent = U.giveUp; }
+  if (btn && armed && performance.now() >= armed) { armed = 0; btn.textContent = U.giveUp; }
   if (!v) { if (el && !el.hidden) el.hidden = true; return; }
-  if (!el) mount();
+  if (!el) { mount(); btn.hidden = !v.mine; }
   const w = ctx.stageEl.clientWidth, h = ctx.stageEl.clientHeight, [sx, sy] = ctx.cam.project(point.set(v.x, 1.9, v.z));
   const x = Math.max(56, Math.min(w - 56, sx)), y = Math.max(96, Math.min(h - 150, sy));
   el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`;

@@ -150,6 +150,8 @@
 - crownResult.js
 - difficulty.js：現在の絶対ロールで決める。開始位置との差は救済枠の判定だけに使う。
 - festival.js：抽選・拾い物・効果は冒険ごと。時間は戦闘のtickのみで進める。p13 で次元の核・大磁石・吸引も素材の拾得を相手に知らせる。
+- revive.js（p17）：ペアの ダウンと 蘇生。たおれた しゅんかんに ctx.canWait（相手が この 冒険に いるか）で P.wait を 決める（player.js の setDown）・updRevive（main.js の tick）＝相手が NET.reviveRange の 中に NET.reviveSec 秒で 起きる・はなれると へる・2人とも たおれた／相手が 終えた／「あきらめる」（2回 押す）で P.wait を 下ろす → main.js が 冒険を 終える。くずれた 側に いた 人は のこった 側の さかいの 近くへ（rescue）。決めるのは たおれた 本人の 端末＝新しい 便りは なし（位置の 便りの「たおれて いる」印）。札は #revive・#giveUp（pair.css）。数は data/net.js の revive…・downGrace。点検 tools/pairRevive.py
+- qr.js：QR コードを 作る 計算だけ（バイト・誤り訂正 M・型番 1〜6＝106文字まで・qrMatrix／qrSvg）。pairPage.js＝部屋で 相手を 待つ 間 QR（この ページの 住所＋?room=コード）を 見せる・?room= で 開いたら 拠点が 出た ところで 部屋へ（joinInvite・1回だけ・住所から room を 消す）・はじめての 人は 武器と スキルを えらんだ あと ソロへ 行かずに 部屋へ（base.js の invited）。点検 tools/qrCheck.mjs・pairQr.py
 - net/fest.js（p16）：ペアの 突発イベント。拾い物（強化の しるし・オーブ）は 計算する 側だけが 出して 番号つきで 写しへ（fg 出た・fx なくなった・fp 写しが 拾った）。しるしは 拾った 人だけに 効果・オーブと 核の 秒は 計算する 側の ゲージに 1回だけ。イベントの はじまり（fe・世界の祝福の 3つも）は 計算する 側が 決める。そろえ直しは 落とし物の 列に F・f の 行。festival.js の 口は made・taken・began・join／出す 場所は 2人の まわりを 交代で（who・outerTreasure.js の at）。点検 tools/pairFestival.py
 - outerTreasure.js は宝箱と強化を歩いて行ける外側へ。treasureView.js は両方の縁と宝箱の光・画面外の印。設定は data/tune.js の TREASURE と TOKEN_EDGE。詳細は docs/treasure.md。
 - festivalAllies.js：分身は装備した本人の模型を再利用し、味方の当たり判定は増やさない。
