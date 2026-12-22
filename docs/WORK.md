@@ -11,7 +11,6 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | ペア待合の浮島・合流演出と称号 | game/{pairPage,pairIsland,net/link}.js・game/pairIsland.css・tools/pairIsland.py・docs/{WORK,MAP}.md | gpt/island-visit | 12/22 午後 |
 | GPT | ボス初撃の確定・復帰時の検証 | tools/pairFour.py・game/net/foes.js・tools/pairHit.mjs | gpt/boss-ack・PR #123・受けわたし：Chromiumで界主初撃16回・投票5通り・双方の離脱、WebKitで遅延重複10便と保存復帰を確認。実機の回線切替直後のHPを確認。BGMはClaudeへ | 12/22 7時台 |
 | GPT | 図鑑の未発見時は場所と条件を残し、説明とボス・希少種の姿を伏せる | game/{guide.js,guide.css,data/guide.js}・tools/guideCheck.{mjs,py} | gpt/guide-discovery・PR #121・受けわたし：実機で初討伐前後の表示と一覧下端の切替を確認 | 12/22 6:52 |
 | Claude | ペアの 突発イベントを そろえる（強化の しるしは 共有の 1個・拾った 人だけに 効果／オーブと 核の 秒は ゲージに 1回／イベントの はじまりを 計算する 側から・通信 p16） | game/net/fest.js（新）・game/{festival,outerTreasure,mate,net/world,data/net}.js・index.html・tools/pairFestival.py・docs/{MAP,WORK,review/NOW,review/RULES}.md | claude/pair-festival | 12/22 11:00 |
@@ -28,6 +27,7 @@
 | GPT | Safariの戦闘操作・全画面・ホーム画面起動・セーブの持ち運び | index.html・assets/{app.webmanifest,reroll-*.png}・game/{browser*,base,basepages,starter,main,build,guideRecord}.js・game/{browser,ios}.css・tools/browser*・docs/{MAP,browser}.md | gpt/browser-play・PR #118・受けわたし：Safariとホーム画面版で下への移動と引き継ぎを確認 | 12/20 14:55 |
 | GPT | 通常ロールの自然充填を60秒に短縮・時間と退避の検査 | game/data/tune.js | gpt/one-minute-roll・PR #96・受けわたし：実戦の3択までの長さを確認 | 12/18 17:11 |
 | GPT | 図鑑のコウモリの目と敵全種の面の重なり・戦闘での見え方 | game/data/{foeArt,foeRigShapes,foes,foes2,foes3,legendRig}.js・game/{guideArt,foeBatch,foeRig,foeRigPose}.js・tools/{zfight,foeFaces}.mjs・docs/MAP.md | gpt/guide-flicker・PR #117・受けわたし：図鑑で回した時の両目と大型の関節を実機確認 | 12/20 14:08 |
+| GPT | ペア待合の浮島・合流演出と称号 | game/{pairPage,pairIsland,base3d}.js・index.html・game/pairIsland.css・tools/pairIsland.py・docs/{WORK,MAP}.md | gpt/island-visit | 12/22 午後 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 

@@ -1,3 +1,4 @@
+import { makeVisit } from './pairIsland.js';
 import { resultProps } from './crownResult.js';
 import { atHome } from './gesture.js';
 import { islandEntrance } from './uiMotion.js';
@@ -64,6 +65,7 @@ export function makeBase3d() {
   let sunY = 6; const isl = new T.Group(); scene.add(isl); batch(island(), isl);
   const pg = buildPenguin(true); pg.g.scale.setScalar(1.25); isl.add(pg.g);
   const props=resultProps(pg);
+  const visit=makeVisit(isl,pg); let pixels=0;
   const shops = makeShops(scene);
   const gardenFrame = garden(isl);
   let active = false;   // ホームの ときだけ 朝の 島（石門・木・花・光の 粒・朝の 光と 遠景・指南書 45）
@@ -115,7 +117,10 @@ export function makeBase3d() {
       isl.visible = m === 'pen'; shops.show(shop ? m.slice(5) : null);
       const [W, H, ty, dist, elev] = shop && SHOP_LOOK[m.slice(5)].stage ?   // 45 の 朝の 舞台は どれも 鍛冶屋と 同じ わく（data/shops.js）
         [5.08, 3.47, 1.03, 10, 2.75] : shop ? [5.2, 3.3, .75, 10, 3.2] : [3.7, 4.1, -.3, 9.5, active?2.55:3.2];
+      // 小さい画面でも頭上の称号とヘッダーの間を空ける。
+      if (m==='pen' && document.getElementById('st3d')?.dataset.room) hh=Math.min(hh,Math.max(120,(hh*.56-44)*2));
       const ppu = Math.max(30, Math.min(cw * (shop ? .96 : .88) / W, hh * .98 / H, shop ? 400 : 170));
+      pixels=ppu;
       cam.position.set(-.75 * settle, ty + elev + .6 * settle, dist); cam.lookAt(0, ty, 0);
       cam.left = -w / 2 / ppu; cam.right = w / 2 / ppu; cam.top = cy / ppu; cam.bottom = cam.top - h / ppu; cam.updateProjectionMatrix();
     },
@@ -131,6 +136,7 @@ export function makeBase3d() {
         if (active) atHome(pg,dt); else pg.homeTime=pg.reply=0;
         pg.g.position.y = pose === 'tired' ? -.04 : 0;
         isl.position.y = Math.sin(t * .8) * .05;
+        visit(dt,t,pixels);
         sun.position.y = sunY + isl.position.y; sun.target.position.y = isl.position.y;   // 光も 島と いっしょに 上下（影の 目が 島の 上で ずれない＝つたや 草の 影が ちらつかない）
       } else if (mode.startsWith('shop:')) shops.upd(dt, t);
     },
