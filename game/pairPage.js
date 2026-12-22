@@ -2,7 +2,7 @@
 // 出撃を 受けるのは、この ページで 待って いる ときだけ（ソロの 冒険中・持ち帰りを えらぶ 前・ほかの ページでは ことわる＝進行中の 冒険と 袋を 消さない）
 import { ctx } from './state.js';
 import { SAVE } from './build.js';
-import { equipped } from './guideRecord.js';
+import { equipped, titleName } from './guideRecord.js';
 import { allowed } from './difficulty.js';
 import { GY } from './glyphs.js';
 import { sfx } from './sound.js';
@@ -44,7 +44,7 @@ export function mountPair(startRun) {
   go = startRun;
   link.onChange = s => {
     const mate = !!(link.mate() && link.mate().on);
-    if (s.code && s.on && mate !== hadMate && ctx.mode === 'base') { toast(mate ? U.pMateIn : U.pMateOut); sfx(mate ? 'equip' : 'back'); }
+    if (s.code && s.on && mate !== hadMate && ctx.mode === 'base') { if (UI.page!=='pair') toast(mate ? U.pMateIn : U.pMateOut); sfx(mate ? 'equip' : 'back'); }
     hadMate = mate;
     const m = link.mate(), inRun = !!(ctx.pair && m && link.cur() && m.run === link.cur());   // 相手が 同じ 冒険に いる
     if (mateIn && !inRun && ctx.pair && ctx.mode === 'battle') note(U.pMateEnd);
@@ -62,7 +62,22 @@ export function mountPair(startRun) {
   };
   link.onGo = m => { if (!waiting() || go(m.start, 0, { seed: m.seed, seat: link.s.you }) === false) return false; link.ready(false); sfx('equip'); };   // 2人とも 同じ シードで 出撃（待って いなければ ことわる）
   link.onNo = () => { if (UI.page === 'pair' && ctx.mode === 'base') { toast(U.pMateBusy); sfx('hurt'); } };
-  setInterval(() => { if (invite) joinInvite(); link.ready(waiting()); }, 300);   // 待つ 画面に 来た・はなれたを 部屋へ（変わった ときだけ 送る）
+  let last;
+  setInterval(() => {
+    if (invite) joinInvite();
+    const here=waiting();
+    if (here && link.s.on) {
+      // 待機中は見た目の値だけ比較。変更を送った後は部屋の通知で1回だけ描き直す。
+      const g=SAVE.gear, title=equipped() || '';
+      if (!last || last.body!==SAVE.body || last.title!==title || last.weapon!==g.weapon ||
+          last.armor!==g.armor || last.a!==g.acc[0] || last.b!==g.acc[1]) {
+        const look=myLook();
+        if (last || JSON.stringify(look)!==JSON.stringify(link.s.seats[link.s.you]?.look)) link.look(look);
+        last={body:SAVE.body,title,weapon:g.weapon,armor:g.armor,a:g.acc[0],b:g.acc[1]};
+      }
+    } else last=null;
+    link.ready(here);
+  }, 300);   // 待つ 画面に 来た・はなれたを 部屋へ（変わった ときだけ 送る）
 }
 
 export function pairPage() {
@@ -78,12 +93,18 @@ export function pairPage() {
       <p class="pnote">${busy ? U.pLinking : U.pTest}</p></div>`;
   }
   const mate = link.mate(), host = link.isHost(), both = s.on && mate && mate.on, busy = s.phase === 'run' || (mate && !mate.ready), ready = both && !busy;
-  const seat = (who, on, isHost) => `<span class="pseat${on ? ' on' : ''}">${GY.user}<b>${who}</b>${isHost ? `<em>${U.pHost}</em>` : ''}</span>`;
-  return `<div id="st3d" data-m="pen" class="gost"></div><div class="pnl pair">
-    <div class="card proom"><small>${U.pCode}</small><b class="pbig" aria-label="${[...s.code].join(' ')}">${esc(s.code)}</b>
-      ${!mate && web ? `<div class="pqr">${qrOf(s.code)}</div><small class="pqrn">${U.pQr}</small>` : ''}
-      <div class="pseats">${seat(U.pYou, s.on, host)}${mate ? seat(U.pMate, mate.on, !host) : `<span class="pseat wait">${U.pWaitMate}</span>`}</div></div>
-    <p class="pnote" aria-live="polite">${!s.on ? U.pRe : !both ? U.pWaitMate : busy ? U.pMateBusy : host ? `${U.starting} ROLL ${String(st).padStart(2, '0')}` : U.pWaitHost}</p>
+  const seat = (who, title, isHost) => {
+    const name=titleName(title);
+    return `<span class="pseat${s.on?' on':''}">${name?`<strong>${esc(name)}</strong>`:''}<b>${who}${isHost?` · ${U.pHost}`:''}</b></span>`;
+  };
+  return `<div id="st3d" data-m="pen" data-room="${esc(s.code)}" class="gost reunion">${seat(U.pYou,equipped(),host)}${both?seat(U.pMate,mate.look?.title,!host):''}</div>
+    <div class="pnl pair visit">
+    <div class="arrival${both?' together':''}" role="status"><i></i>${!s.on?U.pRe:both?'合流したよ！':mate?'相手の再接続を待っています':'仲間を待っています'}<em>${both?2:1} / 2</em></div>
+    <div class="card proom">
+      <div><small>${U.pCode}</small><b class="pbig" aria-label="${[...s.code].join(' ')}">${esc(s.code)}</b>
+      ${!mate && web ? `<small class="pqrn">${U.pQr}</small>` : ''}</div>
+      ${!mate && web ? `<div class="pqr">${qrOf(s.code)}</div>` : ''}</div>
+    <p class="pnote" aria-live="polite">${!both ? '' : busy ? U.pMateBusy : host ? `${U.starting} ROLL ${String(st).padStart(2, '0')}` : U.pWaitHost}</p>
     ${host ? `<button type="button" class="gold go${ready ? '' : ' off'}" data-a="pairGo"><span>${U.go2}</span>${GY.arrow}</button>` : ''}
     <button type="button" class="glass pleave" data-a="pairLeave">${U.pLeave}</button></div>`;
 }

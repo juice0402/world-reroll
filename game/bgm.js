@@ -9,7 +9,7 @@ import { BOSSES, RESO } from './data/bosses.js';
 import { KING } from './data/legend.js';
 import { interval } from './difficulty.js';
 import { BGM, BGM_FILES } from './data/bgm.js';
-import { sweepStore } from './bgmStore.js';
+import { sweepStore, rejectTrack } from './bgmStore.js';
 
 const RESO_FOES = Object.values(RESO).map(q => q.foe);
 // シードで まぜた 順番（同じ シードなら 同じ 順）
@@ -69,7 +69,14 @@ function scene() {
   // 冒険の あとの 画面：ジングルを 1回。鳴って いる 間は 曲を 止める（ほかの ページへ 行っても 終わるまで 静か）
   if (wasBattle && b && !b.hidden && b.dataset.p === 'res') {
     wasBattle = false; const j = lost ? BGM.jingle.lose : BGM.jingle.win;
-    if (A.live() && BGM_FILES[j]) { jingleUntil = now + BGM_FILES[j].once * 1000; A.warm(j).then(buf => { if (buf && performance.now() < jingleUntil) A.jingle(j); else jingleUntil = 0; }); }
+    if (A.live() && BGM_FILES[j]) {
+      const until = jingleUntil = now + BGM_FILES[j].once * 1000;
+      warm(j).then(buf => {
+        if (until !== jingleUntil) return;
+        if (buf && performance.now() < until) A.jingle(j);
+        else jingleUntil = 0;
+      });
+    }
   } else if (ctx.mode === 'base' && b && !b.hidden && b.dataset.p) wasBattle = false;
   if (now < jingleUntil) return { name: null, fade: BGM.fade.jingle, next: null, keep: lost ? BGM.jingle.lose : BGM.jingle.win };
   if (ctx.mode !== 'gal' && (!b || b.hidden || !b.dataset.p)) return null;   // 拠点の ページが まだ 決まって いない（起動の とちゅう）：曲を えらばない
@@ -83,7 +90,7 @@ function warm(name) {
   const job = A.warm(name).then(buf => {
     pending.delete(name);
     if (!buf) {
-      A.drop(name);
+      rejectTrack(BGM_FILES[name].f); A.drop(name);
       retryAt.set(name, performance.now() + BGM.retry * 1000);
     } else retryAt.delete(name);
     return buf;
@@ -121,10 +128,12 @@ function tick() {
   }
   if (!A.live()) return;
 
-  for (const k of A.held()) if (!pending.has(k) && k !== asked && k !== s.next && k !== s.keep && k !== A.wanted()) A.drop(k);
+  const held=A.held();
+  let count=held.length;
+  for (const k of held) if (!pending.has(k) && k !== asked && k !== s.next && k !== s.keep && k !== A.wanted() && A.drop(k)) count--;
   // 今の曲を優先。前の曲のフェード中に3曲目を展開しない。
   if (s.next && BGM_FILES[s.next] && A.wanted() === s.name && !pending.size &&
-      !A.held().includes(s.next) && A.held().length < 2 &&
+      !held.includes(s.next) && count < 2 &&
       performance.now() >= (retryAt.get(s.next) || 0)) warm(s.next);
 }
 export function startBgm(audio) {

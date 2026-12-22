@@ -11,6 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | #132〜134の統合・機能横断の不具合修正と軽量化 | 3件の変更箇所・game/{bgm,bgmStore,net/link}.js・tools/{integration*,pair*,bgm*}・docs/{WORK,MAP,integration}.md | gpt/final-integration・PR #135・受けわたし：両端末p18で実機回線切替、QR、発熱を確認 | 12/22 夕方 |
 | GPT | BGM全曲・保存・通信の再点検 | docs/WORK.mdのみ | gpt/bgm-final-audit・PR #127・受けわたし：Claudeへ、WebKitの即時再読込と曲ごとの再試行を確認 | 12/22 昼 |
 | GPT | ボス初撃の確定・復帰時の検証 | tools/pairFour.py・game/net/foes.js・tools/pairHit.mjs | gpt/boss-ack・PR #123・受けわたし：Chromiumで界主初撃16回・投票5通り・双方の離脱、WebKitで遅延重複10便と保存復帰を確認。実機の回線切替直後のHPを確認。BGMはClaudeへ | 12/22 7時台 |
 | GPT | 通常曲の共通シャッフル・先読み負荷軽減 | game/{bgm,bgmStore,data/bgm}.js・tools/bgm*・docs/WORK.md | gpt/music-light・PR #128・受けわたし：通常18曲共通、確定後の専用曲と撃破後の3択を活用。#127の別曲待ちと即時再読込を対策。BGMは両ブラウザ、店舗再読込はWebKit連続3回とChromium通過。実機で退避から開戦までの音と発熱を確認 | 12/22 昼 |
@@ -33,6 +34,7 @@
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+- 12/22 GPT PR #135。#128・#129が入ったmainに #132・#133・#134の内容をまとめた。#135を採用した場合 #131〜134は個別に取り込まない。落下継続と通知遅延時の蘇生、楽曲キャッシュ再取得、描画と待合を改善。Node 94件とローカル通信12件、WebKit・Chromiumでの検査と再実行の詳細は docs/integration.md。セーブ形式とサーバーは変更なし。
 - PR #127 ペア：ローカルの Chromium 2画面で pairFour --strict 通過。敵・投票5通り・初撃16回・両者の帰還とダウン後の続行。別途 #126（691b93d）の pairFestival は Node 8件・2画面11項目通過。
 - PR #127 追記：WebKit 26.5 の shopRoute で装備変更後すぐ再読込すると gear.mp3 の access control checks エラーを3回中3回観測。装備・プリセットは維持し、追加2回とも再読込後はホーム曲の状態に復帰。game/bgmStore.js のキャッシュ照合中に pagehide をまたぐ場合も含め調査をお願い。原因は未確定。通常の bgmCheck と保存復帰は WebKit・Chromium とも通過。
 - 12/22 GPT：main a58bcaf の全37音源を最後までデコード。Chromiumで通常の曲切替・取得失敗後の再試行・ジングル・4店舗と再読込・保存復帰を確認。別途、装備曲だけ取得失敗→すぐペアへ移ると、ペア曲の取得も失敗時点から6秒待つ。game/bgm.js の tick が blockUntil 中に場面の判定ごと止めるため。Claudeへ：待機は失敗した曲だけに絞り、別の曲・無音への変更はすぐ通す案。実機と本番回線は未検査。
