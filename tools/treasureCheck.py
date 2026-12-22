@@ -13,6 +13,7 @@ PROBE="""async()=>{
   const {budget}=await import('/game/festivalBudget.js');
   const {updFx3d}=await import('/game/fx3d.js');
   const {openWarn}=await import('/game/roll.js');
+  const {BOXES}=await import('/game/data/battle/chests.js');
   const check=(ok,msg)=>{if(!ok)throw Error(msg)};
   const edges=()=>c.scene.children.filter(o=>o.visible && o.isInstancedMesh && o.renderOrder===1 &&
     [E.c,E.dark].includes(o.material.emissive?.getHex()));
@@ -26,6 +27,8 @@ PROBE="""async()=>{
   function spawn(x,z,rare=false){
     const e=spawnFoe('chest',F.sides[sideOf(x,z)].dim,x,z);
     e.y=e.ry=e.drop=0;e.ry=-.3;
+    // 箱の 中身は 抽選で 決まる。ここは 位置・縁・光を 見るので、木の 箱・逃げない・あとに 効果の のこらない お宝に 固定する
+    if(e.box){e.box={tier:0,mimic:false,child:false,gifts:['reset']};e.pal=BOXES[0][2];}
     if(rare){e.festival='rainbow';e.pal={a:0x8957cc,b:0x57dfda,g:0xffe581}}
     return e;
   }

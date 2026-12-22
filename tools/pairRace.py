@@ -17,6 +17,8 @@ INIT = """async()=>{
     before:__SAVE.mats.starShard||0,
     boxes:()=>q.alive().filter(e=>e.festival==='rainbow').map(e=>e.id).sort((a,b)=>a-b),
     spawn(){beginEvent(c.fest,['rainbow'])},
+    // 箱の 中身は 抽選で 決まる。ここは 同時の 撃破と 報酬の ずれを 見るので、星のかけら 4個だけ・逃げない 箱に 固定する（計算する 側で 決めて 相手へ 送り直す）
+    plain(){if(!c.puppet)for(const e of q.alive())if(e.box){e.box={tier:3,mimic:false,child:false,gifts:['reset']};e.boxChanged=true}},
     spawnStar(x,amount=1){D.spawnItem(x,-7,SPECIAL_MATS.starShard,true,amount);
       const d=__drops.at(-1);d.t=1;d.vx=d.vz=d.vy=0;return d.id},
     take(id){const d=__drops.find(o=>o.id===id);
@@ -31,6 +33,9 @@ def boxes(a,b):
     for p in (b,a):
         p.evaluate('probe.spawn()')
     step([a,b],4,6)
+    for p in (b,a):
+        p.evaluate('probe.plain()')
+    step([a,b],2,4)
     ids=same([a,b],'probe.boxes()')
     assert len(ids)==5,ids
     return ids
