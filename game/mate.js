@@ -71,7 +71,10 @@ export function updMate(dt) {
       if (sending !== link.session) { sending = link.session; sendPos = createSender(NET); }
       sendLife(ctx.P);
       const msg = sendPos(ctx.P, dt, now, link.cur(), link.withSnapshot());
-      if (msg) link.pos(msg);
+      if (msg) {
+        msg.hp=Math.max(1,Math.min(31,Math.round(31*ctx.P.hp/ctx.P.max)));
+        link.pos(msg);
+      }
     }
   } finally { link.endFrame(); }
 }
@@ -93,6 +96,7 @@ function see(dt, now, locked) {
   if (M.down && !g.d) M.rise = RESCUE.rise;
   if (g.d) M.rise = 0;
   M.rise = Math.max(0,M.rise-dt);
+  M.health = g.d ? 0 : (g.hp || 31)/31;
   M.pos.x = g.x; M.pos.z = g.z; M.down = !!g.d;
   const p = pg.g.position, v = pg.g.visible && dt > 0 ? Math.hypot(g.x - p.x, g.z - p.z) / dt : 0;
   seen += (v - seen) * Math.min(1, dt * 12);   // 見えて いる 速さ（歩く 動きは これに 合わせる＝足が すべらない）

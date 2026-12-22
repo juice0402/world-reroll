@@ -234,3 +234,20 @@ test('入室時の待機を1回だけ送信。出撃直後の待機解除と未�
   look.gear.weapon='sword';link.look(look);
   assert.deepEqual(peer.sent.slice(2).map(s=>JSON.parse(s).look.gear.weapon),['wand','sword']);
 });
+
+test('p19 位置便の全HP段階で26バイト、移動とダウンの情報を維持',()=>{
+  const filter=positionFilter();
+  for(let hp=1;hp<=31;hp++){
+    const msg={c:hp/20,r:1,x:1,z:2,f:0,hp};
+    assert.ok(filter(msg));
+    for(const flags of [0,1,2,5]){
+      const b=position({...msg,m:flags&1,d:flags&2,stride:flags&4});
+      assert.equal(b.byteLength,26);
+      const [got]=decode(b);
+      assert.equal(got.hp,hp);
+      assert.equal(!!got.m,!!(flags&1));
+      assert.equal(!!got.d,!!(flags&2));
+      assert.equal(!!got.stride,!!(flags&4));
+    }
+  }
+});

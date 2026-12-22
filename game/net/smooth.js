@@ -68,6 +68,7 @@ export function createTrack(N) {   // N：data/net.js の NET
     const fade = N.mend / (N.mend + dt); ex *= fade; ez *= fade;
     o.x += ex; o.z += ez; px = o.x; pz = o.z;
     S.delay = delay; S.jit = jit;
+    if (z.hp) o.hp=z.hp;
     return o;
   }
   // 施錠後に届く停止位置。解除直後に古い歩行経路へ戻らないよう補間もここで終える。

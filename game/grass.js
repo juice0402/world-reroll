@@ -2,24 +2,22 @@
 // 世界ごとの 草は data/dims.js の flora。片側が 作りかわったら その側の 草も 作りなおす（くずれる 側は いっしょに 落ちる・組み上がる 側は あとから 生える）
 // 描くのは 見えている あたりだけ（むれ描き 2つ・影なし）。押される 強さは マスごとの 表（毎こま うすれる）
 import { makeRnd } from '../engine/core.js';
-import { createSwarm } from '../engine/swarm.js';
+import { initGrassView, clearGrassView, beginGrass, queueGrass } from './grassView.js';
 import { DIMS } from './data/dims.js';
 import { TUNE } from './data/tune.js';
-import { BLADE, FLOWER } from './data/models.js';
 import { F } from './field.js';
 import { foes } from './enemies.js';
 import { bit } from './bits.js';
 import { ctx } from './state.js';
 
 const SIDE = [null, null], LIST = [[], []];
-let swB = null, swF = null, PX = null, PZ = null, CELL = null, gw = 0, gh = 0;
+let PX = null, PZ = null, CELL = null, gw = 0, gh = 0;
 const PALS = new Map(), pal = (a, b, h) => { const k = a + ',' + b + ',' + h; let p = PALS.get(k); if (!p) PALS.set(k, p = { a, b, h, w: 0xfff2b0 }); return p; };
 
 export function makeGrass() {
-  swB = createSwarm(ctx.scene, BLADE, 2600, { shadow: false });
-  swF = createSwarm(ctx.scene, FLOWER, 320, { shadow: false });
+  initGrassView(ctx.scene);
 }
-export function clearGrass() { SIDE[0] = SIDE[1] = null; LIST[0] = []; LIST[1] = []; CELL = null; }
+export function clearGrass() { clearGrassView(); SIDE[0] = SIDE[1] = null; LIST[0] = []; LIST[1] = []; CELL = null; }
 
 // 片側の 草を 作る（同じ シードなら 同じ 草＝ペアでも そろう）
 function grow(i, s) {
@@ -81,7 +79,7 @@ export function updGrass(dt) {
   if (!P.down) push(P.pos.x, P.pos.z, .95, P.moving ? 1.1 : .5);
   for (const e of foes) if (!e.fall && e.drop <= 0 && e.x > x0 && e.x < x1 && e.z > z0 && e.z < z1) push(e.x, e.z, .7, .6);
   const t = ctx.t, wind = TUNE.wind * .14;
-  swB.begin(); swF.begin();
+  beginGrass();
   for (let i = 0; i < 2; i++) {
     const s = SIDE[i]; if (!s || s.state === 'gone') continue;
     let grow = 1, fallT = -1;
@@ -98,8 +96,7 @@ export function updGrass(dt) {
       p.bx += (px * m + w - p.bx) * kk; p.bz += (pz * m * .6 - p.bz) * kk;
       if (p.f && L > .5 && (p.puff -= dt) <= 0 && Math.random() < .5) { p.puff = 1.4; bit(p.x, .36, p.z, (Math.random() - .5) * .8, .9, (Math.random() - .5) * .8, p.pal.h, .06, 1.1, 1.2); }
       else if (p.f) p.puff -= dt;
-      (p.f ? swF : swB).put(p.x, y + .02, p.z, 0, 1, h, 1, p.pal, 0, p.bz * .85 + p.lz, -p.bx * .85 - p.lx);   // 向きは そろえる（曲がる 向きが 世界の 向きの まま）・草むらの 1本ずつは 外へ 少し ひらく（lx・lz）
+      queueGrass(p,y+.02,h);
     }
   }
-  swB.end(); swF.end();
 }

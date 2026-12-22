@@ -1,4 +1,5 @@
 // 歩くときに静止した地面の輪郭と影がちらつかないよう、描画位置だけを画素に合わせる。
+import { drawGrass } from './grassView.js';
 import { WALK_VIEW as V, TUNE } from './data/tune.js';
 
 export function createWalkView(stage, cam) {
@@ -31,6 +32,9 @@ export function createWalkView(stage, cam) {
     // 自動画質の切り替え後も実際の描画面を使う。追従の小数部分は cx,cy に残す。
     const px=s*canvas.width/v.w, py=s*canvas.height/v.h;
     cam.frust(Math.round((cx+shakeX)*px)/px, Math.round((cy+shakeY)*py)/py);
+
+    // 追従・揺れ・画素合わせが終わった視野を使う。
+    drawGrass(stage.cam);
 
     // 影の中心は視野の中央。光の向きは固定し、影の画像が整数画素ずつずれるようにする。
     const z=-(cy+(v.acy-v.h/2)/s)/sin;

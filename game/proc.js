@@ -1,3 +1,4 @@
+import { BATTLE } from './data/battle/tune.js';
 // きっかけで 動く 効果（データは game/build.js の いちばん上の 形）。当てる・状態異常・回復・バリア・成績も ここ
 // 連鎖は TUNE.chainMax 段まで（ふつうの 攻撃が 0 段・そこから 動いた 効果が 1 段…）。1こまに 動く 数も TUNE.procBudget まで
 // origin：'atk' ふつう／'sp' 必殺技から 始まった（必殺技の 待ちを ちぢめない）
@@ -227,6 +228,7 @@ export function dot(e) { dmgFoe(e, e.psnD * .5, { src: 'poisonDot', depth: e.psn
 // 回復と バリア（あふれた 分は overheal）
 export function healP(amt, depth = 0, origin) {
   const P = ctx.P; if (P.down || amt <= 0) return;
+  amt *= BATTLE.heal;
   const got = Math.min(P.max - P.hp, amt), over = amt - got;
   P.hp += got; ctx.REP.healed += got;
   // HPに入った量と余剰分を分ける。全快時は余剰用の効果だけを呼ぶ。
@@ -236,7 +238,7 @@ export function healP(amt, depth = 0, origin) {
 export function addBarrier(amt) {
   const P = ctx.P; if (P.down || amt <= 0) return;
   const v = amt * (1 + ctx.B.S.barrier / 100), b0 = P.bar;
-  P.bar = Math.min(P.max, P.bar + v); ctx.REP.barrier += P.bar - b0;
+  P.bar = Math.min(P.max * BATTLE.shield, P.bar + v); ctx.REP.barrier += P.bar - b0;
 }
 
 // 毎こま：時間・歩いた・HPが 少ない・疾風・あとで 動く 効果

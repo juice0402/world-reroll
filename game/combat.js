@@ -1,3 +1,4 @@
+import { returning } from './returning.js';
 // 自分の 攻撃：自動で いちばん 近い 敵へ（剣・大剣・盾＝まわりを 切る／杖・弓＝弾）。必殺技は キャラを タップ
 // 強さは 攻撃力 × 武器の mult・速さは 攻撃速度・とどく 長さは 攻撃範囲・弾は 貫通と 分裂。当てるのは proc.js の dmgFoe
 // 必殺技で たおした 敵は 必殺技の 待ちを ちぢめない（main の onKill）
@@ -82,6 +83,14 @@ export function spawnWave(dmg, depth, origin) {
 }
 
 export function updCombat(dt) {
+  if (returning()) {
+    if (!ctx.R.cleaned) {
+      ctx.R.cleaned=true; clearCombat();
+      for (const k in SW) { SW[k].begin(); SW[k].end(); }
+      ctx.P.slowK=1; ctx.P.spW=ctx.P.ch=0;
+    }
+    return;
+  }
   const P = ctx.P, B = ctx.B, S = B.S, W = B.W;
   const item=ROOK_ITEMS[B.weapon];
   if(item && P.down) clearRook();
@@ -199,7 +208,7 @@ function slash(P, W, dmg, area, o, F) {
 // ためは 見た目と 同じ 時間（解放の しゅんかんに 効果が 出る）。たおれたら 取り消し（待ちは もどさない）
 const SP_COL = { blast: 0xffd27a, heal: 0x9fe8a8, barrier: 0xbfe4ff, gale: 0xe8f6ff, vortex: 0xd6c2ff, quake: 0xd8c08a, silverBreath: 0xbfe8ff, starfall: 0xffe28a, bloom: 0xb48ad8, march: 0xc9b3ff, lance: 0xffffff, torrent: 0xf4f0e6, aurora: 0x9fe8a8, inferno: 0xff8a3a, thunderCall: 0xffe14a, counterEcho: 0xffe2a0, starBless: 0xfff6b0, guardianSpirit: 0xbfe8ff };
 export function special() {
-  const P = ctx.P, B = ctx.B; if (P.down || P.spT > 0 || P.spW > 0 || ctx.mode !== 'battle' || ctx.R?.phase === 'warn') return false;
+  const P = ctx.P, B = ctx.B; if (returning() || P.down || P.spT > 0 || P.spW > 0 || ctx.mode !== 'battle' || ctx.R?.phase === 'warn') return false;
   P.spT = B.spCd; P.spCut = B.spCd * TUNE.spCutMax;
   if (TUNE.spWind <= 0) { release(P, B); return true; }
   P.spW = TUNE.spWind; sfx('charge');

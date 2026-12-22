@@ -1,4 +1,5 @@
 // 撃破後の表示だけを置き換える。報酬・撃破判定・乱数・敵の座標を変更しない。
+import { uploadInstances } from './instanceUpload.js';
 import { T,BOX } from '../engine/core.js';
 import { ctx } from './state.js';
 import { budget } from './festivalBudget.js';
@@ -16,7 +17,7 @@ export function beginFinales(){
 export function endFinales(){
   if(!layer?.count)return;
   layer.visible=true;
-  layer.instanceMatrix.needsUpdate=layer.instanceColor.needsUpdate=true;
+  uploadInstances(layer);
 }
 function box(x,y,z,w,h,d,c,rx=0,ry=0,rz=0){
   if(!layer){

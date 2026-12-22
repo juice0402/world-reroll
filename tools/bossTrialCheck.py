@@ -24,7 +24,7 @@ CHECK = """async () => {
         p.pos.set(0,0,0); p.hp=p.max; p.bar=p.iT=0; p.moving=false;
         const e={k,d,x:0,z:0,mode:'walk',cd:0,drop:0,pow:1};
         prepareBoss(e);
-        ok(e.hp===d.hp*5&&e.hp===e.max,'spawn');
+        ok(e.hp===d.hp*5*.8&&e.hp===e.max,'spawn');
         e.rest=0;
         stepBoss(e,dt);
         const h=e.tell;

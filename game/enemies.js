@@ -1,3 +1,5 @@
+import { BATTLE } from './data/battle/tune.js';
+import { returning } from './returning.js';
 import { beginFinales,endFinales,finishStart,finale,launchPose } from './crownDeath.js';
 // 敵：わく・考える（data/foes.js の act）・ぶつかる・たおれる。通常敵を まとめて むれ描き 1つ（敵が ふえても 描く回数は ふえない）
 // ならびの 表（マスごとの つながり）で となりの 敵だけを 見る＝300体でも 軽い
@@ -15,7 +17,7 @@ import { tryAttack, stepAttack, stomp, snd, close, slamAt } from './foeact.js';
 import { SHOT } from './data/models.js';
 import { F, free, flyAt, sideOf, sideState, sideDim, randomSpot } from './field.js';
 import { harm } from './player.js';
-import { burst } from './bits.js';
+import { burst, scatter } from './bits.js';
 import { warnFx, ring } from './fx3d.js';
 import { sfx } from './sound.js';
 import { ctx } from './state.js';
@@ -25,6 +27,7 @@ let batch, chestEdges;
 export const chests=[];
 let shotSw = null, head = null, next = null, gw = 0, gh = 0, acc = 0, rmax = 0;   // rmax：表に いる 敵の いちばん 大きい 半径
 export const foes = L;
+export const enemyShots = SH; // tools/roadTrial.py の回避判定用
 
 export function makeFoes() {
   batch = makeFoeBatch(ctx.scene, CAP);
@@ -42,7 +45,7 @@ export function spawnFoe(k, dim, x, z, pk = null, delay = 0, force = false) {
   const d = FOES[k], level = difficulty(ctx.R?.roll || 0);
   // 小隊外（ボス・希少種・イベント・召喚など）と大発生のスライムは対象外。
   const hp = pk && k !== 'slime' ? packHp(d.hp, level.hp) * TUNE.enemyHp : d.hp * TUNE.enemyHp * level.hp;
-  const pow = level.attack;
+  const pow = level.attack * BATTLE.attack;
   const e = { k, d, dim, level, pal: foePal(k, dim), x, z, y: 6, vx: 0, vz: 0, kx: 0, kz: 0, hp, max: hp, t: Math.random() * 9, fl: 0, ry: Math.random() * 6,
     drop: .45 + delay, fall: false, vy: 0, mode: 'walk', mt: 0, mw: 1, cd: 1 + Math.random() * 2, dx: x, dz: z, side: sideOf(x, z), pk, frz: 0, psn: 0, psnT: 0,
     alt: false, done: false, st: 0, q: 0, qT: 2 + Math.random() * 5, seed: Math.random(), dead: -1, wx: x, wz: z, pow };
@@ -179,8 +182,8 @@ export function hitFoe(e, dmg, kx, kz, src, meta) {
   if (wait === 'offline') return false;
   if (wait) dmg = Math.max(0, e.hp - e.max * 1e-6);
   const kb = e.d.boss ? .12 : 1;   // ボスは ほとんど はじかれない
-  e.hp -= dmg; e.fl = 1; e.kx += kx * kb; e.kz += kz * kb; if (e.pk) e.pk.aggro = true;
-  if (e.hp > 0) { e.st = 1; sfx('hit'); return false; }   // よろめく
+  e.hp -= dmg; e.fl = src==='mate' ? .3 : 1; e.kx += kx * kb; e.kz += kz * kb; if (e.pk) e.pk.aggro = true;
+  if (e.hp > 0) { e.st = 1; if(src!=='mate') sfx('hit'); return false; }   // よろめく
   // 進行役の交代で通信の撃破番号は振り直される。交代直前に受け取った
   // 同じ界主の戦果は、冒険内の出現ロールと種類で二重計上を防ぐ。
   if (ctx.pair && e.big?.boss) {
@@ -194,11 +197,12 @@ export function hitFoe(e, dmg, kx, kz, src, meta) {
     }
     credited.add(key);
   }
-  finishStart(e,meta,kx,kz);
-  if(!e.d.loot)burst(e.x, .4, e.z, e.pal.a, 5, 3.5, .13, .4);
+  if(src!=='mate' || e.d.loot) finishStart(e,meta,kx,kz);
+  if(src!=='mate' && !e.d.loot && close(e)) scatter(e,kx,kz);
   e.dead = 0; e.vx = e.vz = 0; e.mode = 'walk'; e.ko = src;   // たおれる 動き（game/foelook.js）→ 最後に 淡い つぶで 消える
   if (e.d.spell === 'raise') for (const o of L) if (o.master === e) dismiss(o);
-  sfx('kill'); ctx.kills++; ctx.onKill && ctx.onKill(e, src, meta);
+  if(src!=='mate') sfx('kill');
+  ctx.kills++; ctx.onKill && ctx.onKill(e, src, meta);
   return true;
 }
 
@@ -303,6 +307,11 @@ function spread(e, i) {
 
 export function updFoes(dt) {
   const P = ctx.P, sight = TUNE.aggro + (TUNE.openingSight[ctx.R?.roll] ?? 0), G = ctx.puppet;   // G：ペアの 写しの 側（動きは ホストから 届く）
+  if (returning()) {
+    if (L.length || SH.length) clearFoes();
+    drawFoes();
+    return;
+  }
   if (!G) trickle(dt); grid();
   for (let i = L.length - 1; i >= 0; i--) {
     const e = L[i]; e.t += dt; e.fl = Math.max(0, e.fl - dt * 6); e.st = Math.max(0, e.st - dt * 5); e.q = Math.max(0, e.q - dt * 1.6);
@@ -310,8 +319,11 @@ export function updFoes(dt) {
     if (e.hp <= 0) {   // たおれる 動き → 淡い つぶで 消える
       if (e.dead < 0 || e.fall) { L[i] = L[L.length - 1]; L.pop(); continue; }
       e.dead += dt / DIE_SEC(e.d); e.x += e.kx * dt * .5; e.z += e.kz * dt * .5; e.kx *= .9; e.kz *= .9;
-      if (e.d.die === 'crumble' && e.dead < .15 && (e.cr = (e.cr || 0) + 1) < 3) burst(e.x, .8, e.z, e.pal.c || 0x9fd8f2, 5, 2.5, .16, .6);
-      if (e.dead >= 1) { burst(e.x, .35, e.z, 0xf6f2e8, 6, 1.6, .12, .45); burst(e.x, .35, e.z, e.pal.a, 3, 1.4, .09, .35); if (close(e, 9)) snd('poof', .05); L[i] = L[L.length - 1]; L.pop(); }
+      if (e.ko!=='mate' && e.d.die === 'crumble' && e.dead < .15 && (e.cr = (e.cr || 0) + 1) < 3) burst(e.x, .8, e.z, e.pal.c || 0x9fd8f2, 5, 2.5, .16, .6);
+      if (e.dead >= 1) {
+        if(e.ko!=='mate' && close(e,9)) { burst(e.x,.35,e.z,0xf6f2e8,3,1.6,.12,.24); snd('poof',.05); }
+        L[i] = L[L.length - 1]; L.pop();
+      }
       continue;
     }
     if (e.fall) { e.vy -= 22 * dt; e.y += e.vy * dt; if (e.y < -30) { L[i] = L[L.length - 1]; L.pop(); } continue; }
@@ -371,7 +383,7 @@ export function drawFoes() {
       chestEdges??=makeEdges(foeParts(d),'YXZ');
       chestEdges.at(e.x,e.z).put(e.x+ox,e.y+m.y,e.z+oz,ry,m.sx,m.sy,m.sx,null,0,m.rx,m.rz,m.f);
     }
-    batch.put(d, e.x + ox+(flight?Math.sin(e.launchDir)*flight:0), e.y + m.y, e.z + oz+(flight?Math.cos(e.launchDir)*flight:0), ry, m.sx, m.sy, fz ? frzPal(e.pal) : e.brn > 0 ? brnPal(e.pal) : e.psn > 0 ? psnPal(e.pal) : e.pal, e.hp <= 0 ? Math.min(.85, e.dead * 1.2) : e.fl * .8, e.fall ? e.vy * -.05 : m.rx, m.rz, m.f);
+    batch.put(d, e.x + ox+(flight?Math.sin(e.launchDir)*flight:0), e.y + m.y, e.z + oz+(flight?Math.cos(e.launchDir)*flight:0), ry, m.sx, m.sy, fz ? frzPal(e.pal) : e.brn > 0 ? brnPal(e.pal) : e.psn > 0 ? psnPal(e.pal) : e.pal, e.hp <= 0 ? Math.max(e.fl*.85, Math.min(.85, e.dead * 1.2)) : e.fl * .8, e.fall ? e.vy * -.05 : m.rx, m.rz, m.f);
   }
   endFinales();batch.end();chestEdges?.end();
   endRigs();

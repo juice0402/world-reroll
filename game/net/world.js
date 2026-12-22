@@ -170,8 +170,8 @@ export function tickWorld(dt) {
     prepareClock('snapT', 'snapLate', dt);
     if ((W.evT -= dt) <= 0) { W.evT = 1 / NET.evHz; W.out.push(...LO.messages(true)); flush(); }
     if ((W.snapT -= dt) <= 0) {
-      // 3択中の敵は静止。投票と受領を遅らせず、位置の定期便だけ静止時の頻度にする。
-      W.snapT = 1 / (R.phase === 'warn' ? NET.idleHz : NET.foeHz);
+      // 3択中と帰還の門が開いた後は敵の定期便だけ低頻度。投票、帰還、位置は従来通り。
+      W.snapT = 1 / (R.phase === 'warn' || (R.phase === 'hunt' && R.pick === 'home') ? NET.idleHz : NET.foeHz);
       // 警告中は満タン固定のゲージ欄を経過割合に使う。段階変更の通知は先に送る。
       const gauge = isTimed(R) ? Math.min(1, R.t / R.warn) : R.gauge;
       // 混雑中は古い座標を積まず、再開した最初の便に待機中の敵も全員のせる。
@@ -223,7 +223,7 @@ function takeover() {
   const previous = W.gen;
   W.gen = (previous + 1) & 255; FO.adopt(); setAuth(true, previous); W.evN = 0; W.out.length = 0; W.roll = ctx.R.roll; ctx.crowd = NET.pairHp;   // 人数の 補正は 次の ロールで 決め直す
   // そろう 前に 引きついだ（はじめの 敵を 受けとって いない・手ばなした 直後）：敵が ほとんど いなければ 出撃の ときと 同じに わかせる
-  if (ctx.R.phase === 'hunt' && FO.living() < 4) for (const i of [0, 1]) if (sideState(i) === 'ok') wave(i, 8);
+  if (ctx.R.phase === 'hunt' && ctx.R.pick !== 'home' && FO.living() < 4) for (const i of [0, 1]) if (sideState(i) === 'ok') wave(i, 8);
 }
 function yieldTo(g) { W.gen = g; FO.release(); LO.yielded(); setAuth(false); W.got = 0; desync(); }
 // 計算する 側から 届いた 便りの 世代を 見る：自分が 計算して いて 相手の 世代が 上なら 写しに もどる。使って よい 便りなら true
@@ -390,7 +390,7 @@ function syncRoll(h) {
   }
   else if (falling) { R.pick = h.pick; if (R.phase !== 'fall' || R.side !== h.side) { Object.assign(R, { side: h.side, cands: h.cands || [] }); collapse(h.pick, []); } }
   else if (h.phase === 'build') Object.assign(R, { phase: 'build', side: h.side, pick: h.pick, t: h.t });
-  else Object.assign(R, { phase: h.phase === 'boss' ? 'boss' : 'hunt', side: h.side, gauge: h.gauge, cands: [], pick: h.phase === 'boss' ? h.pick : null, t: 0 });
+  else Object.assign(R, { phase: h.phase === 'boss' ? 'boss' : 'hunt', side: h.side, gauge: h.gauge, cands: [], pick: h.portal >= 0 ? 'home' : h.phase === 'boss' ? h.pick : null, t: 0 });
   W.portal = h.portal >= 0 ? h.portal : -1; if (W.portal < 0 && h.phase !== 'build' && !falling && portalAt()) removePortal();
 }
 // 作り直した 側に 立って いたら、近くの 歩ける 所へ
