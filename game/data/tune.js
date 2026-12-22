@@ -1,3 +1,4 @@
+export const REWARD = { delay:.14, open:.44, shine:.32, end:1.25, stagger:48, appear:230 };
 export const RESCUE = { extra: .5, max: 4.5, reset: 45, height: 4.8, flight: .66, bounce: .23, rise: .48, inset: 2.5 };
 export const BALANCE = {
   thaw:2.6, healKnee:20, barrierKnee:60, excessRate:.25,
@@ -7,8 +8,7 @@ export const BALANCE = {
   shell:35, steadfast:10, tome:12,
   guardPlate:6, rampart:4, arcane:160, prism:100,
 };
-// 連携はスキル枠ごとに最大1つ。全候補を満たしても強化は1段だけ。
-// powは参照値の％。強化時は通常の効果を置き換える。
+// 連携はスキル枠ごとに最大1つ。全候補を満たしても強化は1段だけ。powは参照値の％。強化時は通常の効果を置き換える。
 const link = (ev, cd, normal, strong, act, cond={}) => ({
   normal, strong, fx:{t:'on',ev,cd,gen:2,...cond,act},
 });

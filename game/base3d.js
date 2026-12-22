@@ -1,3 +1,4 @@
+import { rewardChest } from './rewardChest.js';
 import { makeVisit } from './pairIsland.js';
 import { resultProps } from './crownResult.js';
 import { atHome } from './gesture.js';
@@ -65,6 +66,7 @@ export function makeBase3d() {
   let sunY = 6; const isl = new T.Group(); scene.add(isl); batch(island(), isl);
   const pg = buildPenguin(true); pg.g.scale.setScalar(1.25); isl.add(pg.g);
   const props=resultProps(pg);
+  let treasure;
   const visit=makeVisit(isl,pg); let pixels=0, roomEl;
   const shops = makeShops(scene);
   const gardenFrame = garden(isl);
@@ -129,6 +131,10 @@ export function makeBase3d() {
     upd(dt, gear, pose = '') {
       t += dt; gardenFrame(active, t);
       for (const c of clouds) { c.visible = mode === 'pen'; c.position.x += c.userData.v * dt; if (c.position.x > 6) c.position.x = -6; }
+      const loot=mode==='pen' && pose==='reward';
+      if (loot) treasure ||= rewardChest(isl);
+      treasure?.(loot,dt); pg.g.visible=!loot;
+      if (loot) {isl.position.y=0;return;}
       if (mode === 'pen') {
         dress(pg, gear);
         // まばたき・首かしげ・持ち直しは game/poses.js。冒険の あとは すわる（tired）／ぴょんと はねて かかげる（cheer）

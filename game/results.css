@@ -83,3 +83,17 @@
 #base .choosing .rp[aria-pressed=true] .mt2{border-color:#ffda80;box-shadow:inset 0 0 0 2px #f4c46c}
 #base .choosing .rp[aria-pressed=true] .mt2:before{content:'✓';color:#292336;background:#ffdb85;width:18px;line-height:18px;border-radius:50%;font:bold 14px/18px sans-serif}
 #base .choosing .mt2 small{overflow-wrap:anywhere;overflow:hidden}
+#base .hbtns{position:relative}
+#base .hbtns .rsNews{position:absolute;bottom:calc(100% + 6px);right:0;display:flex;align-items:center;gap:5px;padding:0 10px;min-height:44px;color:#ffdf9a;font-size:14px}
+.hbtns .rsNews .gy{width:15px}
+#base .loot .mtiles{grid-template-columns:repeat(3,minmax(0,1fr));max-height:clamp(180px,36vh,360px);gap:9px}
+#base .loot .mt2{height:96px;padding:7px 3px}
+#base .loot .mt2 .ic{width:54px;height:54px}
+#base .loot .mt2 b{top:43px;right:6px}
+#base .loot .lb b{font-size:16px}
+#base .loot .mt2{animation:none}
+@media(prefers-reduced-motion:no-preference){
+ #base .loot.opening .mt2{animation-name:prizePop;animation-fill-mode:backwards;animation-duration:.36s;animation-timing-function:ease-out}
+ .uiQuiet #base .loot.opening .mt2{animation:none}
+}
+@keyframes prizePop{from{opacity:0;transform:translateY(-20px) scale(.65)}70%{transform:scale(1.04)}to{opacity:1;transform:none}}
