@@ -150,6 +150,7 @@
 - crownResult.js
 - difficulty.js：現在の絶対ロールで決める。開始位置との差は救済枠の判定だけに使う。
 - festival.js：抽選・拾い物・効果は冒険ごと。時間は戦闘のtickのみで進める。p13 で次元の核・大磁石・吸引も素材の拾得を相手に知らせる。
+- net/fest.js（p16）：ペアの 突発イベント。拾い物（強化の しるし・オーブ）は 計算する 側だけが 出して 番号つきで 写しへ（fg 出た・fx なくなった・fp 写しが 拾った）。しるしは 拾った 人だけに 効果・オーブと 核の 秒は 計算する 側の ゲージに 1回だけ。イベントの はじまり（fe・世界の祝福の 3つも）は 計算する 側が 決める。そろえ直しは 落とし物の 列に F・f の 行。festival.js の 口は made・taken・began・join／出す 場所は 2人の まわりを 交代で（who・outerTreasure.js の at）。点検 tools/pairFestival.py
 - outerTreasure.js は宝箱と強化を歩いて行ける外側へ。treasureView.js は両方の縁と宝箱の光・画面外の印。設定は data/tune.js の TREASURE と TOKEN_EDGE。詳細は docs/treasure.md。
 - festivalAllies.js：分身は装備した本人の模型を再利用し、味方の当たり判定は増やさない。
 - festivalAura.js：拾い物の残り時間と同じ時計。最大8粒、独立タイマー・ライト・乱数なし。

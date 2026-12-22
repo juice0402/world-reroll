@@ -16,6 +16,10 @@ import { burst } from './bits.js';
 import { audio,sfx } from './sound.js';
 import { allies,hideAllies,thunder } from './festivalAllies.js';
 import { hideFestival } from './festivalView.js';
+import * as FE from './net/fest.js';
+// ペア（game/net/fest.js）：拾い物と イベントの はじまりは 計算する 側だけが 決める（写し＝ctx.puppet は 出さず、届いた 物を 使う）。
+//   強化の しるしは 拾った 人だけに 効果・オーブの 秒は 計算する 側の ゲージに 1回だけ。出す 場所は 2人の まわりを 交代で（who）
+const who=n=>(ctx.marks?ctx.marks[n%2]:ctx.P).pos;
 
 export function clearFestival() {
   hideFestival(); hideAllies();
@@ -30,10 +34,11 @@ function reset(r) {
   if (ids.length) r.lastEvents=ids;
   ctx.fest={rnd,roll:r.roll,ids,t:0,active:{},ground:[],flights:[],
     nextPower:F.firstPower,cut:[],age:0,flash:0,chain:0,chainT:0,dropChest:r.roll===0||rnd()<F.chestRate,
-    nextWave:0,wave:0,nextMeteor:0,bolt:0,twin:0,scale:1,power:1,speed:1};
+    nextWave:0,wave:0,nextMeteor:0,bolt:0,twin:0,scale:1,power:1,speed:1,turn:0};
+  if (ctx.puppet) FE.join(ctx.fest);
 }
-function spot(s) {
-  const p=ctx.P.pos, a=s.rnd()*Math.PI*2;
+function spot(s,p=ctx.P.pos) {
+  const a=s.rnd()*Math.PI*2;
   for(let i=0;i<48;i++) {
     const angle=a+i*2.4,d=F.spawnRadius*(1-.12*(i%4));
     const x=p.x+Math.cos(angle)*d,z=p.z+Math.sin(angle)*d;
@@ -46,21 +51,20 @@ function rainbowChest(e) {
   e.festival='rainbow';
 }
 function summon(s,kind,n) {
+  if (ctx.puppet) return;   // 写しは わかせない（敵も 宝箱も 計算する 側から 届く）
   const chest=kind==='rainbow'||kind==='vault';
   const rainbow=kind==='rainbow'||s.active.rainbow;
-  const place=chest && !ctx.puppet ? treasurePicker(foes) : null;
+  const place=chest ? treasurePicker(foes) : null;
   let room=F.cap-foes.filter(e=>e.festival && e.hp>0 && !e.fall).length;
   for(let i=0;i<n && room>0;i++) {
-    // 写し側の宝箱は進行役から受信。以降のイベント抽選は両方で同じ回数だけ進める。
-    if (chest && ctx.puppet) { s.rnd(); continue; }
-    const p=chest?place(rainbow?'rainbow':'chest',s.rnd()):spot(s);
+    const p=chest?place(rainbow?'rainbow':'chest',s.rnd()):spot(s,who(s.roll+i));
     if (!p) continue;
     const {x,z,dim}=p, lord=Object.values(RESO)[i%Object.keys(RESO).length];
     const rare=kind==='beast'?Object.keys(FOES).filter(id=>FOES[id].rareRank===1):[];
     const id=kind==='kings'?lord.foe:kind==='thief'?'fennec':kind==='parade'?'bunny':
       kind==='beast'?(rare.length?rare[i%rare.length]:null)||['boar','bee','owlMage'][i%3]:kind==='rush'?'slime':'chest';
     const e=spawnFoe(id,dim,x,z,null,i*.065,true);
-    if (!e) continue;   // ペアの 写しの 側は わかせない
+    if (!e) continue;
     room--; e.festival=kind;
     if (kind==='kings') {e.prize=lord.mat;e.callT=Infinity;}
     if (id==='chest') {
@@ -71,24 +75,30 @@ function summon(s,kind,n) {
     if (!e.prize) e.pal={...e.pal,a:kind==='beast'?0xba76ff:0xffc343,w:0xfffabb};
   }
 }
-function token(s,id,p=treasurePicker(foes)(id,s.rnd())) {
+function token(s,id,p) {
+  if (ctx.puppet) return;
+  p??=treasurePicker(foes,null,who(s.roll+s.turn++))(id,s.rnd());
   if (!p) return;
   if (s.ground.length>=F.orbMax) {
     const i=s.ground.findIndex(o=>!o.id);
-    if (i>=0) flight(s,s.ground.splice(i,1)[0]);
-    else s.ground.shift();
+    const old=i>=0?s.ground.splice(i,1)[0]:s.ground.shift();
+    if (i>=0 && !old.to) flight(s,old);
+    FE.taken(s,old);
   }
-  s.ground.push({id,x:p.x,z:p.z,t:0});
+  const o={id,x:p.x,z:p.z,t:0};
+  s.ground.push(o);FE.made(s,o);
   ring(p.x,p.z,.1,1.4,.6,0xffdc72,.9);
 }
 function orb(s,x,z,rank) {
+  if (ctx.puppet) return;
   const sec=F.secondsByRank[rank];
   if (s.ground.length>=F.orbMax) {
-    const q=s.ground.find(o=>!o.id);
+    const q=s.ground.find(o=>!o.id&&!o.to);
     if (q) q.sec+=sec;
     return;
   }
-  s.ground.push({x,z,t:0,rank,sec});
+  const o={x,z,t:0,rank,sec};
+  s.ground.push(o);FE.made(s,o);
 }
 function attract(s) {
   for (const o of s.ground) if (!o.id) o.mag=true;
@@ -106,7 +116,7 @@ export function festivalKill(e) {
   if (e.prize) spawnItem(e.x,e.z,{id:e.prize,c:BOSS_MATS[e.prize]});
   if (['thief','beast','parade'].includes(kind)) spawnItem(e.x,e.z,DIMS[e.dim].rare,true,kind==='thief'?F.bonusDrops:1);
   if (rainbow) spawnItem(e.x,e.z,SPECIAL_MATS.starShard,true,F.gems);
-  if (!s || ctx.R.phase!=='hunt' || ctx.P.down) return;
+  if (!s || ctx.puppet || ctx.R.phase!=='hunt' || ctx.P.down) return;
   const a=s.active;
   const rank=s.rnd(), base=F.threshold.findIndex(v=>rank<v);
   const n=a.fever?F.fever:1;
@@ -122,17 +132,24 @@ function buff(s,id,duration) {
     s.active[id]=duration;
   }
 }
-export function beginEvent(s,ids) {
-  s.started=s.t; s.cut=ids.slice(); s.age=0;
+// ex・age：ペアの 写しが 計算する 側から 受けた「世界の祝福」の 3つと、始まってからの 秒（とちゅうから そろえた とき）
+export function beginEvent(s,ids,ex,age=0) {
+  const left=F.seconds-age;
+  s.started=s.t-age; s.cut=ids.slice(); s.age=0; s.ids=ids;
   for (const id of ids) {
-    buff(s,id,id==='phoenix'?Infinity:F.seconds);
+    buff(s,id,id==='phoenix'?Infinity:left);
     if (id==='blessing') {
-      const choices=POOLS[1].filter(k=>!ids.includes(k)&&k!=='phoenix');
-      for(let i=0;i<3;i++) buff(s,choices.splice(Math.floor(s.rnd()*choices.length),1)[0],F.seconds);
+      if (!ex) {
+        const choices=POOLS[1].filter(k=>!ids.includes(k)&&k!=='phoenix');
+        ex=[];
+        for(let i=0;i<3;i++) ex.push(choices.splice(Math.floor(s.rnd()*choices.length),1)[0]);
+      }
+      for (const k of ex) buff(s,k,left);
     }
     if (id==='rainbow'||id==='vault') summon(s,id,F.chestCount);
     if (id!=='rush' && F.packs[id]) summon(s,id,F.packs[id]);
   }
+  s.bless=ex;FE.began(s,ids,ex);
   if (s.active.rainbow) for(const e of foes) if(e.d.loot) rainbowChest(e);
   const p=ctx.P.pos;
   ring(p.x,p.z,.35,5,.68,0x63fff0,.85);
@@ -162,10 +179,11 @@ function collect(s,dt) {
   if (s.active.pull) attract(s);
   for (let i=s.ground.length-1;i>=0;i--) {
     const o=s.ground[i]; o.t+=dt;
-    const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz);
+    const q=o.to?.on?o.to.pos:p;   // ペア：相手が 拾った オーブは 相手へ 飛ぶ
+    const dx=q.x-o.x,dz=q.z-o.z,d=Math.hypot(dx,dz);
     if (o.id) {
       if (d>F.collect || o.t<TREASURE.collectDelay) continue;
-      pickup(s,o);
+      pickup(s,o);FE.taken(s,o);
     } else {
       if (o.t<.18) continue;
       if (d<F.magnet+ctx.B.S.magnet) o.mag=true;
@@ -174,7 +192,7 @@ function collect(s,dt) {
         const v=Math.min(1,dt*F.attract/d);
         o.x+=dx*v;o.z+=dz*v;continue;
       }
-      flight(s,o);
+      if (!o.to) {flight(s,o);FE.taken(s,o);}
     }
     s.ground.splice(i,1);
   }
@@ -185,7 +203,7 @@ function collect(s,dt) {
     if (o.t>=F.fly) {sum+=o.sec;s.flights.splice(i,1);}
   }
   if (sum) {
-    ctx.R.gauge=Math.min(1,ctx.R.gauge+sum/TUNE.gaugeSec);
+    if (!ctx.puppet) ctx.R.gauge=Math.min(1,ctx.R.gauge+sum/TUNE.gaugeSec);   // 写しの ゲージは 計算する 側から 届く
     s.saved=(s.flash>0?s.saved:0)+sum; s.flash=.62;
     s.chain=s.chainT>0?Math.min(7,s.chain+1):0;s.chainT=.45;
     const f=523*2**(s.chain/7);
@@ -199,23 +217,24 @@ function effects(s,dt) {
   s.power=(a.power?F.power:1)*(a.echo?F.echoAtk:1);
   if (a.rapidSp) p.spT=Math.max(0,p.spT-(F.sp-1)*dt);
   if (a.rain||a.echo) p.hp=Math.min(p.max,p.hp+p.max*dt*((a.rain?F.regen:0)+(a.echo?F.echoHeal:0)));
-  if (a.torrent) ctx.R.gauge=Math.min(1,ctx.R.gauge+(F.torrent-1)*dt/TUNE.gaugeSec);
+  if (a.torrent && !ctx.puppet) ctx.R.gauge=Math.min(1,ctx.R.gauge+(F.torrent-1)*dt/TUNE.gaugeSec);
   if (a.thunder && (s.bolt-=dt)<=0) {thunder();s.bolt=F.thunderGap;}
   if (a.twins) allies(s,dt); else hideAllies();
-  if (a.meteor && s.t>=s.nextMeteor) {
+  if (a.meteor && !ctx.puppet && s.t>=s.nextMeteor) {
     s.nextMeteor=s.t+F.rainGap;
-    const q=spot(s); if(q) {spawnItem(q.x,q.z,SPECIAL_MATS.starShard);ring(q.x,q.z,1.4,.2,.6,0xffdf71,1);}
+    const q=spot(s,who(s.roll+s.turn++)); if(q) {spawnItem(q.x,q.z,SPECIAL_MATS.starShard);ring(q.x,q.z,1.4,.2,.6,0xffdf71,1);}
   }
   const elapsed=s.t-(s.started||0);
   if (a.rush && s.wave<F.waves && elapsed>=s.nextWave) {
     summon(s,'rush',F.perWave);s.wave++;s.nextWave+=F.waveGap;
   }
   if (a.rush && !s.magnet && elapsed>=F.magnetAt) {token(s,'magnet');s.magnet=true;}
-  if (a.thief || a.parade) for(const e of foes) {
+  if ((a.thief || a.parade) && !ctx.puppet) for(const e of foes) {
     if (e.hp<=0||e.fall||e.drop>0||e.frz>0) continue;
     if (e.festival!=='thief' && e.festival!=='parade') continue;
     if (!a[e.festival]) continue;
-    const angle=e.festival==='thief'?Math.atan2(e.z-p.pos.z,e.x-p.pos.x):e.seed*Math.PI*2;
+    const m=ctx.marks?.[1].pos, q=m && Math.hypot(e.x-m.x,e.z-m.z)<Math.hypot(e.x-p.pos.x,e.z-p.pos.z)?m:p.pos;   // 近い ほうの 人から 逃げる
+    const angle=e.festival==='thief'?Math.atan2(e.z-q.z,e.x-q.x):e.seed*Math.PI*2;
     e.kx=F.speed*Math.cos(angle)-e.vx;e.kz=F.speed*Math.sin(angle)-e.vz;
     e.cd=1;
   }
@@ -232,7 +251,11 @@ export function updFestival(dt) {
   s.t+=dt;s.age+=dt;s.noticeT=Math.max(0,(s.noticeT||0)-dt);
   while(s.notices?.length && s.t-s.notices[0].start>=FEST_UI.life)s.notices.shift();
   for (const k in s.active) if ((s.active[k]-=dt)<=0) delete s.active[k];
-  if (s.ids.length && !s.started && s.t>=F.delay) beginEvent(s,s.ids);
+  if (ctx.puppet) {
+    // 始めるのは 計算する 側の 知らせで。「前の ロールと かぶらない」の 控えも 実際に 始まった 中身に 合わせる（あとで 引きついでも 同じ 抽選に）
+    if (s.begin && s.started==null) { r.lastEvents=s.begin.ids; beginEvent(s,s.begin.ids,s.begin.ex,s.begin.age); }
+    s.begin=null;
+  } else if (s.ids.length && s.started==null && s.t>=F.delay) beginEvent(s,s.ids);
   if (s.dropChest && s.t>=F.chestAt) {summon(s,'vault',1);s.dropChest=false;}
   if (s.t>=s.nextPower) {
     const list=['rapid','power','rain','thunder'];
