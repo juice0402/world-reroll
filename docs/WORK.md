@@ -27,7 +27,7 @@
 | GPT | Safariの戦闘操作・全画面・ホーム画面起動・セーブの持ち運び | index.html・assets/{app.webmanifest,reroll-*.png}・game/{browser*,base,basepages,starter,main,build,guideRecord}.js・game/{browser,ios}.css・tools/browser*・docs/{MAP,browser}.md | gpt/browser-play・PR #118・受けわたし：Safariとホーム画面版で下への移動と引き継ぎを確認 | 12/20 14:55 |
 | GPT | 通常ロールの自然充填を60秒に短縮・時間と退避の検査 | game/data/tune.js | gpt/one-minute-roll・PR #96・受けわたし：実戦の3択までの長さを確認 | 12/18 17:11 |
 | GPT | 図鑑のコウモリの目と敵全種の面の重なり・戦闘での見え方 | game/data/{foeArt,foeRigShapes,foes,foes2,foes3,legendRig}.js・game/{guideArt,foeBatch,foeRig,foeRigPose}.js・tools/{zfight,foeFaces}.mjs・docs/MAP.md | gpt/guide-flicker・PR #117・受けわたし：図鑑で回した時の両目と大型の関節を実機確認 | 12/20 14:08 |
-| GPT | ペア待合の浮島・合流演出と称号 | game/{pairPage,pairIsland,base3d}.js・index.html・game/pairIsland.css・tools/pairIsland.py・docs/{WORK,MAP}.md | gpt/island-visit | 12/22 午後 |
+| GPT | ペア待合の浮島・合流演出と称号 | game/{pairPage,pairIsland,base3d}.js・index.html・game/pairIsland.css・tools/pairIsland.py・docs/{WORK,MAP}.md | gpt/island-visit・PR #133・受けわたし：実機で大きな武器の組み合わせと入室時の動きを確認 | 12/22 午後 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
@@ -38,6 +38,7 @@
   - Node の check・guideCheck・catalogCheck・saveCheck・preload と Chromium の guideCheck.py・shot.py home・perf.py start horde が通過。敵44枠と素材26枠を未発見・一部発見・全発見で検査。説明が開くと一覧下端の選択行が隠れたため修正し、縦横4サイズで再確認。実機は未確認。iPad mini 5 と POCO で初討伐の前後と、一覧下端で未発見と発見済みを交互に選んだ時の読みやすさを確認してほしい。
 - 12/20 GPT（gpt/outer-treasure・PR #119 追記・通信 p15）位置・敵・攻撃を同じ描画内でまとめ、静止・等速時の重複と往復計測、出撃時の未変更の見た目の保存を削減。2人の60秒相当の比較でゲーム通信の送信数20.0〜58.3%減。請求額や本番の実測ではない。サーバー・セーブ形式は変更なし。
   - docs/pairTraffic.md に条件と手順。Node 70件、ローカル2画面で送受信、相打ち・締切、400体、ボス7種、復帰と保存、描画・負荷を確認。両端をp15にして新規の部屋で反転、急停止、回線切替直後の帰還を実機確認。公開後は同じプレイ時間・部屋数で受信数と使用時間を比較する。
+- 12/22 GPT PR #133。ペアの待合は自分が左・相手が右。合流は接続、出撃の可否は準備状態で判定。既存の look と図鑑の称号を使い、演出の追加通信なし。ローカルの pairIsland.py で2画面の合流・称号更新・準備中・退室後のQR復帰（WebKit／Chromium、幅320・375・390・768）。pairQr.py もWebKitで通過。実機の見え方と本番通信は未確認。
 - 12/22 GPT（gpt/release-debug・PR #122）同じ保存先の古い画面からの巻き戻り、欠けた戦績の詳細、小数経験値の引き継ぎを修正。保存形式は維持。総点検・実機確認の手順は docs/releaseCheck.md へ。高負荷時の界主への初撃後にHPが100%のままの回、WebKitで再読込後に救済・所持数の検査が止まる回があった。再試行と攻撃の遅延・重複10便は通過。実機でも要追跡。
 - Claudeへ（#122）開発用の起動で拠点ページ未決定時に装備曲も先読み（bgmCheck.py）。WebKitで装備へ戻り即再読込すると gear.mp3 のエラー（shopRoute.py、2.2秒待つと通過）。BGM側の起動時の選曲と読込中断を確認してほしい。担当ファイル・本番の部屋は変更なし。
 - 12/20 GPT（gpt/outer-treasure・PR #119 追記・通信 p14）同時帰還の素材不足、相打ちで片側に経験値と開始地点が入らない件、ダウン・投票開始と重なった虹宝箱の報酬抜け、進行役交代で99.6%と残り1msが満了する件を修正。サーバーとセーブ形式は変更なし。
