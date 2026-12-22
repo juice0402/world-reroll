@@ -87,14 +87,15 @@ export function resPage() {
   // 旧版の素材も選択可能にし、名前が未登録でも確定を妨げない。
   if (P) for (const k of Object.keys(P.bag)) if (P.bag[k]>0 && !choices.includes(k)) choices.push(k);
   const sel=(UI.rsel||[]).filter(m=>choices.includes(m));
-  const limit=Math.min(P?.slots||0,choices.length), left=choices.length-sel.length;
+  const limit=Math.min(P?.slots||0,choices.length);
   const disabled=limit>0 && !sel.length;
-  const label=disabled?U.rescueEmpty:UI.rArm?fill(U.rescueAsk,{n:left}):fill(U.rescueKeep,{a:sel.length});
-  const body = P ? `<div class="lb c"><i></i><b>${fill(U.rescueT,{a:sel.length,n:limit})}</b><i></i></div>
-      <p class="st c">${U.rescueNote}</p>
+  const count=P?0:unlockedNow().length;
+  const news=P?'':shopNews(r);
+  const prizes=count?`<button type="button" class="glass rsPrizes" data-prizes><small>獲得称号</small><b>${count}件</b>${GY.next}</button>`:'';
+  const notices=news||prizes?`<div class="rsNotices">${news}${prizes}</div>`:'';
+  const body = P ? `<div class="lb c" role="status"><i></i><b>${fill(U.rescueT,{a:sel.length,n:limit})}</b><i></i></div>
       <div class="mtiles">${choices.map((m,i)=>`<button type="button" class="rp" aria-pressed="${sel.includes(m)}" data-a="rpick" data-k="${esc(m)}">${tile(m,P.bag[m],i,sel.includes(m)?' sel':' dim')}</button>`).join('')}</div>
-      <p class="resCount" role="status">${sel.length<limit?fill(U.rescueMore,{n:limit-sel.length})+'　':''}<b>${left?fill(U.rescueLoss,{n:left}):U.rescueAll}</b></p>
-      <button type="button" class="gold${UI.rArm?' arm':''}" data-a="rkeep" ${disabled?'disabled':''}>${label}</button>`
+      <button type="button" class="gold${UI.rArm?' arm':''}" data-a="rkeep" ${disabled?'disabled':''}>${UI.rArm?U.rescueAsk:U.rescueKeep}</button>`
     : `<div class="lb c"><i></i><b>${U.matsGot}${mats.length?'　'+mats.length+'種 ・ '+mats.reduce((a,m)=>a+bag[m],0)+'個':''}</b><i></i></div>
       ${mats.length ? `<div class="mtiles">${mats.map((m, i) => tile(m, bag[m], i)).join('')}</div>` : `<p class="st c">${U.noMatsGot}</p>`}
       <p class="st c note">${r.ok ? U.resNoteOk : r.slots ? fill(U.resNoteLost, { n: r.went || 0 }) : U.resNoteNone}</p>
@@ -102,7 +103,6 @@ export function resPage() {
       <div class="drow">${pairedResult() ? `<button type="button" class="glass" id="pairResume" data-a="resumeRoom">${U.pResume}</button>` : `<button type="button" class="glass" data-a="solo">${U.again}</button>`}<button type="button" class="gold" data-a="home">${U.backHome}</button></div>`;
   return `${ceremony(r,r.ok?U.resOk:U.resT,LOGO)}
     <div class="pnl rsPanel${P?' choosing':''}"><div class="big3 card"><span><small>${U.reachR}</small><b>${r.roll}</b></span><span><small>${U.killsT}</small><b>${r.kills}</b></span><span><small>${U.ptsGot}</small><b>${r.pts || 0}</b></span></div>
-      ${P?'':shopNews(r)+itinerary(r)}
-      ${unlockedNow().length ? `<button type="button" class="glass rsPrizes" data-prizes><small>✦ 称号獲得</small><b>${unlockedNow().join('・')}</b>${GY.next}</button>` : ''}
+      ${P?'':itinerary(r)+notices}
       ${body}</div>`;
 }
