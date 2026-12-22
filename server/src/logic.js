@@ -24,7 +24,7 @@ export function cleanLook(look) {
 
 // 入る：同じ 合鍵なら 同じ 席に もどる（版が 同じ ときだけ）。あいていれば 座る。版が 先の 人と ちがえば 入れない
 // done＝その 人が もう 終えた（ことわった）冒険の 番号：切れて いる 間に 終えた 知らせが 届かなくても、ここで 合う
-export function join(room, { key, ver, look, ready, done }, now) {
+export function join(room, { key, ver, look, ready, done, home }, now) {
   if (typeof key !== 'string' || key.length < 16 || key.length > 64) return { err: 'key' };
   let seat = room.seats.findIndex(s => s && s.key === key);
   if (seat < 0) {
@@ -40,7 +40,10 @@ export function join(room, { key, ver, look, ready, done }, now) {
   const s = room.seats[seat];
   if (s.ver !== ver) return { err: 'ver' };
   room.seen = now; s.on = true; s.ready = !!ready; if (look) s.look = cleanLook(look);
-  if (s.run && Math.floor(+done) >= s.run) s.run = 0;
+  if (s.run && Math.floor(+done) >= s.run) {
+    if (home === s.run && done === s.run) rememberHome(room,seat);
+    s.run = 0;
+  }
   if (s.run && s.run === room.run) room.phase = 'run';   // まだ その 冒険に いる 人が もどった
   settle(room);
   return { seat, fresh: false };
@@ -68,15 +71,27 @@ export function go(room, seat, { seed, start }, now) {
   if (!room.seats.every(s => s && s.on && s.ready)) return { err: 'wait' };
   seed = Math.floor(+seed); start = Math.floor(+start) || 0;
   if (!(seed >= 1 && seed < 1e9) || start < 0 || start > 9990 || start % 10) return { err: 'arg' };
+  delete room.home;
   Object.assign(room, { phase: 'run', seed, start, run: room.run + 1, seen: now });
   room.seats.forEach(s => { s.run = room.run; s.ready = false; });   // 待つ 画面に もどったら、また 知らせて もらう
   return { ok: true };
 }
 
+// 切断したゲストの席が空いても、同じ冒険の本人にだけ帰還結果を返す。
+// 合鍵は部屋の外に出さず、次の出撃で破棄する。
+function rememberHome(room,seat) {
+  const peer=room.seats[1-seat];
+  if (room.phase==='run' && peer?.run===room.run && room.seats[seat]?.run===room.run)
+    room.home={run:room.run,key:peer.key};
+}
 // 冒険を 終えた（か、出撃を ことわった）：その 人だけ 冒険から ぬける。番号が ちがう 知らせは 何も しない
-export function end(room, seat, run, now) {
+export function end(room, seat, run, now, home=false) {
   const s = room.seats[seat]; if (!s) return { err: 'seat' };
-  room.seen = now; if (s.run && s.run === Math.floor(+run)) s.run = 0;
+  room.seen = now;
+  if (s.run && s.run === Math.floor(+run)) {
+    if (home && run===s.run) rememberHome(room,seat);
+    s.run = 0;
+  }
   settle(room);
   return { ok: true };
 }
@@ -99,6 +114,7 @@ export const nextSweep = (room, now) => empty(room) ? Math.max(now + 1000, room.
 
 // 相手へ 見せる 形（合鍵は 出さない）
 export function view(room, you) {
-  return { t: 'room', code: room.code, you, host: room.host, phase: room.phase, seed: room.seed, start: room.start, run: room.run,
+  const receipt=room.home && room.home.run===room.run && room.home.key===room.seats[you]?.key;
+  return { ...(receipt?{home:room.run}:{}), t: 'room', code: room.code, you, host: room.host, phase: room.phase, seed: room.seed, start: room.start, run: room.run,
     seats: room.seats.map(s => s ? { on: s.on, look: s.look, ready: !!s.ready, run: s.run || 0 } : null) };
 }

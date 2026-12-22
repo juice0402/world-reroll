@@ -20,6 +20,7 @@ function myKey() {   // この タブの 合鍵（つなぎ直しても 同じ �
 
 const fresh = () => ({ code: '', you: -1, host: 0, phase: 'lobby', seats: [null, null], seed: 0, start: 0, run: 0, on: false, busy: false, err: '' });
 let ws = null, tries = 0, timer = 0, look = {}, rx = 0, lostAt = 0, wait = false, done = 0, cur = 0;
+let homeRun = 0;
 let readingRoom = false, sentLook = '';
 export const link = { s: fresh(), onChange: null, onGo: null, onNo: null, onPos: null, onWorld: null, onBin: null,
   inRoom: () => !!link.s.code,
@@ -34,7 +35,8 @@ export const link = { s: fresh(), onChange: null, onGo: null, onNo: null, onPos:
   leave() { send({ t: 'leave' }); resetConnection(); set(fresh()); },
   ready(v) { v = !!v; if (v === wait) return; wait = v; if (!readingRoom) send({ t: 'ready', v: v ? 1 : 0 }); },
   go(seed, start) { link.ready(true); send({ t: 'go', seed, start }); },
-  end(run = cur, no = false) { if (!(run > 0)) return; if (run > done) done = run; if (cur === run) { cur = 0; clearPosition(); } send(no ? { t: 'end', run, no: 1 } : { t: 'end', run }); },   // 冒険を 終えた（no＝出撃を ことわった）。届かなくても、つなぎ直しの あいさつ（done）で 伝わる
+  markHome(run) { if (run && run===cur) homeRun=run; },
+  end(run = cur, no = false) { if (!(run > 0)) return; if (run > done) done = run; if (cur === run) { cur = 0; clearPosition(); } send(no ? { t: 'end', run, no: 1 } : { t: 'end', run, ...(homeRun===run?{home:1}:{}) }); },   // 冒険を 終えた（no＝出撃を ことわった）。届かなくても、つなぎ直しの あいさつ（done）で 伝わる
   cur: () => cur,   // いま 入って いる 冒険の 番号（0＝入って いない）
   look(l) {
     look = l;
@@ -143,7 +145,7 @@ function resetConnection() {
   pending?.abort(); pending = offline = null;
   const old = ws; ws = null;
   try { old?.close(1000); } catch {}
-  done = cur = tries = lostAt = link.rtt = 0;
+  homeRun = done = cur = tries = lostAt = link.rtt = 0;
 }
 // 入室前のHTTPにも接続期限を適用。取り消した後の返事で次の部屋を上書きしない。
 async function request(create) {
@@ -178,7 +180,7 @@ function connect() {
   w.onopen = () => {
     if (ws !== w) return;
     sentLook = JSON.stringify(look);
-    send({ t: 'hello', key: myKey(), ver: NET.ver, look, ready: wait ? 1 : 0, done });
+    send({ t: 'hello', key: myKey(), ver: NET.ver, look, ready: wait ? 1 : 0, done, ...(homeRun && homeRun===done?{home:homeRun}:{}) });
   };
   w.onmessage = e => {
     if (ws !== w) return;
@@ -211,7 +213,8 @@ function connect() {
       // 入室時は画面側でも待機を更新し、出撃時は部屋が先に解除する。最終差分を1回だけ返す。
       readingRoom = true;
       try {
-        const { t, ...r } = m; set({ ...r, on: true, busy: false, err: '' });
+        const { t, home, ...r } = m; set({ ...r, on: true, busy: false, err: '' });
+        if (cur && home===cur && m.run===cur) link.onHome?.(cur);
         if (back && link.mate()?.on) link.onRejoin?.();
         offer();
       } finally { readingRoom = false; }

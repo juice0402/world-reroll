@@ -3,7 +3,7 @@ const loc = typeof location === 'undefined' ? null : location;
 export const NET = {
   show: !!loc && /[?&]net=1/.test(loc.search),   // ?net=1：通信の 札を 出す（おくれ・ゆれ・往復）
   api: 'https://reroll-api.juice-juice-0402.workers.dev',   // 部屋の サーバー（試しの ページが 同じ 場所に あるときは そこを 使う）
-  ver: 'p20',          // 通信の 版：送る 中身や 戦いの 計算を 変えたら 上げる（ちがう 版どうしは 入れない）
+  ver: 'p21',          // 通信の 版：送る 中身や 戦いの 計算を 変えたら 上げる（ちがう 版どうしは 入れない）
   batchBytes: 12000,   // 部屋の LIMIT.passBytes まで。同じこまの便だけをまとめる
   idleRepeat: 1,       // 姿勢も位置も同じ間の再通知（秒）。相手をかくす lost より短く
   strideError: .015,   // 等速移動で1便だけ省ける予測との差（マス）

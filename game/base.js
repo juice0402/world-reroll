@@ -176,6 +176,7 @@ let previewGear;
 const PAGES = { starter: starterPage, diff: diffPage, res: resPage, home: homePage, gear: gearPage, chg: chgPage, det: detPage, cus: cusPage, tree: treePage, shop: shopPage, go: goPage, pair: pairPage, set: setPage };
 let action = null, lastShop;
 export function render() {
+  if (SAVE.pend && UI.page !== 'res') { UI.page='res'; hist=[]; }
   if (lastPage === 'shop' && (UI.page !== 'shop' || lastShop !== UI.shop)) leaveAtelier();
   lastShop = UI.shop;
   const p = UI.page, b = $('base'); b.dataset.p = p; b.dataset.shop = UI.shop; b.dataset.forge = p === 'shop' && UI.shop === 'smith' ? 'yes' : 'no'; $('app').classList.toggle('athome', p === 'home');
@@ -188,7 +189,7 @@ export function render() {
   }
   if (p === 'gear') $('bX').insertAdjacentHTML('afterbegin', `<button type="button" class="mini" data-a="presets">${GY.redo}<span>${U.presetT}</span></button>`);
   // 同じ ページ・同じ タブで えらび直す ときは 一覧の 送り位置を そのまま（下の 品を えらんでも 先頭に もどらない）
-  const pg = $('bpage'), SC = '.scroll,.pnl,.arow,#sList', key = [p, UI.shop, UI.tab, UI.wk, UI.slot, UI.hole].join(':');
+  const pg = $('bpage'), SC = '.scroll,.pnl,.arow,#sList,.choosing .mtiles', key = [p, UI.shop, UI.tab, UI.wk, UI.slot, UI.hole].join(':');
   const keep = key === lastKey ? [...pg.querySelectorAll(SC)].map(e => [e.scrollTop, e.scrollLeft]) : null, top = b.scrollTop;
   pg.innerHTML = PAGES[p]();
   if (p === 'starter') previewGear = { ...SAVE.gear, weapon: starterShow(pg) };
@@ -310,7 +311,9 @@ function onClick(e) {
 // 救済枠：えらんだ 素材を 持ちかえる（えらべる 数より 少ない ときは もう一度 押して 確定・えらばなかった 物は なくなる）
 function keepRescue(btn) {
   const P = SAVE.pend; if (!P) return; const s = (UI.rsel || []).filter(m => P.bag[m]);
-  const short = s.length < Math.min(P.slots, Object.keys(P.bag).length);
+  const available=Object.values(P.bag).filter(n=>n>0).length;
+  if (!s.length && available) return;
+  const short = s.length < Math.min(P.slots, available);
   if (short) { const r = arm2(UI, 'rArm'); if (r === 'arm') { sfx('warn'); render(); } if (r !== 'go') return; }   // 連打では 決まらない（素材を なくさない）
   UI.rArm=0;
   if (!saveRescue(s)) { sfx('hurt'); toast(U.saveRetry); render(); return; }

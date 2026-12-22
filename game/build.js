@@ -103,7 +103,7 @@ export function unlock(id,onSaveError) {
 // 救済も、書き込めたときだけ反映。戦績に結びついた今回の記録はそのまま使う。
 export function saveRescue(ids) {
   const P=SAVE.pend;
-  if (!P || ids.length>P.slots || new Set(ids).size!==ids.length) return false;
+  if (!P || (!ids.length && Object.values(P.bag).some(n=>n>0)) || ids.length>P.slots || new Set(ids).size!==ids.length) return false;
   const mats={...SAVE.mats}, bag={}, lost={...P.bag};
   let got=0;
   for (const id of ids) {

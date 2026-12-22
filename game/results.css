@@ -80,3 +80,9 @@
 .rsReport .sr span{white-space:normal;overflow-wrap:anywhere}
 .rsReport .sr b{margin-left:auto;white-space:normal;text-align:right}
 .rsHit{padding-bottom:7px;background:linear-gradient(90deg,#efc27c var(--share),#ffffff16 var(--share)) left bottom/100% 3px no-repeat}
+#base .choosing .resCount{margin:2px 0;text-align:center;font-size:12px;line-height:1.6;color:#ffe5a6}
+#base .choosing .resCount b{color:#ffd1bd;white-space:nowrap}
+#base .choosing [data-a=rkeep]:disabled{background:#394050;color:#d3d8e3;border-color:#697083;box-shadow:none;text-shadow:none;cursor:default;opacity:1}
+#base .choosing .rp[aria-pressed=true] .mt2{border-color:#ffda80;box-shadow:inset 0 0 0 2px #f4c46c}
+#base .choosing .rp[aria-pressed=true] .mt2:before{content:'✓';color:#292336;background:#ffdb85;width:18px;line-height:18px;border-radius:50%;font:bold 14px/18px sans-serif}
+#base .choosing .mt2 small{overflow-wrap:anywhere;overflow:hidden}
