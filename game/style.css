@@ -146,3 +146,23 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #portalArrow i::after{content:'';position:absolute;left:28px;top:8px;border:7px solid transparent;border-left:11px solid #ffd27a;filter:drop-shadow(0 0 3px rgba(0,0,0,.4))}
 #portalArrow b{position:absolute;left:-30px;top:16px;width:60px;text-align:center;font-size:12px;font-weight:800;color:#fff3cf;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 #app.inbase #portalArrow{display:none}
+
+/* 琥珀の必殺札、氷色の味方。背景のぼかしや全面レイヤーは使わない */
+#partner,#charged,.foeName{position:absolute;left:0;top:0;pointer-events:none;z-index:2;white-space:nowrap}
+#app.inbase :is(#partner,#charged,.foeName){display:none}
+#charged,.foeName{border:1px solid currentColor;border-radius:4px;padding:2px 6px;color:#ffe393;background:#271d18e8;font:bold 11px/1.2 sans-serif;box-shadow:0 2px #21181160}
+#charged{margin-left:-26px;width:52px;text-align:center;background:#593614;color:#ffeb93}
+.foeName{translate:-50% -100%;max-width:42vw;overflow:hidden;text-overflow:ellipsis}
+.foeName.rare{background:#312441ed;color:#e7bcff}
+.foeName.reso{background:#492c24ed;color:#ffb68d}
+.foeName.far{border:none;box-shadow:none;background:none;font-size:18px;text-shadow:0 1px 3px #211811;translate:-50% -50%}
+#partner{--ice:#83efff;width:46px;height:7px;margin:-4px 0 0 -23px;padding:1px;border:1px solid #eefaffaa;border-radius:5px;background:#172e38;box-shadow:0 1px 3px #151e22aa}
+#partner i{display:block;height:100%;border-radius:3px;transform-origin:left;transform:scaleX(var(--life));background:var(--ice)}
+#partner b,#partner em{display:none}
+#partner.outside{width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;background:conic-gradient(var(--ice) calc(var(--life)*1turn),#293843 0)}
+#partner.outside i{display:none}
+#partner.outside b{display:block;position:absolute;inset:3px;border-radius:50%;background:radial-gradient(circle at 36% 51%,#16263a 1.5px,transparent 2px),radial-gradient(circle at 64% 51%,#16263a 1.5px,transparent 2px),radial-gradient(ellipse at 50% 65%,#ffad39 3px,transparent 4px),radial-gradient(ellipse at 50% 78%,#fff8e8 58%,#20364c 60%)}
+#partner.outside em{display:block;position:absolute;inset:0}
+#partner.outside em:after{content:'';position:absolute;left:33px;top:9px;border:6px solid transparent;border-left:8px solid var(--ice)}
+#partner.rescue{--ice:#ffa89c;background:#a82f25;border-color:#fff3dd}
+#partner.rescue:after{content:'✚';position:absolute;color:#fff9ea;background:#ae3729;font: bold 14px/18px sans-serif;text-align:center;width:18px;border-radius:50%;left:50%;top:50%;translate:-50% -50%}

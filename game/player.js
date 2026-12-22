@@ -1,3 +1,5 @@
+import { BATTLE } from './data/battle/tune.js';
+import { returning } from './returning.js';
 import { finishPose } from './skillStage.js';
 import { battleGesture } from './gesture.js';
 // 主人公の ペンギン：あるく（スティックか 長押しの 向き）・体力と バリア・たおれる・必殺技が 使えるときの 光
@@ -25,6 +27,26 @@ function ringTex() {
   g.strokeStyle = 'rgba(255,250,235,.85)'; g.lineWidth = 4; g.beginPath(); g.arc(32, 32, 27, 0, Math.PI * 2); g.stroke();
   return new T.CanvasTexture(c);
 }
+// 足元の既存の板1枚を使い、残量の段階が変わった時だけ64pxの絵を更新。
+function updateCharge(P,ready){
+  const ring=P.chargeRing, mat=ring.material, steps=BATTLE.chargeSteps;
+  const s=returning()?0:ready?steps:Math.max(0,Math.min(steps-1,Math.floor(steps*(1-P.spT/ctx.B.spCd))));
+  if(ring.step!==s){
+    ring.step=s;
+    const g=mat.map.image.getContext('2d');
+    g.clearRect(0,0,64,64);
+    g.strokeStyle='#fffbe1'; g.lineWidth=2;
+    g.beginPath(); g.arc(32,32,27,0,Math.PI*2); g.stroke();
+    if(s>0){
+      g.lineWidth=ready?7:5; g.strokeStyle=ready?'#ffbf26':'#ffe28e';
+      g.beginPath(); g.arc(32,32,27,-Math.PI/2,2*Math.PI*s/steps-Math.PI/2); g.stroke();
+    }
+    mat.map.needsUpdate=true;
+  }
+  const pulse=ready&&!ctx.lite?Math.sin(ctx.t*5):0;
+  mat.opacity=ready ? .88+.12*pulse:.72;
+  ring.scale.setScalar(ready?1.26+.07*pulse:1);
+}
 const sprite = (tex, s, y, op) => { const m = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: op })); m.scale.set(s, s, 1); m.position.y = y; m.visible = false; return m; };
 
 export function makePlayer() {
@@ -34,7 +56,7 @@ export function makePlayer() {
   const ring = new T.Mesh(new T.PlaneGeometry(1.3, 1.3), new T.MeshBasicMaterial({ map: ringTex(), transparent: true, depthWrite: false, opacity: .55 }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = .15; ring.renderOrder = 5; g.add(ring);   // 地面の でこぼこの 上
   ctx.scene.add(g);
-  const P = Object.assign(pg, { glow, bub, pos: g.position, face: 0, hp: 100, max: 100, bar: 0, iT: 0, hurtT: 9, down: false, downT: 0, why: '', vy: 0,
+  const P = Object.assign(pg, { chargeRing:ring, glow, bub, pos: g.position, face: 0, hp: 100, max: 100, bar: 0, iT: 0, hurtT: 9, down: false, downT: 0, why: '', vy: 0,
     atkT: 0, aim: 0, aimT: 9, swing: 0, spT: 0, spCut: 0, galeT: 0, ready: false, moving: false, dirI: -1, walkT: 0, ch: 0, turnV: 0, guardT: 0, spW: 0, spR: 9, side: 0, mom: 0, ramT: 0 });
   ctx.P = P; return P;
 }
@@ -43,7 +65,7 @@ export function makePlayer() {
 export function applyLook() {
   const P = ctx.P, B = ctx.B, k = P.max ? P.hp / P.max : 1;
   dress(P, B.gear);
-  P.max = B.S.hp; P.hp = Math.max(1, P.max * k); P.bar = Math.min(P.bar, P.max);
+  P.max = B.S.hp; P.hp = Math.max(1, P.max * k); P.bar = Math.min(P.bar, P.max * BATTLE.shield);
 }
 
 // もう一度（体力・向き・場所を もとに）
@@ -79,8 +101,8 @@ export function updPlayer(dt) {
     P.glow.visible = false; P.bub.set(0); return;
   }
   P.iT = Math.max(0, P.iT - dt); P.hurtT += dt; P.aimT += dt;
-  if (P.hurtT > 2.5) P.hp = Math.min(P.max, P.hp + TUNE.regen * S.heal / 10 * dt);
-  const zb = zoneBuff(); if (zb && zb.regen) P.hp = Math.min(P.max, P.hp + zb.regen * dt);   // 癒やしの聖域
+  if (P.hurtT > BATTLE.rest) P.hp = Math.min(P.max, P.hp + TUNE.regen * BATTLE.regen * dt);
+  const zb = zoneBuff(); if (zb && zb.regen) P.hp = Math.min(P.max, P.hp + zb.regen * BATTLE.heal * dt);   // 癒やしの聖域
   const v = ctx.hold.vec(); P.moving = !!v.m; P.dirI = v.i; P.dirA = v.a;
   let mx = 0, mz = 0;
   const spd = S.mspd / 100 * (P.galeT > 0 ? 1.7 : 1) * (P.slowK || 1);   // 速さの 倍（歩はばと 足の 速さ・game/poses.js）
@@ -97,12 +119,13 @@ export function updPlayer(dt) {
   P.guardT = Math.max(0, P.guardT - dt); P.spR += dt;
   P.g.visible = P.iT <= 0 || P.galeT > 0 || Math.floor(P.iT * 20) % 2 === 0;
   // バリア（うすい 泡）
-  P.bub.set(P.bar > .5 ? Math.min(1, P.bar / (P.max * .4)) : 0, ctx.t);
+  P.bub.set(P.bar > .5 ? Math.min(1, P.bar / (P.max * BATTLE.shield)) : 0, ctx.t);
   // 必殺技が 使える：淡く 光る
   P.spT = Math.max(0, P.spT - dt);
-  const ready = P.spT <= 0;
+  const ready = !returning() && P.spT <= 0 && !P.spW;
+  updateCharge(P,ready);
   if (ready && !P.ready) sfx('ready');
-  P.ready = ready; P.glow.visible = ready; if (ready) P.glow.material.opacity = .3 + .15 * Math.sin(ctx.t * 4);
+  P.ready = ready; P.glow.visible = ready; if (ready) P.glow.material.opacity = ctx.lite ? .3 : .3 + .15 * Math.sin(ctx.t * 4);
   const spW = P.spW > 0 ? 1 - P.spW / Math.max(.01, TUNE.spWind) : 0;
   if (P.rise>0) P.rise = v.m || P.swing>0 ? 0 : Math.max(0,P.rise-dt);
   posePenguin(P, P.rise>0 ? {t:ctx.t,dt,pose:'getup',k:1-P.rise/RESCUE.rise} : { t: ctx.t, dt, mv: v.m, spd, turn: P.turnV, sw: P.swing, ch: P.ch, ready: ready && !(P.spW > 0), spW, spR: P.spR / .6,
@@ -122,7 +145,7 @@ export function updPlayer(dt) {
 export const harm = (T, d, enemy, move, x, z, r) => T === ctx.P ? hurt(d, enemy, move) : ctx.harm && ctx.harm(d, enemy, move, x, z, r);
 // 受ける：ガード → 防御 → バリア → 体力
 export function hurt(d, enemy='敵', move='攻撃') {
-  const P = ctx.P; if (P.down || P.iT > 0 || d <= 0) return;
+  const P = ctx.P; if (P.down || P.iT > 0 || d <= 0 || returning()) return;
   const S = ctx.B.S, zb = zoneBuff(); d = d * (1 - S.guard / 100) * 100 / (100 + S.def * 2) * (zb && zb.guard ? 1 - zb.guard / 100 : 1);
   P.iT = TUNE.iframes; P.hurtT = 0; sfx('hurt');
   if (ctx.B.W.bash) {   // 盾：前に かまえて ふんばる・盾に 小さな 衝撃の 光（game/poses.js の guard）

@@ -1,3 +1,4 @@
+import { returning } from './returning.js';
 // 冒険の 節目（仕様書 2・3.6・3.7・Phase 3）：10ロールごとの ボス・ボスの あとの 帰還ポータル・左右が 同じ 世界の 共鳴の 中ボス
 // ロールの 流れは game/roll.js。ボスと 中ボスの 形と 動きは data/foes.js・何を 落とすかは data/bosses.js
 import { T } from '../engine/core.js';
@@ -99,15 +100,19 @@ export function removePortal() {   // 門の 形と 材質を 手ばなす（光
 export const portalAt = () => portal && [portal.x, portal.z];
 
 export function updAdventure(dt) {
+  if (returning()) return updateGate(dt);
   updRare(dt);
   const boss = bossAlive(); if (boss) stepBoss(boss, dt);
   updStars(dt);
   if (ctx.bigs && ctx.bigs.some(o => o.fall)) ctx.bigs = ctx.bigs.filter(o => !o.fall);   // 奈落に 落ちた 中ボスは 手ばなす
   const zb = zoneBuff(); if (zb && !ctx.lite && Math.random() < dt * 6) { const P = ctx.P, a = Math.random() * 6.28; bit(P.pos.x + Math.cos(a) * .5, .2, P.pos.z + Math.sin(a) * .5, 0, 1.2, 0, zb.regen ? 0xb8f0b0 : 0xffe08a, .07, .7, -.3); }   // 力の つぶ
+  updateGate(dt);
+}
+function updateGate(dt) {
   if (!portal) return;
   const p = portal, P = ctx.P; p.t += dt;
   const st = sideState(p.side); if (st !== 'ok' && st !== 'warn') { removePortal(); return; }   // 帰還の地が くずれたら なくなる
   p.rg.rotation.y = p.t * 1.2; p.rg.position.y = .12 + Math.sin(p.t * 2) * .03; p.disk.material.opacity = .55 + .15 * Math.sin(p.t * 3);
   if (!ctx.lite && Math.random() < dt * 14) { const a = Math.random() * 6.28, r = Math.random() * .9; bit(p.x + Math.cos(a) * r, .2, p.z + Math.sin(a) * r, 0, 1.5 + Math.random(), 0, Math.random() < .5 ? 0xfff0c8 : 0xffd27a, .08, 1.1, -.4); }
-  if (!P.down && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < .9) { removePortal(); ctx.onReturn && ctx.onReturn(); }   // 中に 入ると 帰還
+  if (!P.down && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < .9) { ctx.onReturn && ctx.onReturn(); }   // 中に 入ると 帰還
 }

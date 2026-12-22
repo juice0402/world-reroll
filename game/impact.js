@@ -64,6 +64,7 @@ export function impact(e, o, crit, killed) {
   if (quiet()) return;
   const p = slot(rank);
   if (!p) return;
+  p.cut = !o.proj && !o.summon && o.depth===0 && ctx.B.W.kind==='arc';
   p.rank = rank; p.x = e.x; p.z = e.z; p.y = y; p.start = ctx.t;
   const directed = o.kx || o.kz;
   p.angle = Math.atan2((directed ? o.kz || 0 : e.z-ctx.P.pos.z)*.7, directed ? o.kx || 0 : e.x-ctx.P.pos.x);
@@ -86,6 +87,15 @@ function drawSpark(p) {
   c.save(); c.rotate(p.angle);
   const u = 1-(1-t)**3, length = I.radius[r];
   c.globalAlpha = 1-t*t;
+  if(p.cut && t<.6){
+    const size=Math.min(half*.85, length*(1.3+u));
+    c.save(); c.rotate(-.72);
+    c.fillStyle='#fffde6';
+    c.beginPath(); c.moveTo(-size,2);
+    c.quadraticCurveTo(0,-size*.48,size,0);
+    c.quadraticCurveTo(0,-size*.12,-size,2); c.fill();
+    c.restore();
+  }
   if (r>=2) {
     c.strokeStyle = p.tint; c.lineWidth = (1-t)*r;
     for (let i=0;i<3;i++) {

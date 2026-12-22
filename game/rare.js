@@ -67,13 +67,16 @@ function land(e) {
     bit(e.x,.25,e.z,v*Math.cos(a),2+i%4,v*Math.sin(a),i%2?color:0xfff6dc,.11,.65,-9);
   }
 }
+export function hideNames(){
+  for(const e of active) if(e.marker)e.marker.hidden=true;
+}
 export function updRare(dt) {
   for (let i=active.length-1;i>=0;i--) {
     const e=active[i];
     if (e.hp<=0 || e.fall) { e.marker?.remove(); active.splice(i,1); continue; }
     if (e.drop>0) continue;
     if (!e.landed) { e.landed=true; land(e); e.pulse=R.pulse; }
-    if (e.d.rareRank || e.big?.boss) track(e);
+    if (e.d.rareRank || e.big) track(e);
     if (e.d.rareRank) {
       if (!quiet() && (e.pulse-=dt)<=0) {
         e.pulse=R.pulse; ring(e.x,e.z,.3,1.2,.55,0xffcb57,.72);

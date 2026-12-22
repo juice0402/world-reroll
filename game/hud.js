@@ -1,3 +1,6 @@
+import { hideNames } from './rare.js';
+import { mountMarks, hideMarks, updateMarks } from './partyMark.js';
+import { returning } from './returning.js';
 // 画面の 表示：上に ゲージと 3つの 世界・くずれる 側の 赤み・にげる 向き・方向の ガイド・小さな 体力・めずらしい 素材の 1行・たおれた
 // 戦いの 画面を おおわない（数字や ボタンを ふやさない）
 import { equipped, placeTitle } from './guideRecord.js';
@@ -21,7 +24,7 @@ export function mountHud(onAgain) {
   const label = document.createElement('span');
   label.id = 'battleTitle'; label.className = 'guideTitle'; label.hidden = true;
   $('app').appendChild(label);
-  mountSigns();
+  mountSigns(); mountMarks();
   const bb = document.createElement('div'); bb.id = 'bossBar'; bb.hidden = true; bb.innerHTML = '<b></b><i><em></em></i>'; $('app').appendChild(bb);   // ボスの 名前と 細い 体力（30〜32）
   const g = $('guide'); for (let i = 0; i < 8; i++) { const s = document.createElement('i'); g.appendChild(s); }
   const pa = document.createElement('div'); pa.id = 'portalArrow'; pa.hidden = true; pa.innerHTML = `<i></i><b>${U.portalGo}</b>`; $('app').appendChild(pa);   // 帰還の 門の 向き（門が 画面の 外の とき）
@@ -30,7 +33,7 @@ export function mountHud(onAgain) {
 let lastLoot = '', count = 0;
 // 拠点では戦闘の時計が止まる。前の冒険の通知や拾得数を次の出撃・試し斬りに持ち越さない。
 export function clearRunNotices() {
-  clearSigns(); clearEscape();
+  clearSigns(); clearEscape(); hideMarks();
   noteT = tipT = count = 0; lastLoot = ''; hadPortal = false;
   const n = $('note'); n.classList.remove('on'); n.textContent = '';
   const t = $('tip'); t.hidden = true; t.textContent = ''; t.classList.remove('off', 'low');
@@ -65,6 +68,7 @@ export function updHud(dt) {
   bb.hidden = !big || R.phase === 'warn'; if (big) { set(bb.querySelector('b'), 'bossN', big.d.name); bb.querySelector('em').style.transform = `scaleX(${Math.max(0, big.hp / big.max).toFixed(3)})`; bb.classList.toggle('reso', !!big.big.reso); }
   // 3つの 世界：ロープで つるした 札（signs.js）
   updSigns(dt,w,h);
+  if(R.phase==='warn')hideNames();
   const hb = $('hpb'), [hx, hy] = scr(P.pos.x, 1.75, P.pos.z);
   hb.hidden = P.down || P.hp >= P.max - .01;
   const onDoom = updEscape(dt,w,h,hx,hy,scr);
@@ -73,10 +77,11 @@ export function updHud(dt) {
   guide(w, h, P); $('stick').classList.toggle('off', P.down || R.phase === 'warn');
   // めずらしい 素材の 1行・はじめの ヒント
   if (noteT > 0 && (noteT -= dt) <= 0) $('note').classList.remove('on');
-  if (!spTold && P.spT <= 0 && !P.down && R.phase === 'hunt') { spTold = true; tip(U.tipSp, 3); }   // はじめて 必殺技が 使える とき 1回
+  if (!returning() && !spTold && P.spT <= 0 && !P.down && R.phase === 'hunt') { spTold = true; tip(U.tipSp, 3); }   // はじめて 必殺技が 使える とき 1回
   if (tipT > 0) { if (P.moving && tipT > 2 && !spTold) tipT = 2; if ((tipT -= dt) <= 0) $('tip').hidden = true; }
   $('tip').classList.toggle('off', R.phase === 'warn');   // 3択の カードと かさねない
   $('tip').classList.toggle('low', !bb.hidden);   // ボスの 名前と 体力が 出ている ときは その 下へ
+  updateMarks(w,h,scr,R.phase==='warn',returning());
   portalArrow(w, h, P);
   // たおれた あとは 冒険の あとの 画面（main.js の endRun）
 }
@@ -98,7 +103,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // キャラが はんいの 外（横の 画面で 札の うら など）なら 中へ よせてから。すぐ はみ出す ときは 門に いちばん 近い ふちの 所
 function portalArrow(w, h, P) {
   const p = portalAt(), el = $('portalArrow');
-  if (p && !hadPortal) note(U.portalIn); hadPortal = !!p;
+  if (p && !hadPortal) note(ctx.pair ? P.down ? '味方が金の輪に入ると 一緒に帰還' : 'どちらかが金の輪に入ると ふたりで帰還' : U.portalIn); hadPortal = !!p;
   if (!p || P.down || ctx.R.phase === 'warn' || ctx.R.phase === 'escape' || signsMoving()) { el.hidden = true; return; }
   const m = 30, bot = h - m - 40, top = Math.min(topEdge() + 24, bot), [x, y] = scr(p[0], .3, p[1]);
   if (x > m && x < w - m && y > top && y < bot) { el.hidden = true; return; }
