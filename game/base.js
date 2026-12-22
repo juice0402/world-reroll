@@ -276,7 +276,7 @@ function onClick(e) {
   else if (a === 'pick') { UI.pick = id; sfx('tap'); render(); }
   else if (a === 'see') nav('det', { pick: id || UI.pick });
   else if (a === 'equip' && SAVE.own[id] && listFor(UI.slot).includes(id)) { const msg=linkChange(()=>put(UI.slot,id)); sfx('equip'); toast(msg||nameOf(id)); if (UI.page === 'det') back(); else render(); }
-  else if (a === 'off') { put(UI.slot, null); sfx('back'); render(); }
+  else if (a === 'off') { const msg=linkChange(()=>put(UI.slot,null)); if(msg) toast(msg); sfx('back'); render(); }
   else if (a === 'wk') { UI.wk = k; sfx('tap'); render(); }
   else if (a === 'cus') nav('cus', { slot: k, hole: +b.dataset.h || 0, cpick: null });
   else if (a === 'hole') { UI.hole = +b.dataset.h; UI.cpick = null; sfx('tap'); render(); }
@@ -292,7 +292,7 @@ function onClick(e) {
   else if (a === 'nsel') { UI.node = id; sfx('tap'); render(); }
   else if (a === 'take') toggleNode(UI.node, b);
   else if (a === 'reset') { SAVE.tree = {}; save(); sfx('back'); render(); }
-  else if (a === 'links') openSheet('links');
+  else if (a === 'links') openSheet('links',id);
   else if (a === 'stats') openSheet('stats');
   else if (a === 'mats') openSheet('mats');
   else if (a === 'matinfo') openSheet('mat', id);
@@ -366,7 +366,7 @@ function openSheet(k, id) {
   if (k === 'links' || k === 'news') {
     $('sheet').hidden = false; sfx('tap');
     $('sTitle').textContent = k==='news'?'お店からのお知らせ':'装備の連携';
-    $('sList').innerHTML = k==='news'?newsList(SAVE.last):linksHtml();
+    $('sList').innerHTML = k==='news'?newsList(SAVE.last):linksHtml(undefined,id);
     if (k==='news') watchGoods($('sList'));
     return;
   }

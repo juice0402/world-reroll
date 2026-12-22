@@ -38,6 +38,12 @@ function ready() { if (!pg) { pg = buildPenguin(true); ctx.scene.add(pg.g); pg.g
 
 export const mateOf = () => pg;
 export const M = { pos: { x: 0, z: 0 }, down: false, on: false };   // 相手の いま 見えて いる 位置（敵の ねらい・game/net/foes.js の aim）
+// 既存の受信位置のみ。通信断・別の出撃・古い接続の位置では陣形を成立させない。
+ctx.formationMate=()=>{
+  if(!M.on || !link.s.on || receiving!==link.session) return null;
+  const peer=link.mate();
+  return peer?.on && peer.run===link.cur() && track.age(clock())<NET.lost ? M : null;
+};
 export function openWorld() {
   resetLife(); M.rise=0;
   M.on = M.down = false; seen = 0; track.reset();

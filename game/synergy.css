@@ -4,3 +4,6 @@
 .syCard b,.syOpen b,.syCard .met{color:var(--gd2)}
 .syCard p{margin:6px 0 0}
 .syCard small,.syIntro{display:block;color:var(--iv2);margin-bottom:6px}
+.syTabs{display:flex;gap:4px;flex:none;flex-wrap:wrap}
+#base .syTabs button{flex:1;white-space:nowrap;padding:8px 4px;font-size:12px;border:1px solid var(--bd);border-radius:9px;color:var(--iv);background:#241f2bcc}
+#base .syTabs button[aria-pressed=true]{color:#34251d;background:var(--gd2)}

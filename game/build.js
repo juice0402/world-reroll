@@ -23,6 +23,8 @@ import { availableGear } from './guideRecord.js';
 import { GEAR } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS } from './data/kit.js';
 import { LINKS } from './data/synergy.js';
+import { techniques } from './data/links/tune.js';
+const recipes=[...LINKS,...techniques];
 import { SYNERGY, BALANCE, TUNE } from './data/tune.js';
 import { NODES } from './data/tree.js';
 import { stocked } from './catalog.js';
@@ -149,9 +151,10 @@ function activeCustoms(s) {
 }
 export function combinations(s=SAVE, customs=activeCustoms(s)) {
   const kind=GEAR[s.gear.weapon]?.kind;
-  return LINKS.map(link=>{
-    const matches=[link.skills.some(id=>s.skills.includes(id)),link.customs.some(id=>customs.includes(id)),
+  return recipes.map(link=>{
+    const matches=[link.special ? link.special===s.special : link.skills.some(id=>s.skills.includes(id)),link.customs.some(id=>customs.includes(id)),
       link.acc.some(id=>s.gear.acc.includes(id))];
+    if(link.group==='一枠') matches.push(s.gear.acc.filter(Boolean).length===1);
     const count=matches.filter(Boolean).length;
     const bonus=link.kinds.includes(kind)||s.gear.armor===link.armor;
     return {link,matches,count,active:count===matches.length,bonus};
@@ -171,7 +174,7 @@ export function collect(S0 = SAVE) {
   for (const id in S0.tree) if (NODES[id]) push(id, NODES[id].fx);
   for(const {link,active,bonus} of combinations(S0,customs)) {
     if(!active) continue;
-    const {fx,normal,strong}=SYNERGY[link.id];
+    const {fx,normal,strong}=link.power || SYNERGY[link.id];
     out.push({src:'link_'+link.id,fx:{...fx,act:{...fx.act,pow:bonus?strong:normal}}});
   }
   return out;

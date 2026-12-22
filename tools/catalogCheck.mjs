@@ -46,6 +46,8 @@ for(let n=1;n<=CATALOG_ROLLS.at(-1);n++){
   assert.equal(catalogRoll(),n);
   for(const [type,items] of tabs()){
     assert(items.length>0,type);
+    const owned=items.findIndex(id=>SAVE.own[id]);
+    if(owned>=0) assert(items.slice(owned).every(id=>SAVE.own[id]),type);
     assert.deepEqual([...items].sort(),listFor(type).sort(),type);
   }
   assert.deepEqual(ids().sort(),[...STOCK].filter(([,at])=>at<=n).map(([k])=>k).sort());

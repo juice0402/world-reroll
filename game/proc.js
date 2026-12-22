@@ -4,6 +4,7 @@
 import { sign, flourish } from './skillStage.js';
 import { BALANCE, TUNE, SKILL_SHOW } from './data/tune.js';
 import { SAVE } from './build.js';
+import { formationRange } from './data/links/tune.js';
 import { impact } from './impact.js';
 import { foesNear, hitFoe } from './enemies.js';
 import { scorch, burnFx, healFx } from './fx16.js';
@@ -36,6 +37,15 @@ export function initProc() {
 
 const need = (n, d) => n === 'crit' ? !!d.crit : n === 'frz' ? !!(d.e && d.e.frz > 0) : n === 'psn' ? !!(d.e && d.e.psn > 0) : n === 'brn' ? !!(d.e && d.e.brn > 0) : n === 'sum' ? summonCount() > 0 : n === 'still' ? ctx.P.stillT > .6 : true;
 const hasAll = (want, tags) => !want || want.every(t => tags && tags.includes(t));
+function inFormation(kind,d) {
+  if(!ctx.pair || ctx.practice) return false;
+  const mate=ctx.formationMate?.();
+  if(!mate || mate.down!==(kind==='rescue')) return false;
+  const at=kind==='cover'?d.e:ctx.P.pos;
+  if(!at) return false;
+  const dist=(at.x-mate.pos.x)**2+(at.z-mate.pos.z)**2;
+  return kind==='apart'?dist>formationRange**2:dist<=formationRange**2;
+}
 function ready(h, d, depth) {
   const fx = h.fx;
   // 加護中の経過分だけスキルの時計を速める。装備とカスタムは実時間のまま。
@@ -43,8 +53,10 @@ function ready(h, d, depth) {
   if (h.cdT > clock || (fx.need && !need(fx.need, d))) return false;
   if (!hasAll(fx.tags || DEF_TAGS[fx.ev], d.tags) || (fx.notTags && d.tags && fx.notTags.some(t => d.tags.includes(t)))) return false;   // タグ
   if (fx.gen && depth + 1 > fx.gen) return false;   // 世代の 上限
+  if (fx.formation && !inFormation(fx.formation,d)) return false;
   if (fx.perAtk && d.aid != null) { if (h.aid !== d.aid) { h.aid = d.aid; h.n = 0; } if (h.n >= fx.perAtk) return false; }   // 1回の 攻撃で 何回まで
   if (fx.p && Math.random() >= fx.p) return false;
+  if (fx.formation && !inFormation(fx.formation,d)) return false;
   if (fx.perAtk && d.aid != null) h.n++;
   h.cdT = clock + Math.max(.05, (fx.cd || .05) * h.k); return true;   // 星の加護：待ちが 半分（下は .05）
 }
