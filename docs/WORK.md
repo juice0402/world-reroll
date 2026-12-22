@@ -11,9 +11,10 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | BGM全曲・保存・通信の再点検 | docs/WORK.mdのみ | gpt/bgm-final-audit・PR #127・受けわたし：Claudeへ、WebKitの即時再読込と曲ごとの再試行を確認 | 12/22 昼 |
 | GPT | ボス初撃の確定・復帰時の検証 | tools/pairFour.py・game/net/foes.js・tools/pairHit.mjs | gpt/boss-ack・PR #123・受けわたし：Chromiumで界主初撃16回・投票5通り・双方の離脱、WebKitで遅延重複10便と保存復帰を確認。実機の回線切替直後のHPを確認。BGMはClaudeへ | 12/22 7時台 |
+| GPT | 通常曲の共通シャッフル・先読み負荷軽減 | game/{bgm,bgmStore,data/bgm}.js・tools/bgm*・docs/WORK.md | gpt/music-light・PR #128・受けわたし：通常18曲共通、確定後の専用曲と撃破後の3択を活用。#127の別曲待ちと即時再読込を対策。BGMは両ブラウザ、店舗再読込はWebKit連続3回とChromium通過。実機で退避から開戦までの音と発熱を確認 | 12/22 昼 |
 | GPT | 図鑑の未発見時は場所と条件を残し、説明とボス・希少種の姿を伏せる | game/{guide.js,guide.css,data/guide.js}・tools/guideCheck.{mjs,py} | gpt/guide-discovery・PR #121・受けわたし：実機で初討伐前後の表示と一覧下端の切替を確認 | 12/22 6:52 |
-| Claude | 曲（BGM）の のこり 23曲と ジングル 2つを 入れる（界主 6体・裏ボス 2曲・フィールド 3段・共鳴・突発イベント・特別な 世界） | game/{bgm,data/bgm}.js・game/field.js（1行）・assets/bgm/・tools/bgm{Table.mjs,Check.py}・docs/{sounds,MAP}.md | claude/bgm-all | 12/22 10:10 |
 | GPT | ペア通信のまとめ送り・重複の削減、送信数と遅れの比較 | game/{net/{link,smooth,wire},mate,data/net}.js・index.html・tools/pairTraffic*・docs/{MAP,pairTraffic}.md | gpt/outer-treasure・PR #119・受けわたし：両端p15で反転・急停止・相打ちと本番の受信数を確認 | 12/20 19:31 |
 | GPT | 通信棚卸し・同梱・遅延比較 | game/net/{link,wire,foes}.js・tools/netBudget*・docs/{netBudget,WORK}.md | gpt/net-budget・PR #129・受けわたし：docs/netBudget.md 参照。3択・再取得を軽量化。両側の撃破と離脱、WebKitの復帰、別コピーで #126 の拾得を確認。実機で回線切替と停止位置、本番は受信数と本文量を別々に確認 | 12/22 昼 |
 | GPT | 発売前の総点検（保存・救済・4店と入荷・ソロ・ペア・復帰・負荷）と再現した不具合の修正 | tools/{releaseCheck*,pairFour.py,iosFlow.py,shopRoute.py}・game/net/{foes,world}.js・tools/{legendSets,crownCheck}.mjs・docs/releaseCheck.md・game/{build,saveFix,browserSave,browser,guideRecord}.js・game/browser.css | gpt/release-debug・PR #122・追跡中：界主の初撃、救済と再読込、音声の切り分け（Claudeの持ち場は変更しない） | 12/22 7:06 |
@@ -31,6 +32,11 @@
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+- PR #127 ペア：ローカルの Chromium 2画面で pairFour --strict 通過。敵・投票5通り・初撃16回・両者の帰還とダウン後の続行。別途 #126（691b93d）の pairFestival は Node 8件・2画面11項目通過。
+- PR #127 追記：WebKit 26.5 の shopRoute で装備変更後すぐ再読込すると gear.mp3 の access control checks エラーを3回中3回観測。装備・プリセットは維持し、追加2回とも再読込後はホーム曲の状態に復帰。game/bgmStore.js のキャッシュ照合中に pagehide をまたぐ場合も含め調査をお願い。原因は未確定。通常の bgmCheck と保存復帰は WebKit・Chromium とも通過。
+- 12/22 GPT：main a58bcaf の全37音源を最後までデコード。Chromiumで通常の曲切替・取得失敗後の再試行・ジングル・4店舗と再読込・保存復帰を確認。別途、装備曲だけ取得失敗→すぐペアへ移ると、ペア曲の取得も失敗時点から6秒待つ。game/bgm.js の tick が blockUntil 中に場面の判定ごと止めるため。Claudeへ：待機は失敗した曲だけに絞り、別の曲・無音への変更はすぐ通す案。実機と本番回線は未検査。
+- 12/22 Claude（claude/pair-revive・通信 p17）ペアで たおれても 相手が この 冒険に いれば 待つ（P.down の まま P.wait・game/revive.js）。**P.down だけを 見て「冒険が 終わる」と 決めない**（終わるのは main.js が P.wait で ない ダウンを 見た とき）。計算する 側は 自分が たおれて いても 世界・増援・突発イベントを つづける。QR は game/qr.js（外の 部品なし）・?room=コード で 開くと 入る（game/pairPage.js）。点検 tools/pairRevive.py（9段）・pairQr.py（4段）・qrCheck.mjs。実機・WebKit は まだ
+- 12/22 Claude（claude/pair-festival・通信 p16）突発イベントの 拾い物と はじまりを ペアで そろえた（game/net/fest.js）。**game/festival.js の「写しでも 乱数を 同じ 回数 進める」決まりは なくした**＝写しは 拾い物・敵・宝箱を 自分では 出さず、イベントも 計算する 側の 知らせで 始める。強化の しるしは 拾った 人だけに 効果（12/22 しょーくん）。点検 tools/pairFestival.py（11段）。実機・WebKit は まだ
 - 12/22 GPT（gpt/guide-discovery・PR #121）敵と宝箱は撃破・開封、素材は拾得の記録で説明を開く。場所・条件と通常の敵や素材の絵・名前は初めから表示。界主・共鳴の中ボス・裏ボス・希少種の計23枠は未討伐なら金の「？」と分類・場所を表示。固有素材の入手先と称号「猪突猛進」の条件文からも直接のボス名を伏せた。セーブ形式、記録・称号・入荷の判定は変更なし。
   - Node の check・guideCheck・catalogCheck・saveCheck・preload と Chromium の guideCheck.py・shot.py home・perf.py start horde が通過。敵44枠と素材26枠を未発見・一部発見・全発見で検査。説明が開くと一覧下端の選択行が隠れたため修正し、縦横4サイズで再確認。実機は未確認。iPad mini 5 と POCO で初討伐の前後と、一覧下端で未発見と発見済みを交互に選んだ時の読みやすさを確認してほしい。
 - 12/20 GPT（gpt/outer-treasure・PR #119 追記・通信 p15）位置・敵・攻撃を同じ描画内でまとめ、静止・等速時の重複と往復計測、出撃時の未変更の見た目の保存を削減。2人の60秒相当の比較でゲーム通信の送信数20.0〜58.3%減。請求額や本番の実測ではない。サーバー・セーブ形式は変更なし。

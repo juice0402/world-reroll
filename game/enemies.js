@@ -119,7 +119,7 @@ export function wave(i, n) {
 // 増援は小隊の人数が貯まるたびに出す。強敵の抽選回数を小隊数に比例させない。
 let want = 0, remaining = 0;
 function trickle(dt) {
-  if (L.length >= TUNE.enemyMax || !TUNE.spawnPerSec || ctx.P.down) return;
+  if (L.length >= TUNE.enemyMax || !TUNE.spawnPerSec || (ctx.P.down && !ctx.marks)) return;   // marks：ペアで 相手が 立って いる 間は、自分が たおれて いても 出す
   const a = canSpawn(0), b = canSpawn(1);
   if (!a && !b) return;
   // 倒し切れている間だけ増援を加速。混雑時は加速分を貯めず、通常の速度に戻す。

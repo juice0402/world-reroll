@@ -86,7 +86,7 @@ function see(dt, now, locked) {
   M.pos.x = g.x; M.pos.z = g.z; M.down = !!g.d;
   const p = pg.g.position, v = pg.g.visible && dt > 0 ? Math.hypot(g.x - p.x, g.z - p.z) / dt : 0;
   seen += (v - seen) * Math.min(1, dt * 12);   // 見えて いる 速さ（歩く 動きは これに 合わせる＝足が すべらない）
-  p.set(g.x, 0, g.z); pg.g.rotation.y = g.f; pg.g.visible = true;
+  p.set(g.x, 0, g.z); pg.g.rotation.y = g.f; pg.g.visible = true; pg.g.scale.setScalar(ctx.fest?.scale || 1);   // 巨大化は 2人とも
   posePenguin(pg, g.d ? { t: ctx.t, dt, down: 4 } : { t: ctx.t, dt, mv: seen > .5, spd: Math.max(.6, Math.min(1.8, seen / TUNE.speed)), sw: g.w || 0 });
   if (NET.show) showTag(dt);
 }
