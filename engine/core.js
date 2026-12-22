@@ -63,7 +63,7 @@ export function bounce(x) {
 
 // 舞台：レンダラー・正射影カメラ・半球の光・太陽の影・海
 export function createStage(el, o = {}) {
-  const renderer = new T.WebGLRenderer({ antialias: true });
+  const renderer = new T.WebGLRenderer({ antialias: o.antialias !== false });   // o.antialias false＝ふちの なめらかさを 切る（重さを くらべる とき）
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;   // r187 から PCFSoft はなくなった（もともと PCF で描いていた）
   el.appendChild(renderer.domElement);

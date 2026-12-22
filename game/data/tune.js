@@ -53,7 +53,7 @@ export const SKILL_SHOW = {
 export const WALK_VIEW = { sun:[-7,16,9], map:1536, min:18, max:24, pad:3, followHz:60, orbHz:30 };
 // 熱と 電池の 節約（game/thrift.js）：pixels＝描く 点の 上限（スマホ縦の 2倍 約 130万は その まま・iPad は 約 1.4倍に なる）・shadowEvery＝影を 撮りなおす こまの 間
 // slowFps・steps＝こまが 落ちたら（平均 slowFps より 下が 3秒）画の こまかさを 1段ずつ 下げる（60こまを 保つ ほうを 先に する）
-export const THRIFT = { slowFps: 52, steps: [1, .85, .72, .6], pixels: 1.5e6, shadowEvery: 2, groundMs: 4, samples: 120, reportMs: 1000 };
+export const THRIFT = { slowFps: 52, steps: [1, .85, .72, .6], pixels: 1.5e6, shadowEvery: 2, groundMs: 4, samples: 120, reportMs: 1000, labSec: 2.5, labWarm: .8 };   // lab…＝?perf=2 の 自動しんだん（1つの 止め方を はかる 秒・切りかえた あと 見ない 秒）
 export const TUNE = {
   // フィールド（はば fieldW × たて fieldH の 中に 縦長の 楕円・左右に 半分ずつ）・岩山（片側に 何こ・1つ 何マスから 何マス）
   fieldW: 32, fieldH: 48, mounts: 2, mountMin: 3, mountMax: 5,

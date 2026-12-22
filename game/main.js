@@ -60,7 +60,7 @@ import { ctx } from './state.js';
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search), stageEl = $('stage'), fixedScene = qs.has('scene');
 if (qs.has('res')) TUNE.res = +qs.get('res');   // 確かめ用（?res=2 など）
-const stage = createStage(stageEl, { sea: 0x9cc6e0, sky: 0xdde8f3, ground: 0x8c8068, hemi: 1.05, sun: 2.7, sunColor: 0xffe8c8 });
+const stage = createStage(stageEl, { sea: 0x9cc6e0, sky: 0xdde8f3, ground: 0x8c8068, hemi: 1.05, sun: 2.7, sunColor: 0xffe8c8, antialias: qs.get('aa') !== '0' });   // ?aa=0＝ふちの なめらかさ なしで 起動（重さを くらべる）
 stage.seaMesh.visible = false;
 // 光：日なたは あたたかく・かげは 青みに（コントラスト）・遠くは 空の 色に うすく とける（もや）
 stage.scene.fog = new T.Fog(0xb4d4e8, 60, 120);
@@ -348,7 +348,7 @@ function tick(dt) {
 }
 
 const pace = createPace(stage.renderer, { adapt: !fixedScene, max: fixedScene ? 2 : pixelCap(innerWidth, innerHeight), slowFps: THRIFT.slowFps, steps: THRIFT.steps }), shadowTurn = createShadowTurn(stage.renderer, fixedScene);
-const meter = qs.get('perf') === '1' ? motionMeter() : null;   // はかる 札は ?perf=1 の ときだけ
+const meter = /^[12]$/.test(qs.get('perf')) ? motionMeter(qs.get('perf')) : null;   // はかる 札は ?perf=1・自動しんだんは ?perf=2 の ときだけ
 let errN = 0, fpsN = 0, fpsT = 0, fps = 60;
 // ctx.paused：確かめ用（止めて 撮る・描くのは つづける）
 function frame(now) {
@@ -374,7 +374,7 @@ function frame(now) {
   if (!ctx.paused && !pDrawn && !ctx.P.moving && held && holdPicture()) return;
   vox.sync(); shadowTurn('battle', ctx.paused || ctx.P.moving); stage.renderer.render(stage.scene, stage.cam);   // 歩いて いる 間は 影を 毎こま（自分の 影が おくれて ちらつかない ように）
   if (meter && !ctx.paused) meter.frame(now, ctx.P.moving, pace.ratio(), performance.now() - now);
-  if (isDev) { fpsN++; fpsT += dt; if (fpsT >= .5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; devInfo(fps, { foes: foeCount(), drops: dropCount(), bits: bitCount() }); } }
+  if (isDev) { fpsN++; if (!fpsT) { fpsT = now; fpsN = 0; } else if (now - fpsT >= 500) { fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; devInfo(fps, { foes: foeCount(), drops: dropCount(), bits: bitCount() }); } }   // 実時間で 数える（dt は 0.05秒で 切られるので、20こまより 下が 見えなかった）
 }
 
 new ResizeObserver(layout).observe(stageEl);

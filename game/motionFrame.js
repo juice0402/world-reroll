@@ -2,6 +2,7 @@
 // 方向・デッドゾーン・複数の指の扱いは共通のスティックに任せる。
 import { createStick } from '../engine/stick.js';
 import { THRIFT } from './data/tune.js';
+import { perfLab } from './perfLab.js';
 
 export function motionStick({stage,el,...options}) {
   let area, circle;
@@ -26,7 +27,9 @@ export function motionStick({stage,el,...options}) {
 
 // ?perf=1 の試プレだけ。連続して描いた戦闘のこま間隔を、移動・静止別に計測。
 // dt は上限で切られているため使わない。記録は端末のメモリだけ。
-export function motionMeter() {
+// mode '2' は 自動しんだん（perfLab.js）
+export function motionMeter(mode) {
+  if(mode==='2')return perfLab();
   const el=document.createElement('div');
   el.style.cssText='position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);pointer-events:none;white-space:pre;background:#132337d9;color:white;padding:4px 7px;border-radius:6px;font:11px/1.45 monospace;z-index:30';
   document.body.append(el);
