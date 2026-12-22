@@ -252,7 +252,8 @@ export function updFestival(dt) {
   while(s.notices?.length && s.t-s.notices[0].start>=FEST_UI.life)s.notices.shift();
   for (const k in s.active) if ((s.active[k]-=dt)<=0) delete s.active[k];
   if (ctx.puppet) {
-    if (s.begin && s.started==null) beginEvent(s,s.begin.ids,s.begin.ex,s.begin.age);
+    // 始めるのは 計算する 側の 知らせで。「前の ロールと かぶらない」の 控えも 実際に 始まった 中身に 合わせる（あとで 引きついでも 同じ 抽選に）
+    if (s.begin && s.started==null) { r.lastEvents=s.begin.ids; beginEvent(s,s.begin.ids,s.begin.ex,s.begin.age); }
     s.begin=null;
   } else if (s.ids.length && s.started==null && s.t>=F.delay) beginEvent(s,s.ids);
   if (s.dropChest && s.t>=F.chestAt) {summon(s,'vault',1);s.dropChest=false;}

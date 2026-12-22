@@ -47,8 +47,10 @@ export function began(s, ids, ex) {
 }
 // 写し：この ロールの イベントが 始まる 前に 届いて いた 分を 入れる
 export function join(s) {
-  const e = early; early = null;
-  if (e && e.roll === s.roll && sharing(false)) for (const ev of e.list) apply(s, ev);
+  const e = early;
+  if (!e || e.roll > s.roll) return;
+  early = null;
+  if (e.roll === s.roll && sharing(false)) for (const ev of e.list) apply(s, ev);
 }
 
 // ── 送る（game/net/world.js）
