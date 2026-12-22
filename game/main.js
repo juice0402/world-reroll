@@ -210,7 +210,7 @@ function finishRun(kind = 'lost') {
   SAVE.last = summarize(ctx.REP, { roll: R.roll, got, bag: ok ? bag : {}, lost: ok ? {} : bag, pts: pointsAll() - p0, ok, slots, went });
   bindDiary(SAVE.last,ctx.REP); save();
 }
-ctx.onReturn = () => exitSync.start(() => { finishRun('ok'); goBase('res'); });   // 帰還ポータルに 入った
+ctx.onReturn = () => exitSync.start(() => { finishRun('ok'); goBase('res'); }, true);   // 帰還ポータルに 入った
 ctx.onBossDown = roll => {
   const fresh = roll > (SAVE.unlock || 0);
   if (fresh) { SAVE.unlock = roll; save(); }

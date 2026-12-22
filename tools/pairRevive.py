@@ -4,6 +4,7 @@
   5 たおれて いる 側が くずれる → のこった 側へ 運ばれて、起こせる   6 立った まま くずれる 側に いた → 落ちて、のこった 側で 起こせる
   7 「あきらめる」→ 自分だけ 冒険が 終わる・相手は つづく（計算を 引きつぐ）・1人に なった あとは たおれたら 終わる
   8 2人とも たおれた → 2人とも 冒険が 終わる      9 待って いる 間に 相手が 冒険を 終えた → 自分も 終わる
+ 10 相手が 帰還の 門に 入った → たおれて 待つ 人も いっしょに 帰還成功（どちらが 計算する 側でも）
 先に 手元の サーバーを 動かす：cd server && npm i && npm run public && npm run dev
   python3 tools/pairRevive.py [http://127.0.0.1:8799] [--webkit]"""
 import sys
@@ -50,6 +51,7 @@ def onto(pg, other):
     m = other.evaluate(ME); put(pg, m['x'], m['z'])
 
 def start(br, errors):
+    for cx in list(br.contexts): cx.close()   # 前の 段の 画面を 閉じる（開いた ままだと 重くて 押せなく なる）
     a, b = open_page(br, errors, 'A'), open_page(br, errors, 'B')
     a.click('[data-a=pairMake]'); a.wait_for_selector('.pbig'); code = a.inner_text('.pbig').strip()
     b.fill('#pcode', code.lower()); b.click('[data-a=pairJoin]'); b.wait_for_selector('.pbig')
@@ -172,6 +174,23 @@ with sync_playwright() as p:
         down(b); step(AB, 6, 6); assert b.evaluate(ME)['wait']
         a.evaluate("window.__endRun()")
         until(AB, b, "()=>window.__ctx.mode!=='battle'", '相手が 終えたら 自分も 終わる', tries=200)
+        assert b.evaluate("window.__SAVE.last.ok===false"), '相手が あきらめた・終えた だけなのに 帰還成功に なった'
+        assert not errors, errors
+
+        print(' 10 相手が 帰還の 門に 入る → いっしょに 帰還', flush=True)
+        a, b, AB, home = start(br, errors)
+        put(b, home[1][0] + 6, home[1][1]); step(AB, 6, 2)
+        down(b); step(AB, 6, 6); assert b.evaluate(ME)['wait']
+        a.evaluate("window.__ctx.onReturn()")
+        for pg in AB: until(AB, pg, "()=>window.__ctx.mode!=='battle'", '2人とも 帰還する', tries=200)
+        assert all(pg.evaluate("window.__SAVE.last.ok===true") for pg in AB), 'たおれて いた 人が 帰還成功に ならない'
+        # ぎゃく：ゲスト（写し）が 門に 入り、ホスト（計算する 側）が たおれて 待って いる
+        a, b, AB, home = start(br, errors)
+        put(a, home[0][0] - 6, home[0][1]); step(AB, 6, 2)
+        down(a); step(AB, 6, 6); assert a.evaluate(ME)['wait']
+        b.evaluate("window.__ctx.onReturn()")
+        for pg in AB: until(AB, pg, "()=>window.__ctx.mode!=='battle'", '2人とも 帰還する（ぎゃく）', tries=200)
+        assert all(pg.evaluate("window.__SAVE.last.ok===true") for pg in AB)
         assert not errors, errors
         print('OK ペアの ダウンと 蘇生'); br.close()
     except Exception:

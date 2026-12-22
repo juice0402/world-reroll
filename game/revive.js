@@ -2,6 +2,7 @@
 //   相手が NET.reviveRange の 中に NET.reviveSec 秒 いれば 起きる（専用の ボタンなし・はなれると へる）
 //   決めるのは たおれた 本人の 端末（相手の 見えて いる 位置で 数える）＝新しい 便りは なし。相手には 位置の 便りの「たおれて いる」印で 伝わる
 //   2人とも たおれた（NET.downGrace 秒）・相手が 冒険を 終えた・「あきらめる」→ いままでどおり 冒険が 終わる（main.js が P.wait で ない ダウンを 見て 終える）
+//   相手が 帰還の 門に 入った → いっしょに 帰還（net/settle.js の 終わりの あいさつに「門から」の 印）
 //   くずれる 側に いた 人（落ちた・たおれて いた）は、のこった 側の さかいの 近くへ 運ぶ（助けられない 場所に 取りのこさない）
 // ソロと 試し斬りは 何も しない。数字は game/data/net.js・ことばは words.js の U（downWait ほか）
 import { T } from '../engine/core.js';
@@ -10,6 +11,7 @@ import { NET } from './data/net.js';
 import { WORDS } from './data/words.js';
 import { link } from './net/link.js';
 import { M } from './mate.js';
+import { exitSync } from './net/world.js';
 import { free, sideOf, sideState, splitX } from './field.js';
 import { ring } from './fx3d.js';
 import { burst } from './bits.js';
@@ -56,6 +58,8 @@ export function updRevive(dt) {
     helpT = mateDown ? Math.max(0, Math.min(NET.reviveSec, helpT + (near(P.pos, M.pos) ? dt : -dt * NET.reviveDrain))) : 0;
     return draw(mateDown ? { x: M.pos.x, z: M.pos.z, k: helpT / NET.reviveSec, text: helpT > 0 ? U.reviving : U.mateDown } : null);
   }
+  // 相手が 帰還の 門に 入った：たおれて 待つ 人も いっしょに 帰還（12/22 しょーくん「帰還した 場合は、一緒に 帰還が いい」）
+  if (P.wait && exitSync.mateHome()) { P.wait = false; ctx.REP.end = null; draw(null); return ctx.onReturn(); }
   both = mateDown ? both + dt : 0;
   const hope = there && !gaveUp && both < NET.downGrace;
   if (!hope) { P.wait = false; return draw(null); }
