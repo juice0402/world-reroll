@@ -135,7 +135,7 @@ export const WORDS = {
     highest: '最高ロール', starting: '開始', rollLock: 'ロール{n}のボスで解放', rollOpen: 'ロール{n}開始を解放！ 帰還も選べるよ',
     normalMat: '通常素材', foeLife: '敵HP', foePower: '敵攻撃', rareOdds: 'レア率', bossMat: '固有素材', skillExp: 'SP経験値',
     soloSub: '1人で冒険', pairSub: '2人で冒険', diffT: '開始難易度', fromStart: '最初から', rollEq: '{n}ロール相当', nextBoss: '次のボス：{n}ロール目', lockT: '未解放',
-    pairT: 'ペアで出撃', pMake: '部屋を作る', pMakeSub: 'コードを相手に伝える', pJoin: 'コードで入る', pJoinSub: '相手のコードを入力', pCode: '部屋のコード', pEnter: '入る', pWaitMate: '相手を待っています…', pWaitHost: 'ホストの出撃を待っています…', pYou: 'あなた', pMate: '相手', pHost: 'ホスト', pLeave: '部屋を出る', pLinking: 'つないでいます…', pRe: 'つなぎ直しています…', pTest: 'テスト中：たおれると 冒険が 終わるよ（蘇生は これから）', pMatePick: '相手',
+    pairT: 'ペアで出撃', pMake: '部屋を作る', pMakeSub: 'コードを相手に伝える', pJoin: 'コードで入る', pJoinSub: '相手のコードを入力', pCode: '部屋のコード', pEnter: '入る', pWaitMate: '相手を待っています…', pWaitHost: 'ホストの出撃を待っています…', pYou: 'あなた', pMate: '相手', pHost: 'ホスト', pLeave: '部屋を出る', pLinking: 'つないでいます…', pRe: 'つなぎ直しています…', pTest: 'テスト中：たおれても 相手が そばに 来ると 起きられるよ', downWait: '仲間を 待って います', reviving: '蘇生中…', mateDown: 'たすけて！', giveUp: 'あきらめる', pMatePick: '相手',
     pErrNone: 'その部屋は見つからないよ', pErrFull: 'その部屋は満員だよ', pErrVer: '相手と版がちがうよ。ページを読みこみ直してね', pErrNet: 'つながらないよ。電波を確かめてね', pErrMoved: 'べつの画面でこの部屋に入ったよ', pErrCode: 'コードは5文字だよ', pPend: '先に、前の冒険の持ち帰りをえらんでね', pMateIn: '相手が入ったよ', pMateOut: '相手がはなれたよ', pMateBusy: '相手の準備を待っています…', pMateEnd: '相手が冒険を終えたよ',
     sndT: 'サウンド', se: '効果音', bgm: '曲（BGM）', ctrlT: '操作・表示', stickA: 'スティックの濃さ', lite: 'エフェクト軽減', liteSub: '画面のゆれ・空気のつぶを へらす\n地面を 少し あらく（次の 冒険から）', charT: 'キャラクター',
     resT: '冒険終了', reachR: '到達ロール', killsT: '撃破', ptsGot: '獲得ポイント', matsGot: '持ち帰った素材', noMatsGot: '今回は 素材なし', detailT: '戦闘詳細', backHome: '拠点へ戻る',

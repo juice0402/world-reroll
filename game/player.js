@@ -154,5 +154,5 @@ export function setDown(why) {
   // 倒れた後の余韻中にも弾が届くため、残りHPはここで確定する。
   const boss=ctx.bigs?.find(e=>e.big?.boss && e.hp>0);
   ctx.REP.end={why,boss:boss && {name:boss.d.name,left:Math.ceil(100*boss.hp/boss.max)}};
-  P.down = true; P.downT = 0; P.why = why; P.vy = 0; P.g.visible = true; P.bar = 0;
+  P.down = true; P.downT = 0; P.why = why; P.vy = 0; P.g.visible = true; P.bar = 0; P.wait = !!ctx.canWait?.(); P.reviveT = 0;   // wait：ペアで 相手を 待つ（game/revive.js）
 }
