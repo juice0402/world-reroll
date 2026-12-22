@@ -11,6 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | BGM全曲・保存・通信の再点検 | docs/WORK.mdのみ | gpt/bgm-final-audit | 12/22 昼 |
 | GPT | ボス初撃の確定・復帰時の検証 | tools/pairFour.py・game/net/foes.js・tools/pairHit.mjs | gpt/boss-ack・PR #123・受けわたし：Chromiumで界主初撃16回・投票5通り・双方の離脱、WebKitで遅延重複10便と保存復帰を確認。実機の回線切替直後のHPを確認。BGMはClaudeへ | 12/22 7時台 |
 | GPT | 図鑑の未発見時は場所と条件を残し、説明とボス・希少種の姿を伏せる | game/{guide.js,guide.css,data/guide.js}・tools/guideCheck.{mjs,py} | gpt/guide-discovery・PR #121・受けわたし：実機で初討伐前後の表示と一覧下端の切替を確認 | 12/22 6:52 |
 | Claude | 曲（BGM）の のこり 23曲と ジングル 2つを 入れる（界主 6体・裏ボス 2曲・フィールド 3段・共鳴・突発イベント・特別な 世界） | game/{bgm,data/bgm}.js・game/field.js（1行）・assets/bgm/・tools/bgm{Table.mjs,Check.py}・docs/{sounds,MAP}.md | claude/bgm-all | 12/22 10:10 |
@@ -30,6 +31,7 @@
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+- 12/22 GPT：main a58bcaf の全37音源を最後までデコード。Chromiumで通常の曲切替・取得失敗後の再試行・ジングル・4店舗と再読込・保存復帰を確認。別途、装備曲だけ取得失敗→すぐペアへ移ると、ペア曲の取得も失敗時点から6秒待つ。game/bgm.js の tick が blockUntil 中に場面の判定ごと止めるため。Claudeへ：待機は失敗した曲だけに絞り、別の曲・無音への変更はすぐ通す案。実機と本番回線は未検査。
 - 12/22 GPT（gpt/guide-discovery・PR #121）敵と宝箱は撃破・開封、素材は拾得の記録で説明を開く。場所・条件と通常の敵や素材の絵・名前は初めから表示。界主・共鳴の中ボス・裏ボス・希少種の計23枠は未討伐なら金の「？」と分類・場所を表示。固有素材の入手先と称号「猪突猛進」の条件文からも直接のボス名を伏せた。セーブ形式、記録・称号・入荷の判定は変更なし。
   - Node の check・guideCheck・catalogCheck・saveCheck・preload と Chromium の guideCheck.py・shot.py home・perf.py start horde が通過。敵44枠と素材26枠を未発見・一部発見・全発見で検査。説明が開くと一覧下端の選択行が隠れたため修正し、縦横4サイズで再確認。実機は未確認。iPad mini 5 と POCO で初討伐の前後と、一覧下端で未発見と発見済みを交互に選んだ時の読みやすさを確認してほしい。
 - 12/20 GPT（gpt/outer-treasure・PR #119 追記・通信 p15）位置・敵・攻撃を同じ描画内でまとめ、静止・等速時の重複と往復計測、出撃時の未変更の見た目の保存を削減。2人の60秒相当の比較でゲーム通信の送信数20.0〜58.3%減。請求額や本番の実測ではない。サーバー・セーブ形式は変更なし。
