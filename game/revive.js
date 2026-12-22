@@ -51,7 +51,7 @@ function revive(P) {
 export function updRevive(dt) {
   const P = ctx.P;
   if (!ctx.pair || ctx.practice) { P.wait = false; return draw(null); }
-  const seat = link.mate(), there = !!seat && seat.run === link.cur(), mateDown = M.on && M.down;
+  const mateDown = M.on && M.down;
   if (!P.down) {
     P.wait = gaveUp = false; P.reviveT = both = 0; P.fell = -1;
     // 助ける 側：見た目の 進みだけ（決めるのは 相手の 端末）
@@ -61,7 +61,7 @@ export function updRevive(dt) {
   // 相手が 帰還の 門に 入った：たおれて 待つ 人も いっしょに 帰還（12/22 しょーくん「帰還した 場合は、一緒に 帰還が いい」）
   if (P.wait && exitSync.mateHome()) { P.wait = false; ctx.REP.end = null; draw(null); return ctx.onReturn(); }
   both = mateDown ? both + dt : 0;
-  const hope = there && !gaveUp && both < NET.downGrace;
+  const hope = ctx.canWait() && !gaveUp && both < NET.downGrace;   // canWait：相手が この 冒険に いる（点検は ここを 差しかえて「たおれたら すぐ 終える」場面を 作る）
   if (!hope) { P.wait = false; return draw(null); }
   P.wait = true; if (P.why === 'fall' && !(P.fell >= 0)) P.fell = sideOf(P.pos.x, P.pos.z);
   // 足もとの 床が くずれた（たおれて いた 側が 落ちる）→ いっしょに 落ちて、のこった 側へ
