@@ -90,13 +90,33 @@ let frame = null, hasSnapshot = false, filter = positionFilter(), pingAt = 0;
 const parts = [];
 const encoder = new TextEncoder();
 function write(p) { try { ws.send(p); } catch {} }
-function relay(p) { if (frame && frame === ws) parts.push(p); else write(p); }
+let replies = null;
+function relay(p) {
+  if (frame && frame === ws) parts.push(p);
+  else if (replies) replies.push(p);
+  else write(p);
+}
+// 再取得の返答は同じ呼出しで完結。分割したまま既存の同梱形式で返し、次の描画を待たない。
+// 帰還の確認や投票などは従来通り即送信。受信中に切れたら新しい接続へ持ち越さない。
+function deliverWorld(m) {
+  if (frame || !Array.isArray(m.ev) || m.ev[0]?.[0] !== 'q' || m.n != null || m.end) {
+    return link.onWorld?.(m);
+  }
+  const socket = ws;
+  const packets = [];
+  replies = packets;
+  try { link.onWorld?.(m); }
+  finally {
+    replies = null;
+    if (socket === ws && link.s.on) transmit(packets, write);
+  }
+}
 function dispatch(p) {
   if (p instanceof ArrayBuffer) return link.onBin?.(p);
   // バイナリは部屋が席を追記せず相手にだけ中継する。
   p.s = 1 - link.s.you;
   if (p.t === 'p') link.onPos?.(p);
-  else link.onWorld?.(p);
+  else deliverWorld(p);
 }
 
 // 絶対位置だけは古い順に並べる必要がない。送信待ちがある間は最新の1件を残す。
@@ -167,7 +187,7 @@ function connect() {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (!m) return;
     if (m.t === 'p') { link.onPos && link.onPos(m); return; }
-    if (m.t === 'w') { link.onWorld && link.onWorld(m); return; }
+    if (m.t === 'w') { deliverWorld(m); return; }
     if (m.t === 'pong') {
       const d = performance.now() - m.n;
       if (d >= 0 && d <= NET.dead * 1000) link.rtt = link.rtt ? link.rtt + (d - link.rtt) * .3 : d;
