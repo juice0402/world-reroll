@@ -10,7 +10,13 @@ export class Room {
   }
   save() { return this.state.storage.put('room', this.room); }
   meet(ws) { const c = { seat: (ws.deserializeAttachment() || {}).seat ?? -1, sec: 0, n: 0 }; this.rate.set(ws, c); return c; }
-  socks(seat) { return this.state.getWebSockets().filter(w => seat == null || (w.deserializeAttachment() || {}).seat === seat); }
+  // -1 は入室前、-2 は退出・交代済み。遅れた通知が新しい席に作用しないよう、閉じる前に切り離す。
+  retire(ws) {
+    this.rate.set(ws, {seat:-2, sec:0, n:0});
+    try { ws.serializeAttachment({seat:-2, sec:0, n:0}); } catch {}
+  }
+  seatOf(ws) { return (this.rate.get(ws) || this.meet(ws)).seat; }
+  socks(seat) { return this.state.getWebSockets().filter(w => seat == null ? this.seatOf(w) >= 0 : this.seatOf(w) === seat); }
   send(ws, o) { try { ws.send(JSON.stringify(o)); } catch {} }
   cast(o, except) { for (const w of this.socks()) if (w !== except) this.send(w, typeof o === 'function' ? o(w) : o); }
   castRoom() { this.cast(w => view(this.room, (w.deserializeAttachment() || {}).seat)); }
@@ -43,13 +49,13 @@ export class Room {
     if (!this.room) return;
     if (typeof raw !== 'string') {   // 文字で ない 便り（敵の まとめ・当てた ダメージ）：その まま 相手へ
       if (!(raw.byteLength > 0 && raw.byteLength <= LIMIT.passBytes) || !this.pass(ws)) return;
-      for (const w of this.state.getWebSockets()) if (w !== ws) { try { w.send(raw); } catch {} }
+      for (const w of this.state.getWebSockets()) if (w !== ws && this.seatOf(w) >= 0) { try { w.send(raw); } catch {} }
       return;
     }
     if (raw.startsWith('{"t":"p",') || raw.startsWith('{"t":"w",')) {   // 位置と 世界の 知らせ：席の 番号だけ 足して 相手へ
       const c = raw.length <= LIMIT.passBytes && this.pass(ws); if (!c) return;
       const s = raw.slice(0, -1) + ',"s":' + c.seat + '}';
-      for (const w of this.state.getWebSockets()) if (w !== ws) { try { w.send(s); } catch {} }
+      for (const w of this.state.getWebSockets()) if (w !== ws && this.seatOf(w) >= 0) { try { w.send(s); } catch {} }
       return;
     }
     if (raw.length > LIMIT.msgBytes) return;
@@ -60,10 +66,12 @@ export class Room {
     if (!m || typeof m.t !== 'string') return;
     const R = this.room;
 
+    if (at.seat === -2) return;
     if (m.t === 'hello') {
+      if (at.seat !== -1) return;
       const r = join(R, m, now);
       if (r.err) { this.send(ws, { t: 'err', err: r.err }); ws.close(4000 + ['key', 'ver', 'full'].indexOf(r.err), r.err); return; }
-      for (const old of this.socks(r.seat)) if (old !== ws) { try { old.close(4009, 'moved'); } catch {} }   // 同じ 席の 古い つなぎは 切る
+      for (const old of this.socks(r.seat)) if (old !== ws) { this.retire(old); try { old.close(4009, 'moved'); } catch {} }   // 同じ 席の 古い つなぎは 切る
       at.seat = r.seat; ws.serializeAttachment(at); this.rate.delete(ws);
       await this.save(); this.castRoom(); return;
     }
@@ -74,13 +82,14 @@ export class Room {
     if (m.t === 'ready') { const s = R.seats[at.seat]; if (s && s.ready !== !!m.v) { ready(R, at.seat, m.v, now); await this.save(); this.castRoom(); } return; }
     if (m.t === 'go') { const r = go(R, at.seat, m, now); if (r.err) return this.send(ws, { t: 'err', err: r.err }); await this.save(); this.castRoom(); return; }   // 出撃は 部屋の 知らせ（phase run・run・seed）で 伝わる
     if (m.t === 'end') { const r = end(R, at.seat, m.run, now); if (r.err) return; await this.save(); if (m.no) this.cast({ t: 'no', run: Math.floor(+m.run) || 0, s: at.seat }, ws); this.castRoom(); return; }
-    if (m.t === 'leave') { drop(R, at.seat, now, true); at.seat = -1; ws.serializeAttachment(at); this.rate.delete(ws); await this.save(); this.castRoom(); try { ws.close(1000, 'leave'); } catch {} return; }
+    if (m.t === 'leave') { drop(R, at.seat, now, true); this.retire(ws); await this.save(); this.castRoom(); try { ws.close(1000, 'leave'); } catch {} return; }
   }
 
   async webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch {} await this.gone(ws); }   // 閉じる 知らせに すぐ 答える（相手が 待たない）
   async webSocketError(ws) { await this.gone(ws); }
   async gone(ws) {
     const at = ws.deserializeAttachment() || {}; if (!this.room || !(at.seat >= 0)) return;
+    this.retire(ws);
     if (this.socks(at.seat).some(w => w !== ws && w.readyState === 1)) return;   // 新しい つなぎが もう ある
     drop(this.room, at.seat, Date.now()); await this.save(); this.cast(w => view(this.room, (w.deserializeAttachment() || {}).seat), ws);
   }
