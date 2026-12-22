@@ -50,6 +50,7 @@ with sync_playwright() as pw:
     b.wait_for_selector('[data-a=pairGo]:not(.off)')
     assert a.evaluate('!__link.isHost() && __link.s.you===0')
     print('ホスト退出 → 相手がホスト → 元ホストがゲストで再合流 OK')
+    b.wait_for_timeout(700)  # 素材確定直後の連打防止が終わってから出撃
     tap(b, '[data-a=pairGo]')
     for p in (a, b):
         p.wait_for_function('__ctx.pair && __link.cur()===1 && __mate()?.g.visible')
