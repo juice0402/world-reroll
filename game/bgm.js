@@ -5,11 +5,13 @@
 // ・界主の 3択から 組み上がりまでは 静かに して、界主が 出たら 専用の 曲
 import { ctx } from './state.js';
 import { SAVE } from './build.js';
-import { BOSSES } from './data/bosses.js';
+import { BOSSES, RESO } from './data/bosses.js';
+import { KING } from './data/legend.js';
 import { interval } from './difficulty.js';
 import { BGM, BGM_FILES } from './data/bgm.js';
 import { sweepStore } from './bgmStore.js';
 
+const RESO_FOES = Object.values(RESO).map(q => q.foe);
 // シードで まぜた 順番（同じ シードなら 同じ 順）
 export function order(ids, seed) {
   const a = ids.slice(); let s = (seed >>> 0) || 1;
@@ -36,19 +38,39 @@ export function baseOf(p, shop, lost) {
   if (kind === 'shop') return BGM.shops[shop] || BGM.shops.smith;
   return BGM.other;
 }
+const alive = o => o.hp > 0 && !o.fall;
 // 戦いの 曲：{ name（null＝静かに）, fade, next（先に 読んで おく 曲）}
-export function battleOf(R, practice) {
+// env＝{ bigs（大きい 敵）, fest（突発イベント）, dims（左右の 世界）}。上から 順に：界主 → 界主の 前の 静けさ → 共鳴の 中ボス → 突発イベント → 特別な 世界 → フィールド
+export function battleOf(R, practice, env = {}) {
   if (practice || !R) return { name: BGM.practice, fade: BGM.fade.base, next: null };
-  const F = BGM.fade, field = fieldOf(R.roll, R.base);
-  if (R.phase === 'boss') return { name: bossOf(R.pick), fade: F.boss, next: fieldOf(R.roll + 1, R.base) };
+  const F = BGM.fade, field = fieldOf(R.roll, R.base), bigs = env.bigs || [];
+  if (R.phase === 'boss') {
+    if (R.pick !== KING) return { name: bossOf(R.pick), fade: F.boss, next: fieldOf(R.roll + 1, R.base) };
+    const k = bigs.find(o => alive(o) && o.big && o.big.boss), late = !!k && k.hp / k.max <= BGM.king.at;   // 裏ボス：体力で 前半 → 追いこみ
+    return { name: late ? BGM.king.b : BGM.king.a, fade: F.boss, next: late ? null : BGM.king.b };
+  }
   const choosing = !R.post && R.phase === 'warn' && R.cands && BOSSES[R.cands[0]];
   const coming = !R.post && BOSSES[R.pick] && (R.phase === 'escape' || R.phase === 'fall' || R.phase === 'build');
-  if (choosing || coming) return { name: null, fade: F.hush, next: coming ? bossOf(R.pick) : null };
+  if (choosing || coming) return { name: null, fade: F.hush, next: coming ? (R.pick === KING ? BGM.king.a : bossOf(R.pick)) : null };
+  const mid = bigs.find(o => alive(o) && o.big && o.big.reso);
+  if (mid) return { name: BGM.reso[Math.max(0, RESO_FOES.indexOf(mid.k)) % BGM.reso.length], fade: F.boss, next: null };
+  const fe = env.fest;
+  if (fe && fe.started != null && fe.ids && fe.ids.some(id => id !== 'phoenix' && fe.active[id] > 0)) return { name: BGM.event, fade: F.event, next: null };
+  const dims = env.dims || [], side = R.side === 0 ? [1, 0] : [0, 1];   // 作りかわった ばかりの 側を 先に 見る
+  for (const i of side) if (BGM.special[dims[i]]) return { name: BGM.special[dims[i]], fade: F.field, next: null };
   return { name: field, fade: F.field, next: null };
 }
+let wasBattle = false, jingleUntil = 0;
 function scene() {
-  if (ctx.mode === 'battle') return battleOf(ctx.R, ctx.practice);
+  const now = performance.now();
+  if (ctx.mode === 'battle') { wasBattle = !ctx.practice; jingleUntil = 0; return battleOf(ctx.R, ctx.practice, { bigs: ctx.bigs, fest: ctx.fest, dims: ctx.dimOf ? [ctx.dimOf(0), ctx.dimOf(1)] : [] }); }
   const b = document.getElementById('base'), lost = !!(SAVE.last && SAVE.last.ok === false);
+  // 冒険の あとの 画面：ジングルを 1回。鳴って いる 間は 曲を 止める（ほかの ページへ 行っても 終わるまで 静か）
+  if (wasBattle && b && !b.hidden && b.dataset.p === 'res') {
+    wasBattle = false; const j = lost ? BGM.jingle.lose : BGM.jingle.win;
+    if (A.live() && BGM_FILES[j]) { jingleUntil = now + BGM_FILES[j].once * 1000; A.warm(j).then(buf => { if (buf && performance.now() < jingleUntil) A.jingle(j); else jingleUntil = 0; }); }
+  } else if (ctx.mode === 'base' && b && !b.hidden && b.dataset.p) wasBattle = false;
+  if (now < jingleUntil) return { name: null, fade: BGM.fade.jingle, next: null, keep: lost ? BGM.jingle.lose : BGM.jingle.win };
   if (ctx.mode !== 'gal' && (!b || b.hidden || !b.dataset.p)) return null;   // 拠点の ページが まだ 決まって いない（起動の とちゅう）：曲を えらばない
   return { name: baseOf(ctx.mode === 'gal' ? '' : b.dataset.p, b && b.dataset.shop, lost), fade: BGM.fade.base, next: null };
 }
@@ -70,7 +92,7 @@ function tick() {
   if (s.name !== asked) go(s.name, s.fade);
   if (!A.live()) return;
   if (s.next && BGM_FILES[s.next]) A.warm(s.next);
-  for (const k of A.held()) if (k !== asked && k !== s.next && k !== A.wanted()) A.drop(k);
+  for (const k of A.held()) if (k !== asked && k !== s.next && k !== s.keep && k !== A.wanted()) A.drop(k);
 }
 export function startBgm(audio) {
   A = audio; if (typeof location === 'undefined') return;   // 画面を 開かない 点検（node）では 動かさない

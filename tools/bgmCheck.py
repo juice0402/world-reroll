@@ -54,8 +54,19 @@ def main():
         page.evaluate("()=>{Object.assign(__ctx.R,{phase:'hunt',roll:11,pick:null,post:false,gauge:0})}")
         wait(page, f"__bgm().want==='{nxt}'", 'たおした あとは 次の 区間の 曲')
         wait(page, "__bgm().held.length<=2", '戦いの 間も 持つ 曲は 2つまで', 30000)
-        other = page.evaluate("import('./game/bgm.js').then(m=>[m.bossOf('bossBoar'),m.bossOf('bossWorm'),m.bossOf('nope')])")
-        assert other[0] == 'boss-boar' and all(o in ('boss-boar', 'boss-golem') for o in other), other
+        other = page.evaluate("import('./game/bgm.js').then(m=>[m.bossOf('bossBoar'),m.bossOf('bossPrism'),m.bossOf('nope')])")
+        assert other[0] == 'boss-boar' and other[1] == 'boss-prism' and other[2] in ('boss-boar', 'boss-golem'), other
+        # 特別な 世界：どちらかの 側に ある 間は その 世界の 曲・なくなれば フィールドに もどる
+        page.evaluate("()=>{window.__dimOf=__ctx.dimOf;__ctx.dimOf=i=>['gold','grass'][i]}")
+        wait(page, "__bgm().want==='sp-gold'", '黄金郷の 曲')
+        page.evaluate("()=>{__ctx.dimOf=window.__dimOf}")
+        wait(page, f"__bgm().want==='{nxt}'", '特別な 世界が なくなれば フィールドの 曲')
+        # 深い 所：ロール 45 は 深い 所の 組から
+        page.evaluate("()=>{Object.assign(__ctx.R,{roll:45})}")
+        wait(page, "__bgm().want && __bgm().want.startsWith('field3-')", 'ロール 45 は 深い 所の 曲')
+        page.evaluate("()=>{Object.assign(__ctx.R,{roll:11})}")
+        wait(page, f"__bgm().want==='{nxt}'", 'ロールを もどすと もとの 曲')
+        wait(page, "__bgm().held.length<=2", '持つ 曲は 2つまで（特別な 世界の あと）', 30000)
         # 読めない 曲：前の 曲の まま
         page.route('**/assets/bgm/gear.mp3', lambda r: r.abort())
         page.evaluate("async()=>{const c=await caches.open('reroll-bgm-1');for(const k of await c.keys())if(k.url.endsWith('gear.mp3'))await c.delete(k);__goBase('gear')}")
@@ -72,6 +83,13 @@ def main():
         r.evaluate("e=>{e.value=0;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}")
         assert page.evaluate("__SAVE.opt.bgm") == 0
         print('  OK 設定の 曲の つまみ')
+        # 冒険の あと：ジングルを 1回・その 間は 曲を 止める → 終わったら ホームの 曲
+        page.evaluate("()=>{__SAVE.opt.bgm=.5;__newRun(0)}"); wait(page, "__bgm().want && __bgm().want.startsWith('field1-')", 'もう一度 出撃')
+        page.evaluate("__endRun()")
+        wait(page, "__bgm().asked===null && __bgm().held.includes('jingle-lose')", '冒険終了の 画面で ジングル・曲は 止まる')
+        page.evaluate("__goBase('home')"); page.wait_for_timeout(1500)
+        assert page.evaluate("__bgm().asked") is None, 'ジングルの 間は ほかの ページでも 静か'
+        wait(page, "__bgm().want==='home-yu'", 'ジングルが 終わったら ホーム（夕方）の 曲', 30000)
         assert not errs, errs
         b.close()
     print('bgmCheck OK')
