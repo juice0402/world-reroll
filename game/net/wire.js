@@ -52,7 +52,7 @@ export function positionFilter() {
   return (m, bundled = false) => {
     const dt = last ? m.c - last.c : 0;
     const same = dt > 0 && last.r === m.r && last.m === m.m && last.d === m.d &&
-      last.f === m.f && last.w === m.w;
+      last.hp === m.hp && last.f === m.f && last.w === m.w;
     if (same && !m.m && dt < NET.idleRepeat && m.x === last.x && m.z === last.z) return false;
     const vx = last?.vx || 0, vz = last?.vz || 0;
     const straight = same && m.m && !m.d && dt <= 3 / NET.hz &&
@@ -74,7 +74,9 @@ export function position(m) {
   if (!Number.isFinite(m.c) || !Number.isInteger(m.r) || m.r < 0 || m.r > 0xffffffff) return null;
   const b = new ArrayBuffer(LENGTH), v = new DataView(b);
   v.setUint8(0, POSITION);
-  v.setUint8(1, (m.m ? 1 : 0) | (m.d ? 2 : 0) | (m.stride ? 4 : 0));
+  // 上位5ビット。0は旧端末（不明）、1〜31は生存中の残量。ダウンは既存のフラグ。
+  const hp = Number.isInteger(m.hp) && m.hp>0 && m.hp<=31 ? m.hp : 0;
+  v.setUint8(1, (hp << 3) | (m.m ? 1 : 0) | (m.d ? 2 : 0) | (m.stride ? 4 : 0));
   v.setUint32(2, m.r, true);
   v.setFloat64(6, m.c, true);
   for (let i = 0; i < fields.length; i++) {
@@ -89,6 +91,7 @@ function readPosition(v) {
   if (v.byteLength !== LENGTH) return null;
   const flags = v.getUint8(1);
   const m = { t:'p', r:v.getUint32(2,true), c:v.getFloat64(6,true) };
+  if (flags >> 3) m.hp = flags >> 3;
   if (flags & 1) m.m = 1;
   if (flags & 2) m.d = 1;
   if (flags & 4) m.stride = true;

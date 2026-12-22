@@ -18,13 +18,27 @@ function grow(q, nv) {
 }
 
 // 戦場のカメラは正面上方、太陽も方向固定。地面が静止中だけ、裏向きの面を
-// GPUに送らない。面の順は「画面だけ／両方／影だけ／どちらにも出ない」。
+// GPUに送らない。面の順は「画面だけ／両方／影だけ」。両方から隠れる面は作らない。
 // 影を描くときは片面材質の裏面が使われる。崩落時の回転する箱には適用しない。
 const [sx,sy,sz] = WALK_VIEW.sun;
 function pass(x,y,z) {
   const view = y>0 || z>0;
   const shadow = x*sx+y*sy+z*sz <= 0;
   return view ? (shadow ? 1 : 0) : (shadow ? 2 : 3);
+}
+// 帯の外接球が視野にかかっても、箱ごと外なら送らない。
+// 画面と影の正射影を別々に検査。画面外から差し込む影は残す。
+const clip=new T.Matrix4();
+function outside(camera,m) {
+  if(!camera?.isOrthographicCamera) return false;
+  const {min,max}=m.geometry.boundingBox;
+  const a=clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(m.matrixWorld).elements;
+  for(let i=0;i<2;i++){
+    const x=a[i],y=a[i+4],z=a[i+8],t=a[i+12];
+    if(t+x*(x<0?min.x:max.x)+y*(y<0?min.y:max.y)+z*(z<0?min.z:max.z)<-1-EPS ||
+       t+x*(x<0?max.x:min.x)+y*(y<0?max.y:min.y)+z*(z<0?max.z:min.z)>1+EPS) return true;
+  }
+  return false;
 }
 function installRanges(m,q) {
   const geo=m.geometry, [main,both,shade]=q.counts;
@@ -37,8 +51,9 @@ function installRanges(m,q) {
     at[p]+=6;
   }
   geo.setIndex(Array.isArray(ix) ? ix : new Index16(ix,1));
-  m.onBeforeShadow=()=>geo.setDrawRange(main,both+shade);
-  m.onBeforeRender=()=>geo.setDrawRange(0,main+both);
+  geo.computeBoundingBox();
+  m.onBeforeShadow=(_r,_o,_cam,light)=>geo.setDrawRange(main,outside(light,m)?0:both+shade);
+  m.onBeforeRender=(_r,_s,cam)=>geo.setDrawRange(0,outside(cam,m)?0:main+both);
 }
 
 // 作りはじめ：a 箱の 数字（nb ずつ：x y z はば 高さ おく 回り …）・col 色（3ずつ）・n 箱の 数・s 小さな ボクセルの 大きさ・W H フィールドの はば たて
@@ -66,13 +81,14 @@ export function stepGround(G, ms = 4) {
   let q = null;
   // 四角 1つ（p0〜p3 は ぐるっと 1周・向きに 合うよう まわる 順を そろえる）
   const quad = (P, ex, ey, ez, j) => {
+    const kind=pass(Math.fround(ex),Math.fround(ey),Math.fround(ez));
+    if(kind===3) return;
     const ux = P[3] - P[0], uy = P[4] - P[1], uz = P[5] - P[2], vx = P[6] - P[0], vy = P[7] - P[1], vz = P[8] - P[2];
     const flip = (uy * vz - uz * vy) * ex + (uz * vx - ux * vz) * ey + (ux * vy - uy * vx) * ez < 0;
     grow(q, 4); const b = q.nv, r = col[j * 3], g = col[j * 3 + 1], bl = col[j * 3 + 2];
     for (let k = 0; k < 4; k++) { const m = flip ? 3 - k : k, v = (b + k) * 3; q.p[v] = P[m * 3]; q.p[v + 1] = P[m * 3 + 1]; q.p[v + 2] = P[m * 3 + 2]; q.nm[v] = ex; q.nm[v + 1] = ey; q.nm[v + 2] = ez; q.c[v] = r; q.c[v + 1] = g; q.c[v + 2] = bl; }
     // 判定には描画に使う Float32 と同じ値を使う。
-    const v=b*3;
-    q.counts[pass(q.nm[v],q.nm[v+1],q.nm[v+2])]+=6;
+    q.counts[kind]+=6;
     q.nv+=4;
   };
   const P = new Float32Array(12), lo = new Float32Array(32), hi = new Float32Array(32);

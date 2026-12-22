@@ -14,6 +14,19 @@ CHECK = """async () => {
   const check = (ok,msg) => { if (!ok) throw Error(msg); };
   check(!allowed(35,40) && !allowed(40,30) && allowed(200,200), 'selection');
   check(c.R.start===30 && c.R.roll===30, 'start');
+  const {addBarrier,healP}=await import('./game/proc.js');
+  const {updPlayer}=await import('./game/player.js');
+  const me=c.P;
+  me.hp=me.max-40; me.bar=0;
+  addBarrier(1e5); addBarrier(20);
+  check(me.bar===me.max*.4,'barrier ceiling');
+  healP(20);
+  check(me.hp===me.max-25,'healing');
+  me.hurtT=4; updPlayer(.05);
+  check(me.hp===me.max-25,'rest');
+  me.hurtT=5; updPlayer(.05);
+  check(Math.abs(me.hp-(me.max-24.99))<1e-6,'passive recovery');
+  me.bar=0; me.hp=me.max;
   const mix = [0,1,1,0];
   check(guest('grass',30,0,[],()=>mix.shift())==='kiln', 'adjacent guest');
   check(guest('home',30,1,[],()=>0)===null, 'peace');
@@ -28,7 +41,7 @@ CHECK = """async () => {
   check(!drops[0].rare && drops[1].rare,'rare chance');
   c.rnd = rng; clearDrops();
   const old = spawnFoe('boar','grass',-4,2);
-  check(old.max===old.d.hp*5 && old.pow===1.65,'normal');
+  check(old.max===old.d.hp*5 && old.pow===1.65*1.25,'normal');
   const p=c.P.pos, R=c.R;
   spawnDrop(p.x,p.z,'grass','drop');
   check(drops[0].amount===3,'normal loot');
@@ -46,7 +59,7 @@ CHECK = """async () => {
     check(!c.P.down && R.roll===n && S.unlock===30,'progress '+n);
   }
   const boss=c.bigs.find(e=>e.big.boss);
-  check(boss && boss.hp===boss.d.hp*6 && boss.max===boss.hp && boss.level.hp===8 && boss.pow===1.95,'boss');
+  check(boss && boss.hp===boss.d.hp*6*.8 && boss.max===boss.hp && boss.level.hp===8 && Math.abs(boss.pow-1.95*1.3)<1e-6,'boss');
   const mat=boss.big.mat, expected=boss.big.n*3;
   hitFoe(boss,1e9,0,0,'atk');
   check(S.unlock===40 && R.bossDown,'unlock');

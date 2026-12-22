@@ -1,3 +1,4 @@
+import { BATTLE } from './data/battle/tune.js';
 // 界主だけの大技。地面を一度決めたら追尾しない。状態は個体とともに破棄する。
 import { BOSS_TRIAL as B, TUNE } from './data/tune.js';
 import { ctx } from './state.js';
@@ -13,7 +14,8 @@ export function bossHp(roll) {
 }
 
 export function prepareBoss(e) {
-  e.hp = e.max = e.d.hp * TUNE.enemyHp * bossHp(ctx.R.roll);
+  e.hp = e.max = e.d.hp * TUNE.enemyHp * bossHp(ctx.R.roll) * BATTLE.bossHp;
+  e.pow *= BATTLE.bossAttack / BATTLE.attack;
   e.arrived = ctx.t;
   e.rest = B.first;
 }

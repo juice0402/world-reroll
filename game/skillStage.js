@@ -1,4 +1,5 @@
 // 必殺技と自動技の箱を一括描画。ゲームの時刻で進行し、戦闘の乱数・判定には触れない。
+import { uploadInstances } from './instanceUpload.js';
 import { T, BOX } from '../engine/core.js';
 import { ctx } from './state.js';
 import { audio } from './sound.js';
@@ -96,10 +97,7 @@ export function updateSkillStage(dt,areas){
   frame(finales,drawFinale,dt,light);
   frame(signs,drawSign,dt,light);
   mesh.visible=mesh.count>0;
-  if(mesh.visible){
-    mesh.instanceMatrix.needsUpdate=true;
-    mesh.instanceColor.needsUpdate=true;
-  }
+  uploadInstances(mesh);
 }
 // 通常ポーズの計算後だけ胴に重ねる。手元と武器は同じ親の下に保つ。
 export function finishPose(p,wind){
