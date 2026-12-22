@@ -3,7 +3,7 @@ import { battleGesture } from './gesture.js';
 // 主人公の ペンギン：あるく（スティックか 長押しの 向き）・体力と バリア・たおれる・必殺技が 使えるときの 光
 // ステータスは ctx.B.S（game/build.js）。見た目は game/penguin.js
 import { T } from '../engine/core.js';
-import { TUNE, FEST } from './data/tune.js';
+import { TUNE, FEST, RESCUE } from './data/tune.js';
 import { free, sideDim, sideOf } from './field.js';
 import { bit, burst } from './bits.js';
 import { sfx } from './sound.js';
@@ -104,7 +104,8 @@ export function updPlayer(dt) {
   if (ready && !P.ready) sfx('ready');
   P.ready = ready; P.glow.visible = ready; if (ready) P.glow.material.opacity = .3 + .15 * Math.sin(ctx.t * 4);
   const spW = P.spW > 0 ? 1 - P.spW / Math.max(.01, TUNE.spWind) : 0;
-  posePenguin(P, { t: ctx.t, dt, mv: v.m, spd, turn: P.turnV, sw: P.swing, ch: P.ch, ready: ready && !(P.spW > 0), spW, spR: P.spR / .6,
+  if (P.rise>0) P.rise = v.m || P.swing>0 ? 0 : Math.max(0,P.rise-dt);
+  posePenguin(P, P.rise>0 ? {t:ctx.t,dt,pose:'getup',k:1-P.rise/RESCUE.rise} : { t: ctx.t, dt, mv: v.m, spd, turn: P.turnV, sw: P.swing, ch: P.ch, ready: ready && !(P.spW > 0), spW, spR: P.spR / .6,
     hurt: Math.max(0, 1 - P.hurtT / .35), guard: P.guardT / .3, side: P.side, mom: P.mom });   // ポーズ（game/poses.js）
   // 表情だけ。被弾、必殺技、ガード、瀕死、勝利の目を優先。
   if(P.hurtT>=.35&&!P.spW&&!P.guardT&&P.hp>P.max*.25&&P.eyes.open.visible){
@@ -154,5 +155,5 @@ export function setDown(why) {
   // 倒れた後の余韻中にも弾が届くため、残りHPはここで確定する。
   const boss=ctx.bigs?.find(e=>e.big?.boss && e.hp>0);
   ctx.REP.end={why,boss:boss && {name:boss.d.name,left:Math.ceil(100*boss.hp/boss.max)}};
-  P.down = true; P.downT = 0; P.why = why; P.vy = 0; P.g.visible = true; P.bar = 0; P.wait = !!ctx.canWait?.(); P.reviveT = 0;   // wait：ペアで 相手を 待つ（game/revive.js）
+  P.moving=false; P.rise=P.air=P.helpDir=0; P.down = true; P.downT = 0; P.why = why; P.vy = 0; P.g.visible = true; P.bar = 0; P.wait = !!ctx.canWait?.(); P.reviveT = 0;   // wait：ペアで 相手を 待つ（game/revive.js）
 }
