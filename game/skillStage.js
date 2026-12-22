@@ -12,7 +12,7 @@ import { drawBuffs, drawFinale, guardian } from './skillFinale.js';
 
 const reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const quiet=()=>ctx.lite||reduce?.matches;
-const matrix=new T.Object3D(), tint=new T.Color(), signs=[], finales=[], last=new Map();
+const matrix=new T.Object3D(), colors=new Map(), signs=[], finales=[], last=new Map();
 let mesh, warnings, limit, echo, lastNote, giant;
 export function makeSkillStage(){
   if(mesh) {mesh.removeFromParent(); mesh.dispose(); mesh.material.dispose();}
@@ -33,15 +33,21 @@ function box(x,y,z,w,h,d,color,ry=0,rx=0,rz=0){
   if(mesh.count>=limit||Math.min(w,h,d)<.004)return;
   // 大きな箱は中心だけでなく端も予兆の内側に入れない。
   for(const f of warnings){
-    const margin=f.r1+H.warningMargin+Math.max(w,h,d)*.5;
+    const margin=f.r1+H.warningMargin+Math.hypot(w,h,d)*.5;
     if((x-f.x)**2+(z-f.z)**2<margin*margin)return;
   }
-  matrix.position.set(x,y,z);
-  matrix.rotation.set(rx,ry,rz,'YXZ');
-  matrix.scale.set(w,h,d);
-  matrix.updateMatrix();
+  // 回転のない粒・柱は姿勢の再計算を省く。色は技の固定パレットで共用。
+  if(!rx&&!ry&&!rz)matrix.matrix.set(w,0,0,x,0,h,0,y,0,0,d,z,0,0,0,1);
+  else{
+    matrix.position.set(x,y,z);
+    matrix.rotation.set(rx,ry,rz,'YXZ');
+    matrix.scale.set(w,h,d);
+    matrix.updateMatrix();
+  }
   mesh.setMatrixAt(mesh.count,matrix.matrix);
-  mesh.setColorAt(mesh.count++,tint.setHex(color));
+  let tint=colors.get(color);
+  if(!tint){tint=new T.Color(color);colors.set(color,tint);}
+  mesh.setColorAt(mesh.count++,tint);
 }
 function note(key,f,f2,d,volume,type='sine'){
   audio.tone(key,{f,f2,d,type},volume,H.noteGap);
@@ -80,7 +86,10 @@ function frame(list,draw,dt,light){
     const e=list[i];
     e.age+=dt;
     if(e.age>=e.life){list.splice(i,1);continue;}
-    draw(box,e,e.age/e.life,light);
+    // 連続発動では直近の技を優先。先に出た技は輪郭を残しながら退場。
+    if(mesh.count>=limit)continue;
+    const simple=light || (list===signs && list.length-1-i>=C.detailed);
+    draw(box,e,e.age/e.life,simple);
   }
 }
 export function updateSkillStage(dt,areas){
