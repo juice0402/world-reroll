@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = next((a for a in sys.argv[1:] if a.startswith('http')), 'http://127.0.0.1:8799')
 ALIVE = "window.__ctx.foesList.filter(e=>e.hp>0&&!e.fall&&e.id)"
-GROUND = "()=>{const s=window.__ctx.fest;return s?s.ground.filter(o=>o.n&&!o.to).map(o=>o.n+':'+(o.id||o.rank)).sort().join():'-'}"
+GROUND = "()=>{const s=window.__ctx.fest;return s?s.ground.filter(o=>!o.to).map(o=>(o.n||'番号なし')+':'+(o.id||o.rank)).sort().join():'-'}"
 ACTIVE = "()=>{const s=window.__ctx.fest;return s?Object.keys(s.active).filter(k=>s.active[k]>0).sort().join():'-'}"
 ORBS = "()=>window.__ctx.fest.ground.filter(o=>o.n&&!o.id&&!o.to)"
 GAUGE = "()=>window.__ctx.R.gauge"
@@ -111,6 +111,7 @@ with sync_playwright() as p:
         sec = a.evaluate("window.__tune.gaugeSec")
 
         print('  1 しるしは 2人に 同じ 1個', flush=True)
+        b.evaluate("window.__ctx.fest.nextPower=0")   # 写しの 時計が 来ても、写しは 自分では 出さない
         t1 = new_token(a, AB); assert t1[0] > 0, t1
         until(AB, b, "(n)=>window.__ctx.fest.ground.some(o=>o.n===n)", 'ゲストの 地面にも しるし', arg=t1[0])
         tb = b.evaluate("(n)=>{const o=window.__ctx.fest.ground.find(o=>o.n===n);return [o.n,o.id,o.x,o.z]}", t1[0])
@@ -191,12 +192,12 @@ with sync_playwright() as p:
         print('  8 イベントの はじまり', flush=True)
         clear_active(AB)
         assert a.evaluate("window.__ctx.fest.started==null") and b.evaluate("window.__ctx.fest.started==null")
-        b.evaluate("window.__ctx.fest.ids=['giant']")   # ゲストが 自分で 引いた 中身は 使わない
+        b.evaluate("window.__ctx.fest.ids=['fever']")   # ゲストが 自分で 引いた 中身は 使わない
         a.evaluate("()=>{const s=window.__ctx.fest;s.ids=['blessing','torrent'];s.t=Math.max(s.t,4)}")
         until(AB, a, "()=>window.__ctx.fest.started!=null", 'ホストで 始まる')
         until(AB, b, "()=>window.__ctx.fest.started!=null", 'ゲストで 始まる')
         act = same(a, b, AB, ACTIVE, 'イベントの 効果'); keys = act.split(',')
-        assert 'blessing' in keys and 'torrent' in keys and len(keys) == 5 and 'giant' not in keys, act
+        assert 'blessing' in keys and 'torrent' in keys and len(keys) == 5 and 'fever' not in keys, act
         assert b.evaluate("window.__ctx.fest.ids.join()") == 'blessing,torrent'
         left = [pg.evaluate("window.__ctx.fest.active.torrent") for pg in AB]; assert abs(left[0] - left[1]) < 1.5, left
 
@@ -212,6 +213,7 @@ with sync_playwright() as p:
         left = [pg.evaluate("window.__ctx.fest.active.torrent") for pg in AB]; assert abs(left[0] - left[1]) < 1.5 and left[1] < 19.5, ('とちゅうからの 秒', left)
 
         print(' 10 計算する 人が 入れかわる', flush=True)
+        for pg in AB: pg.evaluate("window.__ctx.fest.nextPower=1e9")   # 入れかわりを 待つ 間に、時間で 出る しるしが まざらない ように
         far(AB); step(AB, 6, 3); g0 = same(a, b, AB, GROUND, '入れかわる 前の 地面'); assert g0
         b.evaluate(BLOCK); b.evaluate(f"()=>{{const e={ALIVE}.find(e=>!e.d.loot&&e.drop<=0);e.hp=0;e.dead=-1}}")
         until(AB, b, "()=>!window.__ctx.puppet", 'ゲストが 引きつぐ', tries=220)
