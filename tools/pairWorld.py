@@ -173,6 +173,11 @@ with sync_playwright() as p:
         until(AB, a, "window.__ctx.R.phase==='warn'&&window.__ctx.R.cands.includes('home')", 'ボスの あとの 3択')
         until(AB, b, "window.__ctx.R.phase==='warn'&&window.__ctx.R.cands.includes('home')", 'ゲストも ボスの あとの 3択')
         assert all(pg.evaluate("window.__SAVE.unlock") == 10 for pg in AB)
+        # 帰還の地に 決まると 敵が 出なく なる（#141）。引きつぎは 敵の いる 世界で 見るので、2人で 帰還の地 いがいに 投票する
+        step(AB, 30, 2)   # 札が 落ちて くる
+        safe(AB)   # くずれない 側で 待つ
+        for pg in AB: pg.evaluate("()=>{const i=window.__ctx.R.cands.findIndex(k=>k!=='home');document.querySelectorAll('#signs .sign')[i].click()}")
+        until(AB, a, "window.__ctx.R.phase==='hunt'&&window.__ctx.R.pick!=='home'", 'ボスの あと ふつうの 世界へ', tries=300)
 
         print('  9 引きつぎ', flush=True)
         # 9 引きつぎ（切れた）：ホストの つなぎが 切れて 何も 届かない → ゲストが 計算を 引きつぐ。ホストは もどって 来たら 写しに なり、同じ 敵・同じ 島に そろう

@@ -101,18 +101,22 @@ export function track(e) {
   let el=e.marker;
   if (!el) {
     e.marker=el=document.createElement('div');
-    el.style.cssText='position:absolute;pointer-events:none;left:0;top:0;color:#fff1ab;text-shadow:0 1px 3px #341938,0 0 5px #ec8328;font:bold 17px sans-serif';
+    el.kind=e.d.rareRank?'rare':e.big?.reso?'reso':'boss';
+    el.caption=(e.d.rareRank?'✦ ':e.big?.reso?'◆ ':'♛ ')+e.d.name;
     el.setAttribute('aria-hidden','true'); ctx.stageEl.after(el);
   }
-  const [x,y]=ctx.cam.project(point.set(e.x,e.y+(e.k==='lantern'?3.25:2.25),e.z)), {w,h}=ctx.cam.v;
+  const height=e.k==='lantern'?3.25:Math.max(1.6,e.d.r*2.6);
+  const [x,y]=ctx.cam.project(point.set(e.x,e.y+height,e.z)), {w,h}=ctx.cam.v;
   const dx=x-w/2, dy=y-h/2, scale=Math.max(1,Math.abs(dx)/(w/2-20),Math.abs(dy)/(h*.35));
-  const hide=!!e.big && scale===1;
-  if (el.hidden!==hide) el.hidden=hide;
-  if (hide) return;
-  const glyph=scale>1?'➤':'◆';
-  if (el.textContent!==glyph) el.textContent=glyph;
-  const px=Math.round(w/2+dx/scale-9), py=Math.round(h/2+dy/scale-10);
-  const rot=scale>1?Math.round(Math.atan2(dy,dx)*180/Math.PI):0;
+  const far=scale>1;
+  if(el.hidden)el.hidden=false;
+  if(el.far!==far){
+    el.far=far; el.className='foeName '+el.kind+(far?' far':'');
+    el.textContent=far?'➤':el.caption;
+  }
+  const px=Math.round(far?w/2+dx/scale:Math.max(w*.21,Math.min(w*.79,x)));
+  const py=Math.round(far?h/2+dy/scale:y);
+  const rot=far?Math.round(Math.atan2(dy,dx)*180/Math.PI):0;
   if(el.px===px && el.py===py && el.rot===rot) return;
   el.px=px; el.py=py; el.rot=rot;
   el.style.transform='translate('+px+'px,'+py+'px) rotate('+rot+'deg)';

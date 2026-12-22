@@ -1,3 +1,4 @@
+import { BATTLE } from '../data/battle/tune.js';
 // ペアの 敵を そろえる（#106）。計算する 側（ホスト）は 敵に 通し番号 id を つけて 知らせ、写しの 側は 同じ 形の e を 持って 届いた 動きに 寄せる
 // ここは 敵の 出し入れだけ。だれが 計算するか・知らせの 送り受け・ロールは game/net/world.js／詰め方は game/net/pack.js
 //   ホスト：hostScan（新しい 敵に id・人数の 補正・生まれた／たおした 知らせ）・hostSnap（まとめ）・hostHits（相手の ダメージ）・hostStatus（相手が かけた 状態）・aim（近い ほうを ねらう）
@@ -52,7 +53,7 @@ export function hostScan(out, crowd, book) {
   for (const e of foes) {
     if (!e.id) {
       e.id = seq = seq % 65000 + 1; e.lv = ctx.R.roll;
-      if (crowd !== 1 && !e.d.loot && e.hp > 0) { e.hp *= crowd; e.max *= crowd; }
+      if (crowd !== 1 && !e.d.loot && e.hp > 0) { e.hp *= crowd; e.max *= crowd; e.pow *= BATTLE.pair; }
       out?.push(['s', rec(e)]);
     }
     if (out && e.hp <= 0 && !e.told) {

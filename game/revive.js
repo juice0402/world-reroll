@@ -1,3 +1,4 @@
+import { returning } from './returning.js';
 // 連続蘇生はペア共通。本人が進みを判定し、相手には開始・中断・定期補正を送る。
 import { life, alive, raised, height } from './reviveState.js';
 import { RESCUE } from './data/tune.js';
@@ -91,6 +92,7 @@ export function updRevive(dt) {
   const mateDown=M.on && (M.down || !!peer?.state);
   const broken=ctx.R.phase==='fall' || ctx.R.phase==='build';
   if (!P.down) {
+    if (returning()) return draw(null);
     P.wait=gaveUp=false; P.reviveT=both=0; P.fell=-1;
     if (!mateDown) { if (live) alive(dt); return draw(null); }
     life.safe=0;
@@ -122,6 +124,8 @@ export function updRevive(dt) {
     P.reviveT=P.helpDir=0;
     return draw({ x:P.pos.x,z:P.pos.z,y:Math.max(0,P.pos.y),k:0,text:mateDown?U.bothDown:U.landing,mine:true });
   }
+  // 門が決まったら蘇生は不要。相手の入場を待って一緒に帰還する。
+  if (returning()) { P.helpDir=P.reviveT=0; return draw(null); }
   // 退避終了の通知が遅れている間は、写しだけで蘇生を確定しない。
   const hold=ctx.puppet && ctx.R.phase==='escape' && ctx.R.t>=ctx.R.warn;
   const helped=!hold && live && !mateDown && near(P.pos,M.pos);

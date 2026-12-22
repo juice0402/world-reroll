@@ -24,6 +24,14 @@ function verify(s) {
     const view={...geo.drawRange};
     mesh.onBeforeRender();
     assert.deepEqual(geo.drawRange,view);
+    mesh.onBeforeShadow(null,mesh,far,near);
+    assert.deepEqual(geo.drawRange,shadow);
+    mesh.onBeforeRender(null,null,far);
+    assert.equal(geo.drawRange.count,0);
+    mesh.onBeforeShadow(null,mesh,near,far);
+    assert.equal(geo.drawRange.count,0);
+    mesh.onBeforeRender(null,null,near);
+    assert.deepEqual(geo.drawRange,view);
     const n=geo.attributes.normal.array,[sx,sy,sz]=WALK_VIEW.sun;
     const seen=new Uint8Array(count/4);
     for(let i=0;i<geo.index.count;i+=6){
@@ -31,11 +39,15 @@ function verify(s) {
       assert.equal(seen[b/4]++,0);
       const [x,y,z]=[n[k],n[k+1],n[k+2]];
       const light=x*sx+y*sy+z*sz;
+      assert.ok(y>0||z>0||light<=0);
       if(light<0)assert.ok(i>=shadow.start&&i+6<=shadow.start+shadow.count);
       if(y+z>0)assert.ok(i>=view.start&&i+6<=view.start+view.count);
     }
   }
 }
+// 画面から外れた帯が太陽の範囲に残る場合と、その逆。再表示時に範囲を復元する。
+const near=new T.OrthographicCamera(-100,100,100,-100);
+const far=new T.OrthographicCamera(200,300,100,-100);
 let sides=0;
 for (const lite of [true,false]) {
   ctx.lite=lite;

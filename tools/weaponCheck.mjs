@@ -98,7 +98,8 @@ for(let f=0;f<30;f++)frame();
 assert(snared.kx<-2&&snared.slw>c.t);
 begin('shield');
 c.P=Object.assign(pg,c.P,{guardT:.3,spR:0,spT:5,hurtT:0,iT:0,aimT:0,face:0,walkT:0,swing:1,
-  glow:{visible:false},bub:{set:noop},turnV:0});
+  glow:{visible:false},bub:{set:noop},turnV:0,
+  chargeRing:{scale:{setScalar:noop},material:{map:{image:{getContext:()=>({clearRect:noop,beginPath:noop,arc:noop,stroke:noop})}}}}});   // 足元の 必殺の 輪（#141）の 代わり
 for(let i=0;i<40;i++){c.t+=1/60;updPlayer(1/60);}
 assert.equal(pg.guardT,0);assert(pg.spR>.6);assert.equal(pg.swing,0);
 console.log('武器',Object.keys(WEAPONS).length,'系統の実打・構え、連撃・集敵・貫通・往復・ガード・必殺技復帰 OK');

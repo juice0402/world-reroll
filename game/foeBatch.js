@@ -1,5 +1,6 @@
 // 通常敵は種類が違っても同じ箱・材質・影。全種を1回の描画にまとめる。
 // 弾・関節つきの大型は材質や動かし方が違うので別に描く。
+import { uploadInstances } from './instanceUpload.js';
 import { T, BOX } from '../engine/core.js';
 import { FOES, FOE_IDS, foeFrames } from './data/foes.js';
 import { foeParts } from './foelook.js';
@@ -69,12 +70,7 @@ export function makeFoeBatch(scene, cap) {
     if (!im) return;
     im.count = used;
     im.visible = used > 0;
-    if (!used) return;
-    for (const attr of [im.instanceMatrix,im.instanceColor]) {
-      attr.clearUpdateRanges();
-      attr.addUpdateRange(0,used * attr.itemSize);
-      attr.needsUpdate = true;
-    }
+    uploadInstances(im);
   }
   return { begin, put, end };
 }

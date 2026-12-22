@@ -1,3 +1,5 @@
+import { BATTLE } from './data/battle/tune.js';
+import { returning } from './returning.js';
 import { treasurePicker } from './outerTreasure.js';
 import { announce } from './festivalHud.js';
 // 抽選・拾い物・効果は冒険ごと。時間は戦闘のtickのみで進める。
@@ -216,7 +218,7 @@ function effects(s,dt) {
   s.scale=a.giant?F.giant:1; p.g.scale.setScalar(s.scale);
   s.power=(a.power?F.power:1)*(a.echo?F.echoAtk:1);
   if (a.rapidSp && me) p.spT=Math.max(0,p.spT-(F.sp-1)*dt);
-  if ((a.rain||a.echo) && me) p.hp=Math.min(p.max,p.hp+p.max*dt*((a.rain?F.regen:0)+(a.echo?F.echoHeal:0)));
+  if ((a.rain||a.echo) && me) p.hp=Math.min(p.max,p.hp+p.max*dt*BATTLE.heal*((a.rain?F.regen:0)+(a.echo?F.echoHeal:0)));
   if (a.torrent && !ctx.puppet) ctx.R.gauge=Math.min(1,ctx.R.gauge+(F.torrent-1)*dt/TUNE.gaugeSec);
   if (a.thunder && me && (s.bolt-=dt)<=0) {thunder();s.bolt=F.thunderGap;}
   if (a.twins && me) allies(s,dt); else hideAllies();
@@ -242,7 +244,7 @@ function effects(s,dt) {
 export function updFestival(dt) {
   const r=ctx.R;
   if (ctx.noFest) { if (ctx.fest) clearFestival(); return; }   // はかりの 道具（tools/buildLab.py）：突発イベントを 止める
-  if ((ctx.P.down && !ctx.P.wait) || r.phase!=='hunt') {
+  if ((ctx.P.down && !ctx.P.wait) || returning() || r.phase!=='hunt') {
     if (ctx.fest) clearFestival();
     return;
   }

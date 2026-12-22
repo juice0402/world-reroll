@@ -1,3 +1,4 @@
+import { BATTLE as B } from './data/battle/tune.js';
 // かけら（当たった・たおした・必殺技の 光る 箱）。むれ描き 1つ
 import { budget } from './festivalBudget.js';
 import { CLARITY as C } from './data/tune.js';
@@ -6,6 +7,8 @@ import { BIT } from './data/models.js';
 import { ctx } from './state.js';
 
 const CAP = 900, L = [];
+// 先頭の count 個だけが生存中。末尾は次の撃破で再利用（最大 CAP 個）。
+let count=0, chips=0;
 let sw = null, lastBurst=null, bolts=0;
 let drawBolt=true;
 const pal = {};
@@ -19,8 +22,11 @@ export function bit(x, y, z, vx, vy, vz, c, s = .14, life = .5, g = 14) {
     if (life===.16) drawBolt=++bolts<=C.bolt[+budget.busy];
     if (!drawBolt) return;
   }
-  if (L.length >= (budget.busy ? C.particles : CAP)) return;
-  L.push({ x, y, z, vx, vy, vz, c, s, life, t: 0, g, ry });
+  if (count >= (budget.busy ? C.particles : CAP)) return;
+  const b=L[count] ??= {};
+  count++;
+  b.x=x; b.y=y; b.z=z; b.vx=vx; b.vy=vy; b.vz=vz;
+  b.c=c; b.s=s; b.life=life; b.t=0; b.g=g; b.ry=ry;
 }
 // まとめて はじける
 export function burst(x, y, z, c, n = 8, sp = 4, s = .14, life = .5) {
@@ -34,12 +40,24 @@ export function burst(x, y, z, c, n = 8, sp = 4, s = .14, life = .5) {
     else Math.random(); // 省略した箱の回転分も消費し、乱数の順序を保つ
   }
 }
+// 既存の箱のむれで、打撃方向へ扇状に散らす。味方の撃破は呼び出し側で省く。
+export function scatter(e,kx,kz){
+  if(chips>=B.chipBudget)return;
+  const n=Math.min(B.chipBudget-chips,ctx.lite||budget.busy?B.lightChips:B.chips);
+  const a=kx||kz?Math.atan2(kz,kx):Math.atan2(e.z-ctx.P.pos.z,e.x-ctx.P.pos.x);
+  for(let i=0;i<n;i++){
+    const dir=a+(i%2?1:-1)*(.24+.18*i), v=3+i%3;
+    const color=i%2?e.pal.a:(e.pal.b??e.pal.a);
+    bit(e.x,e.y+.45,e.z,v*Math.cos(dir),2+i%3,v*Math.sin(dir),color,.18+.055*(i%3),B.chipLife,20);
+  }
+  chips+=n;
+}
 export function updBits(dt) {
-  lastBurst=null;bolts=0;drawBolt=true;
+  chips=0;lastBurst=null;bolts=0;drawBolt=true;
   sw.begin();
-  for (let i = L.length - 1; i >= 0; i--) {
+  for (let i = count - 1; i >= 0; i--) {
     const b = L[i]; b.t += dt;
-    if (b.t >= b.life) { L[i] = L[L.length - 1]; L.pop(); continue; }
+    if (b.t >= b.life) { L[i]=L[--count]; L[count]=b; continue; }
     b.vy -= b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
     if (b.y < .05 && b.g > 0) { b.y = .05; b.vy *= -.3; b.vx *= .6; b.vz *= .6; }
     const k = b.s * (1 - b.t / b.life);
@@ -47,5 +65,5 @@ export function updBits(dt) {
   }
   sw.end();
 }
-export const clearBits = () => { L.length = 0; lastBurst=null;bolts=0;drawBolt=true; };
-export const bitCount = () => L.length;
+export const clearBits = () => { count = 0; chips=0; lastBurst=null;bolts=0;drawBolt=true; };
+export const bitCount = () => count;
