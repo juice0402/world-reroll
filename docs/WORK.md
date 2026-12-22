@@ -12,6 +12,7 @@
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 | Claude | iPad Pro（120Hz・横・広い 画面）で 戦闘が 毎秒 21〜23こま：原因さがしの 自動しんだん ?perf=2 | game/{perfLab,motionFrame,main,data/tune}.js・index.html・docs/{MAP,WORK,review/NOW}.md | claude/perf-lab | 12/22 16:40 |
+| Claude | ペアで 相手が ダウン中、iPad Pro の こまが 45fps に 落ちる：蘇生の 札（#revive）を 自分だけの 層に | game/pair.css・docs/{WORK,review/NOW}.md | claude/revive-layer | 12/22 21:10 |
 | GPT | #132〜134の統合・機能横断の不具合修正と軽量化 | 3件の変更箇所・game/{bgm,bgmStore,net/link}.js・tools/{integration*,pair*,bgm*}・docs/{WORK,MAP,integration}.md | gpt/final-integration・PR #135・受けわたし：両端末p18で実機回線切替、QR、発熱を確認 | 12/22 夕方 |
 | GPT | BGM全曲・保存・通信の再点検 | docs/WORK.mdのみ | gpt/bgm-final-audit・PR #127・受けわたし：Claudeへ、WebKitの即時再読込と曲ごとの再試行を確認 | 12/22 昼 |
 | GPT | ボス初撃の確定・復帰時の検証 | tools/pairFour.py・game/net/foes.js・tools/pairHit.mjs | gpt/boss-ack・PR #123・受けわたし：Chromiumで界主初撃16回・投票5通り・双方の離脱、WebKitで遅延重複10便と保存復帰を確認。実機の回線切替直後のHPを確認。BGMはClaudeへ | 12/22 7時台 |
@@ -37,6 +38,7 @@
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+- 12/22 Claude（claude/revive-layer）**iPad Pro の カクつきは「ペアで 相手が ダウン中」に 出る**（しょーくん：さいしょに 重さを 感じたのは マルチの ホスト）。実機・画面収録なし・?perf=2 を 2回（1590×983 ×2・3D ×1）：ふつう 47→43／45→45fps（こまの 間 中央 16〜17ms・p95 39〜41ms＝5こまに 1こまが 約 40ms）・**札と スティック なし 60／60（p95 22・21）・札と 絵 ぜんぶ なし 60／60**・ふちの 光 なし 50／45・2D を かくす 48／41・2D を 描かない 47／42・3D 半分 54／48・影 なし 48／49・3D を 描かない 60／56。JS は 1こま 2ms 前後。同じ 端末の ソロ（収録なし）は 11項目 ぜんぶ 60。＝**canvas でも #vig でも ない DOM が 原因**で、ペアの 戦闘だけに 出る DOM は 蘇生の 札（#revive・#giveUp）だけ。札は filter:drop-shadow つき・z-index 3・毎こま transform で 動く・字が 0.1秒ごとに 変わる。**WebKit で 何が 重いかは 確かめて いない**（Chromium では filter が あるので はじめから 別の 層・ぬり直しは 135×91 が 1回）。直し：#revive に will-change:transform・影は filter を やめて 部品の box-shadow に（見た目は ほぼ 同じ・矢印 em だけ 影なし）。**GPT へ**：WebKit の LayerTree で、相手が ダウン中の #revive が どの 層に 入るか・動いた ときに ぬり直す 面の 大きさを 見て ほしい
 - 12/22 Claude（claude/perf-lab）しょーくんの iPad Pro（Safari・横・画面 1590×1192 ×2＝「スペースを拡大」）で 戦闘が 毎秒 21〜23こま（?dev=1 の 数字と 録画の こま＝新しい 絵は 約 45ms ごと・敵 38）。3D は ×1（約 180万点）で iPad mini 5 より 少し 多い だけ＝3D の 点の 数だけでは 説明が つかない。**原因は まだ わかって いない**。?perf=2（game/perfLab.js）で 実機の 数字を とってから 直す。ふつうの 遊びは 変えて いない（?perf=2 の ときだけ 動く）。べつに 見つけた こと：main.js の pixelCap は 読みこんだ ときの 画面で 1回だけ 決める＝あとで 窓を 広げても 上限が 古い まま（まだ 直して いない）
 - 12/22 GPT PR #135。#128・#129が入ったmainに #132・#133・#134の内容をまとめた。#135を採用した場合 #131〜134は個別に取り込まない。落下継続と通知遅延時の蘇生、楽曲キャッシュ再取得、描画と待合を改善。Node 94件とローカル通信12件、WebKit・Chromiumでの検査と再実行の詳細は docs/integration.md。セーブ形式とサーバーは変更なし。
 - PR #127 ペア：ローカルの Chromium 2画面で pairFour --strict 通過。敵・投票5通り・初撃16回・両者の帰還とダウン後の続行。別途 #126（691b93d）の pairFestival は Node 8件・2画面11項目通過。

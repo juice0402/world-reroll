@@ -29,11 +29,12 @@
 .sign.on.mate::before{top:32px}   /* 自分も 同じ 札：✓ の 下に */
 /* ダウンと 蘇生（game/revive.js）：たおれた 人の 上の 札。--k＝進み（0〜360deg） */
 #revive{position:absolute;left:0;top:0;z-index:3;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:5px;white-space:nowrap}
-#revive{--ink:#ffe3a4;filter:drop-shadow(0 2px 3px #12121c80)}
+/* 自分だけの 層に する（will-change）：動くたび・字が 変わるたびに、ほかの 札と いっしょの 広い 面を ぬり直さない。影は filter を やめて 部品ごとに */
+#revive{--ink:#ffe3a4;will-change:transform}
 #revive.help{--ink:#9fffd0}
-#revive i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:conic-gradient(var(--ink) var(--k,0deg),#303948ed 0);box-shadow:0 0 0 2px #172131}
+#revive i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:conic-gradient(var(--ink) var(--k,0deg),#303948ed 0);box-shadow:0 0 0 2px #172131,0 2px 3px 2px #12121c80}
 #revive i:before{content:"";width:29px;height:29px;border-radius:50%;background:linear-gradient(var(--ink) 0 0) center/15px 5px no-repeat,linear-gradient(var(--ink) 0 0) center/5px 15px no-repeat,#182333}
-#revive b{padding:4px 10px;border-radius:999px;background:#142131ef;border:1px solid var(--ink);color:var(--ink);font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+#revive b{padding:4px 10px;border-radius:999px;background:#142131ef;border:1px solid var(--ink);color:var(--ink);font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:0 2px 3px #12121c80}
 #revive em{position:absolute;top:12px;left:50%;transform-origin:0 7px;}
 #revive em:not([hidden]){width:36px;height:14px;background:var(--ink);clip-path:polygon(68% 0,100% 50%,68% 100%)}
 #giveUp{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);transform:translateX(-50%);z-index:4;min-height:40px;padding:0 18px;border-radius:999px;border:1px solid #ffffff3d;background:#2a2433e6;color:#fff6dcd9;font:700 12px/1 inherit;white-space:nowrap}
