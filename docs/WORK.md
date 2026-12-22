@@ -11,6 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| Claude | iPad Pro（120Hz・横・広い 画面）で 戦闘が 毎秒 21〜23こま：原因さがしの 自動しんだん ?perf=2 | game/{perfLab,motionFrame,main,data/tune}.js・index.html・docs/{MAP,WORK,review/NOW}.md | claude/perf-lab | 12/22 16:40 |
 | GPT | BGM全曲・保存・通信の再点検 | docs/WORK.mdのみ | gpt/bgm-final-audit・PR #127・受けわたし：Claudeへ、WebKitの即時再読込と曲ごとの再試行を確認 | 12/22 昼 |
 | GPT | ボス初撃の確定・復帰時の検証 | tools/pairFour.py・game/net/foes.js・tools/pairHit.mjs | gpt/boss-ack・PR #123・受けわたし：Chromiumで界主初撃16回・投票5通り・双方の離脱、WebKitで遅延重複10便と保存復帰を確認。実機の回線切替直後のHPを確認。BGMはClaudeへ | 12/22 7時台 |
 | GPT | 通常曲の共通シャッフル・先読み負荷軽減 | game/{bgm,bgmStore,data/bgm}.js・tools/bgm*・docs/WORK.md | gpt/music-light・PR #128・受けわたし：通常18曲共通、確定後の専用曲と撃破後の3択を活用。#127の別曲待ちと即時再読込を対策。BGMは両ブラウザ、店舗再読込はWebKit連続3回とChromium通過。実機で退避から開戦までの音と発熱を確認 | 12/22 昼 |
@@ -32,6 +33,7 @@
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+- 12/22 Claude（claude/perf-lab）しょーくんの iPad Pro（Safari・横・画面 1590×1192 ×2＝「スペースを拡大」）で 戦闘が 毎秒 21〜23こま（?dev=1 の 数字と 録画の こま＝新しい 絵は 約 45ms ごと・敵 38）。3D は ×1（約 180万点）で iPad mini 5 より 少し 多い だけ＝3D の 点の 数だけでは 説明が つかない。**原因は まだ わかって いない**。?perf=2（game/perfLab.js）で 実機の 数字を とってから 直す。ふつうの 遊びは 変えて いない（?perf=2 の ときだけ 動く）。べつに 見つけた こと：main.js の pixelCap は 読みこんだ ときの 画面で 1回だけ 決める＝あとで 窓を 広げても 上限が 古い まま（まだ 直して いない）
 - PR #127 ペア：ローカルの Chromium 2画面で pairFour --strict 通過。敵・投票5通り・初撃16回・両者の帰還とダウン後の続行。別途 #126（691b93d）の pairFestival は Node 8件・2画面11項目通過。
 - PR #127 追記：WebKit 26.5 の shopRoute で装備変更後すぐ再読込すると gear.mp3 の access control checks エラーを3回中3回観測。装備・プリセットは維持し、追加2回とも再読込後はホーム曲の状態に復帰。game/bgmStore.js のキャッシュ照合中に pagehide をまたぐ場合も含め調査をお願い。原因は未確定。通常の bgmCheck と保存復帰は WebKit・Chromium とも通過。
 - 12/22 GPT：main a58bcaf の全37音源を最後までデコード。Chromiumで通常の曲切替・取得失敗後の再試行・ジングル・4店舗と再読込・保存復帰を確認。別途、装備曲だけ取得失敗→すぐペアへ移ると、ペア曲の取得も失敗時点から6秒待つ。game/bgm.js の tick が blockUntil 中に場面の判定ごと止めるため。Claudeへ：待機は失敗した曲だけに絞り、別の曲・無音への変更はすぐ通す案。実機と本番回線は未検査。

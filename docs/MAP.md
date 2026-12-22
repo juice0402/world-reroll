@@ -59,6 +59,7 @@
 - base3d.js：拠点の 3D（場所ごとの 光 LIGHT〔空・地面・環境光・主光源の 色と 強さと 向き。鍛冶屋は 涼しい 昼光を 右から〕・うしろは backdrop.js の ぼかした 景色・浮き島〔草・石レンガの ふちと 刻印・つた・花と ルピナス・段々に 細く なる 石〕と ペンギン・流れる 雲・まばたき・冒険の あとの ポーズ tired／cheer・お店の 舞台は shop3d.js）。view(w, h, cy, hh, cw, mode)・upd(dt, gear, pose)
 - garden.js：ホームの 朝の 島の 飾り（石門・つた・花・木・光の 粒・ホームの ときだけ 見せる）。雲は base3d.js の 不透明な 箱・朝の 遠景は backdrop.js の morning
   - settle(箱の 並び)：色の ちがう 箱の 同じ 向きの 面が 同じ 平面で 重なって いたら、小さい ほうを 少し ちぢめる（乱数で 置く 物の たまたまの 重なり＝ちらつき）。gardenBlocks と base3d.js の island の 最後に 通す
+- perfLab.js：?perf=2 の 自動しんだん（重い 原因さがし・ふだんは 動かない）。戦闘で 歩いて いる 間、見た目の 部品を 1つずつ 止めて こまの 速さを くらべる 札（ふつう／ふちの 光 #vig なし／2D の 絵 なし／札と 絵 ぜんぶ なし／3D を 半分の こまかさ／影 なし）と、画面の 大きさ・3D の 点・rAF の 回数・計算と 描く 指示の ms。入口は motionFrame.js の motionMeter('2')・数は tune.js の THRIFT.labSec・labWarm
 - thrift.js：熱と 電池の 節約（描く 点の 上限 pixelCap・影を 2こまに 1回 createShadowTurn・数は tune.js の THRIFT）
 - backdrop.js：うしろの 景色（遠くの 雪山・谷と 川・段々の 崖・浮き島と 滝・遺跡・大木と 石の 門・雲の 海を ボクセルで）。べつの 小さな レンダラーで 1回だけ 撮る：遠景／中景／近景の 3層を 遠いほど 強く ぼかして 重ねる（被写界深度・大気遠近）。level soft（ホーム・出撃）／deep（装備・お店）／dusk（冒険の あと）。画面の 大きさ ごとに おぼえる。朝（ホーム）の 大きい 絵は softDraw（半分に ちぢめて 戻す）・ぼかさない 層は まとめて 撮る・撮ったら 描く 面を 手放す（12/17）
 - shop3d.js：お店の 舞台（data/shops.js の stage → MORNING の 朝の 舞台〔鍛冶屋 forge.js・スキル屋 study.js・宝石屋 gemshop.js・必殺技屋 dojo.js〕・stage が '' の お店は 店主だけ〔bare〕・shell＝お店の 外がわの 壁と 床を 画面の はしまで）。はじめて 開く ときに 作る。react は 舞台が 持って いれば それ（なければ ぴょん）
