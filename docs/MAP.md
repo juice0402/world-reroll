@@ -38,6 +38,7 @@
 - pageshop.js：お店（上に 舞台と 店主の ひとこと〔控えめな 1行の 字幕・入った とき／解放した ときだけ 数秒〕・2段 ちょうどの 一覧〔9こ 以上は 下を うすく〕・タブ・一覧・必要素材・解放）・スキルツリー（縦 5本・ひし形・道ごとの 色 PATH_C）
 - starter.js：はじめての 画面（セーブが ない ときだけ・武器 6本 → スキル 4つの 2段。表は data/starter.js の STARTERS・STARTER_SKILLS。いまの えらび FIRST・見た目 starterShow・押した 物 starterTap〔段が かわった 直後の 2度押しは 受けない〕。出撃で build.js の firstSkill＝えらんだ スキルだけ 持つ・のこりは スキル屋で 買う。点検 tools/starterCheck.py）
 - pairPage.js（#101）：出撃 → ペアの ページ（部屋を 作る／コードで 入る → 2人とも この ページで 待って いたら ホストが 出撃。mountPair(startRun) は main.js から 1回・タップは base.js の data-a が pair… → pairTap・出撃は link.onGo → startRun(start, 0, { seed, seat })＝同じ シード。**#105：受けるのは waiting()＝この ページで 待って いる ときだけ**〔ソロの 冒険中・持ち帰りを えらぶ 前・ほかの ページでは ことわる＝進行中の 冒険と 袋を 消さない〕・待つ／はなれたは link.ready で 部屋へ）・見た目 pair.css
+- pairIsland.js・pairIsland.css：ペア入室後は base3d.js の島に相手の模型を追加。pairPage.js の頭上の札に称号と役割を表示。着地演出は入室ごとに1回。点検 tools/pairIsland.py。
 - net/link.js（#101）：部屋との つなぎ（1つだけ・link.s＝code・you・host・phase・run・seats〔on・look・ready・run〕・on・err／create・join・leave・ready・go・end・cur・look・pos／**#105：出撃は 部屋の 知らせ（phase run・run）で 届き、同じ 番号は 1回だけ onGo〔false で ことわる〕・終えた 番号 done は つなぎ直しの あいさつで 伝える＝切れて いる 間の 帰還も 届く・つなぎ中の まま NET.openWait 秒で すてて 次へ**／切れたら NET.retry の 間で NET.giveUp 秒まで つなぎ直す・NET.dead 秒 なにも 届かなければ 切れたと みなす・電波や 画面が もどったら すぐ〔wake〕・位置は 頭を `{"t":"p",` に そろえて 送る＝サーバーは 中を 読まずに 通す・合鍵は sessionStorage）。サーバーの 場所 API は data/net.js の NET.api（試しの ページが サーバーと 同じ 場所なら そこ・?api= で 変えられる）
 - mate.js（#101・#103）：ペアの 相手の ペンギン（updMate：自分の 位置と 速さを 送る＝歩く 間 NET.hz・止まる 間 NET.idleHz・変わった しゅんかんは すぐ／届いた 位置は net/smooth.js で なめらかに／歩く 動きは 見えて いる 速さに 合わせる／NET.lost 秒 届かなければ かくす／endMate：冒険が 終わったら 自分が 終えた ことを 部屋へ〔link.end〕＝2人とも 終えたら 部屋は ロビーへ）。ctx.pair＝ペアの 冒険中・ctx.pairSeat＝自分の 席。?net=1 で 通信の 札（おくれ・ゆれ・往復・先読み）。**敵・ロール・落とし物は まだ 1人ずつ**
 - net/smooth.js（#103）：届いた 位置を なめらかな 動きに する 計算だけ（createTrack：送った 側の 時計で ならべる・通信の ゆれを はかって 見せる おくれを 自動で 決める〔NET.delayMin〜delayMax〕・見せる 時刻は 速さを 6％まで 変えて 合わせる・速さも 使う 曲線・届かない ときは NET.ahead 秒まで 先へ・とびは ずれとして NET.mend 秒で ならす）。はかるのは `node tools/netSmooth.mjs`（通信 4種 × 動き 3種）
@@ -95,7 +96,7 @@
 - scenes.js：?scene= の 場面（w_左_右 その 世界で はじめる〔例 w_volcano_forest・w_crystal_gold・w_slime_star〕・拠点 home base go diff set chg det cus tree res smith scholar jeweler master・戦闘 pause hurt・fx エフェクト〔バリア・回復・燃える・毒の もや・こげ跡〕・pose foe gear は 見本の ページ・drop signs〔札〕・拠点 base sheet stats tree go・ビルドで 戦う b_plain b_shield b_mage b_summon b_amber・start walk choose danger fall build horde staff drops dead）。icons は 品の アイコンの 見本（&p=0〜4 ページ・&s=画素・&only=id,id）
 - sky.js：島の 下を 流れる 雲
 - sound.js：コードの 短い 音・曲の 入口（createAudio に 曲の 表を 渡す・soundOpt＝設定を 音に うつす）
-- bgm.js：曲（BGM）＝場面を 見て 曲を 決める（拠点の ページ・お店・フィールドは 10ロールごとで 深さ 3段・界主の 前は 静かに → 専用の 曲・裏ボスは 体力で 2曲・共鳴の 中ボス・突発イベント・特別な 世界・冒険の あとの ジングル）。戦いの 決まりは battleOf(R, practice, { bigs, fest, dims })・左右の 世界は field.js が ctx.dimOf に 出す。読めてから 切りかえ・持つのは いまの 曲＋次の 1曲。表は data/bgm.js（BGM_FILES・BGM）・取り方は bgmStore.js（端末に とって おく）・曲は assets/bgm/・出どころは docs/sounds.md。点検 tools/bgmTable.mjs・bgmCheck.py／ループの 切り直し tools/bgmLoop.py
+- bgm.js：通常18曲を冒険ごとに混ぜ、10ロール単位で再生。界主決定後に専用曲を準備、裏ボスは体力で前半・後半を切替。共鳴中ボス・突発イベントと結果の曲も別枠。battleOf(R, practice, { bigs, fest })・曲の表は data/bgm.js、保存は bgmStore.js。読めない曲は個別に再取得。点検 tools/bgmTable.mjs・bgmCheck.py・integrationCheck.py。
 - engine/audio.js は 写しに 3つ 足した：lazy（ぜんぶは 読まない）・get（取り方）・warm／drop／held（持つ 曲を しぼる）
 - style.css：画面の 見た目（#vig：まわりを 少し くらく・右上から ひだまり／#stick：見えない さわる 場所〔.ring で 丸〕と 指の 所の 光の オーラ）
 - boot.js：よみこみの 見はり
@@ -151,7 +152,7 @@
 - crownResult.js
 - difficulty.js：現在の絶対ロールで決める。開始位置との差は救済枠の判定だけに使う。
 - festival.js：抽選・拾い物・効果は冒険ごと。時間は戦闘のtickのみで進める。p13 で次元の核・大磁石・吸引も素材の拾得を相手に知らせる。
-- revive.js（p17）：ペアの ダウンと 蘇生。たおれた しゅんかんに ctx.canWait（相手が この 冒険に いるか）で P.wait を 決める（player.js の setDown）・updRevive（main.js の tick）＝相手が NET.reviveRange の 中に NET.reviveSec 秒で 起きる・はなれると へる・2人とも たおれた／相手が 終えた／「あきらめる」（2回 押す）で P.wait を 下ろす → main.js が 冒険を 終える。相手が 帰還の 門に 入った（net/settle.js の あいさつの home の 印・exitSync.mateHome）ときは いっしょに ctx.onReturn。くずれた 側に いた 人は のこった 側の さかいの 近くへ（rescue）。決めるのは たおれた 本人の 端末＝新しい 便りは なし（位置の 便りの「たおれて いる」印）。札は #revive・#giveUp（pair.css）。数は data/net.js の revive…・downGrace。点検 tools/pairRevive.py
+- revive.js・reviveState.js（p18）：ペアのダウンと蘇生。player.js の setDown で P.wait を決め、main.js の updRevive で本人が判定。連続成功はペア共通で3〜4.5秒、2人健在で戦闘45秒後に戻る。崩壊で中断し、落ちた人は相手から歩いて届く外周へ。全滅・離脱・あきらめるで待機解除、帰還の門は2人一緒。mate.js が状態変化・蘇生中の補正を世界の便 rv で送る。札は #revive・#giveUp（pair.css）。数値は data/net.js と data/tune.js の RESCUE。点検 tools/pairRevive.py・pairReviveEdge.py。
 - qr.js：QR コードを 作る 計算だけ（バイト・誤り訂正 M・型番 1〜6＝106文字まで・qrMatrix／qrSvg）。pairPage.js＝部屋で 相手を 待つ 間 QR（この ページの 住所＋?room=コード）を 見せる・?room= で 開いたら 拠点が 出た ところで 部屋へ（joinInvite・1回だけ・住所から room を 消す）・はじめての 人は 武器と スキルを えらんだ あと ソロへ 行かずに 部屋へ（base.js の invited）。点検 tools/qrCheck.mjs・pairQr.py
 - net/fest.js（p16）：ペアの 突発イベント。拾い物（強化の しるし・オーブ）は 計算する 側だけが 出して 番号つきで 写しへ（fg 出た・fx なくなった・fp 写しが 拾った）。しるしは 拾った 人だけに 効果・オーブと 核の 秒は 計算する 側の ゲージに 1回だけ。イベントの はじまり（fe・世界の祝福の 3つも）は 計算する 側が 決める。そろえ直しは 落とし物の 列に F・f の 行。festival.js の 口は made・taken・began・join／出す 場所は 2人の まわりを 交代で（who・outerTreasure.js の at）。点検 tools/pairFestival.py
 - outerTreasure.js は宝箱と強化を歩いて行ける外側へ。treasureView.js は両方の縁と宝箱の光・画面外の印。設定は data/tune.js の TREASURE と TOKEN_EDGE。詳細は docs/treasure.md。
@@ -176,7 +177,7 @@
 - practice.js：同じ地形・同じ初期位置で、装備を持ち替えて比べる。数字は藁人形ごとに再利用。
 - preset.js：装備の状態だけを複写。所持品・経験・設定は決して巻き戻さない。
 - rare.js：カードで予告した一体は群れから独立。出現上限・通常の編成抽選には頼らない。
-- rareShow.js：登場の予告・着地・消滅の音を冒険の時計に合わせる。音量と同時発音数は既存のSEバス。
+- rareShow.js：登場の予告・着地・消滅の音を冒険の時計に合わせる。音量と同時発音数は既存のSEバス。 希少種の発見時は sound.js の rareSong で8音、通常曲は一時的に音量を下げる。戦利品は従来の3音。検査 tools/rareChime.mjs。
 - report.js：詳細は開いたときだけ組み立てる。旧記録は保存された上位分のみで合計や比率を推測しない。
 - results.js：今回だけの旅の記録。中断後の救済では保存済みの数値だけを表示する。
 - rook.js：ペンギン専用の通常攻撃。武器を外した時と次の出撃で前の攻撃を持ち越さない。
@@ -262,4 +263,5 @@
 - bossTrial.js：Playwright の隔離ページ専用。界主登場時の満タンから、ゲーム本体の tick を進める。
 - soloField.js：Playwright 専用。通常起動で使う。敵、HP、攻撃、移動速度、ドロップはゲームのまま。
 - itemSweep.py：解放できる 物 ぜんぶ（265品）を 1つずつ 装備して ロール 0 と 30 の 戦闘を 早回し（python3 tools/itemSweep.py・約 15分・例外と コンソールの エラーを 出す）
+- pairHome.py：ペアの片方ずつの帰還、素材救済、拠点から同じ部屋で再出撃、退出（ローカルサーバー、--webkit 対応）
 - monkey.py：拠点の 画面の ボタンを でたらめに 押す（python3 tools/monkey.py [seed] [回数] [rich|poor]・素材の マイナス・持って いない 物の 装備・NaN の 字）

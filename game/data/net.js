@@ -3,7 +3,7 @@ const loc = typeof location === 'undefined' ? null : location;
 export const NET = {
   show: !!loc && /[?&]net=1/.test(loc.search),   // ?net=1：通信の 札を 出す（おくれ・ゆれ・往復）
   api: 'https://reroll-api.juice-juice-0402.workers.dev',   // 部屋の サーバー（試しの ページが 同じ 場所に あるときは そこを 使う）
-  ver: 'p17',          // 通信の 版：送る 中身や 戦いの 計算を 変えたら 上げる（ちがう 版どうしは 入れない）
+  ver: 'p18',          // 通信の 版：送る 中身や 戦いの 計算を 変えたら 上げる（ちがう 版どうしは 入れない）
   batchBytes: 12000,   // 部屋の LIMIT.passBytes まで。同じこまの便だけをまとめる
   idleRepeat: 1,       // 姿勢も位置も同じ間の再通知（秒）。相手をかくす lost より短く
   strideError: .015,   // 等速移動で1便だけ省ける予測との差（マス）
@@ -34,7 +34,7 @@ export const NET = {
   evHz: 15,           // 知らせ（生まれた・たおした・弾・当たった）と 当てた ダメージを まとめて 送る 回数／秒
   foeGone: 2.5,       // まとめに 何秒 のって いない 写しを 消すか
   takeover: 5,        // ホストから 何秒 なにも 届かなければ、敵の 計算を 引きつぐか
-  // ダウンと 蘇生（game/revive.js・数は 仮＝遊びながら 決める）
+  // ダウンと 蘇生（game/revive.js・ペア共通）
   reviveSec: 3,       // 相手が そばに いる 秒（これで 起きる）
   reviveRange: 1.8,   // そばと みなす 距離（マス）
   reviveDrain: 1,     // はなれて いる 間、進みが へる 速さ（1＝ためた 速さと 同じ）

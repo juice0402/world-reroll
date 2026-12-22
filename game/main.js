@@ -25,7 +25,7 @@ import { makePlayer, updPlayer, resetPlayer, applyLook, setDown } from './player
 import { mountPair } from './pairPage.js'; import { NET } from './data/net.js';
 import { resumeWorld, exitSync } from './net/world.js';
 import { updMate, endMate, mateOf, openWorld } from './mate.js'; import { link } from './net/link.js';
-import { updRevive, waiting } from './revive.js';
+import { updRevive, waiting, clearRevive } from './revive.js';
 import { makeFoes, updFoes, drawFoes, clearFoes, wave, foeCount, foes, hitFoe, spawnFoe } from './enemies.js';
 import { makeDrops, updDrops, clearDrops, spawnDrop, drops, dropCount } from './drops.js';
 import { makeCombat, updCombat, clearCombat, special } from './combat.js';
@@ -154,12 +154,12 @@ function startRun(start = 0, training = 0, pair = null) {   // pair＝{ seed, se
   if (!training) beginGuideRun();
   ctx.B = calc(); applyLook(); ctx.mode = 'battle'; hideBase(); $('app').classList.remove('inbase');
   const seed = training ? PRACTICE.seed : fixedScene ? 1 : pair ? pair.seed : 1 + Math.floor(Math.random() * 99991);   // この 冒険の シード（ペアでは ホストの シードを 2人で つかう）
-  ctx.pair = !training && !!pair; ctx.pairSeat = pair ? pair.seat : 0; openWorld();
+  ctx.pair = !training && !!pair; ctx.pairSeat = pair ? pair.seat : 0; openWorld(); clearRevive();
   clearImpact();
   if (training) initField('home', 'home', seed, !fixedScene); else initField('grass', 'desert', seed, !fixedScene);   // 撮影の 場面は すぐ 作る
   initRoll(0, seed, start || 0);
   if (!training) startDiary(ctx.R.roll,sideDim(0),sideDim(1));
-  resetPlayer(...safeStart(-1.5 + (ctx.pair && ctx.pairSeat ? NET.startGap : 0), 6)); initProc(); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
+  resetPlayer(...safeStart(-1.5 + (ctx.pair && ctx.pairSeat ? NET.startGap : 0), 6)); initProc(); ctx.resultRoom = ctx.pair ? link.s.code : ''; ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
   layout();
   if (training) { openPractice(training); return; }
   if (depart) gateOpen();
@@ -201,7 +201,7 @@ function layout() {
 // 今回 じっさいに すすんだ ロール数で 救済枠（data/bosses.js の rescueSlots）→ 冒険の あとの 画面で えらぶ（SAVE.pend）。拠点に ある 物は へらさない
 // スキルポイント：たおした 数＋ボスと 中ボスの 加点（どちらの おわりでも）
 function finishRun(kind = 'lost') {
-  if (runDone) return; runDone = true; endMate();
+  if (runDone) return; runDone = true; clearRevive(); endMate();
   const ok = kind === 'ok', R = ctx.R, went = R.roll - R.start, slots = ok ? 0 : rescueSlots(went), bag = Object.assign({}, ctx.bag);
   let got = 0; if (ok) for (const k in bag) { SAVE.mats[k] = (SAVE.mats[k] || 0) + bag[k]; got += bag[k]; }
   finishGuideRun(bag, ok, went);
@@ -327,7 +327,7 @@ function tick(dt) {
   }
   assess(dt,foes,drops,bitCount(),pace.level());
   ctx.t += dt;
-  updField(dt); updPlayer(dt); updMate(dt); updRevive(dt); updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updSeam(); updDrops(dt); updFx3d(dt); updFx16(dt); updBits(dt); updSky(dt);
+  updField(dt); updPlayer(dt); updMate(dt); updRevive(dt); if (ctx.mode !== 'battle' || exitSync.active()) return; updProc(dt); updFoes(dt); updCombat(dt); updSummons(dt); updGrass(dt); updSeam(); updDrops(dt); updFx3d(dt); updFx16(dt); updBits(dt); updSky(dt);
   if (ctx.practice) updatePractice(dt); else updAdventure(dt);
   if (ctx.mode !== 'battle' || exitSync.active()) return;
   if (!ctx.practice) updFestival(dt);
