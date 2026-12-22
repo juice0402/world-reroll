@@ -19,7 +19,7 @@ import { hideFestival } from './festivalView.js';
 import * as FE from './net/fest.js';
 // ペア（game/net/fest.js）：拾い物と イベントの はじまりは 計算する 側だけが 決める（写し＝ctx.puppet は 出さず、届いた 物を 使う）。
 //   強化の しるしは 拾った 人だけに 効果・オーブの 秒は 計算する 側の ゲージに 1回だけ。出す 場所は 2人の まわりを 交代で（who）
-const who=n=>(ctx.marks?ctx.marks[n%2]:ctx.P).pos;
+const who=n=>(ctx.marks?ctx.marks[ctx.P.down?1:n%2]:ctx.P).pos;   // 自分が たおれて いる 間は 相手の まわり
 
 export function clearFestival() {
   hideFestival(); hideAllies();
@@ -116,7 +116,7 @@ export function festivalKill(e) {
   if (e.prize) spawnItem(e.x,e.z,{id:e.prize,c:BOSS_MATS[e.prize]});
   if (['thief','beast','parade'].includes(kind)) spawnItem(e.x,e.z,DIMS[e.dim].rare,true,kind==='thief'?F.bonusDrops:1);
   if (rainbow) spawnItem(e.x,e.z,SPECIAL_MATS.starShard,true,F.gems);
-  if (!s || ctx.puppet || ctx.R.phase!=='hunt' || ctx.P.down) return;
+  if (!s || ctx.puppet || ctx.R.phase!=='hunt' || (ctx.P.down && !ctx.P.wait)) return;
   const a=s.active;
   const rank=s.rnd(), base=F.threshold.findIndex(v=>rank<v);
   const n=a.fever?F.fever:1;
@@ -175,18 +175,18 @@ function flight(s,o) {
   s.flights.push({rank:o.rank,sec:o.sec,t:0,bend:(s.rnd()-.5)*180});
 }
 function collect(s,dt) {
-  const p=ctx.P.pos;
-  if (s.active.pull) attract(s);
+  const p=ctx.P.pos, me=!ctx.P.down;   // me：たおれて 待つ 間（ペア・game/revive.js）は 拾わない
+  if (s.active.pull && me) attract(s);
   for (let i=s.ground.length-1;i>=0;i--) {
     const o=s.ground[i]; o.t+=dt;
     const q=o.to?.on?o.to.pos:p;   // ペア：相手が 拾った オーブは 相手へ 飛ぶ
     const dx=q.x-o.x,dz=q.z-o.z,d=Math.hypot(dx,dz);
     if (o.id) {
-      if (d>F.collect || o.t<TREASURE.collectDelay) continue;
+      if (!me || d>F.collect || o.t<TREASURE.collectDelay) continue;
       pickup(s,o);FE.taken(s,o);
     } else {
       if (o.t<.18) continue;
-      if (d<F.magnet+ctx.B.S.magnet) o.mag=true;
+      if (me && d<F.magnet+ctx.B.S.magnet) o.mag=true;
       if (!o.mag) continue;
       if (d>.35) {
         const v=Math.min(1,dt*F.attract/d);
@@ -211,15 +211,15 @@ function collect(s,dt) {
   }
 }
 function effects(s,dt) {
-  const a=s.active,p=ctx.P;
+  const a=s.active,p=ctx.P,me=!p.down;
   s.speed=a.rapid?F.rapid:1;
   s.scale=a.giant?F.giant:1; p.g.scale.setScalar(s.scale);
   s.power=(a.power?F.power:1)*(a.echo?F.echoAtk:1);
-  if (a.rapidSp) p.spT=Math.max(0,p.spT-(F.sp-1)*dt);
-  if (a.rain||a.echo) p.hp=Math.min(p.max,p.hp+p.max*dt*((a.rain?F.regen:0)+(a.echo?F.echoHeal:0)));
+  if (a.rapidSp && me) p.spT=Math.max(0,p.spT-(F.sp-1)*dt);
+  if ((a.rain||a.echo) && me) p.hp=Math.min(p.max,p.hp+p.max*dt*((a.rain?F.regen:0)+(a.echo?F.echoHeal:0)));
   if (a.torrent && !ctx.puppet) ctx.R.gauge=Math.min(1,ctx.R.gauge+(F.torrent-1)*dt/TUNE.gaugeSec);
-  if (a.thunder && (s.bolt-=dt)<=0) {thunder();s.bolt=F.thunderGap;}
-  if (a.twins) allies(s,dt); else hideAllies();
+  if (a.thunder && me && (s.bolt-=dt)<=0) {thunder();s.bolt=F.thunderGap;}
+  if (a.twins && me) allies(s,dt); else hideAllies();
   if (a.meteor && !ctx.puppet && s.t>=s.nextMeteor) {
     s.nextMeteor=s.t+F.rainGap;
     const q=spot(s,who(s.roll+s.turn++)); if(q) {spawnItem(q.x,q.z,SPECIAL_MATS.starShard);ring(q.x,q.z,1.4,.2,.6,0xffdf71,1);}
@@ -242,7 +242,7 @@ function effects(s,dt) {
 export function updFestival(dt) {
   const r=ctx.R;
   if (ctx.noFest) { if (ctx.fest) clearFestival(); return; }   // はかりの 道具（tools/buildLab.py）：突発イベントを 止める
-  if (ctx.P.down || r.phase!=='hunt') {
+  if ((ctx.P.down && !ctx.P.wait) || r.phase!=='hunt') {
     if (ctx.fest) clearFestival();
     return;
   }
