@@ -276,6 +276,7 @@ function snapshot(u) {
 }
 link.onWorld = m => {
   if (!W.on || W.alone || m.r !== W.run) return;
+  if (m.rv) return ctx.recvRevive?.(m.rv);
   if (m.end) return exitSync.receive(m);
   if (m.n == null) {   // 写しの 側からの 便り
     if (!W.auth || m.g !== W.gen || !Array.isArray(m.ev)) return;
