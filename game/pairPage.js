@@ -31,6 +31,14 @@ function joinInvite() {
 }
 const waiting = () => link.s.you >= 0 && ctx.mode === 'base' && !$('base').hidden && UI.page === 'pair' && !SAVE.pend;   // 出撃を 受けられる
 
+// 拠点では部屋を維持するだけ。待合に戻るまで出撃の準備完了は送らない。
+export function roomStatus() {
+  const s = link.s, m = link.mate();
+  if (!s.code || s.you < 0) return '';
+  return !s.on ? U.pRetry : !m?.on ? U.pWaiting : m.run ? U.pAway : m.ready ? U.pAtRoom : U.pTogether;
+}
+export const pairedResult = () => ctx.resultRoom && ctx.resultRoom === link.s.code && link.s.you >= 0;
+
 // main.js から 1回：出撃の しかた（startRun）を もらい、部屋の 知らせを 受ける
 export function mountPair(startRun) {
   go = startRun;
@@ -41,6 +49,14 @@ export function mountPair(startRun) {
     const m = link.mate(), inRun = !!(ctx.pair && m && link.cur() && m.run === link.cur());   // 相手が 同じ 冒険に いる
     if (mateIn && !inRun && ctx.pair && ctx.mode === 'battle') note(U.pMateEnd);
     mateIn = inRun; link.ready(waiting());
+    const home = $('pairHome');
+    if (home) {
+      const status = roomStatus();
+      home.hidden = !status;
+      home.querySelector('small').textContent = status;
+    }
+    const resume = $('pairResume');
+    if (resume) resume.hidden = !pairedResult();
     if (s.err && UI.page === 'pair') sfx('hurt');
     if (UI.page === 'pair' && !$('base').hidden) render();
   };

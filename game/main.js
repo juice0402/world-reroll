@@ -159,7 +159,7 @@ function startRun(start = 0, training = 0, pair = null) {   // pair＝{ seed, se
   if (training) initField('home', 'home', seed, !fixedScene); else initField('grass', 'desert', seed, !fixedScene);   // 撮影の 場面は すぐ 作る
   initRoll(0, seed, start || 0);
   if (!training) startDiary(ctx.R.roll,sideDim(0),sideDim(1));
-  resetPlayer(...safeStart(-1.5 + (ctx.pair && ctx.pairSeat ? NET.startGap : 0), 6)); initProc(); ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
+  resetPlayer(...safeStart(-1.5 + (ctx.pair && ctx.pairSeat ? NET.startGap : 0), 6)); initProc(); ctx.resultRoom = ctx.pair ? link.s.code : ''; ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
   layout();
   if (training) { openPractice(training); return; }
   if (depart) gateOpen();

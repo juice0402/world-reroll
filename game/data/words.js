@@ -113,6 +113,7 @@ export const WORDS = {
     gear: '装備', tree: 'ツリー', go: '出撃', detail: 'くわしく', close: 'とじる', empty: 'なし', unlock: '解放', equip: 'つける', remove: 'はずす',
     move: 'ここにうつす', using: 'つけている', usedAt: '{w}にはめている', need: 'いる素材', notEnough: '素材がたりない', points: 'のこり {n} 点', reset: '振り直し',
     take: '取得', drop: 'はずす', locked: '下の点を取ると取れる', solo: 'ソロで出撃', pair: 'ペアは通信のあとで', last: '前回の成績',
+    pResume: 'ペアに戻る', pRoom: 'ペアの部屋', pTogether: 'ペア継続中', pAway: '相手は冒険中', pWaiting: '相手待ち', pAtRoom: '相手が待機中', pRetry: '再接続中',
     cdSec: '待ち {n}秒', back: '拠点へ', again: 'もう一度出撃', mats: '素材', noMats: 'まだ素材がないよ。出撃して集めよう',
     rk: { dmg: 'ダメージ', kills: 'たおした', healed: '回復', barrier: 'バリア', fires: '発動', capped: '連鎖の上限で止めた' },
     pt: '{n}点', base: 'もと', now: 'いま', wpn: '{kind}・1秒に{rate}回・攻撃力の{mult}%', reach: '・とどく{r}マス', range: '・弾{r}マス', pierceW: '・つらぬく{n}',
