@@ -22,7 +22,7 @@ const qrOf = code => (qr[0] === code ? qr : qr = [code, qrSvg(inviteUrl(code))])
 export const invited = () => invite.length === 5;
 function joinInvite() {
   if (invite.length !== 5) { invite = ''; return; }
-  if (ctx.mode !== 'base' || $('base').hidden || UI.page === 'starter' || link.s.busy) return;   // はじめての 武器えらびが 終わるまで 待つ
+  if (ctx.mode !== 'base' || $('base').hidden || UI.page === 'starter' || SAVE.pend || link.s.busy) return;   // 武器選択と素材の救済が終わるまで招待を残す
   const code = invite; invite = '';
   try { const q = new URLSearchParams(location.search); q.delete('room'); const rest = q.toString(); history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '')); } catch (_) { }   // 読み直しで 入り直さない
   if (link.s.code) return;   // もう どこかの 部屋に いる
