@@ -1,73 +1,77 @@
-// ?perf=2 の 自動しんだん（重い 原因さがし・ふだんは 動かない）：戦闘で 歩いて いる 間、見た目の 部品を 1つずつ 止めて こまの 速さを くらべる。
-// 止めるのは 見た目だけ（計算・当たり・通信・セーブは その まま）。記録は 端末の メモリだけ。数は data/tune.js の THRIFT.labSec・labWarm
-// 時間は ぜんぶ 実時間（rAF の 時刻の 差）。表を 書きかえるのは 止め方を 切りかえる ときだけ（はかって いる 間は DOM を さわらない）
+// ?perf=2 の 自動しんだん（重い 原因さがし・ふだんは 動かない）：戦闘で 歩いて いる 間、3D の 描き方を 短い 区間ごとに 切りかえて こまの 速さを くらべる。
+// 場面の ぶれを ならす ため、1つの 止め方を 短く（THRIFT.labSec 秒）はかって 何まわりも くり返す。まわるたびに 順番を ずらして 逆に する。
+// 変えるのは 見た目だけ（計算・当たり・通信・セーブは その まま）。記録は 端末の メモリだけ。時間は 実時間（rAF の 時刻の 差）。表を 書くのは 1まわりごと
 import { ctx } from './state.js';
 import { THRIFT as V } from './data/tune.js';
 
-// 名前・止め方の しるし（下の apply）
+// 名前・変え方の しるし（下の apply）
 const CASES = [
   ['ふつう', ''],
-  ['ふちの 光 なし', 'vig'],
-  ['札と スティック なし', 'hud'],
-  ['2D の 絵を かくす', 'art'],
-  ['2D の 絵を 描かない', 'ink'],
-  ['札と 絵 ぜんぶ なし', 'dom'],
-  ['3D を 半分の こまかさ', 'half'],
+  ['3D ×0.85', 'r.85'],
+  ['3D ×0.75', 'r.75'],
+  ['3D ×0.5', 'r.5'],
+  ['影の 絵 半分', 'map'],
+  ['影 2こまに 1回', 'skip'],
   ['影 なし', 'shade'],
+  ['札と 絵 ぜんぶ なし', 'dom'],
   ['3D を 描かない', 'still'],
-  ['3D を 描かない＋札と 絵 なし', 'still dom'],
-  ['ふつう（さいご）', ''],
 ];
-const CSS = '#app.labvig #vig{display:none}'
-  + '#app.labhud>:not(#stage):not(#vig):not(canvas){display:none!important}'
-  + '#app.labart canvas{display:none!important}#app.labart #stage canvas{display:block!important}'
-  + '#app.labdom>:not(#stage){display:none!important}';
-const INK = ['clearRect', 'fillRect', 'strokeRect', 'fill', 'stroke', 'drawImage', 'fillText', 'strokeText'];   // 2D の 絵で 点を ぬる 命令
+const CSS = '#app.labdom>:not(#stage){display:none!important}';
 
 export function perfLab() {
   const app = document.getElementById('app'), el = document.createElement('div');
   el.style.cssText = 'position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 44px);pointer-events:none;white-space:pre;background:#132337e6;color:#fff;padding:6px 9px;border-radius:6px;font:12px/1.5 monospace;z-index:30';
   document.head.appendChild(document.createElement('style')).textContent = CSS;
   document.body.append(el);
-  const sums = CASES.map(() => ({ gaps: [], ms: 0, raf: 0, drew: 0, lag: 0, work: 0, draw: 0 }));
-  const r = ctx.stage.renderer, raw = r.render.bind(r), P2 = CanvasRenderingContext2D.prototype, kept = {};
-  let cur = 0, warm = V.labWarm, took = 0, last, ratio = 1, still = false, drawMs = 0, drew = 0, rafN = 0, lag = 0;
-  r.render = (s, c) => { if (still) return; const t = performance.now(); raw(s, c); drawMs += performance.now() - t; drew++; };   // 描く 指示に かかった ms と 回数
+  const sums = CASES.map(() => ({ wins: [], gaps: [] })), all = { n: 0, lag: 0, work: 0, draw: 0, raf: 0, ms: 0 };
+  const r = ctx.stage.renderer, raw = r.render.bind(r), sun = ctx.stage.sun, size0 = sun.shadow.mapSize.x, aa = r.getContext().getContextAttributes().antialias;
+  let round = 0, at = 0, cur = 0, warm = V.labWarm, took = 0, winN = 0, last, ratio = 1, still = false, skip = false, odd = false, drawMs = 0, rafN = 0, lag = 0;
+  r.render = (s, c) => {   // 描く 指示に かかった ms・影を 1回おきに する ときは ここで 止める
+    if (still) return;
+    if (skip && (odd = !odd)) r.shadowMap.needsUpdate = false;
+    const t = performance.now(); raw(s, c); drawMs += performance.now() - t;
+  };
   // ゲームの こまより 先に 走る（main.js の はじめの rAF より 前に たのむ）＝rAF の 時刻から 呼ばれる までの 待ちが わかる
   (function count(now) { if (now) { rafN++; lag = performance.now() - now; } requestAnimationFrame(count); })(0);
 
+  // 1まわりの 順番：まわるたびに 3つ ずらして、奇数の まわりは 逆から（前の 止め方の 影響と 場面の かたよりを ならす）
+  const order = n => { const a = CASES.map((_, i) => (i + n * 3) % CASES.length); return n % 2 ? a.reverse() : a; };
   function apply(i, on) {
-    for (const k of CASES[i][1].split(' ')) {
-      if (k === 'half') r.setPixelRatio(on ? Math.max(.5, ratio / 2) : ratio);
-      else if (k === 'shade') ctx.stage.sun.castShadow = !on;
-      else if (k === 'still') still = on;
-      else if (k === 'ink') for (const f of INK) { if (on) { kept[f] = P2[f]; P2[f] = () => {}; } else if (kept[f]) P2[f] = kept[f]; }
-      else if (k) app.classList.toggle('lab' + k, on);
-    }
+    const k = CASES[i][1];
+    if (k[0] === 'r') r.setPixelRatio(on ? Math.max(.4, ratio * +k.slice(1)) : ratio);
+    else if (k === 'map') { const n = on ? size0 / 2 : size0; sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+    else if (k === 'skip') skip = on;
+    else if (k === 'shade') sun.castShadow = !on;
+    else if (k === 'still') still = on;
+    else if (k) app.classList.toggle('lab' + k, on);
   }
-  const at = (a, q) => a[Math.min(a.length - 1, Math.floor(a.length * q))];
+  const mid = (a, q = .5) => { const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(b.length * q))]; };
   function show() {
     const d = r.domElement, rows = CASES.map(([name], i) => {
-      const s = sums[i], n = s.gaps.length, mark = i === cur ? '▶' : '　';
-      if (!n) return mark + '  — 　' + name;
-      const a = s.gaps.slice().sort((x, y) => x - y), sec = s.ms / 1000, js = (s.work - s.lag) / n, draw = s.draw / n;
-      return mark + String(Math.round(n / sec)).padStart(3) + 'fps　中央 ' + Math.round(at(a, .5)) + '・p95 ' + Math.round(at(a, .95)) + '・最大 ' + Math.round(a[n - 1])
-        + 'ms｜rAF ' + Math.round(s.raf / sec) + '・描いた ' + Math.round(s.drew / sec) + '/秒｜待ち ' + (s.lag / n).toFixed(1) + '＋計算 ' + (js - draw).toFixed(1) + '＋描く ' + draw.toFixed(1) + 'ms｜' + name;
+      const s = sums[i];
+      if (!s.wins.length) return '   —　' + name;
+      return String(Math.round(mid(s.wins))).padStart(4) + 'fps（' + Math.round(Math.min(...s.wins)) + '〜' + Math.round(Math.max(...s.wins)) + '）　こまの 間 中央 ' + Math.round(mid(s.gaps)) + '・p95 ' + Math.round(mid(s.gaps, .95)) + 'ms｜' + name;
     });
-    el.textContent = '自動しんだん：歩きつづけてね（▶ が ひとまわりで おわり・とちゅうで 絵が 止まるのは わざと）\n画面 ' + innerWidth + '×' + innerHeight + ' ×' + (devicePixelRatio || 1)
-      + '　3D ' + d.width + '×' + d.height + '（×' + ratio + '）\n' + rows.join('\n');
+    const n = Math.max(1, all.n);
+    el.textContent = '自動しんだん：歩きつづけてね　' + round + ' まわり おわった（' + V.labRounds + ' まわりで じゅうぶん・とちゅうで 絵が 止まるのは わざと）\n画面 ' + innerWidth + '×' + innerHeight + ' ×' + (devicePixelRatio || 1)
+      + '　3D ' + Math.round(d.clientWidth * ratio) + '×' + Math.round(d.clientHeight * ratio) + '（×' + ratio + '）　ふちの なめらかさ ' + (aa ? 'あり' : 'なし') + '　影の 絵 ' + size0
+      + '\nrAF ' + Math.round(all.raf * 1000 / Math.max(1, all.ms)) + '/秒　1こま：待ち ' + (all.lag / n).toFixed(1) + '＋計算 ' + ((all.work - all.lag - all.draw) / n).toFixed(1) + '＋描く 指示 ' + (all.draw / n).toFixed(1) + 'ms\n'
+      + '中央の fps（区間ごとの 低い〜高い）\n' + rows.join('\n');
   }
-  function pause() { last = undefined; drawMs = drew = rafN = 0; }
+  function pause() { last = undefined; drawMs = rafN = 0; }
   function frame(now, moving, paceRatio, work = 0) {
-    if (paceRatio !== ratio) { ratio = paceRatio; if (CASES[cur][1] === 'half') apply(cur, true); else show(); }
-    const ms = last === undefined || !moving ? -1 : now - last, draw = drawMs, n = drew, raf = rafN;
-    last = moving ? now : undefined; drawMs = drew = rafN = 0;
+    if (paceRatio !== ratio) { ratio = paceRatio; if (CASES[cur][1][0] === 'r') apply(cur, true); }
+    const ms = last === undefined || !moving ? -1 : now - last, draw = drawMs, raf = rafN;
+    last = moving ? now : undefined; drawMs = rafN = 0;
     if (ms <= 0 || ms > 1000) return;
     if (warm > 0) { warm -= ms / 1000; return; }
     const s = sums[cur];
-    s.gaps.push(ms); s.ms += ms; s.raf += raf; s.drew += n; s.lag += lag; s.work += work; s.draw += draw;
-    took += ms / 1000;
-    if (took >= V.labSec) { apply(cur, false); cur = (cur + 1) % CASES.length; apply(cur, true); warm = V.labWarm; took = 0; show(); }
+    s.gaps.push(ms); took += ms / 1000; winN++;
+    all.n++; all.ms += ms; all.raf += raf; all.lag += lag; all.work += work; all.draw += draw;
+    if (took < V.labSec) return;
+    s.wins.push(winN / took); apply(cur, false);   // 区間 おわり：この 区間の fps を のこして 次へ
+    if (++at >= CASES.length) { at = 0; round++; show(); }
+    cur = order(round)[at]; apply(cur, true); warm = V.labWarm; took = winN = 0;
   }
   show();
   return { pause, frame };
