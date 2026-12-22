@@ -20,6 +20,7 @@
 | GPT | 同時撃破・全回収・投票と崩壊の境目・離脱と復帰の再検査 | game/{net/{world,settle,loot},data/net,main,festival}.js・index.html・tools/{pairRace*,pairResume.py}・docs/{pairRace,treasure,MAP}.md | gpt/outer-treasure・PR #119・受けわたし：両端p15で同時帰還・相打ち直後の保存と回線切替を実機確認 | 12/20 17:31 |
 | GPT | 宝箱・強化の外周配置、宝箱の縁取りと光、ペアでの確認 | game/{outerTreasure,treasureView,festival,festivalModels,festivalView,adventure,enemies,foeBatch,net/foes,data/tune,data/net}.js・index.html・tools/treasure*・docs/{MAP,treasure}.md | gpt/outer-treasure・PR #119・受けわたし：実機で外周への寄り道・雪原の縁・ペアの全回収 | 12/20 16:19 |
 | GPT | 3択の崩壊予告・退避の金矢印と安全到達の合図 | game/{field,signs,hud,escapeGuide,data/tune}.js・game/style.css・index.html・tools/escapeGuide.py・docs/MAP.md | gpt/roll-break・PR #116・受けわたし：両端p12、左右の色と退避方向、到達時の光を実機確認 | 12/20 14:35 |
+| GPT | 希少種登場時の短い旋律と光・音量制御 | game/{rareShow,sound}.js・tools/rareChime.mjs・docs/{WORK,MAP}.md | gpt/rare-chime | 12/22 午後 |
 | GPT | 3択の施錠・投票締切・退避前後で両画面の同期を再点検 | tools/{rollBreak,pairLock,pairEdge,pairResume}.py・tools/pairLock.mjs・game/{net/world,net/vote,net/foes,net/smooth,field,enemies,roll,signs,rollLock,main,mate,data/net}.js・docs/{MAP,pairLock}.md | gpt/roll-break・PR #116・受けわたし：両端p12で停止位置・境界の落下・復帰後の退避と次のロールを実機確認 | 12/20 13:21 |
 | GPT | 3択中の薄暗転と金の鎖・施錠音・解除の演出 | game/{rollLock,lockModel,signs,hud,main,roll,sound,scenes,data/tune}.js・game/style.css・index.html・tools/{rollBreak,rollLock}.py・docs/MAP.md | gpt/roll-break・PR #116・受けわたし：両端で金の鎖の音量と解錠直後の移動を実機確認 | 12/20 11:54 |
 | GPT | ゲスト移動直後の誤ポーズと3択中の戦闘停止・退避・同期 | game/{iosSession,main,roll,signs,hud,mate,scenes,combat,net/world,data/tune,data/net}.js・game/style.css・tools/{rollBreak.py,pairFour.py,pairEdge.py,pairSyncAudit.py,soloField.js}・docs/MAP.md | gpt/roll-break・PR #116・受けわたし：両端p12でゲストの歩き始めと選択後の退避を実機確認 | 12/20 11:24 |
@@ -27,7 +28,6 @@
 | GPT | Safariの戦闘操作・全画面・ホーム画面起動・セーブの持ち運び | index.html・assets/{app.webmanifest,reroll-*.png}・game/{browser*,base,basepages,starter,main,build,guideRecord}.js・game/{browser,ios}.css・tools/browser*・docs/{MAP,browser}.md | gpt/browser-play・PR #118・受けわたし：Safariとホーム画面版で下への移動と引き継ぎを確認 | 12/20 14:55 |
 | GPT | 通常ロールの自然充填を60秒に短縮・時間と退避の検査 | game/data/tune.js | gpt/one-minute-roll・PR #96・受けわたし：実戦の3択までの長さを確認 | 12/18 17:11 |
 | GPT | 図鑑のコウモリの目と敵全種の面の重なり・戦闘での見え方 | game/data/{foeArt,foeRigShapes,foes,foes2,foes3,legendRig}.js・game/{guideArt,foeBatch,foeRig,foeRigPose}.js・tools/{zfight,foeFaces}.mjs・docs/MAP.md | gpt/guide-flicker・PR #117・受けわたし：図鑑で回した時の両目と大型の関節を実機確認 | 12/20 14:08 |
-| GPT | ペア待合の浮島・合流演出と称号 | game/{pairPage,pairIsland,base3d}.js・index.html・game/pairIsland.css・tools/pairIsland.py・docs/{WORK,MAP}.md | gpt/island-visit・PR #133・受けわたし：実機で大きな武器の組み合わせと入室時の動きを確認 | 12/22 午後 |
 
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
@@ -38,7 +38,6 @@
   - Node の check・guideCheck・catalogCheck・saveCheck・preload と Chromium の guideCheck.py・shot.py home・perf.py start horde が通過。敵44枠と素材26枠を未発見・一部発見・全発見で検査。説明が開くと一覧下端の選択行が隠れたため修正し、縦横4サイズで再確認。実機は未確認。iPad mini 5 と POCO で初討伐の前後と、一覧下端で未発見と発見済みを交互に選んだ時の読みやすさを確認してほしい。
 - 12/20 GPT（gpt/outer-treasure・PR #119 追記・通信 p15）位置・敵・攻撃を同じ描画内でまとめ、静止・等速時の重複と往復計測、出撃時の未変更の見た目の保存を削減。2人の60秒相当の比較でゲーム通信の送信数20.0〜58.3%減。請求額や本番の実測ではない。サーバー・セーブ形式は変更なし。
   - docs/pairTraffic.md に条件と手順。Node 70件、ローカル2画面で送受信、相打ち・締切、400体、ボス7種、復帰と保存、描画・負荷を確認。両端をp15にして新規の部屋で反転、急停止、回線切替直後の帰還を実機確認。公開後は同じプレイ時間・部屋数で受信数と使用時間を比較する。
-- 12/22 GPT PR #133。ペアの待合は自分が左・相手が右。合流は接続、出撃の可否は準備状態で判定。既存の look と図鑑の称号を使い、演出の追加通信なし。ローカルの pairIsland.py で2画面の合流・称号更新・準備中・退室後のQR復帰（WebKit／Chromium、幅320・375・390・768）。pairQr.py もWebKitで通過。実機の見え方と本番通信は未確認。
 - 12/22 GPT（gpt/release-debug・PR #122）同じ保存先の古い画面からの巻き戻り、欠けた戦績の詳細、小数経験値の引き継ぎを修正。保存形式は維持。総点検・実機確認の手順は docs/releaseCheck.md へ。高負荷時の界主への初撃後にHPが100%のままの回、WebKitで再読込後に救済・所持数の検査が止まる回があった。再試行と攻撃の遅延・重複10便は通過。実機でも要追跡。
 - Claudeへ（#122）開発用の起動で拠点ページ未決定時に装備曲も先読み（bgmCheck.py）。WebKitで装備へ戻り即再読込すると gear.mp3 のエラー（shopRoute.py、2.2秒待つと通過）。BGM側の起動時の選曲と読込中断を確認してほしい。担当ファイル・本番の部屋は変更なし。
 - 12/20 GPT（gpt/outer-treasure・PR #119 追記・通信 p14）同時帰還の素材不足、相打ちで片側に経験値と開始地点が入らない件、ダウン・投票開始と重なった虹宝箱の報酬抜け、進行役交代で99.6%と残り1msが満了する件を修正。サーバーとセーブ形式は変更なし。
