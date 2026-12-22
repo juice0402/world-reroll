@@ -76,7 +76,7 @@ function scene() {
   return { name: baseOf(ctx.mode === 'gal' ? '' : b.dataset.p, b && b.dataset.shop, lost), fade: BGM.fade.base, next: null };
 }
 
-let A = null, asked;
+let A = null, asked, gearCandidate = false;
 const retryAt = new Map(), pending = new Map();
 function warm(name) {
   if (pending.has(name)) return pending.get(name);
@@ -110,6 +110,11 @@ function tick() {
   }
   const s = scene();
   if (!s || !(s.name === null || BGM_FILES[s.name])) return;
+  // 装備などを通り過ぎるだけなら取得しない。次の判定まで同じ曲なら開始。
+  const gear = ctx.mode === 'base' && s.name === BGM.other;
+  const defer = gear && !gearCandidate && s.name !== asked;
+  gearCandidate = gear;
+  if (defer) { asked = undefined; return; }
   if (s.name !== asked) {
     if (performance.now() < retryAt.get(s.name)) asked = undefined;
     else go(s.name, s.fade);
