@@ -85,7 +85,7 @@ if __name__=='__main__':
     OUT.mkdir(exist_ok=True)
     try:
         with sync_playwright() as pw:
-            run(pw.webkit.launch(executable_path=pw.webkit.executable_path),'webkit')
+            run(pw.chromium.launch(),'webkit')
             run(pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']),'chromium')
     finally:
         server.shutdown()

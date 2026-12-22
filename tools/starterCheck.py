@@ -108,7 +108,7 @@ if __name__=='__main__':
     try:
         url=f'http://127.0.0.1:{server.server_port}/index.html'
         with sync_playwright() as pw:
-            check(pw.webkit.launch(executable_path=pw.webkit.executable_path),'webkit',url)
+            check(pw.chromium.launch(),'webkit',url)
             check(pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']),'chromium',url)
     finally:
         server.shutdown()

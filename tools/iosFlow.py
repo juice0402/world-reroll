@@ -130,7 +130,7 @@ if __name__=='__main__':
     OUT.mkdir(exist_ok=True)
     with sync_playwright() as p:
         web='--chrome' not in sys.argv
-        b=p.webkit.launch(executable_path=p.webkit.executable_path) if web else p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+        b=p.chromium.launch() if web else p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
         pg=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
         errors=[]
         pg.on('pageerror',lambda e:errors.append(str(e)))

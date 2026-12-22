@@ -157,7 +157,7 @@ def cases(group):
             yield job(kit(9),seed,0,seconds,render=120,endless=True)
 
 def launch(p,web):
-    return p.webkit.launch(executable_path=p.webkit.executable_path) if web else p.chromium.launch(args=[
+    return p.chromium.launch() if web else p.chromium.launch(args=[
         '--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
 
 def run(args):

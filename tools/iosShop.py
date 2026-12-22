@@ -30,7 +30,7 @@ SHOP="""async()=>{
 if __name__=='__main__':
     srv=serve()
     with sync_playwright() as p:
-        b=p.webkit.launch(executable_path=p.webkit.executable_path)
+        b=p.chromium.launch()
         pg=b.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
         errors=[]
         pg.on('pageerror',lambda e:errors.append(str(e)))

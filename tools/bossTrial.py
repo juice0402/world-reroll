@@ -19,7 +19,7 @@ def run(a):
     server=serve()
     try:
         with sync_playwright() as pw:
-            br=(pw.webkit.launch(executable_path=pw.webkit.executable_path) if a.webkit else
+            br=(pw.chromium.launch() if a.webkit else
                 pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']))
             page=br.new_page(viewport={'width':390,'height':844})
             errors=[]

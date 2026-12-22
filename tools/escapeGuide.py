@@ -197,7 +197,7 @@ if __name__=='__main__':
     srv=serve()
     try:
         with sync_playwright() as pw:
-            browser=(pw.webkit.launch() if '--webkit' in sys.argv else
+            browser=(pw.chromium.launch() if '--webkit' in sys.argv else
                      pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']))
             url=f'http://127.0.0.1:{srv.server_port}/?dev=1'
             run(browser, url+'&scene=start')

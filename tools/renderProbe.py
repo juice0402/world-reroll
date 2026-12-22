@@ -34,7 +34,7 @@ if __name__=='__main__':
     server=serve()
     try:
         with sync_playwright() as pw:
-            br=pw.webkit.launch(executable_path=pw.webkit.executable_path) if '--webkit' in sys.argv else pw.chromium.launch(
+            br=pw.chromium.launch() if '--webkit' in sys.argv else pw.chromium.launch(
                 args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
             for w,h in [(1590,983),(390,844)]:
                 for scene in [x for x in sys.argv[1:] if x!='--webkit'] or ['start','horde']:

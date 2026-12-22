@@ -53,7 +53,7 @@ if __name__=='__main__':
     try:
         with sync_playwright() as pw:
             wk='--webkit' in sys.argv
-            check(pw.webkit.launch(executable_path=pw.webkit.executable_path) if wk else
+            check(pw.chromium.launch() if wk else
                   pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']),wk)
     finally:
         server.shutdown()

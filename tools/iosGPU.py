@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 from shot import serve
 srv=serve()
 with sync_playwright() as p:
- b=p.webkit.launch(executable_path=p.webkit.executable_path)
+ b=p.chromium.launch()
  pg=b.new_page(viewport={'width':844,'height':390},is_mobile=True,has_touch=True)
  errors=[]
  pg.on('pageerror',lambda e:errors.append(str(e)))

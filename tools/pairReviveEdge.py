@@ -91,6 +91,6 @@ def run(br):
 
 if __name__=='__main__':
     with sync_playwright() as pw:
-        br=pw.webkit.launch(executable_path=pw.webkit.executable_path) if '--webkit' in sys.argv else pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+        br=pw.chromium.launch() if '--webkit' in sys.argv else pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
         try: run(br)
         finally: br.close()

@@ -74,7 +74,7 @@ def revive_by(helper, fallen, AB, what):
     raise AssertionError('起きない：' + what + ' ' + str(fallen.evaluate(ME)) + ' / ' + str(helper.evaluate(ME)))
 
 def run(p):
-    launch = (lambda: p.webkit.launch(executable_path=p.webkit.executable_path)) if '--webkit' in sys.argv else (lambda: p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']))
+    launch = (lambda: p.chromium.launch()) if '--webkit' in sys.argv else (lambda: p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']))
     br = launch(); errors = []
     try:
         a, b, AB, home = start(br, errors)

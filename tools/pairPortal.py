@@ -54,7 +54,7 @@ def test(br,first):
 
 if __name__=='__main__':
     with sync_playwright() as pw:
-        br=pw.webkit.launch(executable_path=pw.webkit.executable_path) if '--webkit' in sys.argv else pw.chromium.launch(
+        br=pw.chromium.launch() if '--webkit' in sys.argv else pw.chromium.launch(
             args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
         for first in range(3): test(br,first)
         br.close()

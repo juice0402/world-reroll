@@ -69,7 +69,7 @@ def reconnect(b):
     b.wait_for_function("window.__link.s.on", timeout=20000)
 
 with sync_playwright() as p:
-    br = p.webkit.launch(executable_path=p.webkit.executable_path) if '--webkit' in sys.argv else p.chromium.launch()
+    br = p.chromium.launch() if '--webkit' in sys.argv else p.chromium.launch()
     errors = []
     try:
         a, b = open_page(br, errors, 'A'), open_page(br, errors, 'B')

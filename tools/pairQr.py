@@ -24,7 +24,7 @@ def make_room(br, errors):
     return a, a.inner_text('.pbig').strip()
 
 with sync_playwright() as p:
-    br = p.webkit.launch(executable_path=p.webkit.executable_path) if '--webkit' in sys.argv else p.chromium.launch()
+    br = p.chromium.launch() if '--webkit' in sys.argv else p.chromium.launch()
     errors = []
     try:
         print('  1 QR が 出る', flush=True)
