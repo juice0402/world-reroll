@@ -121,6 +121,7 @@
 ## server/（#101・ペアの 部屋の サーバー reroll-api＝Cloudflare Workers＋Durable Objects）
 - src/logic.js：部屋の きまり（通信も 保存も しない・席 2つ・合鍵で 同じ 席に もどる・版が ちがうと 入れない・出撃は ホストだけ・30分 だれも いなければ 古い。#115 両端が同じ冒険中に同時切断した場合もそれぞれの席と冒険番号を保持）。テスト `cd server && npm test`
 - src/room.js：部屋 1つ（Durable Object・WebSocket は 休める 形）。hello・p（位置）と w（世界の 知らせ）＝席の 番号だけ 足して 相手へ・文字で ない 便り（敵の まとめ・ダメージ）＝その まま 相手へ〔通すだけの 便りは 1通 LIMIT.passBytes・1秒 LIMIT.passSec まで〕・go・end・look・leave・ping／src/index.js：入口（POST /v1/rooms → コード 5字・GET /v1/rooms/<コード>/ws・/v1/health・ほかは 試しの ページ）
+- tools/roomEdges.mjs は接続の交代・遅い退出・出撃と退出の入れ違い、tools/roomEdges.py は招待と素材救済・ホスト交代後の再合流を確認（ローカル 8799）。
 - tools/public.mjs：ゲームの ファイルを server/public へ 写す（試しの ページ・git には 入れない）／tools/roomTest.mjs：手元の サーバーへ 2人で つなぐ 流れ／画面の 点検は tools/pairCheck.py（先に `cd server && npm i && npm run public && npm run dev`）／**#106 世界と 敵の 点検：`node tools/pairWorld.mjs`（詰め方）・`python3 tools/pairWorld.py`（2画面・約 3分＝同じ 敵・人数の 補正・ダメージ・たおした・状態・敵の 攻撃と 弾・投票・くずれる・そろえ直し・ボス・引きつぎ 2つ。こけたら 両方の 画面の 様子を 出す）**／**#104・#105 切れる・ことわる・つなぎ直しの 点検：`node --test tools/pairAudit.mjs`（13件・約 80秒）・`python3 tools/pairAudit.py`（2画面・袋が 消えないか）・メモ docs/pairAudit.md**／部屋の きまり（server/src/logic.js）：出撃は 2人とも ready の ときだけ・席ごとの run・end で ぬける・settle＝つながって いる 人が みんな 終えたら ロビー
 - 出すのは .github/workflows/server.yml（main に 入った とき・秘密 CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID・なければ 飛ばす）。場所 https://reroll-api.juice-juice-0402.workers.dev （/ が 試しの ページ・2台で ペアを ためす ときは ここ）
 - 通信の 中身や 戦いの 計算を 変えたら game/data/net.js の NET.ver を 上げる
