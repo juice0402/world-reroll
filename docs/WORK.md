@@ -11,7 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | #130完了後のペア蘇生を引受・通信・演出・検査 | game/{revive*,mate,main,player,data/net,data/tune,data/words,net/world}.js・game/pair.css・index.html・tools/pairRevive*・docs/{WORK,MAP}.md | gpt/revive-finish | 12/22 午後 |
+| GPT | #130完了後のペア蘇生を引受・通信・演出・検査 | game/{revive*,mate,main,player,data/net,data/tune,data/words,net/world}.js・game/pair.css・index.html・tools/pairRevive*・docs/{WORK,MAP}.md | gpt/revive-finish・PR #132・受けわたし：両端末をp18にそろえ、実機で回線切替時の蘇生ゲージと外周着地を確認 | 12/22 午後 |
 | GPT | ボス初撃の確定・復帰時の検証 | tools/pairFour.py・game/net/foes.js・tools/pairHit.mjs | gpt/boss-ack・PR #123・受けわたし：Chromiumで界主初撃16回・投票5通り・双方の離脱、WebKitで遅延重複10便と保存復帰を確認。実機の回線切替直後のHPを確認。BGMはClaudeへ | 12/22 7時台 |
 | GPT | 図鑑の未発見時は場所と条件を残し、説明とボス・希少種の姿を伏せる | game/{guide.js,guide.css,data/guide.js}・tools/guideCheck.{mjs,py} | gpt/guide-discovery・PR #121・受けわたし：実機で初討伐前後の表示と一覧下端の切替を確認 | 12/22 6:52 |
 | Claude | ペアの 突発イベントを そろえる（強化の しるしは 共有の 1個・拾った 人だけに 効果／オーブと 核の 秒は ゲージに 1回／イベントの はじまりを 計算する 側から・通信 p16） | game/net/fest.js（新）・game/{festival,outerTreasure,mate,net/world,data/net}.js・index.html・tools/pairFestival.py・docs/{MAP,WORK,review/NOW,review/RULES}.md | claude/pair-festival | 12/22 11:00 |
@@ -32,6 +32,9 @@
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+- 12/22 GPT PR #132（gpt/revive-finish・通信p18）。#130 の続き。引き継ぎ専用の #131 は取り込み不要。蘇生3→3.5→4→4.5秒・回数無制限。成功でペア共通の次回時間を延長、2人健在の戦闘45秒で初期化。HP40％・無敵2.5秒。崩壊で蘇生中断、落下時のみ生存者から届く外周に着地。全滅は失敗、界主撃破後もダウン継続、門で両者成功。冒険中の情報だけでセーブ変更なし。
+  - ローカル2画面で pairRevive.py（WebKit 10段）、pairReviveEdge.py（WebKit・Chromium、再接続／崩壊同時／45秒境界／界主撃破から門）、pairQr.py（WebKit 4段）通過。pairReviveState.mjs 4件、pairAudit.mjs 12件、サーバー13件通過。実機のQR読み取りと本番通信は未確認。
+  - #128・#129のゲームとテストも一時的な検証用コピーに重ね、WebKitでpairReviveEdge.py、通信テスト56件（pairAudit以外）、netBudget、bgmTable 37曲を確認。各PRは独立、main未変更。
 - 12/22 Claude（claude/pair-revive・通信 p17）ペアで たおれても 相手が この 冒険に いれば 待つ（P.down の まま P.wait・game/revive.js）。**P.down だけを 見て「冒険が 終わる」と 決めない**（終わるのは main.js が P.wait で ない ダウンを 見た とき）。計算する 側は 自分が たおれて いても 世界・増援・突発イベントを つづける。QR は game/qr.js（外の 部品なし）・?room=コード で 開くと 入る（game/pairPage.js）。点検 tools/pairRevive.py（9段）・pairQr.py（4段）・qrCheck.mjs。実機・WebKit は まだ
 - 12/22 Claude（claude/pair-festival・通信 p16）突発イベントの 拾い物と はじまりを ペアで そろえた（game/net/fest.js）。**game/festival.js の「写しでも 乱数を 同じ 回数 進める」決まりは なくした**＝写しは 拾い物・敵・宝箱を 自分では 出さず、イベントも 計算する 側の 知らせで 始める。強化の しるしは 拾った 人だけに 効果（12/22 しょーくん）。点検 tools/pairFestival.py（11段）。実機・WebKit は まだ
 - 12/22 GPT（gpt/guide-discovery・PR #121）敵と宝箱は撃破・開封、素材は拾得の記録で説明を開く。場所・条件と通常の敵や素材の絵・名前は初めから表示。界主・共鳴の中ボス・裏ボス・希少種の計23枠は未討伐なら金の「？」と分類・場所を表示。固有素材の入手先と称号「猪突猛進」の条件文からも直接のボス名を伏せた。セーブ形式、記録・称号・入荷の判定は変更なし。
