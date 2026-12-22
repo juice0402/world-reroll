@@ -75,7 +75,6 @@ function updStars(dt) {
 // いる 側の 世界の とくべつな 力（覚醒領域・癒やしの聖域）
 export const zoneBuff = () => { const P = ctx.P, D = DIMS[sideDim(sideOf(P.pos.x, P.pos.z))]; return D && D.buff; };
 export const bossAlive = () => ctx.bigs && ctx.bigs.find(o => o.big && o.big.boss && o.hp > 0);
-export const bigShown = () => ctx.bigs && ctx.bigs.find(o => o.hp > 0 && !o.fall);
 
 // 帰還ポータル（帰還の地の まん中）：金の 輪が 回る・光の 柱・のぼる 光。中に 入ると 帰還
 const glowTex = (() => { let t = null; return () => { if (t) return t; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,248,220,1)'); r.addColorStop(.45, 'rgba(255,220,140,.6)'); r.addColorStop(1, 'rgba(255,200,100,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }; })();

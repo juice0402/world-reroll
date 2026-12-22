@@ -24,7 +24,6 @@ let seq = 0, ack = 0, hitSeq = 0, snapN = 0, T = 0, lastSnap = 0, quiet = false,
 export function resetFoes(mate) { frozen = null; urgent = false; M = mate; byId.clear(); acc.clear(); gone.clear(); missing.clear(); pend.length = 0; stat.clear(); seq = ack = hitSeq = snapN = 0; T = lastSnap = 0; quiet = false; }
 export function index() { byId.clear(); for (const e of foes) if (e.id) byId.set(e.id, e); }
 export const foeOf = id => byId.get(id);
-export const ackOf = () => ack;
 export const tickFoes = dt => { T += dt; };
 
 // ---- 計算する 側 ----

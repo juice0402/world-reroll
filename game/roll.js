@@ -32,7 +32,6 @@ export function choose(i) {
   const R = ctx.R; if (R.phase !== 'warn' || !R.cands[i]) return;
   R.pick = R.cands[i]; sfx('pickCard'); ctx.onPick && ctx.onPick(R.pick);   // ペア：えらんだ 札を 相手へ
 }
-export const isBossPick = id => !!BOSSES[id];
 // 1まいごとに 種類（ふつう・有利・お宝）を 重みで えらぶ（すすんだ ロールで 有利と お宝が 少し ふえる・同じ 世界は 2まい 出さない）
 function pickWorlds(n, taken = []) {
   const R = ctx.R, w = CHOICE_W.find(r => R.roll + 1 <= r[0]) || CHOICE_W[CHOICE_W.length - 1], out = [];

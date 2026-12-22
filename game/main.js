@@ -226,7 +226,7 @@ function goBase(p) {
   if (ctx.practice) closePractice(); else if (ctx.mode === 'battle') finishRun();
   clearFestival();
   if (ctx.mode === 'battle') {
-    clearRunNotices(); clearGrass(); clearSeamBloom(); clearField();
+    clearRunNotices(); clearGrass(); clearSeamBloom(); clearField(); clearFoes();   // 敵の 記録と 形も 次の 出撃まで 持たない
     // 次の戦闘まで前の地形の描画リストを残さない。
     stage.renderer.renderLists.dispose();
   }

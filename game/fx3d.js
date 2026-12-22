@@ -64,7 +64,6 @@ export function clearFx3d() { clearSkillStage(); fx.length = 0; prints.length = 
 
 // 1回の エフェクト（kind：ring 輪・slash 三日月）
 export const ring = (x, z, r0, r1, life, col = 0xffffff, a = .9) => fx.push({ k: 'ring', x, z, r0, r1, life, col, a, t: 0 });
-export const slashFx = (x, z, aim, reach, col = 0xfff4dc) => fx.push({ k: 'slash', x, z, aim, r0: reach * 1.6, r1: reach * 2.25, life: .2, col, a: 1, t: 0 });
 // 盾の 押し出し：平たい 三日月が 前へ 進む（面の 衝撃波）
 export const pushFx = (x, z, aim, reach, col = 0xffd87a) => fx.push({ k: 'push', x, z, aim, r0: .3, r1: reach * .95, life: .24, col, a: 1, t: 0 });
 // 地面の 予告（敵の 大きな 攻撃の 前・その 場所に うすい 輪が じわっと 出る）
