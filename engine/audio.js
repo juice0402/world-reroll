@@ -32,7 +32,7 @@ export function createAudio({ files, on = true, lazy = false, get = null }) {
     const it = files[name]; if (!it || !ac) return Promise.resolve(null);
     return (wait[name] = (get ? get(it.f) : fetch(it.f)
       .then(r => { if (!r.ok) throw new Error(r.status + ' ' + it.f); return r.arrayBuffer(); }))
-      .then(a => new Promise((ok, ng) => ac.decodeAudioData(a, ok, ng)))
+      .then(a => new Promise((ok, ng) => { const p = ac.decodeAudioData(a, ok, ng); if (p && p.catch) p.catch(() => {}); }))   // Safari は 失敗を 2つの 道で 知らせる（片方を 受けないと エラーに 見える）
       .then(b => (buf[name] = b))
       .catch(e => { console.warn('音が 読めない：', name, (e && e.message) || e); return null; }));
   }
