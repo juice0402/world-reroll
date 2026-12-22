@@ -20,7 +20,7 @@ const missing = new Map(), rows = [], batch = [];
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
 let seq = 0, ack = 0, hitSeq = 0, snapN = 0, T = 0, lastSnap = 0, quiet = false, M = null;
 
-export function resetFoes(mate) { urgent = false; M = mate; byId.clear(); acc.clear(); gone.clear(); missing.clear(); pend.length = 0; stat.clear(); seq = ack = hitSeq = snapN = 0; T = lastSnap = 0; quiet = false; }
+export function resetFoes(mate) { frozen = null; urgent = false; M = mate; byId.clear(); acc.clear(); gone.clear(); missing.clear(); pend.length = 0; stat.clear(); seq = ack = hitSeq = snapN = 0; T = lastSnap = 0; quiet = false; }
 export function index() { byId.clear(); for (const e of foes) if (e.id) byId.set(e.id, e); }
 export const foeOf = id => byId.get(id);
 export const ackOf = () => ack;
@@ -72,9 +72,32 @@ export const fallingIds = () => foes.filter(e => e.id && e.hp > 0 && e.fall).map
 export const allRecs = () => foes.filter(e => e.id && e.hp > 0 && !e.fall).map(rec);
 export const living = () => { let n = 0; for (const e of foes) if (e.hp > 0 && !e.fall && !e.d.loot) n++; return n; };   // 生きて いる 敵（宝箱は 数えない）
 // 敵の まとめ（気づいて いない 敵と 宝箱は NET.idleEvery 回に 1回）
+// 3択の停止中だけ前回と照合。先頭2回と終了直前、通知や攻撃確認が進んだ時は省かない。
+// 位置だけでなくHP・向き・動作・状態も同じ敵を対象にし、待機敵と同じ周期で絶対値を再掲。
+let frozen = null;
+function lockedRows(h, full) {
+  const r = ctx.R;
+  if (r?.phase !== 'warn') { frozen = null; return null; }
+  if (full || !frozen || frozen.cards !== r.cands || frozen.gen !== h.gen ||
+      frozen.run !== h.run || frozen.ev !== h.ev || frozen.ack !== ack) {
+    frozen = { cards:r.cands, gen:h.gen, run:h.run, ev:h.ev, ack, first:snapN, rows:new WeakMap() };
+  }
+  return frozen;
+}
+function unchanged(cache, e, row) {
+  const prev = cache.rows.get(e);
+  if (!prev || prev.id !== row.id || prev.x !== row.x || prev.z !== row.z || prev.ry !== row.ry ||
+      prev.hp !== row.hp || prev.mode !== row.mode || prev.k !== row.k || prev.flags !== row.flags) {
+    cache.rows.set(e, { ...row });
+    return false;
+  }
+  return snapN > cache.first + 1 && ctx.R.warn - ctx.R.t > 1 / NET.idleHz &&
+    (e.id + snapN) % NET.idleEvery !== 0;
+}
 export function hostSnap(h, full = false) {
   // 数値だけの作業行は使い回す。送信する ArrayBuffer は毎回独立
   batch.length = 0; let n = 0; snapN++;
+  const lock = lockedRows(h, full);
   for (const e of foes) {
     if (!e.id || e.hp <= 0) continue; n++;
     const d = e.d, calm = e.drop <= 0 && !e.fall && (d.act === 'idle' || (e.pk && !e.pk.aggro));
@@ -84,6 +107,7 @@ export function hostSnap(h, full = false) {
     row.id = e.id; row.x = e.x; row.z = e.z; row.ry = e.ry; row.hp = e.hp / e.max; row.mode = mode;
     row.k = aimed ? 1 - Math.max(0, e.cd) / .4 : mode ? 1 - e.mt / (e.mw || 1) : 0;
     row.flags = (!e.pk || e.pk.aggro ? FLAG.aggro : 0) | (e.alt ? FLAG.alt : 0) | (e.frz > 0 ? FLAG.frz : 0) | (e.psn > 0 ? FLAG.psn : 0) | (e.brn > 0 ? FLAG.brn : 0) | (e.fall ? FLAG.fall : 0) | (aimed ? FLAG.aim : 0) | (e.tell ? FLAG.tell : 0);
+    if (lock && unchanged(lock, e, row)) continue;
     batch.push(row);
   }
   h.serial = serial(); h.count = n; h.ack = ack; return packFoes(h, batch);
