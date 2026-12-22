@@ -1,6 +1,6 @@
 // 登場の予告・着地・消滅の音を冒険の時計に合わせる。音量と同時発音数は既存のSEバス。
 import { ctx } from './state.js';
-import { audio } from './sound.js';
+import { audio, rareSong, stopRareSong } from './sound.js';
 import { RARE as R } from './data/tune.js';
 import { WORDS } from './data/words.js';
 import { T } from '../engine/core.js';
@@ -22,17 +22,28 @@ export function cue(kind,gain=1) {
   });
 }
 let banner, view;
+// 同じ個体が通信復帰で作り直されても、発見の演出は繰り返さない。
+const discovered=new Set();
 const point = new T.Vector3();
 export function clearShow() {
+  discovered.clear(); stopRareSong();
   notes.length=0; banner=null;
   if (view) view.hidden=true;
 }
 export function reveal(e) {
   if (banner?.e.big?.boss && !e.big?.boss) return;
   const rank=e.d.rareRank;
+  if (rank) {
+    const key=(e.lv ?? ctx.R?.roll)+'/'+e.k;
+    if(discovered.has(key)) return;
+    discovered.add(key);
+    if(!ctx.bigs?.some(b=>b.big?.boss && b.hp>0)) rareSong();
+  } else {
+    stopRareSong();
+    cue('rise',e.big?.boss?1:.68);
+  }
   const title=rank ? WORDS.rareTitle[rank] : e.big.boss ? WORDS.bossTitle : WORDS.resoTitle;
   banner={e,title,age:0,duration:e.big?.boss || rank===3 ? R.intro : R.boundary};
-  cue(rank ? 'rare':'rise',e.big?.boss || rank ? 1:.68);
 }
 function surface() {
   const el=document.createElement('canvas');
@@ -75,6 +86,13 @@ export function tickShow(dt) {
     diamond(s*113*u,0,4,8,tint); diamond(s*136*u,0,12,1,gold);
     if (!quiet()) diamond(s*(244*t-122),s*29,15,2,'#fffde7');
   }
+  if (e.d.rareRank && !quiet()) {
+    // 描画済みの額縁の余白だけで、金の粒を左右に浮かべる。
+    for(let i=0;i<10;i++){
+      const p=(t+i*.37)%1, r=Math.sin(p*Math.PI);
+      diamond((i%2?1:-1)*(100+(i*13)%49),38-76*p,1.6*r,3.1*r,i%3?gold:'#fff9df');
+    }
+  }
   c.textAlign='center'; c.fillStyle=tint; c.font='bold 11px sans-serif'; c.fillText(title,0,-11);
   c.fillStyle='#fff6db'; c.font='900 22px sans-serif'; c.fillText(e.d.name,0,16,192);
 }
@@ -88,8 +106,14 @@ export function track(e) {
   }
   const [x,y]=ctx.cam.project(point.set(e.x,e.y+(e.k==='lantern'?3.25:2.25),e.z)), {w,h}=ctx.cam.v;
   const dx=x-w/2, dy=y-h/2, scale=Math.max(1,Math.abs(dx)/(w/2-20),Math.abs(dy)/(h*.35));
-  el.hidden=!!e.big && scale===1;
+  const hide=!!e.big && scale===1;
+  if (el.hidden!==hide) el.hidden=hide;
+  if (hide) return;
   const glyph=scale>1?'➤':'◆';
   if (el.textContent!==glyph) el.textContent=glyph;
-  el.style.transform='translate('+Math.round(w/2+dx/scale-9)+'px,'+Math.round(h/2+dy/scale-10)+'px) rotate('+(scale>1?Math.atan2(dy,dx):0)+'rad)';
+  const px=Math.round(w/2+dx/scale-9), py=Math.round(h/2+dy/scale-10);
+  const rot=scale>1?Math.round(Math.atan2(dy,dx)*180/Math.PI):0;
+  if(el.px===px && el.py===py && el.rot===rot) return;
+  el.px=px; el.py=py; el.rot=rot;
+  el.style.transform='translate('+px+'px,'+py+'px) rotate('+rot+'deg)';
 }

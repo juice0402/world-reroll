@@ -1,4 +1,4 @@
-// ビルドの調整。回復力とバリア強化は、基準を超えた分だけ伸びを緩める。
+export const RESCUE = { extra: .5, max: 4.5, reset: 45, height: 4.8, flight: .66, bounce: .23, rise: .48, inset: 2.5 };
 export const BALANCE = {
   thaw:2.6, healKnee:20, barrierKnee:60, excessRate:.25,
   smite:10, mendEdge:15, mend:12, wave:32, strike:20, strikeCd:2,

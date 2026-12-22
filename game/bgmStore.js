@@ -9,18 +9,31 @@ if (typeof addEventListener === 'function') {
   addEventListener('pageshow', () => { if (stop.signal.aborted) stop = new AbortController(); });
 }
 
+// 音声デコーダーが拒んだデータは次の試行に使わない。通信中断だけなら保存を消さない。
+const suspect = new Set();
+export function rejectTrack(url) {
+  if (stop.signal.aborted) return;
+  suspect.add(url);
+}
 export async function getBytes(url) {
   const signal = stop.signal;
   let box = null;
   try {
     box = await caches.open(BGM.store);
-    const hit = await box.match(url);
+    if (suspect.has(url)) await box.delete(url);
+    const hit = suspect.has(url) ? null : await box.match(url);
     if (hit && !signal.aborted) return await hit.arrayBuffer();
   } catch (e) { box = null; }
-  const r = await fetch(url, { signal });
+  const r = await fetch(url, { signal, cache: suspect.has(url) ? 'reload' : 'default' });
   if (!r.ok) throw new Error(r.status + ' ' + url);
-  if (box) box.put(url, r.clone()).catch(() => {});
-  return r.arrayBuffer();
+  // 読み直し時に複製した未完了のストリームを残さない。
+  if (!box) return r.arrayBuffer();
+  const blob = await r.blob();
+  if (!signal.aborted && blob.size) {
+    box.put(url, new Response(blob)).catch(() => {});
+    suspect.delete(url);
+  }
+  return blob.arrayBuffer();
 }
 // 名前の ちがう 古い 入れ物を 片づける（BGM.store を 上げた あと）
 export function sweepStore() {
