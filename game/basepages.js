@@ -1,3 +1,4 @@
+import { pairedResult, roomStatus } from './pairPage.js';
 import { browserRows } from './browser.js';
 import { shopNews } from './report.js';
 // 拠点の ページ：ホーム・出撃・開始難易度・設定・冒険の あと（ほかは pagegear.js・pageshop.js）。動きは base.js
@@ -19,9 +20,12 @@ export const logo = big => `<div class="logo${big ? ' big' : ''}">${LOGO}<span>W
 
 // ホーム：ロゴ・浮き島の ペンギン・装備／スキルツリー・出撃（設定は 右上の 小さな 歯車）
 export function homePage() {
+  const status = roomStatus();
   return `<button type="button" class="glass ico tr" data-a="nav" data-p="set" aria-label="${U.settings}">${GY.gear}</button>
     ${guideButton()}${logo(true)}<button type="button" aria-label="ペンギンに挨拶" data-a="greet" id="st3d" data-m="pen" class="hst"><span class="guideTitle" id="homeTitle" ${equipped() ? "" : "hidden"}>${titleName(equipped())}</span></button>
-    <div class="hbtns"><button type="button" class="glass hb" data-a="nav" data-p="gear">${GY.sword}<i></i><span>${U.gear}</span></button>
+    <div class="hbtns">
+    <button type="button" class="glass hb" id="pairHome" data-a="nav" data-p="pair" ${status?'':'hidden'}>${GY.users}${U.pRoom}<small aria-live="polite">${status}</small>${GY.next}</button>
+    <button type="button" class="glass hb" data-a="nav" data-p="gear">${GY.sword}<i></i><span>${U.gear}</span></button>
     <button type="button" class="glass hb" data-a="nav" data-p="tree">${GY.tree}<i></i><span>${U.treeT}</span></button></div>
     <button type="button" class="gold go" data-a="nav" data-p="go"><span>${U.go2}</span>${GY.arrow}</button>`;
 }
@@ -87,7 +91,7 @@ export function resPage() {
       ${mats.length ? `<div class="mtiles">${mats.map((m, i) => tile(m, bag[m], i)).join('')}</div>` : `<p class="st c">${U.noMatsGot}</p>`}
       <p class="st c note">${r.ok ? U.resNoteOk : r.slots ? fill(U.resNoteLost, { n: r.went || 0 }) : U.resNoteNone}</p>
       <button type="button" class="glass rowb" data-a="last">${GY.sword}<span>${U.detailT}</span>${GY.next}</button>
-      <div class="drow"><button type="button" class="glass" data-a="solo">${U.again}</button><button type="button" class="gold" data-a="home">${U.backHome}</button></div>`;
+      <div class="drow">${pairedResult() ? `<button type="button" class="glass" id="pairResume" data-a="resumeRoom">${U.pResume}</button>` : `<button type="button" class="glass" data-a="solo">${U.again}</button>`}<button type="button" class="gold" data-a="home">${U.backHome}</button></div>`;
   return `${ceremony(r,r.ok?U.resOk:U.resT,LOGO)}
     <div class="pnl rsPanel${P?' choosing':''}"><div class="big3 card"><span><small>${U.reachR}</small><b>${r.roll}</b></span><span><small>${U.killsT}</small><b>${r.kills}</b></span><span><small>${U.ptsGot}</small><b>${r.pts || 0}</b></span></div>
       ${P?'':shopNews(r)+itinerary(r)}
