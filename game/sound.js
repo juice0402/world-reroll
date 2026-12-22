@@ -6,7 +6,50 @@ import { startBgm } from './bgm.js';
 
 const A = createAudio({ files: BGM_FILES, on: true, lazy: true, get: getBytes });
 // 設定を 音に うつす（曲と 効果音の 大きさ・どちらも 0 なら 止めて おく）
-export function soundOpt(o) { const se = o.se ?? .8, m = o.bgm ?? BGM.vol; A.setOn(o.snd !== 0 && (se > 0 || m > 0)); A.setVol(m * BGM.gain, se); }
+let musicLevel=BGM.vol*BGM.gain, effects=.8, glint=null;
+function mix() { A.setVol(musicLevel*(glint ? .48 : 1),effects); }
+export function soundOpt(o) {
+  effects=o.se ?? .8; musicLevel=(o.bgm ?? BGM.vol)*BGM.gain;
+  A.setOn(o.snd !== 0 && (effects > 0 || musicLevel > 0));
+  if (!effects || !A.isOn()) stopRareSong();
+  mix();
+}
+// 希少種だけの短いベル。既存の音源で鳴らし、曲の再生位置には触れない。
+// 開始からの秒・周波数・余韻・強さ。最後の高音が消えるころに曲の音量を戻す。
+const gliss = [
+  [0,493.88,1.05,.105],[.18,739.99,.92,.085],[.4,987.77,1.07,.075],
+  [.77,1108.73,.98,.067],[1.11,880,.91,.066],[1.47,659.26,1.26,.08],
+  [1.81,987.77,1.3,.065],[2.03,1318.51,1.37,.05]
+];
+export function stopRareSong() {
+  if(!glint) return;
+  clearTimeout(glint.timer); glint=null; mix();
+}
+export function rareSong() {
+  if(glint || !effects || !A.isOn() || document.hidden) return;
+  const start=performance.now();
+  function play(i) {
+    const [,f,d,v]=gliss[i];
+    return A.tone('encounter-rare'+i,{f,d,type:'sine'},v,.12);
+  }
+  // 音声の未解放・発音上限のときは曲もそのまま。
+  if(!play(0)) return;
+  glint={}; mix();
+  let i=1;
+  function advance() {
+    const elapsed=(performance.now()-start)/1000;
+    if(elapsed>=2.85 || document.hidden || !A.isOn()) return stopRareSong();
+    // 処理落ちから戻った時に遅れた音をまとめて鳴らさない。
+    if(i<gliss.length && gliss[i][0]<=elapsed) {
+      while(i+1<gliss.length && gliss[i+1][0]<=elapsed) i++;
+      if(elapsed-gliss[i][0]<.15) play(i);
+      i++;
+    }
+    glint.timer=setTimeout(advance,Math.max(1,Math.ceil(1000*((gliss[i]?.[0]??2.85)-elapsed))));
+  }
+  advance();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden) stopRareSong();});
 startBgm(A);
 const S = {
   spit:[{f:320,f2:940,d:.085,type:'sine'},.09,.09],
