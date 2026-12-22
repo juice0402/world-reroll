@@ -49,30 +49,30 @@ def main():
         page.evaluate("()=>{Object.assign(__ctx.R,{phase:'boss',roll:10,gauge:1})}")
         wait(page, "__bgm().want==='boss-golem'", '界主が 出たら 専用の 曲')
         nxt = page.evaluate("import('./game/bgm.js').then(m=>m.fieldOf(11,__ctx.R.base))")
-        wait(page, f"__bgm().held.includes('{nxt}')", f'界主の 間に 次の 区間の 曲 {nxt} を 先に 読む')
+        assert nxt not in page.evaluate("__bgm().held")
+        page.evaluate("()=>Object.assign(__ctx.R,{phase:'warn',post:true,pick:null,cands:['home','grass','snow'],t:0,warn:999}) && true")
+        wait(page, f"__bgm().want==='{nxt}'", '撃破後の3択で次の通常曲')
         assert nxt != f0
         page.evaluate("()=>{Object.assign(__ctx.R,{phase:'hunt',roll:11,pick:null,post:false,gauge:0})}")
         wait(page, f"__bgm().want==='{nxt}'", 'たおした あとは 次の 区間の 曲')
         wait(page, "__bgm().held.length<=2", '戦いの 間も 持つ 曲は 2つまで', 30000)
         other = page.evaluate("import('./game/bgm.js').then(m=>[m.bossOf('bossBoar'),m.bossOf('bossPrism'),m.bossOf('nope')])")
         assert other[0] == 'boss-boar' and other[1] == 'boss-prism' and other[2] in ('boss-boar', 'boss-golem'), other
-        # 特別な 世界：どちらかの 側に ある 間は その 世界の 曲・なくなれば フィールドに もどる
-        page.evaluate("()=>{window.__dimOf=__ctx.dimOf;__ctx.dimOf=i=>['gold','grass'][i]}")
-        wait(page, "__bgm().want==='sp-gold'", '黄金郷の 曲')
+        n = len(got)
+        page.evaluate("()=>{window.__dimOf=__ctx.dimOf;__ctx.dimOf=i=>['gold','star'][i]}")
+        page.wait_for_timeout(1200)
+        assert page.evaluate("__bgm().want")==nxt and len(got)==n, got[n:]
         page.evaluate("()=>{__ctx.dimOf=window.__dimOf}")
-        wait(page, f"__bgm().want==='{nxt}'", '特別な 世界が なくなれば フィールドの 曲')
-        # 深い 所：ロール 45 は 深い 所の 組から
-        page.evaluate("()=>{Object.assign(__ctx.R,{roll:45})}")
-        wait(page, "__bgm().want && __bgm().want.startsWith('field3-')", 'ロール 45 は 深い 所の 曲')
-        page.evaluate("()=>{Object.assign(__ctx.R,{roll:11})}")
-        wait(page, f"__bgm().want==='{nxt}'", 'ロールを もどすと もとの 曲')
-        wait(page, "__bgm().held.length<=2", '持つ 曲は 2つまで（特別な 世界の あと）', 30000)
+        print('  OK 世界が変わっても追加取得なし')
         # 読めない 曲：前の 曲の まま
         page.route('**/assets/bgm/gear.mp3', lambda r: r.abort())
         page.evaluate("async()=>{const c=await caches.open('reroll-bgm-1');for(const k of await c.keys())if(k.url.endsWith('gear.mp3'))await c.delete(k);__goBase('gear')}")
         page.wait_for_timeout(1500)
         st = page.evaluate("__bgm()"); assert st['want'] == nxt, st
         print('  OK 読めない ときは 前の 曲を つづける')
+        page.evaluate("__goBase('pair')")
+        wait(page, "__bgm().want==='pair'", '失敗した曲の待ち時間に別の曲へ', 4500)
+        page.evaluate("__goBase('gear')")
         page.unroute('**/assets/bgm/gear.mp3'); wait(page, "__bgm().want==='gear'", '読める ように なったら 切りかわる', 20000)
         # 端末に とって おく：2回目は 通信しない
         n = len(got); page.evaluate("__goBase('pair')"); wait(page, "__bgm().want==='pair'", 'もう一度 ペアの ページ')
@@ -83,8 +83,9 @@ def main():
         r.evaluate("e=>{e.value=0;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}")
         assert page.evaluate("__SAVE.opt.bgm") == 0
         print('  OK 設定の 曲の つまみ')
+        wait(page, "__bgm().want===null", '音量ゼロで曲を停止')
         # 冒険の あと：ジングルを 1回・その 間は 曲を 止める → 終わったら ホームの 曲
-        page.evaluate("()=>{__SAVE.opt.bgm=.5;__newRun(0)}"); wait(page, "__bgm().want && __bgm().want.startsWith('field1-')", 'もう一度 出撃')
+        page.evaluate("()=>{__SAVE.opt.bgm=.5;__newRun(0)}"); wait(page, "__bgm().want && /^(field|sp-)/.test(__bgm().want)", 'もう一度 出撃')
         page.evaluate("__endRun()")
         wait(page, "__bgm().asked===null && __bgm().held.includes('jingle-lose')", '冒険終了の 画面で ジングル・曲は 止まる')
         page.evaluate("__goBase('home')"); page.wait_for_timeout(1500)
