@@ -310,7 +310,7 @@ function onClick(e) {
   else if (a === 'rkeep') keepRescue(b);
   else if (['psave','pload','pconfirm'].includes(a)) preset(a, +b.dataset.i);
   else if (a === 'presets') openSheet('presets');
-  else if (a === 'home') { sfx('back'); showBase('home'); }
+  else if (a === 'home' || a === 'resumeRoom') { sfx('back'); showBase(a === 'home' ? 'home' : 'pair'); }
   else if (a === 'pback') O.onPauseBack && O.onPauseBack();
   else if (a.startsWith('pair')) pairTap(a);
 }

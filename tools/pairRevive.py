@@ -1,4 +1,4 @@
-"""ペアの ダウンと 蘇生（p17・game/revive.js・仕様 6.2）：2つの 画面で 見る。
+"""ペアの ダウンと 蘇生（p18・game/revive.js・仕様 6.2）：2つの 画面で 見る。
   1 ホストが たおれても 冒険は つづく（世界・敵・突発イベントの 拾い物は その まま）   2 ゲストが そばに 3秒 → ホストが 起きる（体力 4割・しばらく 無敵）
   3 はなれると 進みが へる・もどれば 起きる      4 ゲスト（写し）が たおれても 同じ：ホストが 起こす
   5 たおれて いる 側が くずれる → のこった 側へ 運ばれて、起こせる   6 立った まま くずれる 側に いた → 落ちて、のこった 側で 起こせる
@@ -59,7 +59,7 @@ def start(br, errors):
     for pg in (a, b):
         pg.wait_for_function("window.__ctx.mode==='battle'&&window.__ctx.pair")
         # 敵は 攻めて こない（こうげき 0・ふやさない）。たおれるのは 点検が たおした ときだけ
-        pg.evaluate("()=>{const c=window.__ctx;c.paused=true;c.B.S.atk=0;c.B.S.magnet=-1.2;window.__tune.spawnPerSec=0;window.__tune.enemyDmg=0}")
+        pg.evaluate("()=>{const c=window.__ctx;c.stage.renderer.setPixelRatio(.35);c.paused=true;c.B.S.atk=0;c.B.S.magnet=-1.2;window.__tune.spawnPerSec=0;window.__tune.enemyDmg=0}")
     AB = (a, b)
     until(AB, b, f"()=>{ALIVE}.length>=8", 'はじめの 敵')
     home = [pg.evaluate("[window.__ctx.P.pos.x,window.__ctx.P.pos.z]") for pg in AB]
@@ -73,8 +73,8 @@ def revive_by(helper, fallen, AB, what):
         step(AB, 4); n += 4
     raise AssertionError('起きない：' + what + ' ' + str(fallen.evaluate(ME)) + ' / ' + str(helper.evaluate(ME)))
 
-with sync_playwright() as p:
-    launch = (lambda: p.webkit.launch(executable_path=p.webkit.executable_path)) if '--webkit' in sys.argv else (lambda: p.chromium.launch())
+def run(p):
+    launch = (lambda: p.webkit.launch(executable_path=p.webkit.executable_path)) if '--webkit' in sys.argv else (lambda: p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']))
     br = launch(); errors = []
     try:
         a, b, AB, home = start(br, errors)
@@ -100,6 +100,8 @@ with sync_playwright() as p:
         until(AB, b, "async()=>{const {M}=await import('/game/mate.js');return M.on&&!M.down}", 'ゲストから 見て 起きた')
         step(AB, 4); assert a.evaluate(TAG) == '' and b.evaluate(TAG) == '', (a.evaluate(TAG), b.evaluate(TAG))
 
+        chain="async()=>{const {life}=await import('/game/reviveState.js');return [life.n,life.sec]}"
+        assert same(a,b,AB,chain,'1回目')==[1,3.5]
         print('  3 はなれると へる', flush=True)
         put(b, home[1][0], home[1][1]); step(AB, 6, 2); down(a); step(AB, 6, 2)
         onto(b, a); step(AB, 5, 6)   # 1.5秒
@@ -108,6 +110,7 @@ with sync_playwright() as p:
         m = a.evaluate(ME); assert m['down'] and m['t'] < t1 - .8, (t1, m)
         revive_by(b, a, AB, 'ホスト（2回目）')
 
+        assert same(a,b,AB,chain,'2回目')==[2,4]
         print('  4 ゲストが たおれる', flush=True)
         put(a, home[0][0], home[0][1]); put(b, home[1][0] + 6, home[1][1]); step(AB, 6, 2)
         down(b); step(AB, 6, 12)
@@ -116,6 +119,7 @@ with sync_playwright() as p:
         until(AB, a, MATE_DOWN, 'ホストから 見て ゲストが たおれて いる')
         revive_by(a, b, AB, 'ゲスト'); m = b.evaluate(ME); assert abs(m['hp'] - m['max'] * net['hp']) < m['max'] * .05, m
 
+        assert same(a,b,AB,chain,'交互')==[3,4.5]
         def roll_on(msg):
             r0 = a.evaluate("window.__ctx.R.roll")
             a.evaluate("window.__ctx.R.gauge=1;window.__step(1,.05)")
@@ -133,10 +137,12 @@ with sync_playwright() as p:
         down(a); step(AB, 6, 2); roll_on('たおれて いる 側')
         step(AB, 6, 4); m = a.evaluate(ME)
         assert m['mode'] == 'battle' and m['down'] and m['wait'] and m['why'] == 'hp' and m['y'] == 0, m
+        assert abs(m["x"])>=10,m
         assert a.evaluate(side_of) == 1 - side, 'のこった 側へ 運ばれて いない'
         assert a.evaluate("async()=>{const {free}=await import('/game/field.js');const P=window.__ctx.P.pos;return free(P.x,P.z,.3)}"), '立てない 所に 運ばれた'
         revive_by(b, a, AB, 'くずれた あとの ホスト')
 
+        assert same(a,b,AB,chain,'再落下')==[4,4.5]
         print('  6 立った まま 落ちる', flush=True)
         side = a.evaluate("window.__ctx.R.next")
         put(b, 8 if side else -8, 6); put(a, -8 if side else 8, 6); step(AB, 6, 2)
@@ -195,3 +201,6 @@ with sync_playwright() as p:
         print('OK ペアの ダウンと 蘇生'); br.close()
     except Exception:
         print('ページの エラー：', errors); raise
+
+if __name__=='__main__':
+    with sync_playwright() as p: run(p)

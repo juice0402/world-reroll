@@ -1,8 +1,9 @@
 // ペアの 相手の ペンギン（冒険中）。自分の 位置を 送り、届いた 相手の 位置を なめらかな 動きに して 見せる（計算は net/smooth.js）
 // 敵と ロールは game/net/world.js が そろえる（#106・ここから 毎こま 呼ぶ。M＝敵が ねらう「相手の 代わり」）。落とし物の 共有は net/loot.js。?net=1 で 通信の 札（おくれ・ゆれ・計算か 写しか）
+import { resetLife, sendLife, life, height } from './reviveState.js';
 import { ctx } from './state.js';
 import { NET } from './data/net.js';
-import { TUNE } from './data/tune.js';
+import { TUNE, RESCUE } from './data/tune.js';
 import { link } from './net/link.js';
 import { createSender, createTrack } from './net/smooth.js';
 import { openWorld as open, closeWorld, tickWorld, worldStat } from './net/world.js';
@@ -38,6 +39,7 @@ function ready() { if (!pg) { pg = buildPenguin(true); ctx.scene.add(pg.g); pg.g
 export const mateOf = () => pg;
 export const M = { pos: { x: 0, z: 0 }, down: false, on: false };   // 相手の いま 見えて いる 位置（敵の ねらい・game/net/foes.js の aim）
 export function openWorld() {
+  resetLife(); M.rise=0;
   M.on = M.down = false; seen = 0; track.reset();
   receiving = sending = link.session;
   sendPos = ctx.pair ? createSender(NET) : null;
@@ -67,6 +69,7 @@ export function updMate(dt) {
     if (link.s.on && link.mate()?.on) {
       // 静止中も復帰した最初のこまで現在地を通知する。
       if (sending !== link.session) { sending = link.session; sendPos = createSender(NET); }
+      sendLife(ctx.P);
       const msg = sendPos(ctx.P, dt, now, link.cur(), link.withSnapshot());
       if (msg) link.pos(msg);
     }
@@ -83,11 +86,19 @@ function see(dt, now, locked) {
     ctx.R.redraw = true; seen = dt = 0;
   }
   M.on = !!g; if (!g) { pg.g.visible = false; return; }
+  const peer = life.peer?.session===link.session ? life.peer : null;
+  if (peer?.state===3) {
+    g.x=peer.x; g.z=peer.z;
+  }
+  if (M.down && !g.d) M.rise = RESCUE.rise;
+  if (g.d) M.rise = 0;
+  M.rise = Math.max(0,M.rise-dt);
   M.pos.x = g.x; M.pos.z = g.z; M.down = !!g.d;
   const p = pg.g.position, v = pg.g.visible && dt > 0 ? Math.hypot(g.x - p.x, g.z - p.z) / dt : 0;
   seen += (v - seen) * Math.min(1, dt * 12);   // 見えて いる 速さ（歩く 動きは これに 合わせる＝足が すべらない）
-  p.set(g.x, 0, g.z); pg.g.rotation.y = g.f; pg.g.visible = true; pg.g.scale.setScalar(ctx.fest?.scale || 1);   // 巨大化は 2人とも
-  posePenguin(pg, g.d ? { t: ctx.t, dt, down: 4 } : { t: ctx.t, dt, mv: seen > .5, spd: Math.max(.6, Math.min(1.8, seen / TUNE.speed)), sw: g.w || 0 });
+  const y = g.d && peer?.state===3 ? height(peer.air-(ctx.t-peer.at)) : 0;
+  p.set(g.x, y, g.z); pg.g.rotation.y = g.f; pg.g.visible = true; pg.g.scale.setScalar(ctx.fest?.scale || 1);   // 巨大化は 2人とも
+  posePenguin(pg, M.rise>0 ? { t:ctx.t, dt, pose:'getup', k:1-M.rise/RESCUE.rise } : g.d ? { t: ctx.t, dt, down: 4 } : { t: ctx.t, dt, mv: seen > .5, spd: Math.max(.6, Math.min(1.8, seen / TUNE.speed)), sw: g.w || 0 });
   if (NET.show) showTag(dt);
 }
 
