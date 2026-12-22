@@ -11,6 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | ペア待合の浮島・合流演出と称号 | game/{pairPage,pairIsland,net/link}.js・game/pairIsland.css・tools/pairIsland.py・docs/{WORK,MAP}.md | gpt/island-visit | 12/22 午後 |
 | GPT | ボス初撃の確定・復帰時の検証 | tools/pairFour.py・game/net/foes.js・tools/pairHit.mjs | gpt/boss-ack・PR #123・受けわたし：Chromiumで界主初撃16回・投票5通り・双方の離脱、WebKitで遅延重複10便と保存復帰を確認。実機の回線切替直後のHPを確認。BGMはClaudeへ | 12/22 7時台 |
 | GPT | 図鑑の未発見時は場所と条件を残し、説明とボス・希少種の姿を伏せる | game/{guide.js,guide.css,data/guide.js}・tools/guideCheck.{mjs,py} | gpt/guide-discovery・PR #121・受けわたし：実機で初討伐前後の表示と一覧下端の切替を確認 | 12/22 6:52 |
 | Claude | ペアの 突発イベントを そろえる（強化の しるしは 共有の 1個・拾った 人だけに 効果／オーブと 核の 秒は ゲージに 1回／イベントの はじまりを 計算する 側から・通信 p16） | game/net/fest.js（新）・game/{festival,outerTreasure,mate,net/world,data/net}.js・index.html・tools/pairFestival.py・docs/{MAP,WORK,review/NOW,review/RULES}.md | claude/pair-festival | 12/22 11:00 |
