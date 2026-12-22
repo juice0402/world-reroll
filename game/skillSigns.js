@@ -1,18 +1,28 @@
 // 自動技は短い軌跡。技ごとに輪郭と進む向きを変え、足元の予兆を空ける。
+import { CLARITY as C } from './data/battle/tune.js';
 import { SIGNS } from './data/skillArt.js';
 const {sin,cos,PI}=Math;
 export function drawSign(box,e,t,light) {
   if(e.link){
     // 三つの連携条件が揃った合図。三色の結晶がひとつに重なる。
     for(let i=0;i<3;i++){
-      const a=i*PI*2/3+t*PI, d=.85*(1-t), s=.22*sin(PI*t);
+      const a=i*PI*2/3+t*PI, d=.85*(1-t), s=.33*sin(PI*t);
       box(e.x+sin(a)*d,.6+t,e.z+cos(a)*d,s,s*2,s,[0xffcc53,0x82ffe1,0xddafff][i],a,0,.75);
     }
     return;
   }
-  const [shape,c,b,n]=SIGNS[e.id], a=e.aim, k=sin(PI*t), u=1-(1-t)**3;
+  const [shape,c,b,n]=SIGNS[e.id], a=e.aim, k=sin(PI*Math.sqrt(t)), u=1-(1-t)**3;
   const r=Math.min(e.r||1.1,2.4), h=.22+.72*u, size=.14*k;
-  const mark=(x,y,z,w,d,l,col,ry=0,rx=0,rz=0)=>box(e.x+x,y,e.z+z,w,d,l,col,ry,rx,rz);
+  const scale=light?C.lightSize:C.size;
+  // 色のついた一対の閃光。軽減時や混雑時は技固有の形だけ残す。
+  if(!light && t<C.accentLife && shape!=='focus'){
+    const v=t/C.accentLife, flash=sin(PI*v), x=.58+.75*(1-(1-v)**2);
+    for(const side of [-1,1]){
+      box(e.x+side*x,.85+v*.48,e.z,.22*flash,.72*flash,.2*flash,c,0,C.tilt,-side*.72);
+      box(e.x+side*x,.93+v*.48,e.z+.09,.09*flash,.55*flash,.09*flash,b,0,C.tilt,-side*.72);
+    }
+  }
+  const mark=(x,y,z,w,d,l,col,ry=0,rx=0,rz=0)=>box(e.x+x,y+C.lift*k,e.z+z,w*scale,d*scale,l*scale,col,ry,rx,rz);
   const ray=(ang,dist,y,w,d,l,col,pitch=0)=>mark(sin(ang)*dist,y,cos(ang)*dist,w,d,l,col,ang,pitch);
   for(let i=0;i<n;i++){
     if(light && n>5 && i%2 && shape!=='snow') continue;
@@ -42,10 +52,11 @@ export function drawSign(box,e,t,light) {
       case 'thorn': ray(q,r*u,.28,size,.22*k,.67*k,color,-.5);break;
       case 'cross': case 'pulse': case 'soul': case 'drain': {
         const flow=shape==='soul'||shape==='drain';
-        const x=flow?(e.tx-e.x)*(1-u):j*.45, z=flow?(e.tz-e.z)*(1-u):.16;
-        const y=flow?.52+k*.69:.53+u*.85+.18*sin(q);
-        const m=shape==='pulse'?.55*k:.31*k;
-        mark(x,y,z,m,m*.34,.1,color);mark(x,y,z,m*.34,m,.12,flow?b:c);break;
+        const x=flow?(e.tx-e.x)*(1-u)+j*.46*k:j*C.crossSpacing, z=flow?(e.tz-e.z)*(1-u):.16;
+        const y=flow?.65+k*1.18:.85+u*C.crossRise+.18*sin(q);
+        const m=shape==='pulse'?.65*k:.43*k;
+        mark(x,y,z,m,m*.34,.1,color,0,C.tilt);
+        mark(x,y,z,m*.34,m,.12,color,0,C.tilt);break;
       }
       case 'echo': ray(a+s*PI/2,.45*u,.78,.09,.72*k,.11,color,s*.6);break;
       case 'seal': mark(sin(q)*.28,1.1+cos(q)*.28,0,size,.36*k,.1,color,0,0,-q);break;

@@ -12,7 +12,7 @@ def check(page):
       const {drops,clearDrops}=await import('/game/drops.js');
       const {updSigns}=await import('/game/signs.js');
       const {DIMS,SPECIAL_MATS}=await import('/game/data/dims.js');
-      const {updRare,spawnRare}=await import('/game/rare.js');
+      const {updRare,spawnRare,updateNames}=await import('/game/rare.js');
       const {audio}=await import('/game/sound.js');
       const check=(v,m)=>{if(!v)throw Error(m)};
       const sounds=[],tone=audio.tone;
@@ -33,13 +33,13 @@ def check(page):
       for(let i=0;i<500 && r.phase!=='hunt';i++){updRoll(.05);updField(.05)}
       const targets=foes.filter(e=>e.k==='lantern');
       check(targets.length===1 && targets[0].side===0,'spawn');
-      const e=targets[0];e.drop=0;updRare(.05);
+      const e=targets[0];e.drop=0;updRare(.05);updateNames(false);
       check(e.marker && sounds.includes('encounter-rare0'),'marker/sound');
       // 素材3個は1つの山。星のかけらも確定。通常ドロップの抽選はこれらと別枠。
       const rnd=c.rnd;
       for(const extra of [false,true]){
         const foe=extra?spawnRare('lantern',0):e;
-        foe.drop=0;updRare(.05);
+        foe.drop=0;updRare(.05);updateNames(false);
         const before=drops.length;
         c.rnd=()=>extra ? .5 : .99;
         hitFoe(foe,foe.max+1,0,0,'test'); updRare(.05);
@@ -118,6 +118,48 @@ def pace(page):
       return '序盤・途中開始・中ボス6体・希少種10体 OK';
     }"""),flush=True)
 
+def names(page):
+    print(page.evaluate("""async()=>{
+      const c=__ctx; c.paused=true;
+      const {T}=await import('/engine/core.js');
+      const {FOES}=await import('/game/data/foes.js');
+      const {clearFoes,drawFoes}=await import('/game/enemies.js');
+      const {clearRare,showEncounter,updateNames}=await import('/game/rare.js');
+      const {gap}= (await import('/game/data/battle/tune.js')).CLARITY;
+      const m=new T.Matrix4(), v=new T.Vector3(), p=c.P.pos;
+      let count=0;
+      for(const [id,d] of Object.entries(FOES)){
+        if(!d.rareRank&&!d.boss)continue;
+        clearRare();clearFoes();
+        __foe('slime','forest',p.x+3,p.z);
+        const e=__foe(id,'forest',p.x,p.z-2);
+        e.drop=e.y=0;
+        if(d.boss)e.big={reso:id==='greatOwl'};
+        showEncounter(e);
+        for(const turn of [0,1,2]){
+          e.ry=turn; e.t=turn*.4; e.y=turn*.25;
+          drawFoes();updateNames(false);
+          if(e.marker.far||e.marker.hidden)throw Error(id+' hidden');
+          let top=Infinity;
+          for(let i=0;i<e.labelCount;i++){
+            e.labelMesh.getMatrixAt(e.labelStart+i,m);
+            for(let j=0;j<8;j++){
+              v.set((j&1)-.5,((j>>1)&1)-.5,((j>>2)&1)-.5);
+              v.applyMatrix4(m).applyMatrix4(e.labelMesh.matrixWorld).project(c.stage.cam);
+              top=Math.min(top,(1-v.y)*c.cam.v.h/2);
+            }
+          }
+          const actual=top-e.marker.getBoundingClientRect().bottom;
+          if(!(Math.abs(actual-gap)<1))throw Error(id+' gap '+actual);
+          count++;
+        }
+        updateNames(true);
+        if(!e.marker.hidden)throw Error('vote');
+      }
+      clearRare();clearFoes();
+      return '頭上の余白 '+count+'姿勢 OK';
+    }"""),flush=True)
+
 if __name__=='__main__':
     srv=serve()
     with sync_playwright() as p:
@@ -130,6 +172,7 @@ if __name__=='__main__':
         pg.wait_for_function('window.__boot && window.__ctx')
         check(pg)
         pace(pg)
+        names(pg)
         assert not errors,errors
         b.close()
     srv.shutdown()

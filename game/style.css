@@ -146,10 +146,9 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #app.inbase #portalArrow{display:none}
 
 /* 琥珀の必殺札、氷色の味方。背景のぼかしや全面レイヤーは使わない */
-#partner,#charged,.foeName{position:absolute;left:0;top:0;pointer-events:none;z-index:2;white-space:nowrap}
-#app.inbase :is(#partner,#charged,.foeName){display:none}
-#charged,.foeName{border:1px solid currentColor;border-radius:4px;padding:2px 6px;color:#ffe393;background:#271d18e8;font:bold 11px/1.2 sans-serif;box-shadow:0 2px #21181160}
-#charged{margin-left:-26px;width:52px;text-align:center;background:#593614;color:#ffeb93}
+#partner,.foeName{position:absolute;left:0;top:0;pointer-events:none;z-index:2;white-space:nowrap}
+#app.inbase :is(#partner,.foeName){display:none}
+.foeName{border:1px solid currentColor;border-radius:4px;padding:2px 6px;color:#ffe393;background:#271d18e8;font:bold 11px/1.2 sans-serif;box-shadow:0 2px #21181160}
 .foeName{translate:-50% -100%;max-width:42vw;overflow:hidden;text-overflow:ellipsis}
 .foeName.rare{background:#312441ed;color:#e7bcff}
 .foeName.reso{background:#492c24ed;color:#ffb68d}

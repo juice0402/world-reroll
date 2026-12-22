@@ -12,7 +12,7 @@ PROBE="""async () => {
   tick(0);
   const box=bar.getBoundingClientRect();
   const obs=new MutationObserver(()=>{});
-  for(const id of ['gauge','gDot','gFill','bossBar','guide','hpb','battleTitle','portalArrow','partner','charged']){
+  for(const id of ['gauge','gDot','gFill','bossBar','guide','hpb','battleTitle','portalArrow','partner']){
     const el=document.getElementById(id);
     obs.observe(el,{attributes:true});
   }

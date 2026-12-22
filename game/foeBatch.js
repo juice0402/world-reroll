@@ -47,7 +47,7 @@ export function makeFoeBatch(scene, cap) {
     im.setColorAt(0,white);
     scene.add(im);
   }
-  function put(d,x,y,z,ry,sx,sy,pal,fl,rx,rz,fr) {
+  function put(d,x,y,z,ry,sx,sy,pal,fl,rx,rz,fr,e) {
     const m = models.get(d) || model(d);
     const parts = m.frames[fr], colors = m.palette(pal)[fr];
     eu.set(rx,ry,rz);
@@ -64,6 +64,9 @@ export function makeFoeBatch(scene, cap) {
       }
       // 第4行は InstancedMesh 初期値の (0,0,0,1) のまま
       im.setColorAt(used, fl > 0 ? tmp.copy(colors[j]).lerp(white,fl) : colors[j]);
+    }
+    if(e && (d.rareRank || e.big)){
+      e.labelMesh=im; e.labelStart=used-parts.length; e.labelCount=parts.length;
     }
   }
   function end() {
