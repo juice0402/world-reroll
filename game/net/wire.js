@@ -28,8 +28,8 @@ export function compress(b) {
   return dst.buffer.slice(0,j);
 }
 
-function expand(b) {
-  const src = new Uint8Array(b), n = src[HEAD] | (src[HEAD+1] << 8);
+function expand(src) {
+  const n = src[HEAD] | (src[HEAD+1] << 8);
   if (!n || HEAD + n * ROW > NET.batchBytes || HEAD + 2 + n * 8 > src.length) return null;
   const dst = new Uint8Array(HEAD + n * ROW);
   dst.set(src.subarray(0, HEAD)); dst[0] = SNAP;
@@ -85,9 +85,9 @@ export function position(m) {
   return b;
 }
 
-function readPosition(b) {
-  if (b.byteLength !== LENGTH) return null;
-  const v = new DataView(b), flags = v.getUint8(1);
+function readPosition(v) {
+  if (v.byteLength !== LENGTH) return null;
+  const flags = v.getUint8(1);
   const m = { t:'p', r:v.getUint32(2,true), c:v.getFloat64(6,true) };
   if (flags & 1) m.m = 1;
   if (flags & 2) m.d = 1;
@@ -129,15 +129,18 @@ export function transmit(parts, send) {
 }
 
 // 一部だけ先に処理しない。部屋の管理通知や入れ子は同梱できない。
-function readPart(b) {
-  const kind = new Uint8Array(b)[0];
-  if (kind === SHORT) return expand(b);
-  if (kind === SNAP) return b.byteLength >= HEAD && (b.byteLength-HEAD) % ROW === 0 ? b : null;
-  if (kind === HITS) return b.byteLength === 7 + new Uint8Array(b)[1] * 8 ? b : null;
-  if (kind === POSITION) return readPosition(b);
+// 同梱から切り出すコピーは、受け手が独立したバッファを使う生の敵・攻撃だけ。
+function readPart(b, offset = 0, size = b.byteLength) {
+  const bytes = new Uint8Array(b, offset, size), kind = bytes[0];
+  if (kind === SHORT) return expand(bytes);
+  if (kind === POSITION) return readPosition(new DataView(b, offset, size));
+  if (kind === SNAP || kind === HITS) {
+    if (kind === SNAP ? size < HEAD || (size-HEAD) % ROW : size !== 7 + bytes[1] * 8) return null;
+    return offset ? b.slice(offset, offset+size) : b;
+  }
   if (kind !== 123) return null; // JSON の {
   try {
-    const m = JSON.parse(decoder.decode(b));
+    const m = JSON.parse(decoder.decode(bytes));
     if (m.t === 'w' || m.t === 'p') return m;
   } catch {}
   return null;
@@ -156,7 +159,7 @@ export function receive(b, dispatch) {
     if (parts.length >= MAX_PARTS || i + 2 > b.byteLength) return;
     const n = v.getUint16(i, true); i += 2;
     if (!n || i + n > b.byteLength) return;
-    const p = readPart(b.slice(i, i + n));
+    const p = readPart(b, i, n);
     if (!p) return;
     parts.push(p);
     i += n;
