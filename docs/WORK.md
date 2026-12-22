@@ -18,7 +18,7 @@
 | GPT | ペア通信のまとめ送り・重複の削減、送信数と遅れの比較 | game/{net/{link,smooth,wire},mate,data/net}.js・index.html・tools/pairTraffic*・docs/{MAP,pairTraffic}.md | gpt/outer-treasure・PR #119・受けわたし：両端p15で反転・急停止・相打ちと本番の受信数を確認 | 12/20 19:31 |
 | GPT | 通信棚卸し・同梱・遅延比較 | game/net/{link,wire,foes}.js・tools/netBudget*・docs/{netBudget,WORK}.md | gpt/net-budget・PR #129・受けわたし：docs/netBudget.md 参照。3択・再取得を軽量化。両側の撃破と離脱、WebKitの復帰、別コピーで #126 の拾得を確認。実機で回線切替と停止位置、本番は受信数と本文量を別々に確認 | 12/22 昼 |
 | GPT | 発売前の総点検（保存・救済・4店と入荷・ソロ・ペア・復帰・負荷）と再現した不具合の修正 | tools/{releaseCheck*,pairFour.py,iosFlow.py,shopRoute.py}・game/net/{foes,world}.js・tools/{legendSets,crownCheck}.mjs・docs/releaseCheck.md・game/{build,saveFix,browserSave,browser,guideRecord}.js・game/browser.css | gpt/release-debug・PR #122・追跡中：界主の初撃、救済と再読込、音声の切り分け（Claudeの持ち場は変更しない） | 12/22 7:06 |
-| GPT | 合流・離脱・再接続の境界点検 | game/net/link.js・game/pairPage.js・server/src/{logic,room}.js・tools/roomEdges*・docs/{MAP,WORK}.md | gpt/room-edges | 12/22 夕方 |
+| GPT | 合流・離脱・再接続の境界点検 | game/net/link.js・game/pairPage.js・server/src/{logic,room}.js・tools/roomEdges*・docs/{MAP,WORK}.md | gpt/room-edges・PR #137・受けわたし：実機の回線切替と再合流 | 12/22 夕方 |
 | GPT | 同時撃破・全回収・投票と崩壊の境目・離脱と復帰の再検査 | game/{net/{world,settle,loot},data/net,main,festival}.js・index.html・tools/{pairRace*,pairResume.py}・docs/{pairRace,treasure,MAP}.md | gpt/outer-treasure・PR #119・受けわたし：両端p15で同時帰還・相打ち直後の保存と回線切替を実機確認 | 12/20 17:31 |
 | GPT | 宝箱・強化の外周配置、宝箱の縁取りと光、ペアでの確認 | game/{outerTreasure,treasureView,festival,festivalModels,festivalView,adventure,enemies,foeBatch,net/foes,data/tune,data/net}.js・index.html・tools/treasure*・docs/{MAP,treasure}.md | gpt/outer-treasure・PR #119・受けわたし：実機で外周への寄り道・雪原の縁・ペアの全回収 | 12/20 16:19 |
 | GPT | 3択の崩壊予告・退避の金矢印と安全到達の合図 | game/{field,signs,hud,escapeGuide,data/tune}.js・game/style.css・index.html・tools/escapeGuide.py・docs/MAP.md | gpt/roll-break・PR #116・受けわたし：両端p12、左右の色と退避方向、到達時の光を実機確認 | 12/20 14:35 |
@@ -40,6 +40,7 @@
 - 12/22 Claude（claude/pair-festival・通信 p16）突発イベントの 拾い物と はじまりを ペアで そろえた（game/net/fest.js）。**game/festival.js の「写しでも 乱数を 同じ 回数 進める」決まりは なくした**＝写しは 拾い物・敵・宝箱を 自分では 出さず、イベントも 計算する 側の 知らせで 始める。強化の しるしは 拾った 人だけに 効果（12/22 しょーくん）。点検 tools/pairFestival.py（11段）。実機・WebKit は まだ
 - 12/22 GPT（gpt/guide-discovery・PR #121）敵と宝箱は撃破・開封、素材は拾得の記録で説明を開く。場所・条件と通常の敵や素材の絵・名前は初めから表示。界主・共鳴の中ボス・裏ボス・希少種の計23枠は未討伐なら金の「？」と分類・場所を表示。固有素材の入手先と称号「猪突猛進」の条件文からも直接のボス名を伏せた。セーブ形式、記録・称号・入荷の判定は変更なし。
   - Node の check・guideCheck・catalogCheck・saveCheck・preload と Chromium の guideCheck.py・shot.py home・perf.py start horde が通過。敵44枠と素材26枠を未発見・一部発見・全発見で検査。説明が開くと一覧下端の選択行が隠れたため修正し、縦横4サイズで再確認。実機は未確認。iPad mini 5 と POCO で初討伐の前後と、一覧下端で未発見と発見済みを交互に選んだ時の読みやすさを確認してほしい。
+- PR #137 合流・離脱：素材選択後に招待を受理。再接続時の旧回線の退出・配信を無効化。ゲームとサーバーの両方に変更あり。実機でホスト交代後の再合流とWi-Fi切替を確認してね。
 - 12/20 GPT（gpt/outer-treasure・PR #119 追記・通信 p15）位置・敵・攻撃を同じ描画内でまとめ、静止・等速時の重複と往復計測、出撃時の未変更の見た目の保存を削減。2人の60秒相当の比較でゲーム通信の送信数20.0〜58.3%減。請求額や本番の実測ではない。サーバー・セーブ形式は変更なし。
   - docs/pairTraffic.md に条件と手順。Node 70件、ローカル2画面で送受信、相打ち・締切、400体、ボス7種、復帰と保存、描画・負荷を確認。両端をp15にして新規の部屋で反転、急停止、回線切替直後の帰還を実機確認。公開後は同じプレイ時間・部屋数で受信数と使用時間を比較する。
 - 12/22 GPT（gpt/release-debug・PR #122）同じ保存先の古い画面からの巻き戻り、欠けた戦績の詳細、小数経験値の引き継ぎを修正。保存形式は維持。総点検・実機確認の手順は docs/releaseCheck.md へ。高負荷時の界主への初撃後にHPが100%のままの回、WebKitで再読込後に救済・所持数の検査が止まる回があった。再試行と攻撃の遅延・重複10便は通過。実機でも要追跡。
