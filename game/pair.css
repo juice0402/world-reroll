@@ -31,6 +31,8 @@
 #revive{position:absolute;left:0;top:0;z-index:3;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:5px;white-space:nowrap}
 /* 自分だけの 層に する（will-change）：動くたび・字が 変わるたびに、ほかの 札と いっしょの 広い 面を ぬり直さない。影は filter を やめて 部品ごとに */
 #revive{--ink:#ffe3a4;will-change:transform}
+/* 毎こま 動く 小さな 札（味方の 体力・必殺の 札・敵の 名前）も 同じ 理由で 自分の 層に（中身は game/style.css・partyMark.js） */
+#partner,#charged,.foeName{will-change:transform}
 #revive.help{--ink:#9fffd0}
 #revive i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:conic-gradient(var(--ink) var(--k,0deg),#303948ed 0);box-shadow:0 0 0 2px #172131,0 2px 3px 2px #12121c80}
 #revive i:before{content:"";width:29px;height:29px;border-radius:50%;background:linear-gradient(var(--ink) 0 0) center/15px 5px no-repeat,linear-gradient(var(--ink) 0 0) center/5px 15px no-repeat,#182333}
