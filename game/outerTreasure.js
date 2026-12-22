@@ -33,8 +33,9 @@ function paths(pos) {
 
 // 黄金郷だけは指定された側全体。イベントでは手が届く外側を優先して、遠方への偏りを防ぐ。
 // 1個につき乱数は1回。宝箱祭りなどで同時に置く分は、1回の探索と同じ空き状況を使う。
-export function treasurePicker(foes,side=null) {
-  const p=ctx.P.pos, {W,H,split}=F;
+// at：ペアでは 相手の まわりにも 出す（game/festival.js の who）
+export function treasurePicker(foes,side=null,at=ctx.P.pos) {
+  const p=at, {W,H,split}=F;
   const n=paths(p), lo=new Int16Array(H).fill(W), hi=new Int16Array(H).fill(-1);
   for(let j=0;j<n;j++) {
     const i=queue[j], x=i%W, z=Math.floor(i/W);
