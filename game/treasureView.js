@@ -59,7 +59,7 @@ export function treasureLight(chests,still) {
   beam?.begin();
   for(const e of chests) {
     if (e.hp<=0 || e.fall || e.drop>0) continue;
-    const rare=e.festival==='rainbow';
+    const rare=e.box?.tier>=3 || e.festival==='rainbow';
     const [x,y]=ctx.cam.project(point.set(e.x,.3,e.z));
     if (x<0 || x>w || y<0 || y>h) {
       const dist=(p.x-e.x)**2+(p.z-e.z)**2;

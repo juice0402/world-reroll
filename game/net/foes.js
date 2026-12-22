@@ -1,3 +1,5 @@
+import { BOXES,GIFTS } from '../data/battle/chests.js';
+import { announce } from '../festivalHud.js';
 import { BATTLE } from '../data/battle/tune.js';
 // ペアの 敵を そろえる（#106）。計算する 側（ホスト）は 敵に 通し番号 id を つけて 知らせ、写しの 側は 同じ 形の e を 持って 届いた 動きに 寄せる
 // ここは 敵の 出し入れだけ。だれが 計算するか・知らせの 送り受け・ロールは game/net/world.js／詰め方は game/net/pack.js
@@ -40,6 +42,7 @@ export const farOf = (x, z) => { const P = ctx.P.pos, a = Math.hypot(x - P.x, z 
 const coord = v => Math.round(v * POS) / POS;
 const rec = e => {
   const o = { i: e.id, k: e.k, d: e.dim, x: coord(e.x), z: coord(e.z), h: Math.max(.001, r1(e.hp)), m: r1(e.max), p: r3(e.pow), l: e.lv, dr: r2(Math.max(0, e.drop)) };
+  if(e.box){o.box=e.box;o.run=e.run||0;}
   if (e.receipt) o.hit = e.receipt;
   if (e.big) o.b = e.big; if (e.enc) o.e = 1; if (e.festival) { o.f = e.festival; o.pl = e.pal; } if (e.prize) o.pz = e.prize;
   if (e.by && e.by.id) o.by = e.by.id; if (e.master && e.master.id) o.ms = e.master.id;
@@ -53,7 +56,9 @@ export function hostScan(out, crowd, book) {
     if (!e.id) {
       e.id = seq = seq % 65000 + 1; e.lv = ctx.R.roll;
       if (crowd !== 1 && !e.d.loot && e.hp > 0) { e.hp *= crowd; e.max *= crowd; e.pow *= BATTLE.pair; }
-      out?.push(['s', rec(e)]);
+      out?.push(['s', rec(e)]);e.boxChanged=false;
+    }else if(e.boxChanged){
+      out?.push(['s',rec(e)]);e.boxChanged=false;
     }
     if (out && e.hp <= 0 && !e.told) {
       e.told = 1;
@@ -100,7 +105,7 @@ export function hostSnap(h, full = false) {
   const lock = lockedRows(h, full);
   for (const e of foes) {
     if (!e.id || e.hp <= 0) continue; n++;
-    const d = e.d, calm = e.drop <= 0 && !e.fall && (d.act === 'idle' || (e.pk && !e.pk.aggro));
+    const d = e.d, calm = !e.run && e.drop <= 0 && !e.fall && (d.act === 'idle' || (e.pk && !e.pk.aggro));
     if (!full && calm && (e.id + snapN) % NET.idleEvery) continue;
     const aimed = d.act === 'shoot' && e.cd < .4 && e.mode === 'walk' && !!e.pk && e.pk.aggro, mode = Math.max(0, MODES.indexOf(e.mode));
     const row = rows[batch.length] ||= {};
@@ -166,7 +171,7 @@ export function confirm(id, by, kx, kz, o, hit = o?.hit, dp = null) {
     e = byId.get(id);
     if (!e) return false;
   }
-  if (o) { e.x = o.x; e.z = o.z; }
+  if (o) { e.x = o.x; e.z = o.z; if(o.box)readBox(e,o); }
   if (by && Array.isArray(hit)) {
     const [seq, hp] = hit;
     const q = pend.find(p => p.seq === seq)?.list.find(item => item.id === id);
@@ -179,6 +184,13 @@ export function confirm(id, by, kx, kz, o, hit = o?.hit, dp = null) {
   return true;
 }
 
+function readBox(e,o){
+  const b=o.box;
+  if(e.d.loot && b && Number.isInteger(b.tier) && BOXES[b.tier] && Array.isArray(b.gifts) && b.gifts.length<=4 && b.gifts.every(k=>Object.hasOwn(GIFTS,k))){
+    if(o.run && !e.run && ctx.fest)announce(ctx.fest,'core','逃げる宝箱！ 追いつけ！');
+    e.box=b;e.run=Number.isFinite(o.run)?o.run:0;e.pal=BOXES[b.tier][2];
+  }
+}
 export function guestSpawn(o) {
   if (!o || !FOES[o.k] || !(o.i > 0)) return;
   if (gone.get(o.i) > T) return;   // たおした ばかりの 敵は 出し直さない
@@ -189,6 +201,7 @@ export function guestSpawn(o) {
   if (!(o.dr > 0)) e.y = 0;
   if (o.f) { e.festival = o.f; if (o.pl) e.pal = o.pl; } if (o.pz) e.prize = o.pz;
   if (o.by) e.by = byId.get(o.by) || null; if (o.ms) e.master = byId.get(o.ms) || null;
+  if(o.box)readBox(e,o);
   if (o.b && !e.big) { e.big = o.b; ctx.bigs.push(e); if (o.b.boss) e.arrived = ctx.t; }
   if (o.e && !e.enc) { e.enc = 1; showEncounter(e); }
 }
@@ -236,7 +249,7 @@ export function guestSnap(u) {
       if (dx || dz || e.ry !== s.ry) ctx.R.redraw = true;
       e.ry = s.ry;
     }
-    if (locked || e.d.act === 'idle' || (f & FLAG.fall) || dx * dx + dz * dz > 25 || e.drop > 0) {
+    if (locked || (e.d.act === 'idle' && !e.run) || (f & FLAG.fall) || dx * dx + dz * dz > 25 || e.drop > 0) {
       e.x = s.x; e.z = s.z; e.nvx = e.nvz = e.vx = e.vz = e.gap = e.netSpan = e.netTail = 0;
     } else {
       // 歩行中は直近の長い受信間隔を覚え、短い便の直後に止まるのを防ぐ。
@@ -274,7 +287,8 @@ export function guestStep(e, dt) {
     // 描画の歩行判定はこのこまに進んだ速さ。到着したこまで足だけ止めない
     if (k < dt) { e.vx = e.nvx * (k / dt); e.vz = e.nvz * (k / dt); }
   } else e.vx = e.vz = 0;
-  // 宝箱は進行役の think と同様に動かさない。攻撃の手応えは点滅とよろめきで出す。
+  // 逃走の補間中もノックバックで箱の位置をずらさない。
+  if(e.run)e.run=Math.max(.001,e.run-dt);
   if (e.d.act === 'idle') e.kx = e.kz = 0;
   e.x += e.kx * dt; e.z += e.kz * dt; e.kx *= Math.max(0, 1 - dt * 8); e.kz *= Math.max(0, 1 - dt * 8);   // 自分が はじいた ぶんは すぐ 見せる
   if (e.mode !== 'walk') e.mt = Math.max(0, e.mt - dt * e.kr);

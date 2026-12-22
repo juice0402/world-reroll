@@ -1,8 +1,9 @@
+import { fillChest,runChest,surprise,escaping } from './chest.js';
+import { CHEST } from './data/battle/chests.js';
 import { BATTLE } from './data/battle/tune.js';
 import { returning } from './returning.js';
 import { beginFinales,endFinales,finishStart,finale,launchPose } from './crownDeath.js';
 // 敵：わく・考える（data/foes.js の act）・ぶつかる・たおれる。通常敵を まとめて むれ描き 1つ（敵が ふえても 描く回数は ふえない）
-// ならびの 表（マスごとの つながり）で となりの 敵だけを 見る＝300体でも 軽い
 import { beginRigs, endRigs, clearRigs, drawRig } from './foeRig.js';
 import { difficulty, packHp } from './difficulty.js';
 import { createSwarm } from '../engine/swarm.js';
@@ -49,6 +50,7 @@ export function spawnFoe(k, dim, x, z, pk = null, delay = 0, force = false) {
   const e = { k, d, dim, level, pal: foePal(k, dim), x, z, y: 6, vx: 0, vz: 0, kx: 0, kz: 0, hp, max: hp, t: Math.random() * 9, fl: 0, ry: Math.random() * 6,
     drop: .45 + delay, fall: false, vy: 0, mode: 'walk', mt: 0, mw: 1, cd: 1 + Math.random() * 2, dx: x, dz: z, side: sideOf(x, z), pk, frz: 0, psn: 0, psnT: 0,
     alt: false, done: false, st: 0, q: 0, qT: 2 + Math.random() * 5, seed: Math.random(), dead: -1, wx: x, wz: z, pow };
+  if(d.loot && !ctx.puppet)fillChest(e,ctx.rnd,force==='child',!!ctx.fest?.active.rainbow);
   L.push(e); return e;
 }
 
@@ -144,9 +146,9 @@ function trickle(dt) {
   acc -= count; remaining -= count; want = 0;
 }
 
-// ならびの 表（1マス ごと）
 function grid() {
   if (gw !== F.W || gh !== F.H) { gw = F.W; gh = F.H; head = new Int32Array(gw * gh); next = new Int32Array(CAP + 32); }   // ボスは 上限を こえて 出せる 分だけ 余分に
+  if(next.length<L.length)next=new Int32Array(L.length+32);
   head.fill(-1); rmax = 0;
   for (let i = 0; i < L.length; i++) {
     const e = L[i]; if (e.fall) continue; if (e.d.r > rmax) rmax = e.d.r;
@@ -176,11 +178,12 @@ export function nearest(x, z, r) {
 
 // 当てる（src：'atk' ふつう／'sp' 必殺技・meta：連鎖の 段など〔proc.js〕）。たおしたら true
 export function hitFoe(e, dmg, kx, kz, src, meta) {
-  if (e.hp <= 0) return false;
+  if (e.hp <= 0 || (e.run && !ctx.puppet && escaping(e))) return false;
   // 写しでは手応えだけ先に出す。撃破・報酬・連鎖は進行役の返事で一度だけ。
   const wait = ctx.onHit && src !== 'mate' && ctx.onHit(e, dmg, kx, kz, src, meta);
   if (wait === 'offline') return false;
   if (wait) dmg = Math.max(0, e.hp - e.max * 1e-6);
+  if(e.box && dmg>=e.hp && surprise(e))return false;
   const kb = e.d.boss ? .12 : 1;   // ボスは ほとんど はじかれない
   e.hp -= dmg; e.fl = src==='mate' ? .3 : 1; e.kx += kx * kb; e.kz += kz * kb; if (e.pk) e.pk.aggro = true;
   if (e.hp > 0) { e.st = 1; if(src!=='mate') sfx('hit'); return false; }   // よろめく
@@ -224,7 +227,7 @@ export function fallSide(i, falling) {
 }
 
 function think(e, dt, P, sight) {
-  if (e.d.act === 'idle') { e.vx = e.vz = 0; e.kx = e.kz = 0; return; }   // 宝箱：動かない
+  if (e.d.act === 'idle') return runChest(e,dt,P);
   const d = e.d, dx = P.pos.x - e.x, dz = P.pos.z - e.z, dist = Math.hypot(dx, dz) || 1, ux = dx / dist, uz = dz / dist;
   const sp = d.spd * TUNE.enemySpd * (e.slw > ctx.t ? .55 : 1), alive = !P.down;   // slw：網に かかった（game/combat.js の lob）
   let tx = 0, tz = 0;
@@ -312,6 +315,7 @@ export function updFoes(dt) {
     drawFoes();
     return;
   }
+  const pace=ctx.fest?.active.sandClock?CHEST.slow:1;
   if (!G) trickle(dt); grid();
   for (let i = L.length - 1; i >= 0; i--) {
     const e = L[i]; e.t += dt; e.fl = Math.max(0, e.fl - dt * 6); e.st = Math.max(0, e.st - dt * 5); e.q = Math.max(0, e.q - dt * 1.6);
@@ -333,8 +337,8 @@ export function updFoes(dt) {
     if (e.frz > 0) e.frz -= dt;
     if (e.psn > 0) { e.psn -= dt; if ((e.psnT -= dt) <= 0) { e.psnT = .5; ctx.onDot && ctx.onDot(e); if (e.hp <= 0) continue; } }
     if (e.brn > 0) { e.brn -= dt; if ((e.brnT -= dt) <= 0) { e.brnT = .5; ctx.onBurn && ctx.onBurn(e); if (e.hp <= 0) continue; } }   // 燃焼（game/proc.js の burn）
-    think(e, dt, ctx.aim ? ctx.aim(e) : P, sight); spread(e, i);
-    const mx = (e.vx + e.kx) * dt, mz = (e.vz + e.kz) * dt, r = Math.min(.3, e.d.r * .7);
+    think(e, e.d.loot?dt:dt*pace, ctx.aim ? ctx.aim(e) : P, sight); spread(e, i);
+    const rate=e.d.loot?1:pace, mx = (e.vx*rate + e.kx) * dt, mz = (e.vz*rate + e.kz) * dt, r = Math.min(.3, e.d.r * .7);
     if (free(e.x + mx, e.z, r)) e.x += mx; else if (e.mode === 'dash') e.mt = 0;
     if (free(e.x, e.z + mz, r)) e.z += mz; else if (e.mode === 'dash') e.mt = 0;
     e.kx *= Math.max(0, 1 - dt * 8); e.kz *= Math.max(0, 1 - dt * 8);
@@ -343,7 +347,7 @@ export function updFoes(dt) {
   }
   // 敵の 弾
   for (let i = SH.length - 1; i >= 0; i--) {
-    const s = SH[i]; s.t += dt; s.x += s.vx * dt; s.z += s.vz * dt;
+    const s = SH[i]; s.t += dt*pace; s.x += s.vx * dt*pace; s.z += s.vz * dt*pace;
     let gone = s.t > 4 || !flyAt(s.x, s.z);
     if (!gone && !P.down && Math.hypot(s.x - P.pos.x, s.z - P.pos.z) < .45) { harm(P, s.dmg * TUNE.enemyDmg, s.shooter, '飛び道具'); gone = true; }
     if (gone) { SH[i] = SH[SH.length - 1]; SH.pop(); }
@@ -377,6 +381,7 @@ export function drawFoes() {
       ST.alt = e.alt; ST.q = e.q; ST.st = e.st; ST.dead = e.hp <= 0 ? Math.min(1, e.dead) : null; ST.seed = e.seed;
       m = foeMotion(d, ST);flight=launchPose(e,m);
     }
+    if(e.run && !fz)m.y+=Math.abs(Math.sin(e.t*11))*.3;
     const ry = e.ry + m.ry, ox = Math.sin(e.ry) * m.oz, oz = Math.cos(e.ry) * m.oz;
     if (d.loot && e.hp>0 && !e.fall) {
       chests.push(e);
