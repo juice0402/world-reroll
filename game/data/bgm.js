@@ -51,13 +51,13 @@ export const BGM = {
   pages: { home: 'home', starter: 'home', go: 'home', diff: 'home', set: 'home', res: 'home', pair: 'pair', shop: 'shop' },   // ここに ない ページ（装備・ツリー・図鑑 ほか）は other
   other: 'gear', practice: 'gear',
   shops: { smith: 'shop-a', master: 'shop-a', scholar: 'shop-b', jeweler: 'shop-b' },
-  // フィールド：ボスまでの 10ロールごとに 曲が かわる。from＝この ロールから 使う 組（深い 所の 曲を 足したら 行を ふやす）・順番は 冒険の シードで まぜる
+  // field と special の全曲を冒険ごとに混ぜる。from と世界名は曲の分類のみ。
   field: [{ from: 0, ids: ['field1-a', 'field1-b', 'field1-c', 'field1-d'] }, { from: 20, ids: ['field2-a', 'field2-b', 'field2-c', 'field2-d'] }, { from: 40, ids: ['field3-a', 'field3-b', 'field3-c', 'field3-d'] }],
   boss: { bossBoar: 'boss-boar', bossFennec: 'boss-fennec', bossGolem: 'boss-golem', bossFlame: 'boss-flame', bossSprout: 'boss-sprout', bossPrism: 'boss-prism' },   // 界主ごとの 曲。表に ない 界主は bossAny を 順に
   bossAny: ['boss-boar', 'boss-golem'],
   king: { a: 'king-a', b: 'king-b', at: .5 },   // 裏ボス：体力が at（割合）まで へったら 追いこみの 曲
   reso: ['reso-a', 'reso-b'],                   // 共鳴の 中ボス（中ボスの 種類で 交代）
   event: 'event',                               // 突発イベントが つづく 間
-  special: { gold: 'sp-gold', gem: 'sp-gem', slime: 'sp-slime', awaken: 'sp-awaken', sanctuary: 'sp-sanct', star: 'sp-star' },   // 特別な 世界が 左右の どちらかに ある 間
+  special: { gold: 'sp-gold', gem: 'sp-gem', slime: 'sp-slime', awaken: 'sp-awaken', sanctuary: 'sp-sanct', star: 'sp-star' },   // 通常曲に含める
   jingle: { win: 'jingle-win', lose: 'jingle-lose' },   // 冒険の あとの 画面で 1回だけ（帰還成功／冒険終了）。鳴って いる 間は 曲を 止める
 };
