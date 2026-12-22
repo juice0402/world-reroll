@@ -1,4 +1,5 @@
 // 必殺技と自動技の箱を一括描画。ゲームの時刻で進行し、戦闘の乱数・判定には触れない。
+import { CLARITY as C } from './data/battle/tune.js';
 import { uploadInstances } from './instanceUpload.js';
 import { T, BOX } from '../engine/core.js';
 import { ctx } from './state.js';
@@ -54,7 +55,7 @@ export function sign(id,target,count=0,r=0){
   const center=shape==='soul'||shape==='drain'?origin:at;
   last.set(id,ctx.t);
   signs.push({id,link,x:center.x,z:center.z,tx:at.x,tz:at.z,aim:p.aim,r,
-    age:0,life:H.signLife,count});
+    age:0,life:H.signLife*(quiet()||budget.busy?1:C.duration),count});
   if(ctx.t-lastNote>=H.noteGap && !echo && !budget.busy){
     note('skillSign',pitch,pitch*(shape==='shards'?1.9:1.25),.13,.042);
     lastNote=ctx.t;

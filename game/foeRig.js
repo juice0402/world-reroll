@@ -40,7 +40,7 @@ function create(key, demo=false) {
     const hop=s.mode==='hit'?Math.sin(Math.PI*s.k)*(s.hop||0):0;
     mesh.position.y=(demo ? Math.min(.34,hop*.32) : hop)+(s.fly||0);
   }
-  return {g,update,dispose(){g.removeFromParent();mesh.dispose();}};
+  return {g,mesh,update,dispose(){g.removeFromParent();mesh.dispose();}};
 }
 
 const active=new Map();
@@ -70,6 +70,7 @@ export function drawRig(scene,e,P) {
   if(!frozen||r.yaw==null)r.yaw=facing;
   r.g.rotation.set(e.fall?-e.vy*.05:0,r.yaw,death*1.48,'YXZ');
   r.g.scale.setScalar(Math.max(.001,1-death*death));
+  e.labelMesh=r.mesh; e.labelStart=0; e.labelCount=r.mesh.count;
 }
 
 // 見本でも攻撃の順と長さを本編の表から取る。足運びはその場で再生。

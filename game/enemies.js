@@ -388,7 +388,7 @@ export function drawFoes() {
       chestEdges??=makeEdges(foeParts(d),'YXZ');
       chestEdges.at(e.x,e.z).put(e.x+ox,e.y+m.y,e.z+oz,ry,m.sx,m.sy,m.sx,null,0,m.rx,m.rz,m.f);
     }
-    batch.put(d, e.x + ox+(flight?Math.sin(e.launchDir)*flight:0), e.y + m.y, e.z + oz+(flight?Math.cos(e.launchDir)*flight:0), ry, m.sx, m.sy, fz ? frzPal(e.pal) : e.brn > 0 ? brnPal(e.pal) : e.psn > 0 ? psnPal(e.pal) : e.pal, e.hp <= 0 ? Math.max(e.fl*.85, Math.min(.85, e.dead * 1.2)) : e.fl * .8, e.fall ? e.vy * -.05 : m.rx, m.rz, m.f);
+    batch.put(d, e.x + ox+(flight?Math.sin(e.launchDir)*flight:0), e.y + m.y, e.z + oz+(flight?Math.cos(e.launchDir)*flight:0), ry, m.sx, m.sy, fz ? frzPal(e.pal) : e.brn > 0 ? brnPal(e.pal) : e.psn > 0 ? psnPal(e.pal) : e.pal, e.hp <= 0 ? Math.max(e.fl*.85, Math.min(.85, e.dead * 1.2)) : e.fl * .8, e.fall ? e.vy * -.05 : m.rx, m.rz, m.f, e);
   }
   endFinales();batch.end();chestEdges?.end();
   endRigs();

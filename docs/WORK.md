@@ -11,6 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | 必殺札撤去・頭上の名前とスキルの視認性 | game/{partyMark,hud,rare,rareShow,enemies,foeBatch,foeRig,skillSigns,skillStage,data/battle/tune}.js・game/{style,pair}.css・tools・docs/WORK.md | gpt/battle-clarity・PR #145・受けわたし：名前の余白23種×3姿勢、ペア帰還3通りを確認。実機で大ふくろうの頭上・連続発動時の見やすさと発熱を確認してね | 12/23 朝 |
 | Claude | 総合デバッグ（12/23）：描く 点の 上限を 窓の 大きさに 合わせ直す・地図に 新しい 6本 | engine/pace.js・game/main.js・docs/{MAP,WORK,review/NOW}.md | claude/audit-1223 | 12/23 0:30 |
 | GPT | 宝箱5段階・12報酬と逃走・ペア同期 | game/{chest,chestGifts,festival,festivalHud,enemies,crownDeath,treasureView,net/foes}.js・game/data・tools・docs/{WORK,treasure}.md | gpt/chest-party・PR #146・受けわたし：抽選2万箱、ペア同時撃破・再接続・75件通過。両端を同じ版にして実機で逃走6秒と虹・伝説の強さを確認 | 12/23 朝 |
 | GPT | 水晶スティックの透過と再描画の削減 | game/orb.js・game/style.css・tools・docs/WORK.md | gpt/portal-battle・PR #141・受けわたし：水晶の待機再描画30→0回/秒、指先の明滅・回転を停止。iPad Proのホスト歩行時に同じ条件で再計測を。Claudeの診断と入力は変更なし | 12/22 夜 |
