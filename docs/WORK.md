@@ -14,6 +14,7 @@
 | GPT | 必殺札撤去・頭上の名前とスキルの視認性 | game/{partyMark,hud,rare,rareShow,enemies,foeBatch,foeRig,skillSigns,skillStage,data/battle/tune}.js・game/{style,pair}.css・tools・docs/WORK.md | gpt/battle-clarity・PR #145・受けわたし：名前の余白23種×3姿勢、ペア帰還3通りを確認。実機で大ふくろうの頭上・連続発動時の見やすさと発熱を確認してね | 12/23 朝 |
 | Claude | 総合デバッグ（12/23）：描く 点の 上限を 窓の 大きさに 合わせ直す・地図に 新しい 6本 | engine/pace.js・game/main.js・docs/{MAP,WORK,review/NOW}.md | claude/audit-1223 | 12/23 0:30 |
 | GPT | 水晶スティックの透過と再描画の削減 | game/orb.js・game/style.css・tools・docs/WORK.md | gpt/portal-battle・PR #141・受けわたし：水晶の待機再描画30→0回/秒、指先の明滅・回転を停止。iPad Proのホスト歩行時に同じ条件で再計測を。Claudeの診断と入力は変更なし | 12/22 夜 |
+| GPT | 自動スキルの演出刷新・軽量化 | game/skillSigns.js・skillStage.js・data/battle/tune.js・tools・docs/WORK.md | gpt/skill-show | 12/23 朝 |
 | GPT | 画質維持の3D描画・転送最適化 | game/{grass,grassView,walkView,ground,fx3d,crownDeath,skillStage,instanceUpload,foeBatch}.js・tools・docs/WORK.md | gpt/portal-battle・PR #141・受けわたし：3D画像14条件一致、横の通常戦闘でbufferSubData平均201617→97857バイト。iPad Pro実機で歩行中のfps・発熱と画面端の草を確認 | 12/22 夜 |
 | GPT | 戦闘表示・通信の再計測と最適化 | game/{hud,partyMark,bits,net/world}.js・game/style.css・tools・docs/WORK.md | gpt/portal-battle・PR #141・受けわたし：HUD120回の属性変更840→240、帰還待ちの敵定期便10→4回/秒。iPad実機でゲージと発熱を確認 | 12/22 21時台 |
 | GPT | 帰還と戦闘バランス・味方表示・撃破と必殺 | game/{adventure,roll,player,proc,foes,combat,hud,mate,revive,net/*,data/*,戦闘表示}・tools・docs/WORK.md | gpt/portal-battle・PR #141・受けわたし：p19で両者生存・同時・ダウン中の帰還をChromium/WebKitで確認。初期鉄剣ソロ8試行は中央値ROLL 6。実機ペアの全滅時期・門での回線断と描画負荷を確認 | 12/22 夜 |
