@@ -4,7 +4,7 @@ import { NET } from '../data/net.js';
 import { link } from './link.js';
 
 export function settlement(w, flush, sync, pickedCount) {
-  let done, timer, retry, left, refreshed;
+  let done, timer, retry, left, refreshed, home, mateHome = false;   // home：自分は 門から 帰還する／mateHome：相手が 門から 帰還した（game/revive.js＝たおれて 待つ 人も いっしょに 帰る）
   function connected() {
     const mate=link.mate();
     return w.on && !w.alone && link.s.on && mate?.on && mate.run===w.run && link.cur()===w.run;
@@ -21,15 +21,16 @@ export function settlement(w, flush, sync, pickedCount) {
   }
   function request() {
     flush();
-    send('check',{refresh:!w.auth && (!w.synced || refreshed)});
+    send('check',{refresh:!w.auth && (!w.synced || refreshed),home:home?1:0});
   }
   function repeat() {
     if (!done || refreshed || !connected()) return;
     refreshed=true;
     request();
   }
-  function start(fn) {
+  function start(fn, goingHome) {
     if (done) return;
+    home=!!goingHome;
     if (!connected()) return fn();
     // 門に入ったあとに敵の攻撃や操作を進めない。接続が失われても結果画面へ進める。
     ctx.paused=true;
@@ -44,6 +45,7 @@ export function settlement(w, flush, sync, pickedCount) {
   function receive(m) {
     if (!w.on || m.r!==w.run || m.g!==w.gen) return;
     if (m.end==='check') {
+      if (m.home) mateHome=true;
       // 同時に帰還を始めても相手の要求に応じる。返事は撃破・拾得の後ろに並べる。
       flush();
       if (m.refresh && w.auth) sync(-1);
@@ -55,7 +57,8 @@ export function settlement(w, flush, sync, pickedCount) {
       finish();
     }
   }
-  return {connected,start,receive,cancel,active:()=>!!done,
+  return {connected,start,receive,active:()=>!!done,mateHome:()=>mateHome,
+    cancel() { cancel(); mateHome=false; },   // 冒険の はじまりと おわり（world.js の closeWorld）
     waiting(dt) {
       if (!done) return false;
       if ((left-=dt)<=0 || !connected()) finish();

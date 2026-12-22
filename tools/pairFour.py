@@ -7,6 +7,7 @@ from shot import serve, OUT
 INIT = r"""async () => {
  const c=__ctx;
  c.paused=true; c.P.hp=c.P.max=99999; c.B.S.atk=0; __tune.spawnPerSec=0;
+ c.canWait=()=>false;   // たおれた人がすぐ冒険を終える場面（あきらめたのと同じ）を検査する。蘇生待ちは tools/pairRevive.py
  const {BOSS_IDS}=await import('/game/data/bosses.js');
  const {hurt}=await import('/game/player.js');
  window.q={
