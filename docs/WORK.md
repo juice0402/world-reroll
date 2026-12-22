@@ -11,6 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| Claude | 総合デバッグ（12/23）：描く 点の 上限を 窓の 大きさに 合わせ直す・地図に 新しい 6本 | engine/pace.js・game/main.js・docs/{MAP,WORK,review/NOW}.md | claude/audit-1223 | 12/23 0:30 |
 | GPT | 水晶スティックの透過と再描画の削減 | game/orb.js・game/style.css・tools・docs/WORK.md | gpt/portal-battle・PR #141・受けわたし：水晶の待機再描画30→0回/秒、指先の明滅・回転を停止。iPad Proのホスト歩行時に同じ条件で再計測を。Claudeの診断と入力は変更なし | 12/22 夜 |
 | GPT | 画質維持の3D描画・転送最適化 | game/{grass,grassView,walkView,ground,fx3d,crownDeath,skillStage,instanceUpload,foeBatch}.js・tools・docs/WORK.md | gpt/portal-battle・PR #141・受けわたし：3D画像14条件一致、横の通常戦闘でbufferSubData平均201617→97857バイト。iPad Pro実機で歩行中のfps・発熱と画面端の草を確認 | 12/22 夜 |
 | GPT | 戦闘表示・通信の再計測と最適化 | game/{hud,partyMark,bits,net/world}.js・game/style.css・tools・docs/WORK.md | gpt/portal-battle・PR #141・受けわたし：HUD120回の属性変更840→240、帰還待ちの敵定期便10→4回/秒。iPad実機でゲージと発熱を確認 | 12/22 21時台 |
@@ -43,6 +44,17 @@
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+- 12/23 Claude（claude/audit-1223）**総合デバッグの 結果**（main b8218c1＝#143 まで・Chromium・手元の サーバー）
+  - 直した：**描く 点の 上限（pixelCap）が 読みこんだ ときの 窓の 大きさで 決まった まま**だった。小さい 窓（390×844 ×2）で 開いて 1590×983 に 広げると、3D が ×2（3180×1966＝約 625万点）の ままに なる。engine/pace.js が resize で 決め直す ように した（main.js は pixelCap を 関数で わたす）。広げると ×1、mini の 大きさで ×1.38、もどすと ×2。?scene= の 場面は ×2 の まま
+  - 直した：docs/MAP.md に #141・#143 の 新しい 6本
+  - はかった（直す 所なし）：JS は 1こま ソロ 1.2〜1.3ms・ペアの ホスト 2.2ms・ゲスト 1.9ms（敵 約 190・描画を 止めて）。上位は foeBatch.js の put・three の 行列・grass.js。ゲストは GC が 0.25ms/こま（通信の 受けとりで 物を 作る ぶん）
+  - はかった（直す 所なし）：冒険を 8回 くり返して、three の 形 7・絵 15〜16・シェーダー 20・場面の 物 212〜213・DOM 411〜412 で ふえない。JS の ヒープは GC の あと 12.3 → 13.7MB（1回 約 0.1〜0.3MB・だんだん 小さく）＝原因は 追って いない
+  - 読んだ（直す 所なし）：毎こま 動く 札は 変わった ときだけ 書く 作り／戦闘中に ずっと 回る CSS アニメは なし／filter つきで 動く 札は #revive だけだった（#142 で 外した）
+  - あとから 直した（12/23 しょーくん「見つけたけどさわっていない物も直しちゃって」）：
+    - 冒険を 終えて 拠点へ もどる ときに clearFoes()（main.js の goBase）＝敵の 記録・宝箱・敵の 形（foeRig）を 次の 出撃まで 持たない
+    - どこからも 読まれない 書き出し 10こを 消した：fx3d.slashFx・base.basePage・base.wpnLines・roll.isBossPick・adventure.bigShown・ground.buildGround・net/foes.ackOf・data/foes の FRAME・data/models の GEM・data/stats の ELEMS（base.$ は 使われて いた＝数え まちがい）
+    - **engine/fx.js の「毎こま clientWidth」は まちがい**：engine/fx.js・grid.js・input.js は この ゲームの どこからも 読まれて いない（先読みにも ない＝ブラウザは 取りに 行かない）。直す 物は なし。3本は エンジンの 写しなので 消して いない
+  - **#141 と #143 は 先読みの 行（index.html の modulepreload）が 足りなかった**。.js を 足したら `node tools/preload.mjs --write`。#141 は 古い 数の 点検 4本（recoveryCheck・weaponCheck・pairFour・pairWorld）も 落ちた → 枝に 直しを 足して 入れた
 - 12/22 Claude（claude/revive-layer）**iPad Pro の カクつきは「ペアで 相手が ダウン中」に 出る**（しょーくん：さいしょに 重さを 感じたのは マルチの ホスト）。実機・画面収録なし・?perf=2 を 2回（1590×983 ×2・3D ×1）：ふつう 47→43／45→45fps（こまの 間 中央 16〜17ms・p95 39〜41ms＝5こまに 1こまが 約 40ms）・**札と スティック なし 60／60（p95 22・21）・札と 絵 ぜんぶ なし 60／60**・ふちの 光 なし 50／45・2D を かくす 48／41・2D を 描かない 47／42・3D 半分 54／48・影 なし 48／49・3D を 描かない 60／56。JS は 1こま 2ms 前後。同じ 端末の ソロ（収録なし）は 11項目 ぜんぶ 60。＝**canvas でも #vig でも ない DOM が 原因**で、ペアの 戦闘だけに 出る DOM は 蘇生の 札（#revive・#giveUp）だけ。札は filter:drop-shadow つき・z-index 3・毎こま transform で 動く・字が 0.1秒ごとに 変わる。**WebKit で 何が 重いかは 確かめて いない**（Chromium では filter が あるので はじめから 別の 層・ぬり直しは 135×91 が 1回）。直し：#revive に will-change:transform・影は filter を やめて 部品の box-shadow に（見た目は ほぼ 同じ・矢印 em だけ 影なし）。**GPT へ**：WebKit の LayerTree で、相手が ダウン中の #revive が どの 層に 入るか・動いた ときに ぬり直す 面の 大きさを 見て ほしい
 - 12/22 Claude（claude/perf-lab）しょーくんの iPad Pro（Safari・横・画面 1590×1192 ×2＝「スペースを拡大」）で 戦闘が 毎秒 21〜23こま（?dev=1 の 数字と 録画の こま＝新しい 絵は 約 45ms ごと・敵 38）。3D は ×1（約 180万点）で iPad mini 5 より 少し 多い だけ＝3D の 点の 数だけでは 説明が つかない。**原因は まだ わかって いない**。?perf=2（game/perfLab.js）で 実機の 数字を とってから 直す。ふつうの 遊びは 変えて いない（?perf=2 の ときだけ 動く）。べつに 見つけた こと：main.js の pixelCap は 読みこんだ ときの 画面で 1回だけ 決める＝あとで 窓を 広げても 上限が 古い まま（まだ 直して いない）
 - 12/22 GPT PR #135。#128・#129が入ったmainに #132・#133・#134の内容をまとめた。#135を採用した場合 #131〜134は個別に取り込まない。落下継続と通知遅延時の蘇生、楽曲キャッシュ再取得、描画と待合を改善。Node 94件とローカル通信12件、WebKit・Chromiumでの検査と再実行の詳細は docs/integration.md。セーブ形式とサーバーは変更なし。

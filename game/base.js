@@ -41,7 +41,6 @@ for (const m in SPECIAL_MATS) MAT_IDS.push(m);   // 星のかけら
 const RARE = new Set(Object.values(DIMS).map(D => D.rare.id));
 export const UI = { page: 'home', slot: 'weapon', pick: null, hole: 0, cpick: null, shop: 'smith', tab: 0, spick: null, node: 'a1', wk: 'all', said: '', saidT: 0, start: 0, rsel: [], rArm: 0 };
 let O = {}, hist = [], lastPage = '', lastKey = '', calmT = 0, calmLast = -1e9;
-export const basePage = () => UI.page;
 // 2度押しで 決める：1回目で 構え（'arm'）→ 前の 押下から TUNE.armGap 秒 あけた 押下で 決める（'go'）。連打の あいだは 'wait' で 待ちが のびる
 export function arm2(o, k) {
   const t = performance.now(); if (!o[k]) { o[k] = o[k + 'L'] = t; return 'arm'; }
@@ -137,13 +136,6 @@ export function wpnRows(kind) {
   if(kind==='nestbox'){r[1][0]='1台の速さ';r.push(['設置',ROOK.nest.life+'秒・最大'+ROOK.nest.max+'台']);}
   if(kind==='voice')r.push(['こだま',ROOK.voice.beat+'回ごと']);
   if (W.pierce) r.push([U.pierceT, W.pierce]); return r;
-}
-export function wpnLines(kind) {
-  const W = WEAPONS[kind];
-  let s = fill(U.wpn, { kind: WORDS.kind[kind], rate: W.rate, mult: Math.round(W.mult * 100) });
-  s += W.kind === 'arc' ? fill(U.reach, { r: W.reach }) : fill(U.range, { r: W.range });
-  if (W.pierce) s += fill(U.pierceW, { n: W.pierce });
-  return [s];
 }
 // 素材の カード（アイコン・名前・持っている数／いる数）
 export const matCard = (m, need) => { const have = SAVE.mats[m] || 0, ok = need == null || have >= need;

@@ -226,7 +226,7 @@ function goBase(p) {
   if (ctx.practice) closePractice(); else if (ctx.mode === 'battle') finishRun();
   clearFestival();
   if (ctx.mode === 'battle') {
-    clearRunNotices(); clearGrass(); clearSeamBloom(); clearField();
+    clearRunNotices(); clearGrass(); clearSeamBloom(); clearField(); clearFoes();   // 敵の 記録と 形も 次の 出撃まで 持たない
     // 次の戦闘まで前の地形の描画リストを残さない。
     stage.renderer.renderLists.dispose();
   }
@@ -347,7 +347,7 @@ function tick(dt) {
   if (ctx.mode === 'battle') updateImpact(dt);
 }
 
-const pace = createPace(stage.renderer, { adapt: !fixedScene, max: fixedScene ? 2 : pixelCap(innerWidth, innerHeight), slowFps: THRIFT.slowFps, steps: THRIFT.steps }), shadowTurn = createShadowTurn(stage.renderer, fixedScene);
+const pace = createPace(stage.renderer, { adapt: !fixedScene, max: fixedScene ? 2 : () => pixelCap(innerWidth, innerHeight), slowFps: THRIFT.slowFps, steps: THRIFT.steps }), shadowTurn = createShadowTurn(stage.renderer, fixedScene);
 const meter = /^[12]$/.test(qs.get('perf')) ? motionMeter(qs.get('perf')) : null;   // はかる 札は ?perf=1・自動しんだんは ?perf=2 の ときだけ
 let errN = 0, fpsN = 0, fpsT = 0, fps = 60;
 // ctx.paused：確かめ用（止めて 撮る・描くのは つづける）

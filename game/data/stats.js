@@ -32,4 +32,3 @@ export const STATS = {
   dmgBolt: { base: 0, u: '%' },   // 雷 ダメージ
 };
 export const STAT_IDS = Object.keys(STATS);
-export const ELEMS = ['none', 'ice', 'poison', 'fire', 'bolt'];

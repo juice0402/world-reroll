@@ -164,5 +164,4 @@ export function stepGround(G, ms = 4) {
   return g;
 }
 // 一度に 作る（はじめの 島・見本）
-export function buildGround(a, col, n, nb, s, W, H) { const G = makeGround(a, col, n, nb, s, W, H); return stepGround(G, 1e9); }
 export function dropGround(g) { if (!g) return; g.parent && g.parent.remove(g); for (const m of g.children) m.geometry.dispose(); }

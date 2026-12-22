@@ -191,7 +191,6 @@ FOES.straw = {
 };
 
 // こまの 並び：0 歩き A・1 歩き B・2 予備動作・3 攻撃・4 しぐさ・5 予備動作 2・6 攻撃 2（ない こまは 近い こまで うめる）
-export const FRAME = { walkA: 0, walkB: 1, wind: 2, hit: 3, quirk: 4, wind2: 5, hit2: 6 };
 export function foeFrames(d) {
   const P = d.poses || {}, a = d.model, b = d.model2 || a;
   return [a, b, P.wind || a, P.hit || P.wind || a, P.quirk || a, P.wind2 || P.wind || a, P.hit2 || P.hit || P.wind || a];

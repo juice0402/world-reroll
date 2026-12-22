@@ -61,7 +61,7 @@
 - garden.js：ホームの 朝の 島の 飾り（石門・つた・花・木・光の 粒・ホームの ときだけ 見せる）。雲は base3d.js の 不透明な 箱・朝の 遠景は backdrop.js の morning
   - settle(箱の 並び)：色の ちがう 箱の 同じ 向きの 面が 同じ 平面で 重なって いたら、小さい ほうを 少し ちぢめる（乱数で 置く 物の たまたまの 重なり＝ちらつき）。gardenBlocks と base3d.js の island の 最後に 通す
 - perfLab.js：?perf=2 の 自動しんだん（重い 原因さがし・ふだんは 動かない）。戦闘で 歩いて いる 間、見た目の 部品を 1つずつ 止めて こまの 速さを くらべる 札（ふつう／ふちの 光 #vig なし／札と スティック なし／2D の 絵を かくす／2D の 絵を 描かない／札と 絵 ぜんぶ なし／3D を 半分の こまかさ／影 なし／3D を 描かない／3D を 描かない＋札と 絵 なし／さいごに ふつう）。時間は 実時間（中央・p95・最大）・rAF と 描いた 回数・待ち＋計算＋描く 指示の ms。ふちの なめらかさ なしで 起動は ?aa=0（engine/core.js の o.antialias）。入口は motionFrame.js の motionMeter('2')・数は tune.js の THRIFT.labSec・labWarm
-- thrift.js：熱と 電池の 節約（描く 点の 上限 pixelCap・影を 2こまに 1回 createShadowTurn・数は tune.js の THRIFT）
+- thrift.js：熱と 電池の 節約（描く 点の 上限 pixelCap・影を 2こまに 1回 createShadowTurn・数は tune.js の THRIFT）。描く 点の 上限は 窓の 大きさが 変わるたびに 決め直す（engine/pace.js が resize を 聞く・main.js は pixelCap を 関数で わたす）
 - backdrop.js：うしろの 景色（遠くの 雪山・谷と 川・段々の 崖・浮き島と 滝・遺跡・大木と 石の 門・雲の 海を ボクセルで）。べつの 小さな レンダラーで 1回だけ 撮る：遠景／中景／近景の 3層を 遠いほど 強く ぼかして 重ねる（被写界深度・大気遠近）。level soft（ホーム・出撃）／deep（装備・お店）／dusk（冒険の あと）。画面の 大きさ ごとに おぼえる。朝（ホーム）の 大きい 絵は softDraw（半分に ちぢめて 戻す）・ぼかさない 層は まとめて 撮る・撮ったら 描く 面を 手放す（12/17）
 - shop3d.js：お店の 舞台（data/shops.js の stage → MORNING の 朝の 舞台〔鍛冶屋 forge.js・スキル屋 study.js・宝石屋 gemshop.js・必殺技屋 dojo.js〕・stage が '' の お店は 店主だけ〔bare〕・shell＝お店の 外がわの 壁と 床を 画面の はしまで）。はじめて 開く ときに 作る。react は 舞台が 持って いれば それ（なければ ぴょん）
 - study.js：スキル屋の 朝の 書斎（指南書 45：右の アーチ窓から 朝日〔base3d の LIGHT.scholar も 右から〕・床と 机に 日だまりを 焼く sunAt・窓辺の 紙は 明るく・左の 本棚は 一段 くらい・目地の 奥は 下地で ふさぐ・透明の 板なし）。店主は 本を めくる（本の 背を 軸に 0.7秒・終わりに 紙の 端が 一瞬 光る・3.2〜4.8秒 ごと）・日だまりの ほこり 14・地球儀。update(dt, t)・react()。カメラの わくは 鍛冶屋と 同じ
@@ -154,6 +154,12 @@
 - difficulty.js：現在の絶対ロールで決める。開始位置との差は救済枠の判定だけに使う。
 - festival.js：抽選・拾い物・効果は冒険ごと。時間は戦闘のtickのみで進める。p13 で次元の核・大磁石・吸引も素材の拾得を相手に知らせる。
 - revive.js・reviveState.js（p18）：ペアのダウンと蘇生。player.js の setDown で P.wait を決め、main.js の updRevive で本人が判定。連続成功はペア共通で3〜4.5秒、2人健在で戦闘45秒後に戻る。崩壊で中断し、落ちた人は相手から歩いて届く外周へ。全滅・離脱・あきらめるで待機解除、帰還の門は2人一緒。mate.js が状態変化・蘇生中の補正を世界の便 rv で送る。札は #revive・#giveUp（pair.css）。数値は data/net.js と data/tune.js の RESCUE。点検 tools/pairRevive.py・pairReviveEdge.py。
+- partyMark.js（#141）：味方の 体力と 方向の 札（#partner＝頭上／画面の 外は ふちの 道しるべ）と、必殺が 使える ときの「◆ 必殺」の 札（#charged）。変わった ときだけ 書く。見た目は style.css・層の 手当て（will-change）は pair.css
+- returning.js（#141）：帰還の地が 決まったか（returning()＝R.pick が home で 3択中で ない）。敵・弾・増援・突発イベントを 止める 判定
+- grassView.js（#141）：草と 花の 描き分け（計算は 草むら ぜんぶ・描くのは 見えて いる あたりだけ）
+- instanceUpload.js（#141）：むれ描きの 送り方（先頭から 使って いる 分だけ 送る）
+- data/battle/tune.js（#141）：戦闘の 倍率の 表 BATTLE（敵の 攻撃・ペア・界主の 攻撃と HP・バリア上限・回復・自然回復）
+- data/links/tune.js（#143）：必殺技ごとの 連携の 表（techniques）と ペアの 陣形の 条件（formationRange・formationText）
 - qr.js：QR コードを 作る 計算だけ（バイト・誤り訂正 M・型番 1〜6＝106文字まで・qrMatrix／qrSvg）。pairPage.js＝部屋で 相手を 待つ 間 QR（この ページの 住所＋?room=コード）を 見せる・?room= で 開いたら 拠点が 出た ところで 部屋へ（joinInvite・1回だけ・住所から room を 消す）・はじめての 人は 武器と スキルを えらんだ あと ソロへ 行かずに 部屋へ（base.js の invited）。点検 tools/qrCheck.mjs・pairQr.py
 - net/fest.js（p16）：ペアの 突発イベント。拾い物（強化の しるし・オーブ）は 計算する 側だけが 出して 番号つきで 写しへ（fg 出た・fx なくなった・fp 写しが 拾った）。しるしは 拾った 人だけに 効果・オーブと 核の 秒は 計算する 側の ゲージに 1回だけ。イベントの はじまり（fe・世界の祝福の 3つも）は 計算する 側が 決める。そろえ直しは 落とし物の 列に F・f の 行。festival.js の 口は made・taken・began・join／出す 場所は 2人の まわりを 交代で（who・outerTreasure.js の at）。点検 tools/pairFestival.py
 - outerTreasure.js は宝箱と強化を歩いて行ける外側へ。treasureView.js は両方の縁と宝箱の光・画面外の印。設定は data/tune.js の TREASURE と TOKEN_EDGE。詳細は docs/treasure.md。
