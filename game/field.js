@@ -245,6 +245,7 @@ export function flyAt(x, z) {
 export function free(x, z, r) { return walkAt(x - r, z - r) && walkAt(x + r, z - r) && walkAt(x - r, z + r) && walkAt(x + r, z + r); }
 export const sideState = i => F.sides[i] ? F.sides[i].state : 'gone';
 export const sideDim = i => F.sides[i] && F.sides[i].dim;
+ctx.dimOf = sideDim;   // 曲（game/bgm.js）が いまの 左右の 世界を 見る 口
 
 // 片側の あいた マスを 1つ（cond(x,z) が true の 所）
 export function randomSpot(i, rnd, cond) {
