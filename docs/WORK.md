@@ -11,6 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | 画質維持の3D描画・転送最適化 | game/{grass,grassView,walkView,ground,fx3d,crownDeath,skillStage,instanceUpload,foeBatch}.js・tools・docs/WORK.md | gpt/portal-battle・PR #141・受けわたし：3D画像14条件一致、横の通常戦闘でbufferSubData平均201617→97857バイト。iPad Pro実機で歩行中のfps・発熱と画面端の草を確認 | 12/22 夜 |
 | GPT | 戦闘表示・通信の再計測と最適化 | game/{hud,partyMark,bits,net/world}.js・game/style.css・tools・docs/WORK.md | gpt/portal-battle・PR #141・受けわたし：HUD120回の属性変更840→240、帰還待ちの敵定期便10→4回/秒。iPad実機でゲージと発熱を確認 | 12/22 21時台 |
 | GPT | 帰還と戦闘バランス・味方表示・撃破と必殺 | game/{adventure,roll,player,proc,foes,combat,hud,mate,revive,net/*,data/*,戦闘表示}・tools・docs/WORK.md | gpt/portal-battle・PR #141・受けわたし：p19で両者生存・同時・ダウン中の帰還をChromium/WebKitで確認。初期鉄剣ソロ8試行は中央値ROLL 6。実機ペアの全滅時期・門での回線断と描画負荷を確認 | 12/22 夜 |
 | Claude | iPad Pro（120Hz・横・広い 画面）で 戦闘が 毎秒 21〜23こま：原因さがしの 自動しんだん ?perf=2 | game/{perfLab,motionFrame,main,data/tune}.js・index.html・docs/{MAP,WORK,review/NOW}.md | claude/perf-lab | 12/22 16:40 |

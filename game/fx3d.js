@@ -2,6 +2,7 @@
 // ・足もとの まるい 影（主人公・敵・落とし物）＝地面に すわって 見える
 // ・剣の 三日月の すじ・必殺技の 衝撃の 輪・たおした ときの 小さな 輪・めずらしい 素材の 光の 柱
 // ・世界ごとの 空気の つぶ（草原 花粉・砂漠 砂・氷原 雪）・歩く 土けむり・くずれる／組み上がる ときの ほこり
+import { uploadInstances } from './instanceUpload.js';
 import { makeSkillStage,clearSkillStage,updateSkillStage } from './skillStage.js';
 import { T } from '../engine/core.js';
 import { makeAir,airFrame } from './atmos.js';
@@ -44,7 +45,7 @@ export function decals(map, cap, add, flat, opacity = 1) {
       if (add) { c.set(col).multiplyScalar(a); im.setColorAt(k, c); }
       k++;
     },
-    end() { im.count = k; im.visible = k > 0; im.instanceMatrix.needsUpdate = true; if (add && im.instanceColor) im.instanceColor.needsUpdate = true; },
+    end() { im.count = k; im.visible = k > 0; uploadInstances(im); },
   };
 }
 
