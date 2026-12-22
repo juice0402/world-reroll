@@ -29,7 +29,16 @@ def test(br,first):
     for p in pages:
         until(pages,p,'!!__ctx.portalAt()','門')
         p.evaluate('__tune.spawnPerSec=5;__tune.gaugeSec=.2;__tune.enemyDmg=1')
+    a.evaluate("""async()=>{
+        const {SNAP}=await import('/game/net/pack.js');
+        const bin=__link.bin;
+        window.snapshots=0;
+        __link.bin=b=>{if(new Uint8Array(b)[0]===SNAP)snapshots++;bin(b)};
+    }""")
     step(pages,8,5,True)
+    sent=a.evaluate('snapshots')
+    print('門の敵定期便 / 2秒',sent,flush=True)
+    assert 7<=sent<=9, sent
     for p in pages:
         assert p.evaluate("!__ctx.foesList.length&&!__ctx.P.down&&!__ctx.fest&&__ctx.R.gauge===0")
     entering=pages if first==2 else [pages[first]]

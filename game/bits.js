@@ -7,7 +7,8 @@ import { BIT } from './data/models.js';
 import { ctx } from './state.js';
 
 const CAP = 900, L = [];
-let chips=0;
+// 先頭の count 個だけが生存中。末尾は次の撃破で再利用（最大 CAP 個）。
+let count=0, chips=0;
 let sw = null, lastBurst=null, bolts=0;
 let drawBolt=true;
 const pal = {};
@@ -21,8 +22,11 @@ export function bit(x, y, z, vx, vy, vz, c, s = .14, life = .5, g = 14) {
     if (life===.16) drawBolt=++bolts<=C.bolt[+budget.busy];
     if (!drawBolt) return;
   }
-  if (L.length >= (budget.busy ? C.particles : CAP)) return;
-  L.push({ x, y, z, vx, vy, vz, c, s, life, t: 0, g, ry });
+  if (count >= (budget.busy ? C.particles : CAP)) return;
+  const b=L[count] ??= {};
+  count++;
+  b.x=x; b.y=y; b.z=z; b.vx=vx; b.vy=vy; b.vz=vz;
+  b.c=c; b.s=s; b.life=life; b.t=0; b.g=g; b.ry=ry;
 }
 // まとめて はじける
 export function burst(x, y, z, c, n = 8, sp = 4, s = .14, life = .5) {
@@ -51,9 +55,9 @@ export function scatter(e,kx,kz){
 export function updBits(dt) {
   chips=0;lastBurst=null;bolts=0;drawBolt=true;
   sw.begin();
-  for (let i = L.length - 1; i >= 0; i--) {
+  for (let i = count - 1; i >= 0; i--) {
     const b = L[i]; b.t += dt;
-    if (b.t >= b.life) { L[i] = L[L.length - 1]; L.pop(); continue; }
+    if (b.t >= b.life) { L[i]=L[--count]; L[count]=b; continue; }
     b.vy -= b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
     if (b.y < .05 && b.g > 0) { b.y = .05; b.vy *= -.3; b.vx *= .6; b.vz *= .6; }
     const k = b.s * (1 - b.t / b.life);
@@ -61,5 +65,5 @@ export function updBits(dt) {
   }
   sw.end();
 }
-export const clearBits = () => { L.length = 0; chips=0; lastBurst=null;bolts=0;drawBolt=true; };
-export const bitCount = () => L.length;
+export const clearBits = () => { count = 0; chips=0; lastBurst=null;bolts=0;drawBolt=true; };
+export const bitCount = () => count;

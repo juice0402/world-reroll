@@ -170,8 +170,8 @@ export function tickWorld(dt) {
     prepareClock('snapT', 'snapLate', dt);
     if ((W.evT -= dt) <= 0) { W.evT = 1 / NET.evHz; W.out.push(...LO.messages(true)); flush(); }
     if ((W.snapT -= dt) <= 0) {
-      // 3択中の敵は静止。投票と受領を遅らせず、位置の定期便だけ静止時の頻度にする。
-      W.snapT = 1 / (R.phase === 'warn' ? NET.idleHz : NET.foeHz);
+      // 3択中と帰還の門が開いた後は敵の定期便だけ低頻度。投票、帰還、位置は従来通り。
+      W.snapT = 1 / (R.phase === 'warn' || (R.phase === 'hunt' && R.pick === 'home') ? NET.idleHz : NET.foeHz);
       // 警告中は満タン固定のゲージ欄を経過割合に使う。段階変更の通知は先に送る。
       const gauge = isTimed(R) ? Math.min(1, R.t / R.warn) : R.gauge;
       // 混雑中は古い座標を積まず、再開した最初の便に待機中の敵も全員のせる。

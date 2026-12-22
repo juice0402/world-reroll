@@ -31,8 +31,7 @@ export function updateMarks(w,h,scr,locked,portal){
   const on=ctx.pair && M.on && !locked && !portal;
   if(!on){ if(!mark.hidden)mark.hidden=true; return; }
   const [x,y]=scr(M.pos.x,1.85,M.pos.z);
-  const [cx,cy]=scr(p.pos.x,.75,p.pos.z);
-  const top=ctx.bigs?.length?95:61, bottom=h-72, dx=x-cx, dy=y-cy;
+  const top=ctx.bigs?.length?95:61, bottom=h-72;
   const edge=x<30||x>w-30||y<top||y>bottom;
   const hide=M.down && !edge;
   if(mark.hidden!==hide)mark.hidden=hide;
@@ -47,6 +46,7 @@ export function updateMarks(w,h,scr,locked,portal){
     mark.style.setProperty('--life',String(M.health));
   }
   if(!edge){ move(mark,x,y); return; }
+  const [cx,cy]=scr(p.pos.x,.75,p.pos.z), dx=x-cx, dy=y-cy;
   const k=Math.max(0,Math.min(1,dx?(dx>0?w-30-cx:30-cx)/dx:1,dy?(dy>0?bottom-cy:top-cy)/dy:1));
   move(mark,cx+dx*k,cy+dy*k);
   const angle=Math.round(Math.atan2(dy,dx)*180/Math.PI);
