@@ -15,7 +15,7 @@ def test(br,first):
     for p in pages:
         p.evaluate("""()=>{__ctx.bag.leaf=3;window.before=__SAVE.mats.leaf||0;
           __ctx.P.spT=0;__step(1)}""")
-        assert p.is_visible('#charged')
+        assert p.locator('#charged').count()==0 and p.evaluate('__ctx.P.chargeRing.step>0')
     a.evaluate('__ctx.R.post=true;__ctx.R.gauge=1;__step(1)')
     until(pages,b,'__ctx.R.phase==="warn"','投票')
     for p in pages:

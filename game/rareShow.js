@@ -1,4 +1,5 @@
 // 登場の予告・着地・消滅の音を冒険の時計に合わせる。音量と同時発音数は既存のSEバス。
+import { CLARITY } from './data/battle/tune.js';
 import { ctx } from './state.js';
 import { audio, rareSong, stopRareSong } from './sound.js';
 import { RARE as R } from './data/tune.js';
@@ -96,6 +97,27 @@ export function tickShow(dt) {
   c.textAlign='center'; c.fillStyle=tint; c.font='bold 11px sans-serif'; c.fillText(title,0,-11);
   c.fillStyle='#fff6db'; c.font='900 22px sans-serif'; c.fillText(e.d.name,0,16,192);
 }
+// 正投影なので、各箱の中心と3軸の縦成分だけで8頂点の最上端が分かる。
+// 描画済みの姿勢をそのまま使い、名前のある敵だけを調べる。
+const projection=new T.Matrix4();
+function nameTop(e,h,fallback){
+  const mesh=e.labelMesh;
+  if(!mesh || !e.labelCount)return fallback-CLARITY.gap;
+  const cam=ctx.stage.cam;
+  mesh.updateWorldMatrix(true,false);
+  projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).multiply(mesh.matrixWorld);
+  const a=projection.elements, x=a[1], y=a[5], z=a[9], m=mesh.instanceMatrix.array;
+  let top=-Infinity;
+  for(let i=e.labelStart*16,end=i+e.labelCount*16;i<end;i+=16){
+    const center=x*m[i+12]+y*m[i+13]+z*m[i+14]+a[13];
+    const span=Math.abs(x*m[i]+y*m[i+1]+z*m[i+2])
+      +Math.abs(x*m[i+4]+y*m[i+5]+z*m[i+6])
+      +Math.abs(x*m[i+8]+y*m[i+9]+z*m[i+10]);
+    top=Math.max(top,center+span*.5);
+  }
+  return (1-top)*h*.5-CLARITY.gap;
+}
+
 // 画面外の希少種には端の菱形で方向を示す。
 export function track(e) {
   let el=e.marker;
@@ -115,7 +137,7 @@ export function track(e) {
     el.textContent=far?'➤':el.caption;
   }
   const px=Math.round(far?w/2+dx/scale:Math.max(w*.21,Math.min(w*.79,x)));
-  const py=Math.round(far?h/2+dy/scale:y);
+  const py=Math.round(far?h/2+dy/scale:nameTop(e,h,y));
   const rot=far?Math.round(Math.atan2(dy,dx)*180/Math.PI):0;
   if(el.px===px && el.py===py && el.rot===rot) return;
   el.px=px; el.py=py; el.rot=rot;
