@@ -81,7 +81,7 @@ export class Room {
     if (m.t === 'look') { const s = R.seats[at.seat]; if (s) { s.look = cleanLook(m.look); R.seen = now; await this.save(); this.castRoom(); } return; }
     if (m.t === 'ready') { const s = R.seats[at.seat]; if (s && s.ready !== !!m.v) { ready(R, at.seat, m.v, now); await this.save(); this.castRoom(); } return; }
     if (m.t === 'go') { const r = go(R, at.seat, m, now); if (r.err) return this.send(ws, { t: 'err', err: r.err }); await this.save(); this.castRoom(); return; }   // 出撃は 部屋の 知らせ（phase run・run・seed）で 伝わる
-    if (m.t === 'end') { const r = end(R, at.seat, m.run, now); if (r.err) return; await this.save(); if (m.no) this.cast({ t: 'no', run: Math.floor(+m.run) || 0, s: at.seat }, ws); this.castRoom(); return; }
+    if (m.t === 'end') { const r = end(R, at.seat, m.run, now, !m.no && m.home===1); if (r.err) return; await this.save(); if (m.no) this.cast({ t: 'no', run: Math.floor(+m.run) || 0, s: at.seat }, ws); this.castRoom(); return; }
     if (m.t === 'leave') { drop(R, at.seat, now, true); this.retire(ws); await this.save(); this.castRoom(); try { ws.close(1000, 'leave'); } catch {} return; }
   }
 

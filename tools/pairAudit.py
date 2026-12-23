@@ -84,7 +84,7 @@ def audit(br, url):
 
     # ホストが先に帰還し、ゲストがまだ戦っている間に再出撃する。
     b.evaluate('window.oldBag=__ctx.bag; __ctx.bag.leaf=17')
-    a.evaluate('__ctx.onReturn()')
+    a.evaluate('__endRun()')   # ひとりで やめる（帰還は p21 から 2人で 帰る）
     b.wait_for_function('__link.mate().run===0')  # #105：ホストの帰還は届くが、ゲストが冒険中の間は部屋はロビーに戻らない
     check('片方が冒険中の間は部屋も冒険中', b.evaluate('__link.s.phase') == 'run', b.evaluate('[__link.s.phase,__link.cur()]'))
     tap(a, '[data-a=home]')
@@ -99,7 +99,7 @@ def audit(br, url):
     b.evaluate('__ctx.R.roll=__ctx.R.start+3; __ctx.bag={leaf:7}; __endRun()')
     b.wait_for_selector('[data-a=rkeep]')
     old = b.evaluate('__SAVE.mats.leaf||0')
-    a.evaluate('if (__ctx.mode==="battle") __ctx.onReturn()')
+    a.evaluate('if (__ctx.mode==="battle") __endRun()')
     b.wait_for_function('__link.s.phase==="lobby"')
     if a.locator('[data-a=home]').is_visible():
         tap(a, '[data-a=home]')
