@@ -1,5 +1,6 @@
 // アイコン：ボクセルの 模型を 小さな 画面で 撮る（ゲームと 同じ 光）。とまる アイコンは 1まいの 絵・回る アイコンは 毎こま 描く（なめらか）
 // 撮るのは はじめて 出す ときだけ（おぼえて 使い回す）。模型は data/iconmodels.js・武器は models.js・防具は ペンギンに 着せる
+import { still } from './iconFiles.js';
 import { T, bx } from '../engine/core.js';
 import { WEAPON_MODEL, MINI, DECOR } from './data/models.js';
 import { DIMS } from './data/dims.js';
@@ -107,8 +108,19 @@ function resize(n) {
 
 // 静止画の転写先を共有。透過部分にひとつ前の絵を残さない。
 function get(id, tint) {
-  const key = id + ':' + tint;
+  // 初出撃・通知・選択札・帰還は模型から作成済みの絵を直接参照。
+  if (Object.hasOwn(still, id)) return new URL('../assets/icons/' + still[id], import.meta.url).href;
+  return renderStill(id, tint);
+}
+function renderStill(id, tint) {
+  const key = id + ':' + (tint ?? '');
   if (CACHE.has(key)) return CACHE.get(key);
+  paintStill(id, tint);
+  let url = ''; try { url = stamp.toDataURL(); } catch (_) { }
+  if (url) CACHE.set(key, url);
+  return url;
+}
+function paintStill(id, tint) {
   if (!R) init();
   const n = id.startsWith('keeper:') ? BIG : S;
   resize(n);
@@ -118,9 +130,37 @@ function get(id, tint) {
   R.render(scene, cam); hold.remove(g);
   const c = stamp.getContext('2d');
   c.clearRect(0, 0, n, n); c.drawImage(R.domElement, 0, 0);
-  let url = ''; try { url = stamp.toDataURL(); } catch (_) { }
-  if (url) CACHE.set(key, url);
-  return url;
+}
+
+// 店・装備・ツリー用。表示中の DOM だけを小分けに撮影し、PNG 変換を待たずに戻る。
+// 同じ品を何度開いても一枚だけ。閉じたページの要素は保持しない。
+const pending = new Set();
+let scheduled = false;
+function scheduleIcons() {
+  if (scheduled) return;
+  scheduled = true;
+  requestAnimationFrame(flushIcons);
+}
+function flushIcons() {
+  scheduled = false;
+  for (const img of document.querySelectorAll('img[data-still]')) {
+    const key = decodeURIComponent(img.dataset.still);
+    if (CACHE.has(key)) {
+      img.src = CACHE.get(key);
+      delete img.dataset.still;
+      continue;
+    }
+    if (pending.has(key) || pending.size >= 4 || img.closest('#base[hidden]')) continue;
+    const i = key.lastIndexOf(':'), id = key.slice(0, i), tint = key.slice(i + 1);
+    paintStill(id, tint ? Number(tint) : null);
+    pending.add(key);
+    stamp.toBlob(blob => {
+      pending.delete(key);
+      if (blob) CACHE.set(key, URL.createObjectURL(blob));
+      else CACHE.set(key, renderStill(id, tint ? Number(tint) : null));
+      scheduleIcons();
+    });
+  }
 }
 
 // カスタムの 色（効果の 中身で）
@@ -134,7 +174,13 @@ function tintOf(id, fx) {
 export const iconURL = (id, tint) => get(id, tint);
 export const iconModel = (id, fx) => build(id, tintOf(id, fx));   // 展示の 模型（atelier.js）
 // HTML：とまった アイコン（cls に big など）・回る アイコン
-export const iconImg = (id, fx, cls = 'ic') => `<img class="${cls}" alt="" src="${get(id, tintOf(id, fx))}">`;
+export function iconImg(id, fx, cls = 'ic') {
+  const tint = tintOf(id, fx), key = id + ':' + (tint ?? '');
+  const url = Object.hasOwn(still, id) ? get(id, tint) : CACHE.get(key);
+  if (url) return `<img class="${cls}" alt="" src="${url}">`;
+  scheduleIcons();
+  return `<img class="${cls}" alt="" data-still="${encodeURIComponent(key)}">`;
+}
 export const iconSpin = (id, fx, cls = 'ic big') => `<canvas class="${cls} live" width="${S}" height="${S}" data-icon="${id}" data-tint="${tintOf(id, fx) ?? ''}"></canvas>`;
 
 // 回る アイコン：画面に ある canvas.live に 毎こま 模型を 描く（模型は おぼえる・見えている 物だけ）
