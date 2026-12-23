@@ -31,12 +31,11 @@ test('同じ席での再接続も通信の版を照合する', () => {
   assert.equal(r.seats[1].on, false);
 });
 
-test('ホスト交代後に両者が退室しても次の1人目がホストになる', () => {
+test('ホスト交代後に両者が退室した招待は再利用しない', () => {
   const {r} = lobby();
   drop(r, 0, 3, true);
   drop(r, 1, 4, true);
-  const {seat} = join(r, member(), 5);
-  assert.equal(r.host, seat);
+  assert.equal(join(r, member(), 5).err, 'none');
 });
 
 test('途中離脱と復帰を交互に50周しても両席と冒険番号を維持', () => {

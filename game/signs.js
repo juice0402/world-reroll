@@ -20,7 +20,21 @@ export function mountSigns() {
   mountLock(box);
   box.innerHTML = '<div class="row">' + [0, 1, 2].map(i => `<button type="button" class="sign" data-i="${i}"><img alt=""><span class="tags"></span><b></b><small></small><small hidden></small></button>`).join('') +
     '</div><div class="tm" role="timer"><small id="sgSide"></small><span id="sgVote">選択</span><b id="sgSec"></b></div>';
-  box.addEventListener('click', e => { const b = e.target.closest('.sign'); if (b && !b.classList.contains('out')) choose(+b.dataset.i); });
+  // 複数指ではブラウザが click を作らない。札を押した最初の指を優先する。
+  const card = target => target.closest?.('.sign:enabled:not(.out)');
+  let first;
+  box.addEventListener('touchstart', e => {
+    const touches=Array.from(e.touches);
+    if (!touches.some(t=>t.identifier===first)) first=touches.find(t=>card(t.target))?.identifier;
+    if (touches.length<2) return;
+    if (e.cancelable) e.preventDefault();
+    const b=card(touches.find(t=>t.identifier===first)?.target || box);
+    if (b && canVote(ctx.R) && ctx.R.pick!==ctx.R.cands[+b.dataset.i]) choose(+b.dataset.i);
+  },{passive:false});
+  box.addEventListener('click', e => {
+    const b=card(e.target);
+    if (b && canVote(ctx.R) && ctx.R.pick!==ctx.R.cands[+b.dataset.i]) choose(+b.dataset.i);
+  });
   tm = box.querySelector('.tm');
   for (const el of box.querySelectorAll('.sign')) S.push({ el, cv: el.querySelector('img'), name: el.querySelector('b'), tags: el.querySelector('.tags'), y: -300, vy: 0, wait: 0, out: true, id: '' });
 }

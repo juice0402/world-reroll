@@ -10,7 +10,47 @@ import { STARTER_SKILLS } from './data/starter.js';
 const loaded = new Map();
 // 読めない原本は保護。再試行するのは確定済みの現在値だけ（購入案や報酬処理は再実行しない）。
 const protectedKeys=new Set(), unreadable=new Set(), pending=new Map();
-let conflict, status;
+let conflict, status, pair;
+// 戦闘前に一度だけ確保する使い捨ての余白。セーブ本体にも書き出しにも含めない。
+const reserve='world-reroll.reserve';
+export function prepareReturn(main) {
+  if (!loaded.has(main) || protectedKeys.size || pending.size) return;
+  try {
+    if (localStorage.getItem(reserve)==null) localStorage.setItem(reserve,' '.repeat(16384));
+  } catch { /* 空きがなければ通常の書込と再試行に任せる */ }
+}
+export function stageGuide(main,key,book,onSaved) {
+  if (!loaded.has(main) || protectedKeys.has(key)) return false;
+  pair={main,key,book,onSaved};
+  pending.delete(key); // 図鑑単独の再試行も次の本体保存にまとめる
+  return true;
+}
+function put(key,text) {
+  try { localStorage.setItem(key,text); }
+  catch (e) {
+    if (e.name!=='QuotaExceededError' || localStorage.getItem(reserve)==null) throw e;
+    localStorage.removeItem(reserve);
+    localStorage.setItem(key,text);
+  }
+}
+function writePair(key,text) {
+  const old=loaded.get(key), guide=JSON.stringify(pair.book);
+  if (old!==text) put(key,text);
+  try {
+    if (loaded.get(pair.key)!==guide) put(pair.key,guide);
+  } catch (err) {
+    // 後半が失敗したら、他画面の更新を巻き戻さず直前の記録に戻す。
+    if (old!==text && localStorage.getItem(key)===text) {
+      if (old==null) localStorage.removeItem(key);
+      else localStorage.setItem(key,old);
+    }
+    throw err;
+  }
+  loaded.set(key,text);
+  loaded.set(pair.key,guide);
+  pair.onSaved();
+  pair=null;
+}
 function report() { status?.([...protectedKeys],pending.size,unreadable.size); }
 export function protectRecord(key) {
   protectedKeys.add(key);
@@ -19,10 +59,11 @@ export function protectRecord(key) {
 }
 export function retryRecords() {
   if (!pending.size) return true;
-  for (const retry of pending.values()) retry();
+  for (const retry of [...pending.values()]) retry();
   return !pending.size;
 }
 export function readRecord(key) {
+  if (pair && (key===pair.main || key===pair.key)) pair=null;
   let text;
   try { text=localStorage.getItem(key) ?? null; }
   catch (e) { unreadable.add(key); protectRecord(key); throw e; }
@@ -51,13 +92,14 @@ export function watchRecords(notify,onStatus) {
 }
 export function writeRecord(key,data,retry) {
   // 読み取り拒否の間は別タブとの照合ができないため、両方の書き込みを止める。
-  if (unreadable.size || protectedKeys.has(key)) return false;
+  if (unreadable.size || protectedKeys.has(key) || key===pair?.key) return false;
   try {
     const text=JSON.stringify(data);
     if (!current()) return false;
     // 同じ内容でも別画面との照合は省かない。未保存の変更を取り消した場合も下で通知を消す。
-    if (loaded.get(key)!==text) {
-      localStorage.setItem(key,text);
+    if (key===pair?.main) writePair(key,text);
+    else if (loaded.get(key)!==text) {
+      put(key,text);
       loaded.set(key,text);
     }
   } catch {

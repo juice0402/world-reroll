@@ -63,6 +63,11 @@ with sync_playwright() as p:
         a.wait_for_selector('[data-a=pairGo]:not(.off)')
         c.reload(); c.wait_for_function('window.__boot'); c.wait_for_selector('#base[data-p=home]')   # えらんだ 物は 残って いる（もう 武器えらびは 出ない）
 
+        a.evaluate('__link.leave()')
+        a.wait_for_function('!__link.s.on')
+        stale=page_of(br,errors,'退出後',BASE+'/?dev=1&room='+code)
+        stale.wait_for_selector('.perr')
+        assert stale.evaluate("__link.s.err==='none' && !__link.s.on")
         print('  4 ない 部屋・形の ちがう コード', flush=True)
         d = page_of(br, errors, 'D', BASE + '/?dev=1&room=ZZZZZ')
         d.wait_for_selector('.perr'); assert d.locator('.pbig').count() == 0 and d.locator('[data-a=pairMake]').count() == 1

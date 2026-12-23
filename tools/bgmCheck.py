@@ -4,8 +4,8 @@ from playwright.sync_api import sync_playwright
 from shot import serve
 
 def wait(page, js, what, ms=20000):
-    try: page.wait_for_function(js, timeout=ms)
-    except Exception: raise SystemExit(f'だめ：{what} → {page.evaluate("JSON.stringify(window.__bgm())")}')
+    try: page.wait_for_function(js, timeout=ms, polling=100)
+    except Exception as err: print(err); raise SystemExit(f'だめ：{what} → {page.evaluate("JSON.stringify(window.__bgm())")}')
     print('  OK', what)
 
 def main():
@@ -20,7 +20,10 @@ def main():
         def slow(r):
             page.wait_for_timeout(1200); r.continue_()
         page.route('**/game/gallery.js*', slow)
-        page.goto(url); page.wait_for_function('window.__boot'); page.wait_for_timeout(900); page.unroute('**/game/gallery.js*')
+        page.goto(url); page.wait_for_function('window.__boot')
+        # 音の検査中だけソフト描画を軽くする。曲の再試行期限は変えない。
+        page.evaluate('__ctx.stage.renderer.setPixelRatio(.4)')
+        page.wait_for_timeout(900); page.unroute('**/game/gallery.js*')
         assert set(got) <= {'home-asa.mp3'}, f'起動で よぶんな 曲を 読んだ：{got}'
         print('  OK 起動で 読むのは ホームの 1曲だけ（起動の あと・うしろで）')
         page.mouse.click(195, 300)   # 最初の タッチ

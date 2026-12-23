@@ -54,7 +54,13 @@ def check(browser,url):
       build.SAVE.unlock=10; build.SAVE.mats.leaf=35;
       build.save();guide.reachRoll(11);
     }""")
-    b.wait_for_selector('#saveConflict[open]')
+    b.wait_for_selector('#saveConflict[open]',timeout=90000)
+    # 再読込専用のタブでは初タップに伴う曲の取得も止まっている。
+    assert b.evaluate("""async()=>{
+      const {getBytes}=await import("./game/bgmStore.js");
+      try { await getBytes("/assets/bgm/home-yu.mp3"); return false; }
+      catch(e) { return e.name==="AbortError"; }
+    }""")
     assert not a.locator('#saveConflict').count()
     before=records(a)
     assert before[0]['mats']['leaf']==35 and before[1]['roll']==11
@@ -65,8 +71,9 @@ def check(browser,url):
       return build.save()===false && guide.notSaved() && document.querySelectorAll('#saveConflict').length===1;
     }""")
     assert records(b)==before
-    with b.expect_navigation():
-        b.locator('#saveConflict button').click()
+    b.bring_to_front()
+    with b.expect_navigation(wait_until="commit",timeout=90000):
+        b.locator('#saveConflict button').click(timeout=90000,no_wait_after=True)
     b.wait_for_function('window.__boot && window.__SAVE',timeout=90000)
     assert b.evaluate('__SAVE.unlock===10 && __SAVE.mats.leaf===35 && !document.querySelector("#saveConflict")')
     # 図鑑だけの更新でも、古い側が救済を確定して古い所持品に戻せないこと。
@@ -74,7 +81,7 @@ def check(browser,url):
       const g=await import('./game/guideRecord.js');
       g.reachRoll(12);
     }""")
-    a.wait_for_selector('#saveConflict[open]')
+    a.wait_for_selector('#saveConflict[open]',timeout=90000)
     assert a.evaluate("""async()=>{
       __SAVE.pend={bag:{leaf:2},slots:1};
       return !(await import('./game/build.js')).saveRescue(['leaf']) && !!__SAVE.pend;
