@@ -4,3 +4,9 @@ export const BATTLE = {
   shield:.4, heal:.75, rest:5, regen:.1,
   chips:6, lightChips:2, chipLife:.28, chipBudget:24, chargeSteps:32
 };
+
+// 表示のみ。名前とモデルの間隔はCSSピクセル。
+export const CLARITY = {
+  gap:12, reach:3.4, duration:1.5, detailed:3,
+  tilt:-.785398
+};

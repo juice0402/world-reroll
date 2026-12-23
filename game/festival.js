@@ -1,3 +1,6 @@
+import { CHEST } from './data/battle/chests.js';
+import { upgradeChest } from './chest.js';
+import { openChest,tickGifts } from './chestGifts.js';
 import { BATTLE } from './data/battle/tune.js';
 import { returning } from './returning.js';
 import { treasurePicker } from './outerTreasure.js';
@@ -49,7 +52,7 @@ function spot(s,p=ctx.P.pos) {
   }
 }
 function rainbowChest(e) {
-  e.pal={a:0x8957cc,b:0x57dfda,g:0xffe581};
+  if(e.box && !ctx.puppet)upgradeChest(e);
   e.festival='rainbow';
 }
 function summon(s,kind,n) {
@@ -113,11 +116,12 @@ function attract(s) {
 export function festivalKill(e) {
   const s=ctx.fest,kind=e.festival;
   // ダウン演出中や3択に切り替わった直後も、確定した撃破の素材は失わない。
-  const rainbow=e.d.loot && (kind==='rainbow'||s?.active.rainbow);
+  const rainbow=e.d.loot && (e.box?.tier>=3||kind==='rainbow'||s?.active.rainbow);
   if (kind==='rush') spawnItem(e.x,e.z,DIMS[e.dim].drop,false);
   if (e.prize) spawnItem(e.x,e.z,{id:e.prize,c:BOSS_MATS[e.prize]});
   if (['thief','beast','parade'].includes(kind)) spawnItem(e.x,e.z,DIMS[e.dim].rare,true,kind==='thief'?F.bonusDrops:1);
   if (rainbow) spawnItem(e.x,e.z,SPECIAL_MATS.starShard,true,F.gems);
+  if(e.box)openChest(ctx.R.phase==='hunt'?s:null,e);
   if (!s || ctx.puppet || ctx.R.phase!=='hunt' || (ctx.P.down && !ctx.P.wait)) return;
   const a=s.active;
   const rank=s.rnd(), base=F.threshold.findIndex(v=>rank<v);
@@ -216,7 +220,7 @@ function effects(s,dt) {
   const a=s.active,p=ctx.P,me=!p.down;
   s.speed=a.rapid?F.rapid:1;
   s.scale=a.giant?F.giant:1; p.g.scale.setScalar(s.scale);
-  s.power=(a.power?F.power:1)*(a.echo?F.echoAtk:1);
+  s.power=(a.rage?CHEST.rage:a.power?F.power:1)*(a.echo?F.echoAtk:1);
   if (a.rapidSp && me) p.spT=Math.max(0,p.spT-(F.sp-1)*dt);
   if ((a.rain||a.echo) && me) p.hp=Math.min(p.max,p.hp+p.max*dt*BATTLE.heal*((a.rain?F.regen:0)+(a.echo?F.echoHeal:0)));
   if (a.torrent && !ctx.puppet) ctx.R.gauge=Math.min(1,ctx.R.gauge+(F.torrent-1)*dt/TUNE.gaugeSec);
@@ -266,5 +270,5 @@ export function updFestival(dt) {
   }
   if (s.cut.length && s.age>=F.cut) {s.cut.shift();s.age=0;}
   if (s.cut.length && s.age>=.17 && s.age-dt<.17) audio.tone('fest-chord',{f:988,f2:1568,d:.5},.1);
-  collect(s,dt);effects(s,dt);
+  collect(s,dt);effects(s,dt);tickGifts(s,dt);
 }

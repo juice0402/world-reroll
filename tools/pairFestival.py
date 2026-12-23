@@ -172,7 +172,7 @@ with sync_playwright() as p:
         print('  7 次元の 核', flush=True)
         a.evaluate("()=>{const s=window.__ctx.fest;s.dropChest=true;s.t=Math.max(s.t,17)}")
         until(AB, a, f"()=>{ALIVE}.some(e=>e.d.loot&&e.drop<=0)", '宝箱')
-        a.evaluate(f"()=>{{const e={ALIVE}.find(e=>e.d.loot&&e.drop<=0);window.__hit(e,e.hp+5,0,0,'atk',{{depth:0}})}}")
+        a.evaluate(f"()=>{{const e={ALIVE}.find(e=>e.d.loot&&e.drop<=0);window.__hit(e,e.hp+5,0,0,'atk',{{depth:0}});if(e.run){{__step(13);window.__hit(e,e.hp+5,0,0,'atk',{{depth:0}})}}}}")
         until(AB, a, "()=>window.__ctx.fest.ground.some(o=>o.id==='core')", '次元の 核')
         core = a.evaluate("window.__ctx.fest.ground.find(o=>o.id==='core').n")
         until(AB, b, "(n)=>window.__ctx.fest.ground.some(o=>o.n===n)", 'ゲストにも 核', arg=core)

@@ -1,4 +1,4 @@
-import { hideNames } from './rare.js';
+import { updateNames } from './rare.js';
 import { mountMarks, hideMarks, updateMarks } from './partyMark.js';
 import { returning } from './returning.js';
 // 画面の 表示：上に ゲージと 3つの 世界・くずれる 側の 赤み・にげる 向き・方向の ガイド・小さな 体力・めずらしい 素材の 1行・たおれた
@@ -75,7 +75,7 @@ export function updHud(dt) {
   hidden(bb,!big || R.phase === 'warn'); if (big) { set(bb.querySelector('b'), 'bossN', big.d.name); bb.querySelector('em').style.transform = `scaleX(${Math.max(0, big.hp / big.max).toFixed(3)})`; bb.classList.toggle('reso', !!big.big.reso); }
   // 3つの 世界：ロープで つるした 札（signs.js）
   updSigns(dt,w,h);
-  if(R.phase==='warn')hideNames();
+  updateNames(R.phase==='warn');
   const hb = $('hpb'), [hx, hy] = scr(P.pos.x, 1.75, P.pos.z);
   hidden(hb,P.down || P.hp >= P.max - .01);
   const onDoom = updEscape(dt,w,h,hx,hy,scr);

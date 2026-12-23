@@ -1,7 +1,7 @@
 // 位置便で届く残量。頭上のゲージと枠外の道しるべは同じ要素を使い回す。
 import { M } from './mate.js';
 import { ctx } from './state.js';
-let mark, ready;
+let mark;
 function badge(id,body){
   const el=document.createElement('div');
   el.id=id; el.hidden=true; el.innerHTML=body;
@@ -10,9 +10,8 @@ function badge(id,body){
 }
 export function mountMarks(){
   mark=badge('partner','<i></i><b></b><em></em>');
-  ready=badge('charged','◆ 必殺');
 }
-export function hideMarks(){ if(mark) mark.hidden=ready.hidden=true; }
+export function hideMarks(){ if(mark) mark.hidden=true; }
 function move(el,x,y){
   x=Math.round(x); y=Math.round(y);
   if(el.px===x && el.py===y)return;
@@ -21,12 +20,6 @@ function move(el,x,y){
 }
 export function updateMarks(w,h,scr,locked,portal){
   const p=ctx.P;
-  const show=!locked && !portal && !p.down && p.spT<=0 && !p.spW;
-  if(ready.hidden===show) ready.hidden=!show;
-  if(show){
-    const [x,y]=scr(p.pos.x,0,p.pos.z);
-    move(ready,x,y+12);
-  }
   // ダウン中は既存の蘇生表示を優先し、画面外だけ赤い案内を残す。
   const on=ctx.pair && M.on && !locked && !portal;
   if(!on){ if(!mark.hidden)mark.hidden=true; return; }

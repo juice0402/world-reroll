@@ -2,6 +2,7 @@
 import { FEST_UI as U } from './data/tune.js';
 import { EVENTS } from './data/festival.js';
 const masks={
+  rage:[42,107,127,62,28,28,8],sandClock:[127,34,20,8,20,62,127],
   rain:[28,28,127,127,127,28,28],power:[8,28,62,127,28,28,28],
   rapid:[68,102,51,25,51,102,68],thunder:[14,28,56,126,14,28,16],
   rapidSp:[62,34,20,8,28,62,62],giant:[99,99,0,8,0,99,99],
@@ -28,7 +29,7 @@ for(const [id,rows] of Object.entries(masks)){
     }
   });
 }
-export const shades={rain:'#82ffad',power:'#ffda70',rapid:'#84eef9',thunder:'#d7b1ff',
+export const shades={rage:'#ff946a',sandClock:'#91eeff',rain:'#82ffad',power:'#ffda70',rapid:'#84eef9',thunder:'#d7b1ff',
   magnet:'#65fff0',core:'#ffd970',echo:'#82ffad'};
 const hues=['#ffcf78','#a0ffcb','#79eaff','#efbaff'];
 function tint(id){return shades[id]||hues[EVENTS[id][2]];}
