@@ -1,4 +1,5 @@
 """装備→各店→保存失敗→買い直し→装着→戻る→再起動。通常セーブを隔離したブラウザで確認。"""
+import sys
 from playwright.sync_api import sync_playwright
 from shot import serve
 from soloField import launch
@@ -39,9 +40,11 @@ CHECK = """async()=>{
     click('unlock'); A.updAtelier(2.3);
     check(s.own[id] && Object.keys(cost).every(k=>s.mats[k]===0),'素材');
     click('wear');
-    check(u.slot===slot && (page!=='cus' || u.hole===hole),'枠');
-    click(page==='cus'?'cset':'equip');
-    click('back'); check(u.page==='shop' && u.spick===id,'店に戻る');
+    check((page==='cus'?s.custom[B.holesOf(slot)[hole]]:B.cur(slot))!==id,'解放の連打で装備しない');
+    await new Promise(done=>requestAnimationFrame(()=>setTimeout(done,350)));
+    click('wear');
+    const worn=page==='cus'?s.custom[B.holesOf(slot)[hole]]:B.cur(slot);
+    check(u.page==='shop' && worn===id && u.spick===id,'店で装着');
     click('back'); check(u.page===page && u.slot===slot && u.hole===hole,'装備に戻る');
     if(id==='featherPin')register(1);
   }
@@ -57,7 +60,7 @@ CHECK = """async()=>{
 if __name__=='__main__':
     srv=serve()
     with sync_playwright() as pw:
-        for web in [True,False]:
+        for web in ([False] if "--chromium" in sys.argv else [True,False]):
             b=launch(pw,web)
             p=b.new_page(viewport=dict(width=390,height=844))
             errors=[]

@@ -1,3 +1,4 @@
+import { readyStar,starred } from './shopKit.js';
 // 詳細は開いたときだけ組み立てる。旧記録は保存された上位分のみで合計や比率を推測しない。
 import { recordOf, deliveries, specialMat } from './results.js';
 import { WORDS, nameOf } from './data/words.js';
@@ -9,12 +10,13 @@ import { esc, shopOf } from './base.js';
 export function shopNews(r) {
   const items=deliveries(r);
   if (!items.length) return '';
-  return `<button type="button" class="glass rsNews" data-a="news"><small>お店</small><b>${items.length}品</b>${GY.next}</button>`;
+  const n=items.filter(it=>readyStar(it.id)).length;
+  return `<button type="button" class="glass rsNews"  data-a="news"><small>${n?'★ 解放可能':'お店'}</small><b>${n||items.length}品</b>${GY.next}</button>`;
 }
 export function newsList(r) {
-  return deliveries(r).map(({id,ready,fresh})=>
+  return deliveries(r).sort((a,b)=>Number(readyStar(b.id))-Number(readyStar(a.id))).map(({id,ready,fresh})=>
     `<button class="glass rsGood" data-a="toshop" data-id="${id}"><i class="rsIcon"></i>
-      <span><small>${WORDS.shop[shopOf(id)]}${fresh?' ・ 新入荷':''}</small>${esc(nameOf(id))}</span>
+      <span><small>${starred(id)?'★ ':''}${WORDS.shop[shopOf(id)]}${fresh?' ・ 新入荷':''}</small>${esc(nameOf(id))}</span>
       ${ready?'<b>解放可能</b>':''}${GY.next}</button>`).join('');
 }
 // 初めて深く潜った回も、一覧全品の3Dアイコンを一度に作らない。

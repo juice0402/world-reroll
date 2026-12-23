@@ -12,8 +12,10 @@ SETUP="""async()=>{
   for(const id of [...BOSS_IDS,KING]) G.recordFoe(id);
   G.finishGuideRun({},true,0);
   const $=q=>document.querySelector('#base '+q), seen=new Set();
+  // 購入で並びが変わるので、訪問対象だけは開始時点で固定。
+  const catalog=Object.fromEntries(Object.keys(B.SHOP_TABS).map(shop=>[shop,B.shopStock(shop)]));
   window.testTab=([shop,tab,from])=>{
-    const ids=B.shopStock(shop)[tab][1];
+    const ids=catalog[shop][tab][1];
     B.nav('shop',{shop,tab,spick:null});
     for(const id of ids.slice(from,from+10)){
       if(seen.has(id))throw Error('重複 '+id);
