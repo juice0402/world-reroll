@@ -104,6 +104,14 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 @keyframes lootPop{0%{transform:scale(.5) rotate(-20deg)}55%{transform:scale(1.22)}}
 #note.on{opacity:1;transform:translate(-50%,0)}
 @media(max-height:760px){#note{bottom:calc(env(safe-area-inset-bottom,0px) + 10px);left:14px;transform:translateY(6px);gap:4px;padding:5px 9px;font-size:12px;letter-spacing:0;max-width:calc(100% - 140px);white-space:normal;line-height:1.2}#note.on{transform:none}#note img{width:20px;height:20px}}
+/* 低い横画面でも出撃ボタンをパネルの切り抜き内に保つ。余りは拠点側でスクロール。 */
+@media(max-height:540px){
+  #base[data-p=diff] .dsp{min-height:clamp(32px,100dvh - 310px,100px)}
+  #base[data-p=diff] .tiers{flex:none;max-height:none;gap:5px;padding-block:9px calc(9px + env(safe-area-inset-bottom,0px))}
+  #base[data-p=diff] .tierRows{min-height:84px;max-height:clamp(84px,100dvh - 330px,168px)}
+  #base[data-p=diff] .tierStats{padding:0}
+  #base[data-p=diff] .go{min-height:46px;font-size:20px!important;padding-block:6px}
+}
 /* 初回の3つの操作。移動は指を遮らず、必殺はペンギンと札を同じタップ領域に。 */
 #app #tip,#firstSpecial span{
   width:max-content;max-width:94%;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap;
