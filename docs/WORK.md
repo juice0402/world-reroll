@@ -11,6 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | お店と装備の動線確認（4店・5経路と保存復旧OK。店主から癒やしの光を解放→つけにいく→装備すると空き2枠を残し衝撃波と交代。拠点まで戻る3回） | docs/WORK.mdのみ | gpt/shop-route-review・PR #152・受けわたし：店主からの空き枠優先と装備後の戻り先を検討。ゲーム変更なし | 12/23 |
 | GPT | 必殺札撤去・頭上の名前とスキルの視認性 | game/{partyMark,hud,rare,rareShow,enemies,foeBatch,foeRig,skillSigns,skillStage,data/battle/tune}.js・game/{style,pair}.css・tools・docs/WORK.md | gpt/battle-clarity・PR #145・受けわたし：名前の余白23種×3姿勢、ペア帰還3通りを確認。実機で大ふくろうの頭上・連続発動時の見やすさと発熱を確認してね | 12/23 朝 |
 | Claude | 総合デバッグ（12/23）：描く 点の 上限を 窓の 大きさに 合わせ直す・地図に 新しい 6本 | engine/pace.js・game/main.js・docs/{MAP,WORK,review/NOW}.md | claude/audit-1223 | 12/23 0:30 |
 | GPT | 宝箱5段階・12報酬と逃走・ペア同期 | game/{chest,chestGifts,festival,festivalHud,enemies,crownDeath,treasureView,net/foes}.js・game/data・tools・docs/{WORK,treasure}.md | gpt/chest-party・PR #146・受けわたし：抽選2万箱、ペア同時撃破・再接続・75件通過。両端を同じ版にして実機で逃走6秒と虹・伝説の強さを確認 | 12/23 朝 |
