@@ -7,6 +7,6 @@ export const BATTLE = {
 
 // 表示のみ。名前とモデルの間隔はCSSピクセル。
 export const CLARITY = {
-  gap:12, size:1.38, lightSize:1.2, duration:1.35, lift:.24,
-  crossSpacing:.78, crossRise:1.35, tilt:-.82, accentLife:.62
+  gap:12, reach:3.4, duration:1.5, detailed:3,
+  tilt:-.785398
 };
