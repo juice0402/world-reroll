@@ -117,9 +117,10 @@ def run(a,b):
         last=b.evaluate('probe.spawn()')
         tick(b,a,rounds=4)
         a.evaluate('id=>{probe.take(id);__ctx.onReturn()}',last)
-        b.wait_for_function('__link.mate()?.run!==__link.cur()')
-        check('写しの帰還直前の拾得が新進行役にも届く',b.evaluate('probe.count()')-before[1],3)
-        b.evaluate('__ctx.onReturn()')
+        for p in (a,b):
+            p.wait_for_function('__ctx.mode==="base"')
+            assert p.evaluate('__SAVE.last.ok && __link.inRoom()')
+        check('写しの帰還直前の拾得が新進行役にも届く',b.evaluate('__SAVE.mats[probe.key]||0'),3)
         check('再読込後の素材',[p.evaluate('''async()=>{
           const {loadSave}=await import('/game/build.js');
           return loadSave().mats[probe.key]||0
@@ -296,6 +297,12 @@ def run(a,b):
     # 帰還時に飛行中の共有素材も保存したか。
     id=item()
     before=counts()
+    prev=[p.evaluate('__SAVE.mats[probe.key]||0') for p in (a,b)]
+    b.evaluate("""id=>{
+      const back=__ctx.onReturn;
+      window.arrivals=[];
+      __ctx.onReturn=()=>{ arrivals.push(!!probe.here(id)?.mag); back(); };
+    }""",id)
     # 進行役は吸い寄せ開始と同じこまに帰還。相方への通知は定期便を待てない。
     a.evaluate('''async id=>{
        const d=probe.here(id), D=await import('/game/drops.js');
@@ -303,13 +310,15 @@ def run(a,b):
        if(!d.mag)throw Error('吸い寄せ開始前');
        __ctx.onReturn();
     }''',id)
-    b.wait_for_function('__link.mate()?.run!==__link.cur()')
-    check('拾得と同じこまに帰還した進行役',a.evaluate('__SAVE.mats[probe.key]||0'),before[0]+1)
-    check('受信側はまだ演出中',b.evaluate('id=>!!probe.here(id)?.mag',id),True)
-    prev=b.evaluate('__SAVE.mats[probe.key]||0')
-    b.evaluate('__ctx.onReturn()')
-    saved=b.evaluate('''()=>JSON.parse(localStorage.getItem("world-reroll.save.v1")).mats[probe.key]||0''')
-    check('相方への飛行中に帰還',saved-prev,before[1]+1)
+    # 現仕様は1人が入ると2人帰還。相方に手動の帰還を重ねず、両方の保存結果を確認。
+    for i,p in enumerate((a,b)):
+        p.wait_for_function('__ctx.mode==="base"')
+        saved=p.evaluate("""()=>{
+          const s=JSON.parse(localStorage.getItem("world-reroll.save.v1"));
+          return [s.last.ok,(s.mats[probe.key]||0),__link.inRoom()];
+        }""")
+        check(['進行役の帰還','相方も自動帰還'][i],saved,[True,prev[i]+before[i]+1,True])
+    check('相方の吸い寄せ中に1度だけ帰還',b.evaluate('arrivals'),[True])
     if failures: raise AssertionError(failures)
 
 
