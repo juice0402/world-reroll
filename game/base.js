@@ -7,6 +7,7 @@ import { SAVE, save, saveRescue, calc, unlock, canUnlock, pointsAll, firstSkill,
 import { watchGoods,newsList,repHtml } from './report.js';
 export { repHtml, actLine, canUnlock as canBuy };
 import { browserTap } from './browser.js';
+import { firstSolo } from './tutorial.js';
 import { starterPage, starterShow, starterTap, FIRST } from './starter.js';
 import { pageMotion, leaveBase } from './uiMotion.js';
 import { slots, snapshot, restorePreset, preview } from './preset.js';
@@ -256,7 +257,7 @@ function onClick(e) {
   if (a === 'browser') return browserTap(b);
   if (UI.page === 'starter' && e.currentTarget === $('base')) {
     const r = starterTap($('bpage'), a, id);
-    if (r === 'go') { firstSkill(FIRST.skill); SAVE.gear.weapon=FIRST.weapon; save(); sfx('equip'); if (invited()) showBase('pair'); else O.onGo(0); }   // 招待で 来た 人は はじめの ソロへ 行かずに 部屋へ
+    if (r === 'go') { firstSkill(FIRST.skill); SAVE.gear.weapon=FIRST.weapon; save(); sfx('equip'); if (invited()) showBase('pair'); else firstSolo(O.onGo); }   // 招待で 来た 人は はじめの ソロへ 行かずに 部屋へ
     else if (r) { previewGear.weapon = FIRST.weapon; sfx('tap'); }
     return;
   }

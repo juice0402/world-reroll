@@ -75,12 +75,14 @@ export function updSigns(dt,w,h) {
     const n = Math.max(0, Math.ceil(R.warn - R.t));
     // 矢印はペンギンから安全地帯へ向かうものだけ。選択と崩壊の時計を区別する。
     const side = R.side === 0 ? '左' : '右';
-    const text = side + (show ? 'が崩れる' : '側崩壊まで');
+    const learning = show && R.lesson?.choice;
+    const text = learning ? '次の世界を選ぼう' : side + (show ? 'が崩れる' : '側崩壊まで');
     if (label !== text) {
-      label = text; $('sgSide').textContent = text; $('sgVote').hidden = !show;
+      label = text; $('sgSide').textContent = text; $('sgVote').hidden = !show || !!learning;
+      tm.classList.toggle('learning',!!learning);
     }
-    const timer = n ? n + '秒' : '同期中';
-    const status=(show ? text+'、戦闘停止中・選択' : '退避、'+text)+timer;
+    const timer = learning ? '' : n ? n + '秒' : '同期中';
+    const status=learning ? text : (show ? text+'、戦闘停止中・選択' : '退避、'+text)+timer;
     if (status !== secs) {
       secs = status; $('sgSec').textContent = timer;
       tm.setAttribute('aria-label',status); tm.classList.toggle('hot', n <= 3);

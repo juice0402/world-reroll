@@ -104,6 +104,26 @@ body{font:600 14px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 @keyframes lootPop{0%{transform:scale(.5) rotate(-20deg)}55%{transform:scale(1.22)}}
 #note.on{opacity:1;transform:translate(-50%,0)}
 @media(max-height:760px){#note{bottom:calc(env(safe-area-inset-bottom,0px) + 10px);left:14px;transform:translateY(6px);gap:4px;padding:5px 9px;font-size:12px;letter-spacing:0;max-width:calc(100% - 140px);white-space:normal;line-height:1.2}#note.on{transform:none}#note img{width:20px;height:20px}}
+/* 初回の3つの操作。移動は指を遮らず、必殺はペンギンと札を同じタップ領域に。 */
+#app #tip,#firstSpecial span{
+  width:max-content;max-width:94%;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap;
+  background:#222534;color:#ffedbe;border:1px solid #e8c581;border-radius:9px;padding:7px 13px;
+  font-size:14px;font-weight:800;box-shadow:0 2px 0 #402f25
+}
+#app #tip{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + var(--sb) + 22px)}
+#firstSpecial{
+  position:absolute;z-index:5;margin:-38px;width:76px;height:76px;border-radius:50%;padding:0;
+  border:2px solid #ffe08c;background:transparent;box-shadow:0 0 0 3px #42312b99,inset 0 0 9px #ffe19b;
+  cursor:pointer;touch-action:manipulation
+}
+#firstSpecial span{position:absolute;max-width:none;bottom:calc(100% + 12px);margin-left:36px}
+#firstSpecial.below span{bottom:auto;top:calc(100% + 12px)}
+#app #signs .tm.learning #sgSide{color:#ffedbe;border:0;padding:0}
+#signs .learning #sgSec{display:none}
+@media(max-height:540px){
+  #app #tip{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 54px)}
+}
+
 #tip{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:3;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none}
 
 /* たおれた */
