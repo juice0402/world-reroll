@@ -1,3 +1,4 @@
+import { NODES } from "./tree.js";
 import { ROOK_KINDS,rookMap } from './rook.js';
 // ことばの 表（日本語）。あとで 言語ごとの ファイルを 足せる形（コードに 字を 直書きしない）
 // 効果の 説明は game/describe.js が この 表から 組み立てる
@@ -68,7 +69,7 @@ export const WORDS = {
     master: ['わしの技、見ていくかの？', 'うむ。あとは実戦でみがくのじゃ。'],
   },
   tab: { weapon: '武器', armor: '防具', acc: '装飾品', custom: 'カスタム', skill: 'スキル', special: '必殺技' },
-  path: { atk: '攻め', def: '守り', heal: '回復', spd: '速さ', odd: 'ふしぎ' },
+  path: { atk:'闘争', def:'守護', heal:'魔導', odd:'召喚', spd:'疾風', seek:'探求' },
   node: { h4: 'あふれる守り', d4: '守りを攻めに' },   // ツリーの 点で 長い 物だけ 短い 名前（取ると 全文が 出る）
   // 効果の 説明
   ev: {
@@ -149,5 +150,5 @@ export const WORDS = {
     resume2: '戦闘に戻る', quitT: '冒険を終了', quitAsk: 'もう一度 押すと 終了', quitWent: '今回は {n}ロール すすんだよ', quitNow0: 'いま 終えると 素材は 持ちかえれない', quitNow: 'いま 終えると {k}種類を ぜんぶ 持ちかえれる', quitNext: 'あと {m}ロールで {k}種類に', quitAll: '（帰還ポータルなら ぜんぶ）', moreT: '全文を 見る ›', quitNote2: '終了すると 救済枠の 素材だけ 持ちかえるよ（帰還ポータルなら ぜんぶ）', menuSet: '設定', nearT: '近くの敵',
   },
 };
-export const nameOf = id => WORDS.name[id] || id;
+export const nameOf = id => WORDS.name[id] || NODES[id]?.name || id;
 export const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] != null ? o[k] : '');

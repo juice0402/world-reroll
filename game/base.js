@@ -15,7 +15,7 @@ import { availableGear } from './guideRecord.js';
 import { TUNE } from './data/tune.js';
 import { GEAR, GEAR_IDS } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS, CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
-import { TREE, NODES } from './data/tree.js';
+import { treePage, treeTap, revealTree } from "./treePage.js";
 import { WEAPONS } from './data/weapons.js';
 import { linkSummary, linksHtml } from './synergy.js';
 import { BASE8, STAT_IDS, STATS } from './data/stats.js';
@@ -32,7 +32,7 @@ import { GY } from './glyphs.js';
 import { homePage, goPage, diffPage, setPage, resPage } from './basepages.js';
 import { pairPage, pairTap, invited } from './pairPage.js';
 import { gearPage, chgPage, detPage, cusPage } from './pagegear.js';
-import { shopPage, treePage } from './pageshop.js';
+import { shopPage } from './pageshop.js';
 import { ATELIER, forgeAt, forging, leaveAtelier, matInfo, itemInfo } from './atelier.js';
 
 export const $ = id => document.getElementById(id), U = WORDS.ui;
@@ -149,6 +149,7 @@ export function nav(p, patch) {
   const {page,slot,pick,wk,hole,cpick,shop,tab,spick}=UI;
   if(page!=='shop'||p!=='shop')hist.push({page,slot,pick,wk,hole,cpick,shop,tab,spick,buyOnly:UI.buyOnly,ownedOnly:UI.ownedOnly});
   UI.buyOnly=UI.ownedOnly=false;
+  if(p==="tree") UI.treeArm=null;
   UI.page=p; Object.assign(UI,patch||{}); sfx('tap'); closeSheet(); render();
 }
 function back() { Object.assign(UI,hist.pop()||{page:'home'}); sfx('back'); closeSheet(); render(); }
@@ -161,6 +162,7 @@ function kitSheet(title,body){
 const TITLE = { diff: () => U.diffT, gear: () => U.gear, chg: () => fill(U.chgT, { s: WORDS.tab[famOf(UI.slot)] }), det: () => fill(U.detT, { s: WORDS.tab[famOf(UI.slot)] }), cus: () => U.cusT, tree: () => U.treeT, shop: () => WORDS.shop[UI.shop], go: () => U.goT, pair: () => U.pairT, set: () => U.setT };
 let previewGear;
 const PAGES = { starter: starterPage, diff: diffPage, res: resPage, home: homePage, gear: gearPage, chg: chgPage, det: detPage, cus: cusPage, tree: treePage, shop: shopPage, go: goPage, pair: pairPage, set: setPage };
+globalThis.addEventListener?.('resize',()=>{if(UI.page==='tree')revealTree();});
 let action = null, lastShop;
 export function render() {
   if (SAVE.pend && UI.page !== 'res') { UI.page='res'; hist=[]; }
@@ -189,6 +191,7 @@ export function render() {
       row.scrollTop = active.offsetTop - (row.clientHeight - active.offsetHeight) / 2;
   }
   const sel = pg.querySelector('.arow .sel'); if (sel) { const row = sel.parentNode, l = sel.offsetLeft - row.offsetLeft; if (l < row.scrollLeft || l + sel.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = l - (row.clientWidth - sel.offsetWidth) / 2; }   // えらんだ 品は 一覧の 見える 所に
+  if(p==='tree'&&p!==lastPage)revealTree();
   lastKey = key;
   pageMotion(p,p !== lastPage,action?.a === 'back',action);
   lastPage = p;
@@ -279,9 +282,7 @@ function onClick(e) {
   else if (a === 'tab') { UI.tab = +b.dataset.i; UI.spick = null; sfx('tap'); render(); }
   else if (a === 'spick') { UI.spick = id; sfx('tap'); render(); }
   else if (a === 'unlock') doUnlock(id, b);
-  else if (a === 'nsel') { UI.node = id; sfx('tap'); render(); }
-  else if (a === 'take') toggleNode(UI.node, b);
-  else if (a === 'reset') { SAVE.tree = {}; save(); sfx('back'); render(); }
+  else if (UI.page==="tree" && a.startsWith("star-")) treeTap(a,id,b,burst);
   else if (a === 'links') openSheet('links',id);
   else if (a === 'stats') openSheet('stats');
   else if (a === 'mats') openSheet('mats');
@@ -342,15 +343,6 @@ function preset(a, i) {
   if(a==='pload'){sfx('equip');render();closeSheet();}
   else {chime();openSheet('presets');}
   toast(fill(a==='pload'?U.pLoaded:U.pSaved,{n:i+1}));
-}
-
-function toggleNode(id, btn) {
-  const n = NODES[id], path = TREE.find(p => p.id === n.path).nodes;
-  if (SAVE.tree[id]) { for (const m of path) if (m.i >= n.i) delete SAVE.tree[m.id]; sfx('back'); }
-  else if (n.i > 0 && !SAVE.tree[path[n.i - 1].id]) { toast(U.locked); sfx('hurt'); return; }
-  else if (pointsLeft() < n.pt) { toast(fill(U.points, { n: pointsLeft() })); sfx('hurt'); return; }
-  else { SAVE.tree[id] = 1; chime(); burst(btn); toast(lines(n.fx).join(' / ')); }
-  save(); render();
 }
 
 // 下から 出る 板（ステータス・素材・前回の 成績）

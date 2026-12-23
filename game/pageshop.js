@@ -1,11 +1,6 @@
-// お店（設定画 21・22）と スキルツリー（20 の 縦5本）
 // お店：上に 工房の 舞台と 店主（3D・ひとこと）・タブ・一覧・えらんだ 物・必要素材・解放（解放は ここだけ）
-// ツリー：5本の 道を 下から 上へ・ひし形の 点（道ごとの 色）・取得ずみ／えらんでいる／取れる／まだ を 見た目で 分ける
-import { SAVE, pointsLeft, pointsAll, expNext } from './build.js';
-import { TUNE } from './data/tune.js';
-import { TREE, NODES } from './data/tree.js';
+import { SAVE } from "./build.js";
 import { SPECIALS } from './data/kit.js';
-import { PATH_C } from './data/iconmodels.js';
 import { WORDS, nameOf, fill } from './data/words.js';
 import { lines, actLine, wnote } from './describe.js';
 import { GEAR } from './data/gear.js';
@@ -15,7 +10,6 @@ import { U, UI, esc, dataOf, tagOf, matCard, nextDelivery, shopStock, canBuy } f
 import { ATELIER, atelierPage } from './atelier.js';
 import { SHOP_LOOK } from './data/shops.js';
 
-const hex = c => '#' + c.toString(16).padStart(6, '0');
 
 export function shopPage() {
   const id0 = UI.shop, tabs = shopStock(id0), ti = Math.min(UI.tab, tabs.length - 1), [, ids] = tabs[ti];
@@ -38,22 +32,4 @@ export function shopPage() {
     <div class="pnl shop">${tabH}<div class="grid g4 scroll${ids.length > 8 ? ' more' : ''}">${cells}</div>
       <div class="dh"><span class="ibox">${iconSpin(pick, d.fx)}</span><span class="nt"><b>${esc(nameOf(pick))}</b>${sub}</span></div>
       ${need}<div class="drow1">${btn}</div></div>`;
-}
-
-export function treePage() {
-  const left = pointsLeft(), all = pointsAll();
-  const cols = TREE.map(p => {
-    const c = hex(PATH_C[p.id]);
-    const nodes = p.nodes.slice().reverse().map(n => {
-      const on = SAVE.tree[n.id], can = !on && (n.i === 0 || SAVE.tree[p.nodes[n.i - 1].id]);
-      return `<button type="button" class="nd ${on ? 'on' : can ? 'open' : 'lock'}${UI.node === n.id ? ' sel' : ''}" data-a="nsel" data-id="${n.id}"><span class="dia">${iconImg(n.id, null, 'ic')}</span>${n.pt > 1 ? `<em>${n.pt}</em>` : ''}</button>`;
-    }).join('');
-    const lit = p.nodes.filter(n => SAVE.tree[n.id]).length;
-    return `<div class="tcol${p.id === (NODES[UI.node] || NODES.a1).path ? ' cur' : ''}" style="--c:${c};--lit:${Math.max(0, lit - 1) / 3}"><div class="tnodes">${nodes}</div><b class="tpath">${WORDS.path[p.id]}</b></div>`;
-  }).join('');
-  const n = NODES[UI.node] || NODES.a1, taken = SAVE.tree[n.id], c = hex(PATH_C[n.path]);
-  const nxt = all >= TUNE.spMax ? U.maxPt : fill(U.nextPt, { n: expNext() });
-  return `<div class="tcols">${cols}</div><p class="tnext">${nxt}</p>
-    <div class="pnl"><div class="dh"><span class="dia big" style="--c:${c}">${iconSpin(n.id, null)}</span><span class="nt"><small>${fill(U.step, { p: WORDS.path[n.path], n: n.i + 1 })}${n.pt > 1 ? '・' + fill(U.pt, { n: n.pt }) : ''}</small><b>${esc(WORDS.node[n.id] || lines(n.fx)[0])}</b>${lines(n.fx).slice(WORDS.node[n.id] ? 0 : 1).map(l => `<small>${esc(l)}</small>`).join('')}</span></div>
-    <div class="drow"><button type="button" class="glass" data-a="reset">${GY.redo}${U.reset}</button><button type="button" class="gold${taken ? ' off' : ''}${!taken && left < n.pt ? ' dim' : ''}" data-a="take">${taken ? U.drop : U.take}</button></div></div>`;
 }

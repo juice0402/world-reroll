@@ -1,3 +1,4 @@
+import { GROW } from './data/tree/tune.js';
 import { BATTLE } from './data/battle/tune.js';
 // きっかけで 動く 効果（データは game/build.js の いちばん上の 形）。当てる・状態異常・回復・バリア・成績も ここ
 // 連鎖は TUNE.chainMax 段まで（ふつうの 攻撃が 0 段・そこから 動いた 効果が 1 段…）。1こまに 動く 数も TUNE.procBudget まで
@@ -7,7 +8,7 @@ import { BALANCE, TUNE, SKILL_SHOW } from './data/tune.js';
 import { SAVE } from './build.js';
 import { formationRange } from './data/links/tune.js';
 import { impact } from './impact.js';
-import { foesNear, hitFoe } from './enemies.js';
+import { foesNear, hitFoe, nearest } from './enemies.js';
 import { scorch, burnFx, healFx } from './fx16.js';
 import { ring } from './fx3d.js';
 import { bit, burst } from './bits.js';
@@ -15,7 +16,7 @@ import { sfx } from './sound.js';
 import { spawnSummon, summonCount } from './summon.js';
 import { blast, cutCircle } from './grass.js';
 import { spawnWave, extraShot } from './combat.js';
-import { SKILLS } from './data/kit.js';
+import { SKILLS, SPECIALS } from './data/kit.js';
 import { quakeFx, frostFx, starFx, smiteFx, torrentFx, auroraFx, marchFx, boltFx } from './spfx.js';
 import { ctx } from './state.js';
 
@@ -25,10 +26,21 @@ const ELEM_STAT = { none: 'dmgNone', ice: 'dmgIce', poison: 'dmgPoison', fire: '
 const TIMED = { tick: 1, move: 1, lowhp: 1 };
 let H = {}, budget = 0, lx = 0, lz = 0, galeK = 0, low = false;
 const later = [];
+// 同じ倍率は長い方を残す。強い加速が終わった時だけ残りを探し直す。
+const tempos=new Map();
+function selectTempo(P){
+  P.tempoT=P.tempoV=0;
+  for(const [v,end] of tempos){
+    if(end<=ctx.t)tempos.delete(v);
+    else if(v>P.tempoV){P.tempoV=v;P.tempoT=end;}
+  }
+}
 let bonusTime=0, hasMark=false;
 
 export function initProc() {
   bonusTime=0;
+  tempos.clear();ctx.P.tempoV=0;ctx.P.ctrCd=0;
+  budget=TUNE.procBudget;
   hasMark=SAVE.skills.includes('aimMark');
   H = {}; for (const e of EVS) H[e] = [];
   for (const h of ctx.B.hooks) H[h.fx.ev].push({ fx: h.fx, src: h.src, cdT: 0, acc: 0, k: SKILLS[h.src] ? 1 - ctx.B.S.haste / 100 : 1 });   // k：自動スキルの 待ち短縮（haste）
@@ -36,7 +48,8 @@ export function initProc() {
   ctx.REP = { dmg: {}, fires: {}, kills: 0, healed: 0, barrier: 0, capped: 0, deep: 0 };
 }
 
-const need = (n, d) => n === 'crit' ? !!d.crit : n === 'frz' ? !!(d.e && d.e.frz > 0) : n === 'psn' ? !!(d.e && d.e.psn > 0) : n === 'brn' ? !!(d.e && d.e.brn > 0) : n === 'sum' ? summonCount() > 0 : n === 'still' ? ctx.P.stillT > .6 : true;
+const mixed=e=>e && Number(e.frz>0)+Number(e.brn>0)+Number(e.psn>0)>=2;
+const need = (n, d) => n==='mixed'?mixed(d.e): n === 'crit' ? !!d.crit : n === 'frz' ? !!(d.e && d.e.frz > 0) : n === 'psn' ? !!(d.e && d.e.psn > 0) : n === 'brn' ? !!(d.e && d.e.brn > 0) : n === 'sum' ? summonCount() > 0 : n === 'still' ? ctx.P.stillT > .6 : true;
 const hasAll = (want, tags) => !want || want.every(t => tags && tags.includes(t));
 function inFormation(kind,d) {
   if(!ctx.pair || ctx.practice) return false;
@@ -49,6 +62,8 @@ function inFormation(kind,d) {
 }
 function ready(h, d, depth) {
   const fx = h.fx;
+  // 短縮できないときは発動回数と内部待ち時間も消費しない。
+  if(fx.act.do==='cdr'&&(d.origin==='sp'||ctx.P.spT<=0||ctx.P.spCut<=0))return false;
   // 加護中の経過分だけスキルの時計を速める。装備とカスタムは実時間のまま。
   const clock=ctx.t+(SKILLS[h.src]?bonusTime:0);
   if (h.cdT > clock || (fx.need && !need(fx.need, d))) return false;
@@ -66,9 +81,18 @@ function fire(h, d, depth) {
   const R = ctx.REP; R.fires[h.src] = (R.fires[h.src] || 0) + 1; R.deep = Math.max(R.deep, depth);
   const a=h.fx.act;
   if(h.src.startsWith('link_'))sign(h.src,d.e);
-  if(SKILLS[h.src] && !(a.do==='cdr' && (d.origin==='sp'||ctx.P.spT<=0||ctx.P.spCut<=0))){
+  if(SKILLS[h.src]){
     const target=a.at==='target'||['killBreath','lifeStrike','chainBolt'].includes(h.src);
     sign(h.src,target?d.e:null,0,(a.r||0)*(1+ctx.B.S.area/100));
+  }
+  // 同種の必殺に短い奥義を上書きしない。同時発動の一回分だけ時間と回数を足す。
+  const sp=d.sp&&SPECIALS[d.sp]?.act;
+  if(sp && h.src.startsWith('tree_') && sp.do===a.do && ['guard','bless','guardian'].includes(a.do)){
+    const duration=a.sec*(1+ctx.B.S.dur/100);
+    if(a.do==='guard'){ctx.P.ctr+=a.n;ctx.P.ctrT+=duration;}
+    if(a.do==='bless')ctx.P.bless+=duration;
+    if(a.do==='guardian')spawnSummon(duration+sp.sec*(1+ctx.B.S.dur/100),'sp',0,true);
+    return;
   }
   doAct(a, d, depth, h.src, d.origin || 'atk');
 }
@@ -126,9 +150,11 @@ export function doAct(a, d, depth, src, origin) {
       break;
     }
     case 'summon': spawnSummon(a.sec * dur, origin); break;
-    case 'wave': spawnWave(v, depth, origin); break;
+    case 'wave': spawnWave(v, depth, origin, src?.startsWith('tree_')?src:'wave'); break;
     case 'shot': extraShot(v, tg || null, a, o); break;   // 追加の 弾（双影の弾・貫流弾）
-    case 'tempo': P.tempoT = ctx.t + a.sec * dur; P.tempoV = a.v; break;   // 少しの あいだ 攻撃が 速く
+    case 'tempo':
+      tempos.set(a.v,Math.max(tempos.get(a.v)||0,ctx.t+a.sec*dur));
+      selectTempo(P);break;
     case 'gale': P.galeT = a.sec * dur; P.iT = Math.max(P.iT, .6); galeK = 0; sfx('ready'); break;
     case 'pull':
       foesNear(P.pos.x, P.pos.z, a.r, e => { e.kx += (P.pos.x - e.x) * 3.2; e.kz += (P.pos.z - e.z) * 3.2; if (e.pk) e.pk.aggro = true; return false; });
@@ -138,7 +164,10 @@ export function doAct(a, d, depth, src, origin) {
     // 必殺技の 足した 分（指南書 41・見た目は game/spfx.js）
     case 'chain': {   // 雷：当てた 敵（いなければ 近い 敵）から、近い 敵へ n 体まで つながる。1体ごとに 少し 弱く
       const seen = new Set(), r = (a.r || 4) * (1 + S.area / 100); let cur = tg || null, px = P.pos.x, pz = P.pos.z;
-      if (!cur) { let bd = 1e9; foesNear(px, pz, 7, (e, dd) => { if (e.hp > 0 && dd < bd) { bd = dd; cur = e; } return false; }); }
+      // 撃破時は倒れた敵が起点。生きている最初の敵まで回数・減衰を進めない。
+      if(cur && cur.hp<=0){
+        px=cur.x;pz=cur.z;cur=nearest(px,pz,r);
+      }else if(!cur)cur=nearest(px,pz,7);
       if(a.big)flourish(src,0,cur);
       for (let k = 0; cur && k < (a.n || 3); k++) {
         seen.add(cur); boltFx(px, pz, cur.x, cur.z); px = cur.x; pz = cur.z;
@@ -194,7 +223,11 @@ export function dmgFoe(e, base, o) {
   const isCrit = !o.noCrit && Math.random() * 100 < crit;
   let foc = 1;   // 連続命中（focus）：同じ 敵に ふつうの 攻撃を 当てるたび 強く（5回ぶんまで・3秒 あくと もどる）
   if (S.focus > 0 && o.depth === 0 && o.origin !== 'sp' && !o.summon) { const n = e.focT > ctx.t ? e.foc : 0; foc = 1 + n * S.focus / 100; e.foc = Math.min(5, n + 1); e.focT = ctx.t + 3; if (n<5 && hasMark) sign('aimMark',e,e.foc); }
-  const dmg = base * foc * (1 + (S[ELEM_STAT[elem]] || 0) / 100) * (isCrit ? S.critDmg / 100 : 1) * TUNE.atkDmg;
+  const f=B.flags;
+  let bonus=B.goldBonus||0;
+  if(f.fury && ctx.P.hp<=ctx.P.max*GROW.low)bonus+=GROW.fury;
+  if(f.parade && !o.summon)bonus+=Math.min(GROW.allies,summonCount())*GROW.ally;
+  const dmg = base * (1+bonus/100) * foc * (1 + (S[ELEM_STAT[elem]] || 0) / 100) * (isCrit ? S.critDmg / 100 : 1) * TUNE.atkDmg;
   const R = ctx.REP, actual = Math.min(dmg,e.hp);
   R.dmg[o.src] = (R.dmg[o.src] || 0) + actual;
   R.best = Math.max(R.best || 0,actual);
@@ -257,6 +290,7 @@ export function addBarrier(amt) {
 export function updProc(dt) {
   budget = TUNE.procBudget;
   const P = ctx.P; if (P.down) return;
+  if(tempos.size && P.tempoT<=ctx.t)selectTempo(P);
   // 端のフレームを分割。移動距離の条件は短縮しない。
   const extra=Math.max(0,Math.min(dt,P.bless-ctx.t+dt))*(SKILL_SHOW.blessRate-1);
   bonusTime+=extra;

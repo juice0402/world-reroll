@@ -2,7 +2,7 @@
 // 知らない 物は 外す（はじめの 物に もどす）・数は 0 以上・足りない 項目は はじめの 形で おぎなう。知らない 素材の 数は 消さない（古い 版に もどしても なくならない）
 import { GEAR } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS } from './data/kit.js';
-import { NODES } from './data/tree.js';
+import { prune } from './data/tree.js';
 import { STARTER_SKILLS } from './data/starter.js';
 
 // 同じ保存先を開いた別の画面が進めたら、古い所持品や図鑑で上書きしない。
@@ -51,7 +51,7 @@ const build = (s, f) => {   // つけて いる 物（プリセットも 同じ 
     gear: { weapon: gearIn('weapon')(g.weapon) ? g.weapon : f.gear.weapon, armor: g.armor===null || gearIn('armor')(g.armor) ? g.armor : f.gear.armor, acc: slots(g.acc, 2, gearIn('acc')) },
     custom: slots(s.custom, 8, id => CUSTOMS[id]), skills: slots(s.skills, 3, id => SKILLS[id]),
     special: SPECIALS[s.special] ? s.special : f.special,
-    tree: Object.fromEntries(Object.keys(obj(s.tree) ? s.tree : {}).filter(id => NODES[id] && s.tree[id]).map(id => [id, s.tree[id]])),
+    tree: prune(obj(s.tree) ? s.tree : {}),
   };
 };
 

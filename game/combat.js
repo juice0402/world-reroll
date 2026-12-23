@@ -77,8 +77,8 @@ function advanceShot(b,dt,P,onHit){
 }
 
 // 大剣の 斬撃（効果の wave から）
-export function spawnWave(dmg, depth, origin) {
-  const P = ctx.P; shot(P.pos.x, P.pos.z, P.aim, 12, 7 * (1 + ctx.B.S.area / 100), 'wave', 99, dmg, { src: 'wave', depth, origin, elem: ctx.B.elem });
+export function spawnWave(dmg, depth, origin, src='wave') {
+  const P = ctx.P; shot(P.pos.x, P.pos.z, P.aim, 12, 7 * (1 + ctx.B.S.area / 100), 'wave', 99, dmg, { src, depth, origin, elem: ctx.B.elem });
   sfx('swing');
 }
 

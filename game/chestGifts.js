@@ -1,3 +1,4 @@
+import { GROW } from './data/tree/tune.js';
 // 開封の確定は既存の撃破台帳に任せる。世界に出す物と範囲攻撃は進行役だけ。
 import { BOXES,CHEST as C,GIFTS } from './data/battle/chests.js';
 import { DIMS,SPECIAL_MATS } from './data/dims.js';
@@ -22,6 +23,8 @@ export function openChest(s,e){
   const b=e.box;
   if(!b || e.opened)return;
   e.opened=true;
+  const build=ctx.B;
+  if(build?.flags?.gold)build.goldBonus=Math.min(GROW.boxes*GROW.gold,(build.goldBonus||0)+GROW.gold);
   // 崩壊途中やボス戦では強化の時計がない。時間制の枠はその世界の希少素材へ。
   if(!s){
     for(const id of b.gifts){
