@@ -1,3 +1,4 @@
+import { starButton,mark,comparison,ownedList,emptyKit,shopBadge } from './shopKit.js';
 import { starLines } from './legendLink.js';
 // 装備まわりの ページ（設定画 20・24・25）：装備 → 変更の 一覧 → くわしく（つけた 姿・数字・比べ・カスタム）→ カスタム
 // 解放は お店で。ここは つけるだけ（まだの 物は お店へ 案内）
@@ -9,7 +10,7 @@ import { lines, actLine, needNotes, wnote } from './describe.js';
 import { iconImg, iconSpin } from './icons.js';
 import { GY } from './glyphs.js';
 import { KEEPER_IDS } from './keepers.js';
-import { U, UI, esc, cur, famOf, slotWord, holesOf, listFor, where, removable, dataOf, tagOf, wpnRows, diffOf, diffHtml, shopOf } from './base.js';
+import { U, UI, esc, cur, famOf, slotWord, holesOf, listFor, where, removable, dataOf, tagOf, wpnRows, shopOf } from './base.js';
 
 const ic = (id, big) => id ? iconImg(id, dataOf(id) && dataOf(id).fx, big ? 'ic big' : 'ic') : `<span class="ic${big ? ' big' : ''} none"></span>`;
 // 装備：四すみの 枠（枠の 名前・絵・品の 名前・カスタム 2つ）・まん中に 浮き島の ペンギン・下の 板に スキルと 必殺技・お店。枠を 押すと 変更へ
@@ -23,7 +24,7 @@ export function gearPage() {
     <div class="pnl">
       <div class="lb"><b>${U.skills}</b><i></i><b class="gt">${WORDS.slot.special}</b></div>
       <div class="skrow">${sk}<span class="vl"></span><button type="button" class="card sk sp" data-a="sel" data-k="special">${iconImg(SAVE.special, null, 'ic')}</button></div>
-      <div class="shops">${KEEPER_IDS.map(s => `<button type="button" class="kp" data-a="nav" data-p="shop" data-id="${s}"><span class="face">${iconImg('keeper:' + s, null, 'ic')}</span><b>${WORDS.shop[s]}</b></button>`).join('')}</div>
+      <div class="shops">${KEEPER_IDS.map(s => `<button type="button" class="kp" data-a="nav" data-p="shop" data-id="${s}"><span class="face">${shopBadge(s)}${iconImg('keeper:' + s, null, 'ic')}</span><b>${WORDS.shop[s]}</b></button>`).join('')}</div>
     </div>`;
 }
 
@@ -33,20 +34,21 @@ export function chgPage() {
   let ids = listFor(k);
   const kinds = f === 'weapon' ? [...new Set(ids.map(id => GEAR[id].kind))] : [];
   if (f === 'weapon' && UI.wk !== 'all') ids = ids.filter(id => GEAR[id].kind === UI.wk);
-  const pick = UI.pick && ids.includes(UI.pick) ? UI.pick : ids.includes(now) ? now : ids[0] || now;   // 下の 欄は いま 見えて いる 一覧の 中から
+  ids=ownedList(ids);
+  const pick = UI.pick && ids.includes(UI.pick) ? UI.pick : ids.includes(now) ? now : ids[0];   // 下の 欄は いま 見えて いる 一覧の 中から
   const tabs = kinds.length ? `<div class="wtabs"><button type="button" class="${UI.wk === 'all' ? 'on' : ''}" data-a="wk" data-k="all">${GY.tree}<span>${U.all}</span></button>${kinds.map(kd => { const rep = listFor(k).find(id => GEAR[id].kind === kd); return `<button type="button" class="${UI.wk === kd ? 'on' : ''}" data-a="wk" data-k="${kd}">${iconImg(rep, null, 'ic')}<span>${WORDS.kind[kd]}</span></button>`; }).join('')}</div>` : '';
   const cells = ids.map(id => { const own = !!SAVE.own[id], other = own && where(k, id);
-    return `<button type="button" class="card cell${id === pick ? ' sel' : ''}${own ? '' : ' lock'}" data-a="pick" data-id="${id}">${ic(id, 1)}<b>${esc(nameOf(id))}</b>${id === now ? `<em>${U.equipped}</em>` : other ? `<em class="o">${slotWord(other)}</em>` : ''}${own ? '' : `<span class="lk">${GY.lock}</span>`}</button>`; }).join('');
+    return `<button type="button" class="card cell${id === pick ? ' sel' : ''}${own ? '' : ' lock'}" data-a="pick" data-id="${id}">${mark(id)}${ic(id, 1)}<b>${esc(nameOf(id))}</b>${id === now ? `<em>${U.equipped}</em>` : other ? `<em class="o">${slotWord(other)}</em>` : ''}${own ? '' : `<span class="lk">${GY.lock}</span>`}</button>`; }).join('');
   const foot = pick ? pickBar(k, pick, now) : '';
-  return `<div class="curbar card">${ic(now)}<span class="gl2">${U.equipped}</span><b>${now ? esc(nameOf(now)) : U.empty}</b></div>${tabs}<div class="grid g3 scroll">${cells}</div>${foot}`;
+  return `<div class="curbar card">${ic(now)}<span class="gl2">${U.equipped}</span><b>${now ? esc(nameOf(now)) : U.empty}</b></div>${tabs}<div class="grid g3 scroll">${cells||emptyKit}</div>${foot}`;
 }
 function pickBar(k, id, now) {
-  const own = !!SAVE.own[id], d = diffOf(k, id);
+  const own = !!SAVE.own[id];
   const btn = !own ? `<button type="button" class="glass" data-a="toshop" data-id="${id}">${fill(U.toShop, { s: WORDS.shop[shopOf(id)] })}</button>`
     : id === now ? (removable(k) ? `<button type="button" class="glass" data-a="off">${U.remove}</button>` : `<button type="button" class="gold off" disabled>${U.equipped}</button>`)
     : `<button type="button" class="gold" data-a="equip" data-id="${id}">${U.doEquip}</button>`;
   return `<div class="pnl pick"><div class="dh"><span class="ibox">${iconSpin(id, dataOf(id).fx)}</span><span class="nt"><b>${esc(nameOf(id))}</b><small>${esc(tagOf(id))}</small>
-    ${own ? (id !== now && d.length ? `<span class="diff">${diffHtml(d)}</span>` : '') : `<small class="lkm">${GY.lock}${fill(U.lockedAt, { s: WORDS.shop[shopOf(id)] })}</small>`}</span></div>
+    ${comparison(k,id)}</span>${starButton(id)}</div>
     <div class="drow"><button type="button" class="glass" data-a="see" data-id="${id}">${holesOf(UI.slot).length ? U.custom : U.see}</button>${btn}</div></div>`;
 }
 
@@ -60,7 +62,7 @@ export function detPage() {
   for(const l of starLines(id,SAVE))rows.push(['',l]);
   for (const l of lines(d.fx)) rows.push(['', l]);
   for (const l of needNotes(d.fx, calc(SAVE))) rows.push(['', '※ ' + l]);   // 条件が たりない 効果
-  const diff = own && id !== now ? diffOf(k, id) : [];
+  const diff = id !== now ? comparison(k,id,true) : '';
   const hs = gearSlot ? holesOf(k) : [];
   const cus = hs.length ? `<div class="lb"><b>${U.custom}</b><i></i></div><div class="cus2">${hs.map((h, i) => { const c = SAVE.custom[h]; return `<button type="button" class="card cslot" data-a="cus" data-k="${k}" data-h="${i}">${c ? iconImg(c) : `<span class="pl">${GY.plus}</span>`}<b>${c ? esc(nameOf(c)) : U.unset}</b></button>`; }).join('')}</div>` : '';
   const btn = !own ? `<button type="button" class="gold" data-a="toshop" data-id="${id}">${fill(U.toShop, { s: WORDS.shop[shopOf(id)] })}</button>`
@@ -70,7 +72,7 @@ export function detPage() {
       <div class="dh"><span class="ibox">${iconSpin(id, d.fx)}</span><span class="nt"><b>${esc(nameOf(id))}</b><small>${esc(tagOf(id))}</small></span></div>
       ${cus}
       <div class="rows">${rows.map(([a, b]) => `<div class="rw">${a ? `<span>${esc(a)}</span><b>${esc(b)}</b>` : `<p>${esc(b)}</p>`}</div>`).join('')}</div>
-      ${diff.length ? `<div class="cmp"><span>${U.cmp}</span><span class="diff">${diffHtml(diff)}</span></div>` : ''}
+      ${diff}
       <div class="drow1">${btn}</div>
     </div>`;
 }
@@ -79,20 +81,21 @@ export function detPage() {
 export function cusPage() {
   const k = UI.slot, gid = cur(k), hs = holesOf(k), h = hs[UI.hole] ?? hs[0], here = SAVE.custom[h];
   const slots = hs.map((hh, i) => { const c = SAVE.custom[hh]; return `<button type="button" class="card cslot${i === UI.hole ? ' sel' : ''}" data-a="hole" data-h="${i}">${c ? iconImg(c) : `<span class="pl">${GY.plus}</span>`}<b>${c ? esc(nameOf(c)) : U.unset}</b>${c ? GY.redo : ''}</button>`; }).join('');
-  const cells = listFor('custom').map(id => { const own = !!SAVE.own[id], at = SAVE.custom.indexOf(id);
-    const mark = at === h ? `<span class="ck">${GY.check}</span>` : at >= 0 ? `<em class="o">${slotWord(HOLE_OWNER[at])}</em>` : '';
-    return `<button type="button" class="card cell sm${UI.cpick === id ? ' sel' : ''}${own ? '' : ' lock'}" data-a="cpick" data-id="${id}">${iconImg(id)}<b>${esc(nameOf(id))}</b>${mark}${own ? '' : `<span class="lk">${GY.lock}</span>`}</button>`; }).join('');
+  const ids=ownedList(listFor('custom'));
+  const cells = ids.map(id => { const own = !!SAVE.own[id], at = SAVE.custom.indexOf(id);
+    const placement = at === h ? `<span class="ck">${GY.check}</span>` : at >= 0 ? `<em class="o">${slotWord(HOLE_OWNER[at])}</em>` : '';
+    return `<button type="button" class="card cell sm${UI.cpick === id ? ' sel' : ''}${own ? '' : ' lock'}" data-a="cpick" data-id="${id}">${mark(id)}${iconImg(id)}<b>${esc(nameOf(id))}</b>${placement}${own ? '' : `<span class="lk">${GY.lock}</span>`}</button>`; }).join('');
   let foot;
-  if (UI.cpick && listFor('custom').includes(UI.cpick)) {
+  if (UI.cpick && ids.includes(UI.cpick)) {
     const id = UI.cpick, own = !!SAVE.own[id], on = id === here;
     const btn = !own ? `<button type="button" class="gold" data-a="toshop" data-id="${id}">${fill(U.toShop, { s: WORDS.shop.jeweler })}</button>`
       : on ? `<button type="button" class="glass" data-a="coff">${U.remove}</button>` : `<button type="button" class="gold" data-a="cset" data-id="${id}">${U.set}</button>`;
-    foot = `<div class="dh"><span class="ibox">${iconSpin(id, null)}</span><span class="nt"><b>${esc(nameOf(id))}</b>${lines(CUSTOMS[id].fx).map(l => `<small>${esc(l)}</small>`).join('')}</span></div><div class="drow1">${btn}</div>`;
+    foot = `<div class="dh"><span class="ibox">${iconSpin(id, null)}</span><span class="nt"><b>${esc(nameOf(id))}</b>${lines(CUSTOMS[id].fx).map(l => `<small>${esc(l)}</small>`).join('')}${comparison('hole'+h,id)}</span>${starButton(id)}</div><div class="drow1">${btn}</div>`;
   } else {
     const fxs = hs.map(hh => SAVE.custom[hh]).filter(Boolean);
     foot = `<div class="lb"><b>${U.fxT}</b><i></i></div>${fxs.length ? fxs.map(c => `<div class="fxr">${iconImg(c)}<b>${esc(nameOf(c))}</b><span>${esc(lines(CUSTOMS[c].fx).join(' / '))}</span></div>`).join('') : `<p class="st">${U.unset}</p>`}
       <p class="whole">${gid ? U.whole : slotWord(k) + '：' + U.empty}</p><div class="drow1"><button type="button" class="gold" data-a="back">${U.done}</button></div>`;
   }
   return `<div class="ctop"><span class="bigic">${gid ? iconSpin(gid, dataOf(gid).fx, 'ic huge') : '<span class="ic huge none"></span>'}</span><b>${gid ? esc(nameOf(gid)) : slotWord(k)}</b></div>
-    <div class="cus2">${slots}</div><div class="lb"><b>${U.common}</b><i></i></div><div class="grid g3 scroll">${cells}</div><div class="pnl pick">${foot}</div>`;
+    <div class="cus2">${slots}</div><div class="lb"><b>${U.common}</b><i></i></div><div class="grid g3 scroll">${cells||emptyKit}</div><div class="pnl pick">${foot}</div>`;
 }

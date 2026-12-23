@@ -7,3 +7,71 @@
 .syTabs{display:flex;gap:4px;flex:none;flex-wrap:wrap}
 #base .syTabs button{flex:1;white-space:nowrap;padding:8px 4px;font-size:12px;border:1px solid var(--bd);border-radius:9px;color:var(--iv);background:#241f2bcc}
 #base .syTabs button[aria-pressed=true]{color:#34251d;background:var(--gd2)}
+/* 金の星は追跡中、緑の点は解放可能。店頭と装備で同じ印を使う。 */
+#base .abtn{grid-template-columns:minmax(0,1fr) 50px;gap:9px}
+#base .kitStar,#base .kitShelf{color:var(--gd2);font-size:23px!important;padding:0;min-width:40px;justify-content:center;position:relative}
+#base .pick .kitStar{width:42px;height:44px;flex:none}
+#base .kitStar[aria-pressed=true],#base .kitFilter[aria-pressed=true]{background:linear-gradient(120deg,#d6a568,#fff0bf,#dfb16e);color:#30232a}
+#base .kitFilter{padding:0 8px;white-space:nowrap;min-height:40px}
+#base .kitShelf{font-size:18px!important;min-height:40px}
+.kitShelf b{position:absolute;right:-3px;top:-5px;font:bold 11px/16px sans-serif;background:#92f4c6;border-radius:9px;padding:0 4px;color:#182936}
+#base .awear small{margin-left:10px;color:var(--gd2);font-size:12px}
+#base .awear:disabled{color:var(--gd2)}
+.kp .face{position:relative}
+.kitMark,.kitNew{position:absolute;left:3px;top:3px;font:900 15px/18px sans-serif;color:#ffdc78;text-shadow:0 1px 3px #221c28;z-index:1;pointer-events:none}
+.kitNew{top:auto;bottom:3px;font-size:11px;line-height:16px;background:#392e3a;padding:0 4px;border-radius:5px}
+#base .kitEmpty{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;color:var(--iv2);font-size:14px}
+.shop .kitEmpty{grid-row:2/-1}
+#base .kitLine,#base .kitSlot{display:flex;align-items:center;text-align:left;gap:8px;padding:10px;min-height:54px;font-size:14px;flex:none;flex-wrap:wrap}
+.kitLine .ic,.kitSlot .ic{width:30px;height:30px}
+.kitLine small,.kitSlot b{color:var(--gd2)}
+.kitLine small{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.kitLine small span{display:inline-flex;align-items:center}
+.kitLine small .ic{width:21px;height:21px}
+#base .kitCompare{background:none;color:var(--iv2);border:0;display:flex;align-items:center;gap:2px 7px;padding:3px 0;min-height:30px;font-weight:800;font-size:12px;line-height:1.35;text-align:left}
+#base .kitCompare>span{white-space:nowrap}
+#base .kitPlus{color:var(--gd2)}
+#base .kitAll{width:100%;gap:7px 14px;line-height:1.65}
+#base[data-p=chg] #bX,#base[data-p=cus] #bX{gap:5px}
+@media(max-width:380px){
+ #base:is([data-p=shop],[data-p=chg],[data-p=cus]) .bh{gap:4px}
+ #base:is([data-p=shop],[data-p=chg],[data-p=cus]) .bh .vl,#base[data-p=shop] .mini .ic{display:none}
+ #base:is([data-p=shop],[data-p=chg],[data-p=cus]) #bTitle{font-size:16px;letter-spacing:0;white-space:nowrap}
+ #base .kitFilter{padding:0 5px;font-size:11px!important}
+}
+#base .syCard{padding:0 12px;line-height:1.55;border-radius:8px}
+.syCard summary{display:flex;align-items:center;gap:9px;min-height:48px;list-style:none}
+.syCard summary::-webkit-details-marker{display:none}
+.syCard summary:after{content:"›";font-size:20px;color:var(--iv2)}
+.syCard[open] summary:after{transform:rotate(90deg)}
+.syCard summary b{color:var(--iv);font-size:14px}
+.syCard summary span{margin-left:auto;display:flex;gap:4px}
+.syCard summary i{width:7px;height:7px;transform:rotate(45deg);border:1px solid #d9ccb299}
+.syCard summary i.lit{background:var(--gd2);border-color:var(--gd2)}
+.syCard summary em{font-style:normal;font-size:12px;color:var(--iv2);white-space:nowrap}
+#base .syCard.lit{border-color:#cfaa67;background:linear-gradient(110deg,#534030,#292532)}
+.syCard.lit summary :is(b,em){color:var(--gd2)}
+.syCard[open] p{margin:0 0 8px;border-top:1px solid var(--bd);padding-top:8px}
+.syCard[open] div{margin:5px 0}
+.syCard[open] small{margin:8px 0;color:var(--iv2)}
+#base .cell:not(.lock)>.kitMark{left:auto;right:3px;top:2px;font-size:13px}
+#base .cell:has(.ck)>.kitMark{right:auto;left:3px}
+#base .acell .can{background:#9af1bf;box-shadow:0 0 8px #81ffc882}
+.kitPreview{display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--bd);border-radius:9px;background:#16182455;font-size:14px;overflow:auto}
+.kitPreview>div{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--iv)}
+.kitPreview .ic{width:27px;height:27px}
+.kitPreview .kitCompare{justify-content:center}
+@media(max-width:355px){
+ #base .kitPreview{font-size:12px}
+ #base .awear{font-size:14px;letter-spacing:0;padding:0 4px}
+ #base .awear small{margin-left:5px;font-size:11px}
+ #base .pick .dh{gap:7px}
+ #base .pick .nt b{font-size:16px}
+}
+@media(max-height:640px) and (orientation:portrait){
+ #base .pnl.shop.at{height:calc(70dvh + 12px);grid-template-rows:38px minmax(58px,1fr) minmax(100px,1.8fr) 78px 48px;gap:5px;padding-block:7px max(7px,env(safe-area-inset-bottom,0px))}
+ #base .sst.at{min-height:78px}
+ #base .afoot{gap:2px}
+ #base .ainfo h3{font-size:16px}
+ #base .ainfo .atip{font-size:11px}
+}
