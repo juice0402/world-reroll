@@ -4,7 +4,7 @@ import { GUIDE, TITLES } from './data/guide.js';
 import { trophies } from './data/crown.js';
 import { KING, relics } from './data/legend.js';
 import { BOSS_IDS, RESO } from './data/bosses.js';
-import { readRecord, writeRecord } from './saveFix.js';
+import { protectRecord, readRecord, writeRecord } from './saveFix.js';
 
 export const key = 'world-reroll.guide.v1';
 const demo = typeof location !== 'undefined' && new URLSearchParams(location.search).has('scene');
@@ -13,7 +13,7 @@ const book = {foes:{},mats:{},returns:0,distance:0,best:0,equipped:'',fresh:[]};
 let run = {}, recent = [], transient = false;
 function write() {
   if (demo) return;
-  try { transient=!writeRecord(key,book); }
+  try { transient=!writeRecord(key,book,write); }
   catch { transient=true; }
 }
 export const notSaved = () => transient;
@@ -27,7 +27,13 @@ export function reachRoll(roll) {
 }
 export function loadGuide(save) {
   let data;
-  if (!demo) try { data = JSON.parse(readRecord(key)); } catch { transient=true; }
+  if (!demo) try {
+    const raw=readRecord(key);
+    data=JSON.parse(raw);
+    if (raw!==null && (!data || typeof data!=='object' || Array.isArray(data))) {
+      protectRecord(key); transient=true; data=null;
+    }
+  } catch { protectRecord(key); transient=true; }
   for (const group of ['foes','mats']) for (const {id} of GUIDE[group]) {
     book[group][id] = count(data?.[group]?.[id]);
     // 以前に集めた分は所持品・直近の冒険から分かる下限だけ引き継ぐ。

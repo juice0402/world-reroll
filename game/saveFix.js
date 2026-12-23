@@ -8,31 +8,59 @@ import { STARTER_SKILLS } from './data/starter.js';
 // 同じ保存先を開いた別の画面が進めたら、古い所持品や図鑑で上書きしない。
 // 2つのキーの読込時・書込成功時の文字列を照合。保存形式に版や端末IDは足さない。
 const loaded = new Map();
-let conflict;
+// 読めない原本は保護。再試行するのは確定済みの現在値だけ（購入案や報酬処理は再実行しない）。
+const protectedKeys=new Set(), unreadable=new Set(), pending=new Map();
+let conflict, status;
+function report() { status?.([...protectedKeys],pending.size,unreadable.size); }
+export function protectRecord(key) {
+  protectedKeys.add(key);
+  pending.delete(key);
+  report();
+}
+export function retryRecords() {
+  for (const retry of [...pending.values()]) retry();
+  return !pending.size;
+}
 export function readRecord(key) {
-  loaded.set(key,null); // 読めなかった後に保存設定が戻っても、既存記録を空扱いしない
-  const text=localStorage.getItem(key);
+  let text;
+  try { text=localStorage.getItem(key) ?? null; }
+  catch (e) { unreadable.add(key); protectRecord(key); throw e; }
+  unreadable.delete(key);
+  protectedKeys.delete(key);
+  pending.delete(key);
   loaded.set(key,text);
   return text;
 }
 function current() {
-  for (const [key,text] of loaded) if (localStorage.getItem(key)!==text) {
+  for (const [key,text] of loaded) if ((localStorage.getItem(key) ?? null)!==text) {
     conflict?.();
     return false;
   }
   return true;
 }
-export function watchRecords(notify) {
+export function watchRecords(notify,onStatus) {
+  status=onStatus;
+  report();
+  window.addEventListener('pagehide',retryRecords);
+  window.addEventListener('visibilitychange',()=>{ if (document.hidden) retryRecords(); });
   conflict=notify;
   const check=()=>{try { current(); } catch { /* 保存不可は各操作で案内 */ }};
   window.addEventListener('storage',e=>{ if (!e.key || loaded.has(e.key)) check(); });
   window.addEventListener('pageshow',check);
 }
-export function writeRecord(key,data) {
-  const text=JSON.stringify(data);
-  if (!current()) return false;
-  localStorage.setItem(key,text);
-  loaded.set(key,text);
+export function writeRecord(key,data,retry) {
+  // 読み取り拒否の間は別タブとの照合ができないため、両方の書き込みを止める。
+  if (unreadable.size || protectedKeys.has(key)) return false;
+  try {
+    const text=JSON.stringify(data);
+    if (!current()) return false;
+    localStorage.setItem(key,text);
+    loaded.set(key,text);
+  } catch {
+    if (retry) { pending.set(key,retry); report(); }
+    return false;
+  }
+  if (pending.delete(key)) report();
   return true;
 }
 

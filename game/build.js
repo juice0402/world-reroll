@@ -34,7 +34,7 @@ import { WEAPONS } from './data/weapons.js';
 import { STARTERS, STARTER_SKILLS } from './data/starter.js';
 import { starEffects } from './legendLink.js';
 import { stars } from './data/legendSets.js';
-import { fixSave, readRecord, writeRecord } from './saveFix.js';
+import { fixSave, protectRecord, readRecord, writeRecord } from './saveFix.js';
 
 // はじめから 持つ 物：武器 6本と カスタム 4つ（12/18 しょーくん「カスタムも 最初から もう少しだけ 選択肢」＝攻め・速さ・守り・足）
 const starterOwn = Object.fromEntries([...STARTERS.map(w => w.id), 'sharp', 'quick', 'wall', 'swift'].map(id => [id, 1]));
@@ -58,14 +58,17 @@ const MEMO = typeof location !== 'undefined' && new URLSearchParams(location.sea
 export function loadSave() {
   if (MEMO) return SAVE;
   try {
-    const s = JSON.parse(readRecord(KEY) || 'null');
-    if (s && s.v === 1) {
+    const raw=readRecord(KEY);
+    if (raw===null) return SAVE;
+    const s=JSON.parse(raw);
+    if (!s || s.v!==1) protectRecord(KEY);
+    else {
       firstVisit = false;
       SAVE = fixSave(s, fresh());   // 形の こわれ・いまは ない 物の id を 手当て（game/saveFix.js）。はじめの 武器は いつも 持って いる
       const fixed = JSON.stringify(SAVE) !== JSON.stringify(s);
       if (fixPts() || fixed) save();
     }
-  } catch (_) { }
+  } catch { protectRecord(KEY); }
   return SAVE;
 }
 // 取った 点が 総数を こえて いたら（12/16 ツリーの 点の 数え方が かわる 前の セーブなど）、こえない 所まで 経験を おぎなう。ただで 点は ふやさない
@@ -76,7 +79,7 @@ function fixPts() {
   if(pointsUsed()>pointsAll()){ SAVE.tree=prune(SAVE.tree,pointsAll());ch=true; }
   return ch;
 }
-function writeSave(data) { if (MEMO) return; try { if (!writeRecord(KEY,data)) return false; } catch (_) { return false; } }
+function writeSave(data) { if (MEMO) return; try { if (!writeRecord(KEY,data,data===SAVE ? save : undefined)) return false; } catch (_) { return false; } }
 export function save() { return writeSave(SAVE); }
 
 // どの 表の 物か
