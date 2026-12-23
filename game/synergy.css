@@ -7,3 +7,160 @@
 .syTabs{display:flex;gap:4px;flex:none;flex-wrap:wrap}
 #base .syTabs button{flex:1;white-space:nowrap;padding:8px 4px;font-size:12px;border:1px solid var(--bd);border-radius:9px;color:var(--iv);background:#241f2bcc}
 #base .syTabs button[aria-pressed=true]{color:#34251d;background:var(--gd2)}
+/* 金の星は追跡中、緑の点は解放可能。店頭と装備で同じ印を使う。 */
+#base .abtn{grid-template-columns:minmax(0,1fr) 50px;gap:9px}
+#base .kitStar,#base .kitShelf{color:var(--gd2);font-size:23px!important;padding:0;min-width:40px;justify-content:center;position:relative}
+#base .pick .kitStar{width:42px;height:44px;flex:none}
+#base .kitStar[aria-pressed=true],#base .kitFilter[aria-pressed=true]{background:linear-gradient(120deg,#d6a568,#fff0bf,#dfb16e);color:#30232a}
+#base .kitFilter{padding:0 8px;white-space:nowrap;min-height:40px}
+#base .kitShelf{font-size:18px!important;min-height:40px}
+.kitShelf b{position:absolute;right:-3px;top:-5px;font:bold 11px/16px sans-serif;background:#92f4c6;border-radius:9px;padding:0 4px;color:#182936}
+#base .awear small{margin-left:10px;color:var(--gd2);font-size:12px}
+#base .awear:disabled{color:var(--gd2)}
+.kp .face{position:relative}
+.kitMark,.kitNew{position:absolute;left:3px;top:3px;font:900 15px/18px sans-serif;color:#ffdc78;text-shadow:0 1px 3px #221c28;z-index:1;pointer-events:none}
+.kitNew{top:auto;bottom:3px;font-size:11px;line-height:16px;background:#392e3a;padding:0 4px;border-radius:5px}
+#base .kitEmpty{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;color:var(--iv2);font-size:14px}
+.shop .kitEmpty{grid-row:2/-1}
+#base .kitLine,#base .kitSlot{display:flex;align-items:center;text-align:left;gap:8px;padding:10px;min-height:54px;font-size:14px;flex:none;flex-wrap:wrap}
+.kitLine .ic,.kitSlot .ic{width:30px;height:30px}
+.kitLine small,.kitSlot b{color:var(--gd2)}
+.kitLine small{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.kitLine small span{display:inline-flex;align-items:center}
+.kitLine small .ic{width:21px;height:21px}
+#base .kitCompare{background:none;color:var(--iv2);border:0;display:flex;align-items:center;gap:2px 7px;padding:3px 0;min-height:30px;font-weight:800;font-size:12px;line-height:1.35;text-align:left}
+#base .kitCompare>span{white-space:nowrap}
+#base .kitPlus{color:var(--gd2)}
+#base .kitAll{width:100%;gap:7px 14px;line-height:1.65}
+#base[data-p=chg] #bX,#base[data-p=cus] #bX{gap:5px}
+@media(max-width:380px){
+ #base:is([data-p=shop],[data-p=chg],[data-p=cus]) .bh{gap:4px}
+ #base:is([data-p=shop],[data-p=chg],[data-p=cus]) .bh .vl,#base[data-p=shop] .mini .ic{display:none}
+ #base:is([data-p=shop],[data-p=chg],[data-p=cus]) #bTitle{font-size:16px;letter-spacing:0;white-space:nowrap}
+ #base .kitFilter{padding:0 5px;font-size:11px!important}
+}
+#base .syCard{padding:0 12px;line-height:1.55;border-radius:8px}
+.syCard summary{display:flex;align-items:center;gap:9px;min-height:48px;list-style:none}
+.syCard summary::-webkit-details-marker{display:none}
+.syCard summary:after{content:"›";font-size:20px;color:var(--iv2)}
+.syCard[open] summary:after{transform:rotate(90deg)}
+.syCard summary b{color:var(--iv);font-size:14px}
+.syCard summary span{margin-left:auto;display:flex;gap:4px}
+.syCard summary i{width:7px;height:7px;transform:rotate(45deg);border:1px solid #d9ccb299}
+.syCard summary i.lit{background:var(--gd2);border-color:var(--gd2)}
+.syCard summary em{font-style:normal;font-size:12px;color:var(--iv2);white-space:nowrap}
+#base .syCard.lit{border-color:#cfaa67;background:linear-gradient(110deg,#534030,#292532)}
+.syCard.lit summary :is(b,em){color:var(--gd2)}
+.syCard[open] p{margin:0 0 8px;border-top:1px solid var(--bd);padding-top:8px}
+.syCard[open] div{margin:5px 0}
+.syCard[open] small{margin:8px 0;color:var(--iv2)}
+#base .cell:not(.lock)>.kitMark{left:auto;right:3px;top:2px;font-size:13px}
+#base .cell:has(.ck)>.kitMark{right:auto;left:3px}
+#base .acell .can{background:#9af1bf;box-shadow:0 0 8px #81ffc882}
+.kitPreview{display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--bd);border-radius:9px;background:#16182455;font-size:14px;overflow:auto}
+.kitPreview>div{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--iv)}
+.kitPreview .ic{width:27px;height:27px}
+.kitPreview .kitCompare{justify-content:center}
+@media(max-width:355px){
+ #base .kitPreview{font-size:12px}
+ #base .awear{font-size:14px;letter-spacing:0;padding:0 4px}
+ #base .awear small{margin-left:5px;font-size:11px}
+ #base .pick .dh{gap:7px}
+ #base .pick .nt b{font-size:16px}
+}
+@media(max-height:640px) and (orientation:portrait){
+ #base .pnl.shop.at{height:calc(70dvh + 12px);grid-template-rows:38px minmax(58px,1fr) minmax(100px,1.8fr) 78px 48px;gap:5px;padding-block:7px max(7px,env(safe-area-inset-bottom,0px))}
+ #base .sst.at{min-height:78px}
+ #base .afoot{gap:2px}
+ #base .ainfo h3{font-size:16px}
+ #base .ainfo .atip{font-size:11px}
+}
+#base[data-p=shop] .bh .mini{min-width:40px;justify-content:center}
+#base .kitCompare{min-height:36px}
+#base .kitPreview{align-items:stretch;justify-content:safe center}
+#base .kitPreview>div{flex:none;flex-wrap:wrap;gap:3px}
+#base .kitLine small span{white-space:nowrap}
+/* 横持ち等の低い窓は拠点側で一括スクロール。板の切り抜き内に最下段まで収める。 */
+@media(max-height:540px){
+ #base[data-p=shop] .pnl.shop.at{
+   height:auto;flex:none;overflow:visible;
+   grid-template-rows:40px 70px 130px 86px 52px;
+   padding-bottom:max(14px,env(safe-area-inset-bottom,0px));
+ }
+}
+
+/* 星図は表示中の系統だけを描く。光と星は静止背景。 */
+.stTree{display:flex;flex:1;min-height:0;flex-direction:column;gap:6px}
+.stTabs,.stBar,.stActions{display:flex;gap:5px}
+#base .stTabs button{flex:1;min-width:0;background:#202333eb;color:var(--tone);border:1px solid #ffffff38;border-radius:10px;padding:4px 0;display:grid;justify-items:center;font-size:13px}
+#base .stTabs button[aria-pressed=true]{border-color:var(--tone);background:#383748;box-shadow:inset 0 -3px var(--tone)}
+.stTabs button{position:relative;align-content:center;gap:2px;min-height:44px}
+.stTabs i{position:absolute;right:3px;top:2px;color:#ffda8f;font:10px sans-serif}
+.stMeter{display:block;width:72%;height:3px;background:#ffffff1a;border-radius:2px;overflow:hidden}
+.stMeter span{display:block;height:100%;background:var(--tone)}
+.stTabs .ic{width:25px;height:25px}
+.stBar{align-items:center;justify-content:space-between;font-size:12px;padding-left:6px;text-shadow:0 1px 3px #000}
+.stBar b{color:#ffe4a8}
+#base .stBar button{padding:6px 12px;font-size:12px}
+#bpage .stView{margin:0;padding:0;border-radius:15px;border:1px solid #e6ce9d66;touch-action:pan-x pan-y;overscroll-behavior:contain;background:#141929}
+.stMap{--size:clamp(44px,5.1dvh,50px);position:relative;height:100%;min-height:452px;isolation:isolate;background:radial-gradient(1px 1px at 20% 27%,#ffebb6aa,transparent) 0 0/59px 43px,radial-gradient(1.5px 1.5px at 78% 81%,#c3def98c,transparent) 0 0/83px 77px,radial-gradient(ellipse at 50% 60%,#303750,transparent 77%),#121828}
+.stMap.zoom{width:145%;height:145%;min-height:670px;--size:60px}
+.stMap svg{position:absolute;inset:0;width:100%;height:100%;fill:none;pointer-events:none}
+.stMap path{stroke:#555e74;stroke-width:2;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.stMap path.next{stroke:var(--tone)}
+.stMap path.lit{stroke:#ffdc86;stroke-dasharray:none;stroke-width:3}
+#base .stNode{display:grid;place-items:center;position:absolute;left:var(--x);top:var(--y);translate:-50% -50%;width:var(--size);height:var(--size);padding:0;border-radius:50%;background:linear-gradient(#343b54,#1d2131);border:1.5px solid #747e93;box-shadow:0 2px 5px #0006;color:#f8e7bb}
+.stNode .ic{width:73%;height:auto;opacity:.56}
+#base .stNode.art{border-radius:29%}
+#base .stNode.crown{width:calc(var(--size)*1.24);height:calc(var(--size)*1.24);outline:1px solid #bba373;outline-offset:3px}
+.stNode.crown:before{content:'◆';position:absolute;top:-11px;background:#202333;font-size:11px;color:#ffe1a4}
+.stNode.crown b{position:absolute;top:calc(100% + 6px);white-space:nowrap;font-size:12px;letter-spacing:.06em}
+#base .stNode.next{border-color:var(--tone);box-shadow:inset 0 0 10px #fff2}
+#base .stNode.lit{border-color:#ffe4a1;background:linear-gradient(#815535,#462e2b);box-shadow:0 0 11px #ffc36a66,inset 0 0 6px #ffc36a66}
+#base .stNode.focus{outline:2px solid white;outline-offset:4px;box-shadow:0 0 18px var(--tone)}
+.stNode:is(.next,.lit,.focus) .ic{opacity:1}
+.stNode i{position:absolute;right:-4px;bottom:-3px;font:900 11px/15px sans-serif;width:15px;border-radius:50%;background:#ffe29d;color:#563610}
+.stPair{text-align:center;color:#fce2a3;font-weight:700;font-size:12px}
+.stDetail{padding:10px 12px;background:linear-gradient(125deg,#363745,#202431);border:1px solid #d9c59b69;border-radius:13px}
+.stDetail strong{color:var(--tone);font-size:17px}
+.stDetail small{float:right;font-size:12px;line-height:24px}
+.stText{line-break:strict;text-wrap:pretty;font-size:13px;line-height:1.42;min-height:2.84em;margin:3px 0}
+#base .stActions button{font-size:14px;min-height:43px;flex:1;letter-spacing:.03em;padding:0}
+#base .stActions .gold{flex:1.45}
+@media(max-height:700px){
+ .stTree{gap:3px}.stTabs .ic{display:none}.stDetail{padding:5px 8px}
+}
+.stText span{white-space:nowrap;color:#d6cfc8}
+.stDetail .glass:disabled{opacity:.52}
+#base .stBar button{min-height:36px}
+#base .stActions [data-a=star-guide]{background:#3e4353;color:#fff1cb!important;border-color:#e7ca88}
+#base .stActions [data-a=star-guide]:before{opacity:.2}
+#base[data-p=tree] #bTitle{font-size:clamp(16px,5.4vw,23px);letter-spacing:.07em}
+#base[data-p=tree] .bh{gap:7px}
+#base[data-p=tree] .ptx{letter-spacing:0;gap:5px}
+@media(max-width:360px){
+ #base[data-p=tree] .vl{display:none}
+ .stTabs{gap:4px}
+ .stTabs i{font-size:8px;right:2px}
+ .stDetail strong{font-size:15px}
+}
+/* 横長のスマホは操作部を右に固定。星図と結線を同じ座標で転置する。 */
+@media(min-width:540px) and (max-height:590px) and (orientation:landscape){
+ #base[data-p=tree]{padding: max(4px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right),calc(50% - 530px)) max(5px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left),calc(50% - 530px));gap:7px}
+ .stTree{display:grid;grid-template-columns:minmax(0,1fr) clamp(244px,34vw,324px);grid-template-rows:auto auto minmax(18px,1fr) auto;gap:5px 9px}
+ #bpage .stView{grid-area:1/1/5/2;min-height:0}
+ .stTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+ #base .stTabs button{min-height:38px;padding:2px}
+ .stPair{align-self:center}
+ .stDetail{padding:6px 8px}
+ .stDetail strong{font-size:15px}
+ .stText{font-size:12px;line-height:1.4;margin:2px 0}
+ #base .stActions button{font-size:13px}
+ #base .stBar button{min-height:32px}
+}
+@media(min-width:740px) and (max-height:590px) and (orientation:landscape){
+ .stMap{min-height:244px;--size:42px}
+ .stMap.zoom{min-height:356px}
+ .stMap g{transform:matrix(0,1,1,0,0,0);transform-origin:0 0}
+ #base .stNode{left:var(--y);top:var(--x)}
+}

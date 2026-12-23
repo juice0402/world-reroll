@@ -1,7 +1,6 @@
 import { BALANCE as B } from './tune.js';
-// 共通の スキルツリー（武器と 関係なし・固定の 職なし）。5本の 道を 下から 上へ。下の 点を 取ると 上が 取れる
-// pt：いる ポイント（なければ 1）。名前と 説明は 効果から 自動で（data/words.js の 道の 名前だけ）
-// 振り直しは いつでも 無料
+import { GROW, ROOTS, EXPLORE, BRANCHES, DUETS } from "./tree/tune.js";
+// 旧20点のID・効果・価格・前提は維持。
 export const TREE = [
   { id: 'atk', nodes: [
     { id: 'a1', fx: [{ t: 'add', s: 'atk', v: 3 }] },
@@ -34,5 +33,41 @@ export const TREE = [
     { id: 'o4', pt: 2, fx: [{ t: 'add', s: 'pierce', v: 1 }, { t: 'add', s: 'split', v: 1 }] },
   ] },
 ];
-export const NODES = {};
-for (const p of TREE) p.nodes.forEach((n, i) => { NODES[n.id] = Object.assign(n, { path: p.id, i, pt: n.pt || 1 }); });
+TREE.push({id:'seek',nodes:EXPLORE.map((n,i)=>({...n,id:'e'+(i+1),pt:i===3?2:1}))});
+TREE.sort((a,b)=>Object.keys(BRANCHES).indexOf(a.id)-Object.keys(BRANCHES).indexOf(b.id));
+export const NODES=Object.create(null);
+const edges=[[],[0],[0],[1,2],[3],[4],[4],[5,6]];
+for(const p of TREE){
+  const nodes=p.nodes;
+  nodes.forEach((n,i)=>Object.assign(n,{icon:n.id,name:ROOTS[p.id]?.[i],...n,prev:i?[nodes[i-1].id]:[]}));
+  BRANCHES[p.id].forEach((n,k)=>{
+    const j=k%8, prefix='tree_'+p.id+(k<8?'L':'R');
+    const prev=j?edges[j].map(t=>prefix+t):[nodes[3].id];
+    nodes.push({...n,id:prefix+j,prev,crown:j===7,special:[3,5,6].includes(j),pt:j===7?GROW.cost:1});
+  });
+  nodes.forEach((n,i)=>NODES[n.id]=Object.assign(n,{path:p.id,i,pt:n.pt||1}));
+}
+export const crowns=t=>Object.keys(t).filter(id=>t[id]&&NODES[id]?.crown).map(id=>NODES[id].path);
+export function allowed(n,t,paths=crowns(t)){
+  return (!n.prev.length||n.prev.some(id=>t[id])) &&
+    (!n.crown||(!paths.includes(n.path)&&paths.length<GROW.crowns));
+}
+// 親から子へ一度だけ走査。もう片方から届く枝は外さない。
+export function prune(t={},limit=Infinity){
+  const out={}, paths=[];
+  for(const p of TREE)for(const n of p.nodes){
+    if(!t[n.id]||n.pt>limit||!allowed(n,out,paths))continue;
+    out[n.id]=1;
+    limit-=n.pt;
+    if(n.crown)paths.push(n.path);
+  }
+  return Object.fromEntries(Object.keys(t).filter(id=>out[id]).map(id=>[id,1]));
+}
+export function duet(t){
+  const paths=crowns(t);
+  if(paths.length!==2)return null;
+  const pair=DUETS[paths.join('_')]||DUETS[paths.reverse().join('_')];
+  if(!pair)return null;
+  const [name,s,v]=pair;
+  return {name,fx:[{t:'add',s,v}]};
+}

@@ -1,5 +1,5 @@
 // 装備の状態だけを複写。所持品・経験・設定は決して巻き戻さない。
-import { TREE, NODES } from './data/tree.js';
+import { TREE, NODES, prune } from './data/tree.js';
 import { WORDS, nameOf } from './data/words.js';
 export const slots=[0,1,2];
 export function snapshot({gear,custom,skills,special,tree}){
@@ -11,10 +11,11 @@ export function restorePreset(s,i,points){
   if(!slots.includes(i)||!p)return 'pLocked';
   const ids=[p.gear.weapon,p.gear.armor,...p.gear.acc,...p.custom,...p.skills,p.special];
   if(ids.some(id=>id&&!s.own[id]))return 'pLocked';
+  const valid=prune(p.tree);
   let cost=0;
   for(const id of Object.keys(p.tree)){
     const n=NODES[id];
-    if(!n||n.i&&!p.tree[TREE.find(t=>t.id===n.path).nodes[n.i-1].id])return 'pLocked';
+    if(!n||!valid[id])return 'pLocked';
     cost+=n.pt;
   }
   if(cost>points)return 'pPts';
