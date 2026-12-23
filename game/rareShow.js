@@ -136,10 +136,14 @@ export function track(e) {
     el.far=far; el.className='foeName '+el.kind+(far?' far':'');
     el.textContent=far?'➤':el.caption;
   }
-  const px=Math.round(far?w/2+dx/scale:Math.max(w*.21,Math.min(w*.79,x)));
+  const px=Math.round(far?w/2+dx/scale:x);
   const py=Math.round(far?h/2+dy/scale:nameTop(e,h,y));
   const rot=far?Math.round(Math.atan2(dy,dx)*180/Math.PI):0;
-  if(el.px===px && el.py===py && el.rot===rot) return;
+  if(el.px===px && el.py===py && el.rot===rot && el.width===w && el.arrow===far) return;
+  el.width=w; el.arrow=far;
   el.px=px; el.py=py; el.rot=rot;
-  el.style.transform='translate('+px+'px,'+py+'px) rotate('+rot+'deg)';
+  // 札自身の実幅で端だけを制限。端末幅の一定割合で頭から離さない。
+  el.style.transform=far
+    ? `translate(${px}px,${py}px) translate(-50%,-50%) rotate(${rot}deg)`
+    : `translate(clamp(4px, ${px}px - 50%, ${w-4}px - 100%), calc(${py}px - 100%))`;
 }

@@ -7,7 +7,7 @@ import { WORDS } from './data/words.js';
 import { sideDim } from './field.js';
 import { choose } from './roll.js';
 import { iconURL } from './icons.js';
-import { mountLock, updLock, resetLock } from './rollLock.js';
+import { mountLock, updLock, resetLock, canVote } from './rollLock.js';
 import { SEAL } from './data/tune.js';
 import { ctx } from './state.js';
 
@@ -61,7 +61,7 @@ export const signsMoving = () => S.some(s => !s.out && (Math.abs(s.vy) > 30 || M
 export function updSigns(dt,w,h) {
   if (!tm) return;
   dt = Math.min(dt, .05);
-  const R = ctx.R, show = R?.phase === 'warn' && !ctx.P.down, timed = show || R?.phase === 'escape';
+  const R = ctx.R, show = canVote(R), timed = show || R?.phase === 'escape';
   updLock(R,dt,w,h);
   if (!timed && !key && !$('signs').classList.contains('on')) return;
   const quiet = $('app').classList.contains('uiQuiet');
