@@ -85,7 +85,8 @@ export function pageMotion(name, changed, back, action) {
   if (name === 'home') { home(page); return; }
   homeAt = null;
   const dir = back ? -1 : 1;
-  appear($('bTitle'),dir*15,0,M.page);
+  // リザルトと初回装備選択では見出しの親が非表示。
+  if (name !== 'res' && name !== 'starter') appear($('bTitle'),dir*15,0,M.page);
   // #st3d はカメラ位置の基準。動かすのは手前の表示だけ
   for (const el of page.children) {
     if (el.id === 'st3d') continue;
