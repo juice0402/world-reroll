@@ -22,12 +22,16 @@ PROBE = """async () => {
     check(t===backdrop(innerWidth,innerHeight,level),'cache '+level);
     bg[level]=hash(t.image);
   }
-  const icons=['ironSword','shortBow','oakStaff','ironHammer','leaf','frost'];
-  const iconSizes=icons.map(id=>{
-    const url=iconURL(id);
-    check(url.startsWith('data:image/png')&&url===iconURL(id),'icon '+id);
-    return url.length;
-  });
+  const {still}=await import('./game/iconFiles.js');
+  const icons=Object.keys(still);
+  for(const id of ['ironSword','shortBow','oakStaff','ironHammer','leaf','frost','gleaf','world:home'])check(icons.includes(id),id);
+  await Promise.all(icons.map(async id=>{
+    const url=iconURL(id), im=new Image();
+    check(url.endsWith('/assets/icons/'+still[id])&&url===iconURL(id),'icon '+id);
+    im.src=url;await im.decode();
+    check(im.naturalWidth===160&&im.naturalHeight===160,id);
+  }));
+  const iconCount=icons.length;
   const fields=[];
   for(let i=0;i<3;i++){
     const start=performance.now();
@@ -45,7 +49,7 @@ PROBE = """async () => {
     check(!left&&__ctx.mode==='base'&&__SAVE.last.ok,'return');
     fields.push({ms,scratch,left});
   }
-  return {bg,times,iconSizes,fields};
+  return {bg,times,iconCount,fields};
 }"""
 
 def run():

@@ -112,51 +112,23 @@ function init() {
   cam = new T.PerspectiveCamera(60, 1, .5, 600);
 }
 
-// ぼかして 描く：自分で 箱ぼかしを 3回（どの ブラウザでも 同じ 見た目・canvas の filter は 使わない）
-function boxBlur(d, w, h, r, t, acc) {
-  const n = r * 2 + 1, W = w * 4, last = w - 1, bottom = h - 1;
-  // 横：行ごとに（はしは はしの 色を のばす）
-  for (let j = 0; j < h; j++) {
-    const row = j * W;
-    for (let c = 0; c < 3; c++) {
-      const o = row + c; let acc = 0;
-      for (let k = -r; k <= r; k++) acc += d[o + Math.min(last, Math.max(0, k)) * 4];
-      for (let i = 0; i < w; i++) { t[o + i * 4] = acc / n; acc += d[o + Math.min(last, i + r + 1) * 4] - d[o + Math.max(0, i - r) * 4]; }
-    }
+// 朝と同じ縮小ぼかしを各層に適用。段階的に縮め、細い輪郭のちらつきを抑える。
+// 何度も GPU から画素を読み戻さず、小さい作業面を交互に使う。
+function blurDraw(o, src, w, h, scale, work) {
+  let image = src;
+  for (let d = 1, i = 0; d < scale; i++) {
+    d = Math.min(scale, d * 2);
+    const cv = work[i % 2] ??= document.createElement('canvas');
+    cv.width = Math.ceil(w / d); cv.height = Math.ceil(h / d);
+    cv.getContext('2d').drawImage(image, 0, 0, cv.width, cv.height);
+    image = cv;
   }
-  // たて：列ごとの 合計を 持って、行の 順に 進む（たてに とぶと おそい。起動の ときに 100万点を 3回 通る）
-  acc.fill(0);
-  for (let k = -r; k <= r; k++) { const row = Math.min(bottom, Math.max(0, k)) * W; for (let x = 0; x < W; x++) acc[x] += t[row + x]; }
-  for (let i = 0; i < h; i++) {
-    const row = i * W, add = Math.min(bottom, i + r + 1) * W, sub = Math.max(0, i - r) * W;
-    for (let x = 0; x < W; x += 4) {
-      d[row + x] = acc[x] / n; d[row + x + 1] = acc[x + 1] / n; d[row + x + 2] = acc[x + 2] / n; d[row + x + 3] = 255;
-      acc[x] += t[add + x] - t[sub + x]; acc[x + 1] += t[add + x + 1] - t[sub + x + 1]; acc[x + 2] += t[add + x + 2] - t[sub + x + 2];
-    }
-  }
-}
-function blurDraw(o, src, bw, bh, px, scratch) {
-  o.drawImage(src, 0, 0, bw, bh);
-  const r = Math.round(px); if (r < 1) return;
-  const im = o.getImageData(0, 0, bw, bh);
-  for (let k = 0; k < 3; k++) boxBlur(im.data, bw, bh, r, scratch.rgb, scratch.acc);
-  o.putImageData(im, 0, 0);
-}
-
-// 朝の 大きい 絵の うっすら ぼかし：半分に ちぢめて 戻す（点を 読み出さない・100万点の 箱ぼかしを しない）
-let HALF = null;
-function softDraw(o, src, bw, bh) {
-  const hw = Math.ceil(bw / 2), hh = Math.ceil(bh / 2);
-  if (!HALF) HALF = document.createElement('canvas');
-  HALF.width = hw; HALF.height = hh;
-  HALF.getContext('2d').drawImage(src, 0, 0, hw, hh);
-  o.drawImage(HALF, 0, 0, hw, hh, 0, 0, bw, bh);
-  HALF.width = HALF.height = 1;
+  o.drawImage(image, 0, 0, w, h);
 }
 
 // 景色を 撮って ぼかした 絵（w・h は 画面の 点）
 // level：soft（ホーム・出撃：遠くほど ぼける 被写界深度）／deep（装備・お店：しっかり ぼかす）／dusk（成績：夕方の 色）
-const BLUR = { morning:[1,0,0], soft: [2, 1, 0], deep: [3, 3, 4] };
+const BLUR = { morning:[2,0,0], soft: [5, 3, 0], deep: [7, 7, 9] };
 export function backdrop(w, h, level) {
   w = Math.max(64, Math.round(w)); h = Math.max(64, Math.round(h));
   const key = w + 'x' + h + level;
@@ -188,25 +160,22 @@ export function backdrop(w, h, level) {
   const out = document.createElement('canvas'); out.width = bw; out.height = bh; const o = out.getContext('2d');
   // 遠い 層から 順に 撮る：前の 層を ぼかした 絵を うしろに して 次の 層を 重ね、また ぼかす（遠い 層ほど 何度も ぼける）
   // ぼかさない 層は 次の 層と いっしょに 1回で 撮る（朝は 遠景 → 中景＋近景 の 2回）
-  const px = BLUR[level]; let scratch = null;
+  const scale = BLUR[level], work = [];
   const back = new T.CanvasTexture(out); back.colorSpace = T.SRGBColorSpace;
   try {
     for (let k = 0; k < 3; k++) {
-      let e = k; while (e < 2 && px[e] === 0) e++;
+      let e = k; while (e < 2 && scale[e] === 0) e++;
       LAYERS.forEach((g, j) => { g.visible = j >= k && j <= e; });
       scene.background = k ? back : scene.userData.sky;
       if (k) back.needsUpdate = true;
       R.render(scene, cam);
-      if (morning && px[e] === 1) softDraw(o, R.domElement, bw, bh);
-      else {
-        if (px[e] >= 1 && !scratch) scratch = { rgb: new Uint8ClampedArray(bw * bh * 4), acc: new Int32Array(bw * 4) };   // 作業の 入れ物は 全層で 1つ
-        blurDraw(o, R.domElement, bw, bh, px[e], scratch);
-      }
+      blurDraw(o, R.domElement, bw, bh, scale[e], work);
       k = e;
     }
   } finally {
     scene.background = scene.userData.sky;
     back.dispose();
+    for (const cv of work) cv.width = cv.height = 1;
   }
   if (morning) R.setSize(4, 4, false);   // 朝の 絵は 大きい（約 100万点）：撮りおわったら 描く 面を 手放す
   if (level === 'deep') { o.fillStyle = 'rgba(28,36,50,.2)'; o.fillRect(0, 0, bw, bh); }
