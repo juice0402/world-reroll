@@ -120,3 +120,50 @@ assert.equal(mesh.count,0);
 updateSkillStage(.04,[]);assert(mesh.count>0);
 clearFx3d();assert(!mesh.visible);
 console.log('41自動技・18必殺技、通常／軽量／混雑、予兆優先、加護の短縮 OK');
+
+// 色を消しても形と動きで区別できること、回転した角まで予兆の外にあること。
+const {drawSign}=await import('../game/skillSigns.js');
+for(const light of [false,true]){
+  const shapes=new Set();
+  for(const id of Object.keys(SIGNS)){
+    const frames=[];
+    for(const t of [.08,.27,.54,.88]){
+      const rows=[];
+      drawSign((...args)=>{
+        assert(args.every(Number.isFinite),id);
+        assert(args.slice(3,6).every(x=>x>=0),id);
+        rows.push([...args.slice(0,6),...args.slice(7)].map(x=>x.toFixed(2)));
+      },{id,x:0,z:0,tx:1,tz:2,aim:.5,count:5,r:2.5},t,light);
+      assert(rows.length>0 && rows.length<=40,id);
+      frames.push(JSON.stringify(rows));
+    }
+    assert(new Set(frames).size>=3,id);
+    shapes.add(frames.join());
+  }
+  assert.equal(shapes.size,Object.keys(SIGNS).length);
+}
+const cases=['shock','miasma','emberAura','frostBreath','shell','counter','mend','callPen','killShock','iceBreak','chainBolt','twinShot'];
+for(const size of [1,3,8,12]){
+  prep(null,'blast',0);
+  for(const id of cases.slice(0,size))sign(id,null,0,3);
+  let peak=0;
+  for(let f=0;f<50;f++){
+    updateSkillStage(1/60,[]);
+    peak=Math.max(peak,mesh.count);
+  }
+  assert(!mesh.visible && peak>0 && peak<=SKILL_SHOW.light);
+  console.log('同時発動',size,'箱の最大数',peak);
+}
+prep(null,'blast',0);
+const area={x:1.8,z:0,r1:.4};
+for(const id of cases)sign(id,null,0,3);
+updateSkillStage(.18,[area]);
+assert(mesh.count>0);
+const m=new T.Matrix4(),v=new T.Vector3();
+for(let i=0;i<mesh.count;i++){
+  mesh.getMatrixAt(i,m);
+  for(let j=0;j<8;j++){
+    v.set((j&1)-.5,((j>>1)&1)-.5,((j>>2)&1)-.5).applyMatrix4(m);
+    assert(Math.hypot(v.x-area.x,v.z-area.z)>=area.r1+SKILL_SHOW.warningMargin);
+  }
+}
