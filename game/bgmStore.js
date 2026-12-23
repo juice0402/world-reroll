@@ -26,14 +26,17 @@ export async function getBytes(url) {
   } catch (e) { box = null; }
   const r = await fetch(url, { signal, cache: suspect.has(url) ? 'reload' : 'default' });
   if (!r.ok) throw new Error(r.status + ' ' + url);
-  // 読み直し時に複製した未完了のストリームを残さない。
-  if (!box) return r.arrayBuffer();
-  const blob = await r.blob();
-  if (!signal.aborted && blob.size) {
-    box.put(url, new Response(blob)).catch(() => {});
+  // WebKitではページを閉じる途中のBlob再読込が失敗する。通信から直接1回だけ読む。
+  const bytes = await r.arrayBuffer();
+  if (!signal.aborted && bytes.byteLength) {
+    // Responseはバイト列をコピーするので、この後デコーダーに渡しても保存分は残る。
+    if (box) {
+      try { box.put(url,new Response(bytes,{headers:{'Content-Type':r.headers.get('Content-Type') || 'audio/mpeg'}})).catch(()=>{}); }
+      catch { /* 保存できなくても再生は続ける */ }
+    }
     suspect.delete(url);
   }
-  return blob.arrayBuffer();
+  return bytes;
 }
 // 名前の ちがう 古い 入れ物を 片づける（BGM.store を 上げた あと）
 export function sweepStore() {
