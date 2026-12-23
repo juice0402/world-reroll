@@ -25,6 +25,12 @@ function makeSplit(seed) {
 }
 
 // 片側を 作る（並びは terrain.js）
+// warm.js：地面の 箱（動く ときの 形）と 同じ 作りの 小さな 物。フィールドが できる 前に シェーダーだけ 先に 作る
+let proxy = null;
+export function warmField() {
+  if (!proxy) { proxy = new T.InstancedMesh(BOX, MAT, 1); proxy.castShadow = proxy.receiveShadow = true; proxy.setColorAt(0, C); }
+  return proxy;
+}
 function makeSide(i, dim, seed) {
   const { blocked, B, feats } = buildSide(i, dim, seed, F.W, F.H, F.split, F.res);
   const n = B.length / 11, a = new Float32Array(n * NB), col = new Float32Array(n * 3);
