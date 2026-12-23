@@ -10,7 +10,7 @@ import { openWorld as open, closeWorld, tickWorld, worldStat } from './net/world
 import { buildPenguin, dress } from './penguin.js';
 import { posePenguin } from './poses.js';
 
-const track = createTrack(NET), clock = () => performance.now() / 1000;
+const track = createTrack(NET), samplePos = {}, clock = () => performance.now() / 1000;
 let receiving = -1, sending = -1;
 let pg = null, sendPos, lookKey = '', lastLook, seen = 0, tag = null, tagT = 0;
 
@@ -87,7 +87,7 @@ export function updMate(dt) {
 function see(dt, now, locked) {
   ready();   // 相手の 形は 出撃の しゅんかんに 作って おく（はじめて 届いた こまで 止まらない）
   const fresh = track.run() === link.cur() && track.age(now) < NET.lost;
-  const g = fresh ? (locked ? track.stopped() : track.sample(now, dt)) : null;
+  const g = fresh ? (locked ? track.stopped() : track.sample(now, dt, samplePos)) : null;
   if (locked) {
     // 動いている便からの先読みはしない。最後の停止位置が届いた時だけ反映する。
     if (fresh && !g) return;

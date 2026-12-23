@@ -30,3 +30,8 @@ body{overscroll-behavior:none}
  #app .webTools button{font-size:12px;padding-inline:5px;gap:5px}
  #app .firstBtns [data-a=firstGo]{letter-spacing:0;font-size:15px}
 }
+#saveRetry{
+  position:fixed;z-index:10000;top:max(4px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  background:#412426;color:#ffe3aa;border:1px solid #f4be74;border-radius:10px;
+  padding:7px 12px;white-space:nowrap;font-size:13px;font-weight:bold;line-height:1.4;cursor:pointer
+}
