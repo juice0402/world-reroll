@@ -1,3 +1,4 @@
+import { kitTools,kitTap,trial,materials,isNew } from './shopKit.js';
 import { recordOf } from './results.js';
 // 拠点：ページの 切りかえ・タップの ふりわけ・解放と つけかえ・成績。ページの 中身は basepages.js・pagegear.js・pageshop.js
 // ページ：home ホーム／gear 装備／chg 変更の 一覧／det くわしく／cus カスタム／tree スキルツリー／shop お店／go 出撃／set 設定
@@ -120,7 +121,8 @@ export function nextDelivery(shop) {
   return nextStock(SHOP_TABS[shop].map(([tab])=>[tab,allFor(tab)]),SAVE);
 }
 export function shopStock(shop) {
-  return SHOP_TABS[shop].map(([tab,ids])=>[tab,displayStock(ids,SAVE)]);
+  const rank=id=>SAVE.own[id]?3:canUnlock(id)?0:isNew(id)?1:2;
+  return SHOP_TABS[shop].map(([tab,ids])=>[tab,displayStock(ids,SAVE).map(id=>[id,rank(id)]).sort((a,b)=>a[1]-b[1]).map(([id])=>id)]);
 }
 // みじかい 説明（名前の 下の 1行）
 export function tagOf(id) {
@@ -139,18 +141,14 @@ export function wpnRows(kind) {
   if (W.pierce) r.push([U.pierceT, W.pierce]); return r;
 }
 // 素材の カード（アイコン・名前・持っている数／いる数）
-export const matCard = (m, need) => { const have = SAVE.mats[m] || 0, ok = need == null || have >= need;
+export const matCard = (m, need, goal=false) => { const have = SAVE.mats[m] || 0, ok = need == null || have >= need;
   const src = !ok && WORDS.from[m] ? `<em class="src">${esc(fill(WORDS.fromT, { w: WORDS.from[m] }))}</em>` : '';   // たりない ときは 入手先
-  return `<div class="mc${ok ? '' : ' short'}${RARE.has(m) ? ' rare' : ''}">${iconImg(m)}<span><small>${esc(nameOf(m))}</small><b>${need == null ? have : `${have}/${need}`}</b>${src}</span></div>`; };
+  return `<div class="mc${ok ? '' : ' short'}${RARE.has(m) ? ' rare' : ''}">${iconImg(m)}<span><small>${goal?'★ ':''}${esc(nameOf(m))}</small><b>${need == null ? have : `${have}/${need}`}</b>${src}</span></div>`; };
 // 比べる：今と、k に id を つけた とき（ふえた・へった ステータス）
-export function diffOf(k, id) {
-  const f = famOf(k); if (f === 'custom' || f === 'special') return [];
-  const S1 = JSON.parse(JSON.stringify(SAVE));
-  if (k === 'weapon' || k === 'armor') S1.gear[k] = id; else if (f === 'acc') { const j = S1.gear.acc.indexOf(id); if (j >= 0) S1.gear.acc[j] = null; S1.gear.acc[+k[3]] = id; }
-  else { const j = S1.skills.indexOf(id); if (j >= 0) S1.skills[j] = null; S1.skills[+k[5]] = id; }
+export function diffOf(k,id,S1=trial(k,id)) {
   const a = calc().S, b = calc(S1).S, out = [];
   for (const s of STAT_IDS) { const d = b[s] - a[s]; if (Math.abs(d) > .05) out.push([s, d]); }
-  return out.sort((x, y) => BASE8.includes(y[0]) - BASE8.includes(x[0])).slice(0, 4);
+  return out.sort((x, y) => BASE8.includes(y[0]) - BASE8.includes(x[0]));
 }
 export const diffHtml = list => list.length ? list.map(([s, d]) => `<span class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : '−'}${esc(WORDS.stat[s])} ${statText(s, Math.abs(d))}</span>`).join('') : `<span class="st">${U.same}</span>`;
 
@@ -158,18 +156,15 @@ export const diffHtml = list => list.length ? list.map(([s, d]) => `<span class=
 export function nav(p, patch) {
   // 店を経由して別の枠を見ても、戻るときに元の選択を復元する。所持品や報酬は戻さない。
   const {page,slot,pick,wk,hole,cpick,shop,tab,spick}=UI;
-  hist.push({page,slot,pick,wk,hole,cpick,shop,tab,spick});
+  hist.push({page,slot,pick,wk,hole,cpick,shop,tab,spick,buyOnly:UI.buyOnly,ownedOnly:UI.ownedOnly});
+  UI.buyOnly=UI.ownedOnly=false;
   UI.page=p; Object.assign(UI,patch||{}); sfx('tap'); closeSheet(); render();
 }
 function back() { Object.assign(UI,hist.pop()||{page:'home'}); sfx('back'); closeSheet(); render(); }
-function wearFromShop(id) {
-  const from=hist.at(-1), slot=GEAR[id]?.slot || (SKILLS[id]?'skill':SPECIALS[id]?'special':null);
-  if(!slot) {
-    const prev=from?.page==='cus' ? from : {slot:'weapon',hole:0};
-    return nav('cus',{slot:prev.slot,hole:prev.hole,cpick:id});
-  }
-  const same=from && ['chg','det'].includes(from.page) && famOf(from.slot)===slot;
-  nav('chg',{slot:same?from.slot:slot==='acc'?'acc0':slot==='skill'?'skill0':slot,pick:id,wk:'all'});
+export const shopOrigin=()=>hist.at(-1);
+function kitSheet(title,body){
+  watchGoods(null); $('sList').scrollTop=0; $('sheet').hidden=false;
+  $('sTitle').textContent=title; $('sList').innerHTML=body; sfx('tap');
 }
 
 const TITLE = { diff: () => U.diffT, gear: () => U.gear, chg: () => fill(U.chgT, { s: WORDS.tab[famOf(UI.slot)] }), det: () => fill(U.detT, { s: WORDS.tab[famOf(UI.slot)] }), cus: () => U.cusT, tree: () => U.treeT, shop: () => WORDS.shop[UI.shop], go: () => U.goT, pair: () => U.pairT, set: () => U.setT };
@@ -184,13 +179,14 @@ export function render() {
   $('bTitle').textContent = TITLE[p] ? TITLE[p]() : '';
   $('bX').innerHTML = p === 'tree' ? `<span class="ptx">${U.pts}<b>${pointsLeft()}</b></span>` : p === 'gear' ? `<button type="button" class="mini" data-a="stats">${GY.stats}<span>能力・連携</span></button>`
     : p === 'shop' ? `<button type="button" class="mini" data-a="mats">${iconImg('leaf')}<span>${U.mats}</span></button>` : '';
+  $('bX').insertAdjacentHTML('afterbegin',kitTools(p));
   if (p === 'diff' && unlocked(SAVE.unlock) >= interval * 3) {
     const topRoll = unlocked(SAVE.unlock);
     $('bX').innerHTML = `<button type="button" class="mini glass" data-a="diff" data-n="${topRoll}">${U.highest} ${topRoll}</button>`;
   }
   if (p === 'gear') $('bX').insertAdjacentHTML('afterbegin', `<button type="button" class="mini" data-a="presets">${GY.redo}<span>${U.presetT}</span></button>`);
   // 同じ ページ・同じ タブで えらび直す ときは 一覧の 送り位置を そのまま（下の 品を えらんでも 先頭に もどらない）
-  const pg = $('bpage'), SC = '.scroll,.pnl,.arow,#sList,.choosing .mtiles', key = [p, UI.reward, UI.shop, UI.tab, UI.wk, UI.slot, UI.hole].join(':');
+  const pg = $('bpage'), SC = '.scroll,.pnl,.arow,#sList,.choosing .mtiles', key = [p, UI.buyOnly, UI.ownedOnly, UI.reward, UI.shop, UI.tab, UI.wk, UI.slot, UI.hole].join(':');
   const keep = key === lastKey ? [...pg.querySelectorAll(SC)].map(e => [e.scrollTop, e.scrollLeft]) : null, top = b.scrollTop;
   pg.innerHTML = PAGES[p]();
   if (p === 'starter') previewGear = { ...SAVE.gear, weapon: starterShow(pg) };
@@ -235,6 +231,7 @@ function doUnlock(id, btn) {
 export function finishUnlock(id, btn, quiet) {
   let message=U.short;
   if (!unlock(id,()=>{message=U.saveNoPay;})) { sfx('hurt'); toast(message); render(); return false; }
+  UI.buyOnly=false; UI.spick=id;
   chime(); if (!quiet) { O.react && O.react(); burst(btn); } else O.turn && O.turn(); UI.said = 1; UI.saidT = performance.now();
   toast(fill(U.gotIt, { n: nameOf(id) })); render(); return true;
 }
@@ -257,6 +254,10 @@ function onClick(e) {
   action = { ...b.dataset };
   queueMicrotask(() => { action = null; });
   const a = b.dataset.a, id = b.dataset.id, k = b.dataset.k;
+  if (['wear','star','swap','filter','compare','shelf'].includes(a)){
+    if(!forging())kitTap(a,id,k,shopOrigin(),closeSheet,kitSheet);
+    return;
+  }
   if (a === 'browser') return browserTap(b);
   if (UI.page === 'starter' && e.currentTarget === $('base')) {
     const r = starterTap($('bpage'), a, id);
@@ -282,7 +283,6 @@ function onClick(e) {
   else if (a === 'tab') { UI.tab = +b.dataset.i; UI.spick = null; sfx('tap'); render(); }
   else if (a === 'spick') { UI.spick = id; sfx('tap'); render(); }
   else if (a === 'unlock') doUnlock(id, b);
-  else if (a === 'wear') wearFromShop(id);
   else if (a === 'nsel') { UI.node = id; sfx('tap'); render(); }
   else if (a === 'take') toggleNode(UI.node, b);
   else if (a === 'reset') { SAVE.tree = {}; save(); sfx('back'); render(); }
@@ -368,8 +368,9 @@ function openSheet(k, id) {
     return;
   }
   $('sheet').hidden = false; sfx('tap');
+  const wanted=k==='mats'?materials():null;
   const T = { stats: U.stats, mats: U.matsT, last: UI.page==='res'?U.detailT:U.lastT, presets: U.presetT, mat: id && nameOf(id), item: id && nameOf(id) }[k]; $('sTitle').textContent = T;
-  $('sList').innerHTML = k === 'mat' ? matInfo(id) : k === 'item' ? itemInfo(id) : k === 'stats' ? statsHtml() : k === 'mats' ? `<div class="mgrid">${MAT_IDS.map(m => matCard(m)).join('')}</div>` : k === 'presets' ? presetHtml() : SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`;
+  $('sList').innerHTML = k === 'mat' ? matInfo(id) : k === 'item' ? itemInfo(id) : k === 'stats' ? statsHtml() : k === 'mats' ? `<div class="mgrid">${MAT_IDS.slice().sort((a,b)=>wanted.has(b)-wanted.has(a)).map(m => matCard(m,undefined,wanted.has(m))).join('')}</div>` : k === 'presets' ? presetHtml() : SAVE.last ? repHtml(SAVE.last) : `<p class="st">${U.lastNone}</p>`;
 }
 function closeSheet() { watchGoods(null); $('sheet').hidden = true; }
 function presetHtml() {

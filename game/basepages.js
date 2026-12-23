@@ -1,3 +1,4 @@
+import { materials } from './shopKit.js';
 import { REWARD } from './data/tune.js';
 import { pairedResult, roomStatus } from './pairPage.js';
 import { browserRows } from './browser.js';
@@ -82,11 +83,13 @@ export function setPage(inPause) {
 // 冒険の あと（33・35）：帰還成功（晴れ・ぴょん・ぜんぶ 持ちかえり）／冒険終了（夕方・すわる・救済枠で 素材を えらぶ）
 export function resPage() {
   const r = SAVE.last || { roll: 0, kills: 0, got: 0, pts: 0, bag: {} }, bag = r.bag || {}, P = SAVE.pend;
+  const wanted=materials();
   const mats = MAT_IDS.filter(m => bag[m] > 0);
-  const tile = (m, n, i, cls = '') => `<div class="card mt2${specialMat(m) ? ' rare' : ''}${cls}" style="animation-delay:${REWARD.appear+Math.min(i,8)*REWARD.stagger}ms">${MAT_IDS.includes(m)?iconImg(m,null,'ic'):'<span class="ic">?</span>'}<b>×${n}</b><small>${esc(MAT_IDS.includes(m)?nameOf(m):m)}</small></div>`;
+  const tile = (m, n, i, cls = '') => `<div class="card mt2${specialMat(m) ? ' rare' : ''}${cls}" style="animation-delay:${REWARD.appear+Math.min(i,8)*REWARD.stagger}ms">${MAT_IDS.includes(m)?iconImg(m,null,'ic'):'<span class="ic">?</span>'}<b>×${n}</b><small>${wanted.has(m)?'★ ':''}${esc(MAT_IDS.includes(m)?nameOf(m):m)}</small></div>`;
   const choices=P?MAT_IDS.filter(m=>P.bag[m]>0):[];
   // 旧版の素材も選択可能にし、名前が未登録でも確定を妨げない。
   if (P) for (const k of Object.keys(P.bag)) if (P.bag[k]>0 && !choices.includes(k)) choices.push(k);
+  choices.sort((a,b)=>wanted.has(b)-wanted.has(a));
   const sel=(UI.rsel||[]).filter(m=>choices.includes(m));
   const limit=Math.min(P?.slots||0,choices.length);
   const disabled=limit>0 && !sel.length;

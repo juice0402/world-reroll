@@ -1,3 +1,5 @@
+import { starButton,mark,wearButton,equippedPreview,isNew,emptyKit } from './shopKit.js';
+import { shopOrigin } from './base.js';
 import { starLines } from './legendLink.js';
 // お店の 新しい 画面（指南書 46・どの お店かは data/shops.js の ui46・広げる 手順は docs/SHOPS.md）：上 36% に 工房・金の タブ・横 1段の 一覧（5こ目からは 横に 送る）・えらんだ 品の 展示（苔の 台座の 上で 回る・指で 回せる）・必要素材・八角の 金の「解放」
 // 解放は 店主の 動きの 打点に 合わせる（shops.js の beat・鍛冶屋は 金づち 1.2秒）：押してから 0.42秒 より 先の 打点を 予約 → 待つ 字（words.js の wait・品物の 変更と 再押下は とめる）→ 当たった こまで 1回だけ 解放 → 展示が 0.78秒で 1回転・あたたかい 光と 火花 24。beat 0 は 0.42秒 あと
@@ -27,24 +29,27 @@ export function leaveAtelier() {
 // 画面（pageshop.js の shopPage から）
 export function atelierPage(sayHtml) {
   hook();
-  const tabs = shopStock(UI.shop), ti = Math.min(UI.tab, tabs.length - 1), [, ids] = tabs[ti], busy = !!FX.pend;
+  const tabs = shopStock(UI.shop), ti = Math.min(UI.tab, tabs.length - 1), [, all] = tabs[ti], ids=UI.buyOnly?all.filter(canBuy):all, busy = !!FX.pend;
   const pick = UI.spick && ids.includes(UI.spick) ? UI.spick : ids.find(id => !SAVE.own[id]) || ids[0];
-  const d = dataOf(pick), own = !!SAVE.own[pick], cost = d.cost || {};
+
   const tabH = `<div class="atabs">${tabs.map(([t], i) => `<button type="button" class="${i === ti ? 'on' : ''}" data-a="tab" data-i="${i}"${busy ? ' disabled' : ''}>${TAB_GY[t] || ''}<span>${WORDS.tab[t]}</span></button>`).join('')}</div>`;   // タブが 1つでも 段は 出す（5段の 高さの 比が ずれない）
-  const cells = ids.map(id => `<button type="button" class="acell${(GEAR[id]?.cost?.starHeart||GEAR[id]?.crown)?' starGear':''}${id === pick ? ' sel' : ''}" data-a="spick" data-id="${id}" aria-label="${esc(nameOf(id))}" aria-pressed="${id === pick}"${busy ? ' disabled' : ''}>${iconImg(id, dataOf(id).fx)}${SAVE.own[id] ? `<span class="ck">${GY.check}</span>` : canBuy(id) ? '<span class="can"></span>' : ''}</button>`).join('');
+  if(!pick)return `<div id="st3d" class="sst at" data-full="1"></div><div class="pnl shop at">${tabH}${emptyKit}</div>`;
+  const d = dataOf(pick), own = !!SAVE.own[pick], cost = d.cost || {};
+  const cells = ids.map(id => `<button type="button" class="acell${(GEAR[id]?.cost?.starHeart||GEAR[id]?.crown)?' starGear':''}${id === pick ? ' sel' : ''}" data-a="spick" data-id="${id}" aria-label="${esc(nameOf(id))}" aria-pressed="${id === pick}"${busy ? ' disabled' : ''}>${iconImg(id, dataOf(id).fx)}${mark(id)}${isNew(id)?'<i class="kitNew">新</i>':''}${SAVE.own[id] ? `<span class="ck">${GY.check}</span>` : canBuy(id) ? '<span class="can"></span>' : ''}</button>`).join('');
   const sub = allLines(pick).slice(0, 3).map(l => `<span>${esc(l)}</span>`).join('');
   const [waitL, waitB] = WORDS.wait[UI.shop] || WORDS.wait.smith;
   const miss = Object.keys(cost).find(m => (SAVE.mats[m] || 0) < cost[m]);
   const tip = busy ? waitL : own ? U.unlocked : miss ? fill(U.leftN, { m: nameOf(miss), n: cost[miss] - (SAVE.mats[miss] || 0) }) : '';
   const mats = Object.keys(cost).map(m => { const have = SAVE.mats[m] || 0, short = !own && have < cost[m];
     return `<button type="button" class="amat" data-a="matinfo" data-id="${m}">${iconImg(m)}<span><small>${esc(nameOf(m))}</small><strong class="${short ? 'short' : ''}">${own ? fill(U.usedN, { n: cost[m] }) : `${have} / ${cost[m]}`}</strong></span></button>`; }).join('');
-  const btn = own ? `<button type="button" class="glass awear" data-a="wear" data-id="${pick}">${U.wear}${GY.next}</button>`
+  const preview=own?equippedPreview(pick,shopOrigin()):'';
+  const btn = own ? wearButton(pick,shopOrigin())
     : `<button type="button" class="gold oct${canBuy(pick) ? '' : ' off'}" data-a="unlock" data-id="${pick}"${busy ? ' disabled' : ''}>${busy ? waitB : U.unlock}</button>`;
   return `<div id="st3d" class="sst at" data-full="1">${sayHtml}</div>
     <div class="pnl shop at">${tabH}<div class="arow">${cells}</div>
       <div class="ashow"><canvas id="aShow" data-id="${pick}" aria-label="${esc(U.spinHint)}"></canvas><div class="ainfo" data-a="iteminfo" data-id="${pick}"><h3${nameOf(pick).length > 6 ? ' class="lng"' : ''}>${esc(nameOf(pick))}</h3><p>${sub}</p><em class="amore">${U.moreT}</em><span class="atip" role="status">${esc(tip)}</span></div></div>
-      <div class="afoot"><div class="lb"><b>${U.needT}</b><i></i></div><div class="acost">${mats}</div></div>
-      <div class="abtn">${btn}</div></div>`;
+      ${preview||`<div class="afoot"><div class="lb"><b>${U.needT}</b><i></i></div><div class="acost">${mats}</div></div>`}
+      <div class="abtn">${btn}${starButton(pick,busy)}</div></div>`;
 }
 
 // 品の 説明の 行（ぜんぶ）。展示の 右は はじめの 3行まで・あふれたら「全文」の 印（updAtelier）→ タップで シートに 全文
