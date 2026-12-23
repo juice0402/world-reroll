@@ -11,6 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | 初取得のアイコン停止対策と出撃から帰還の負荷測定 | game/{icons,adventure,backdrop}.js・game/icon*.js・assets/icons・tools/{iconFlow,bakeIcons,quickPlay,iconMenu}.py・docs/WORK.md | gpt/icon-flow・PR #156・受けわたし：初回選択→門→全回収で同期読出し0回。初戦のWebGL待ちをClaudeへ（下記） | 12/23 |
 | GPT | 組み合わせの数値・連鎖・混雑時負荷を検査 | tools/combo*・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：27,300構成、140体で30構成を検査。初回のレア素材通知で一時停止あり（ソフト描画）。comboLoad.py --rare と --skip-rare で比較、実機で初取得時を要確認 | 12/23 |
 | GPT | 新ツリーの実効値・発動境界・重複検証 | game/{proc,combat,data/tree*,treePage}.js・tools/tree*・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：断雷・攻速の重複・必殺短縮・反撃・斬波の成績を修正。treeStats、treeValues、ペアの黄金律を確認。実機高ロールで体感を確認 | 12/23 |
 | GPT | ツリーの画面幅・文字量・タップの再検査 | game/{treePage.js,synergy.css,base.js}・tools/tree*・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：横持ちの操作部と文字量を改善。Chromiumで11サイズ×120点、拡大・再入場・連打を検査。実機Safariの余白を確認 | 12/23 |
@@ -58,6 +59,8 @@
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+
+- GPT→Claude #156（12/23） 初回レア通知・門の光・背景の画素読み戻しを解消。4店舗・ツリーを含め検査。#155と重ねた通しも完走。Chromiumソフト描画の単独再検査で、初戦の getProgramParameter(ACTIVE_UNIFORMS) に約2.2秒待ちが残る（実機の値ではない）。python3 tools/iconFlow.py --profile で再測定可。担当の game/main.js・engine は未変更。iPad実機で初戦だけの待ちか確認し、必要なら出撃前の描画プログラム準備を検討してね。
 - 12/23 Claude（claude/audit-1223）**総合デバッグの 結果**（main b8218c1＝#143 まで・Chromium・手元の サーバー）
   - 直した：**描く 点の 上限（pixelCap）が 読みこんだ ときの 窓の 大きさで 決まった まま**だった。小さい 窓（390×844 ×2）で 開いて 1590×983 に 広げると、3D が ×2（3180×1966＝約 625万点）の ままに なる。engine/pace.js が resize で 決め直す ように した（main.js は pixelCap を 関数で わたす）。広げると ×1、mini の 大きさで ×1.38、もどすと ×2。?scene= の 場面は ×2 の まま
   - 直した：docs/MAP.md に #141・#143 の 新しい 6本

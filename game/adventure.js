@@ -78,7 +78,25 @@ export const bossAlive = () => ctx.bigs && ctx.bigs.find(o => o.big && o.big.bos
 
 // 帰還ポータル（帰還の地の まん中）：金の 輪が 回る・光の 柱・のぼる 光。中に 入ると 帰還
 const glowTex = (() => { let t = null; return () => { if (t) return t; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,248,220,1)'); r.addColorStop(.45, 'rgba(255,220,140,.6)'); r.addColorStop(1, 'rgba(255,200,100,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }; })();
-const beamTex = (() => { let t = null; return () => { if (t) return t; const c = document.createElement('canvas'); c.width = 32; c.height = 128; const g = c.getContext('2d'), l = g.createLinearGradient(0, 128, 0, 0); l.addColorStop(0, 'rgba(255,240,200,.9)'); l.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = l; g.fillRect(0, 0, 32, 128); const s = g.getImageData(0, 0, 32, 128); for (let y = 0; y < 128; y++) for (let x = 0; x < 32; x++) s.data[(y * 32 + x) * 4 + 3] *= Math.sin(Math.PI * (x + .5) / 32); g.putImageData(s, 0, 0); t = new T.CanvasTexture(c); return t; }; })();
+// 光の柱：縦のグラデーションと横の正弦波を直接掛ける。初回に描画完了を待たない。
+const beamTex = (() => {
+  let t;
+  return () => {
+    if (t) return t;
+    const c = document.createElement('canvas'), w = c.width = 32, h = c.height = 128;
+    const g = c.getContext('2d'), pixels = g.createImageData(w, h), d = pixels.data;
+    for (let x = 0; x < w; x++) {
+      const a = 255 * .9 * Math.sin(Math.PI * (x + .5) / w);
+      for (let y = 0; y < h; y++) {
+        const i = (y * w + x) * 4;
+        d[i] = 255; d[i + 1] = 240; d[i + 2] = 200; d[i + 3] = a * (y + .5) / h;
+      }
+    }
+    g.putImageData(pixels, 0, 0);
+    t = new T.CanvasTexture(c);
+    return t;
+  };
+})();
 const add = (map, op) => new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: op, side: T.DoubleSide });
 export function placePortal(side) {
   removePortal();
