@@ -4,7 +4,8 @@ import { GUIDE, TITLES } from './data/guide.js';
 import { trophies } from './data/crown.js';
 import { KING, relics } from './data/legend.js';
 import { BOSS_IDS, RESO } from './data/bosses.js';
-import { protectRecord, readRecord, writeRecord } from './saveFix.js';
+import { KEY } from './build.js';
+import { prepareReturn, stageGuide, protectRecord, readRecord, writeRecord } from './saveFix.js';
 
 export const key = 'world-reroll.guide.v1';
 const demo = typeof location !== 'undefined' && new URLSearchParams(location.search).has('scene');
@@ -70,7 +71,7 @@ export function recordFoe(id) {
   if (id===KING) { book.foes[id]=(book.foes[id]||0)+1; write(); }
   run[id]=(run[id]||0)+1;
 }
-export function beginGuideRun() { run={}; recent=[]; }
+export function beginGuideRun() { run={}; recent=[]; if (!demo) prepareReturn(KEY); }
 export function finishGuideRun(bag,ok,went) {
   const before = titles().filter(t=>!t.open);
   let kills = 0;
@@ -85,7 +86,10 @@ export function finishGuideRun(bag,ok,went) {
   book.distance=Math.max(book.distance,count(went));
   recent=titles().filter(t=>t.open && before.some(b=>b.id===t.id));
   book.fresh.push(...recent.map(t=>t.id));
-  run={}; write();
+  run={};
+  // finishRun が直後に戦績を確定して save() する。図鑑だけ先に確定させない。
+  if (!demo && stageGuide(KEY,key,book,()=>{ transient=false; })) transient=true;
+  else write();
 }
 export const unlockedNow = () => recent.map(t=>t.name);
 export const recentTitleIds = () => recent.map(t=>t.id);

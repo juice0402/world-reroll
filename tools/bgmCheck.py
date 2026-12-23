@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 from shot import serve
 
 def wait(page, js, what, ms=20000):
-    try: page.wait_for_function(js, timeout=ms)
+    try: page.wait_for_function(js, timeout=ms, polling=100)
     except Exception: raise SystemExit(f'だめ：{what} → {page.evaluate("JSON.stringify(window.__bgm())")}')
     print('  OK', what)
 

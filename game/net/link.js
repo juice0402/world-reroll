@@ -223,7 +223,7 @@ function connect() {
       return;
     }
     if (m.t === 'no') { link.onNo && link.onNo('no'); return; }
-    if (m.t === 'err') { if (['full', 'ver', 'key'].includes(m.err)) fatal = m.err; else link.onNo && link.onNo(m.err); }
+    if (m.t === 'err') { if (['full', 'ver', 'key', 'none'].includes(m.err)) fatal = m.err; else link.onNo && link.onNo(m.err); }
   };
   w.onclose = e => {
     clearTimeout(guard);
