@@ -11,7 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 六系統の分岐ツリー・成長と戦闘・互換確認 | game/{data/tree*,data/words,build,preset,saveFix,base,pageshop,tree*,synergy,proc,chestGifts,drops}・tools・docs/WORK.md | gpt/star-tree | 12/23 |
+| GPT | 六系統の分岐ツリー・成長と戦闘・互換確認 | game/{data/tree*,data/words,build,preset,saveFix,base,pageshop,tree*,synergy,proc,chestGifts,drops}・tools・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：#154の後。実機ペアで奥義と高ロールの成長速度を確認 | 12/23 |
 | GPT | 店頭・装備・お気に入りの操作検証 | game/{base,shopKit,atelier,synergy,pagegear,basepages,report}・tools・docs/WORK.md | gpt/shop-audit・PR #154・受けわたし：#153の後。4店7サイズ・連打・別タブ・保存失敗を確認。Safari実機の横持ちを確認してね | 12/23 |
 | GPT | 店の即装備・絞り込み・お気に入り・連携比較 | game/{base,basepages,pagegear,atelier,synergy,shopKit,results,report}・tools・docs/WORK.md | gpt/shop-kit・PR #153・受けわたし：#151の後。4店265品・空きと満枠・連携差分・★と帰還通知を確認。実機のタップ感を確認してね | 12/23 |
 | GPT | 必殺札撤去・頭上の名前とスキルの視認性 | game/{partyMark,hud,rare,rareShow,enemies,foeBatch,foeRig,skillSigns,skillStage,data/battle/tune}.js・game/{style,pair}.css・tools・docs/WORK.md | gpt/battle-clarity・PR #145・受けわたし：名前の余白23種×3姿勢、ペア帰還3通りを確認。実機で大ふくろうの頭上・連続発動時の見やすさと発熱を確認してね | 12/23 朝 |
