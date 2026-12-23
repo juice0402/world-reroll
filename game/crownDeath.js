@@ -29,7 +29,7 @@ function box(x,y,z,w,h,d,c,rx=0,ry=0,rz=0){
   layer.setColorAt(layer.count,color.setHex(c));layer.setMatrixAt(layer.count++,m.matrix);
 }
 export function finishKind(e,meta,kx,kz){
-  if(e.d.loot)return e.festival==='rainbow'||ctx.fest?.active?.rainbow?'rainbow':'chest';
+  if(e.d.loot)return e.box?.tier>=3||e.festival==='rainbow'||ctx.fest?.active?.rainbow?'rainbow':'chest';
   if(e.d.boss||e.big||e.k==='straw')return;
   if(e.frz>0||meta?.elem==='ice')return 'ice';
   if(meta?.elem==='bolt')return 'bolt';
@@ -46,14 +46,14 @@ export function finishStart(e,meta,kx,kz){
 }
 // 箱の後ろの辺を軸に蓋を回す。金具の隙間 → 光 → 宝石の放物線。
 function chest(e,u){
-  const rare=e.finish==='rainbow',a=rare?0x573578:0x854525,g=rare?0x82ffe9:0xffc552;
+  const rare=e.finish==='rainbow',a=e.pal?.a??0x854525,g=e.pal?.g??0xffc552;
   const x=e.x,y=e.y,z=e.z,open=1-(1-Math.min(1,Math.max(0,(u-.14)/.48)))**3;
   const k=Math.min(1,(1-u)*5),angle=open*1.84;
   box(x,y+.15*k,z,.55*k,.3*k,.39*k,a);
   box(x,y+.3*k,z,.58*k,.035*k,.41*k,g);
   for(const q of [-1,1])box(x+q*.2*k,y+.15*k,z,.035*k,.3*k,.41*k,g);
   box(x,y+(.30+.2*Math.sin(angle)+.06*Math.cos(angle))*k,z+(-.2+.2*Math.cos(angle)-.06*Math.sin(angle))*k,
-    .58*k,.12*k,.4*k,rare?0xaf74f1:0xc17935,-angle);
+    .58*k,.12*k,.4*k,e.pal?.b??0xc17935,-angle);
   box(x,y+.26*k,z+.218*k,.09*k,.09*k,.03*k,g);
   box(x,y+.32*k,z,.51*k,(.015+Math.sin(Math.PI*u)*.12)*k,.43*k,0xfff9cf);
   const v=Math.max(0,(u-.21)/.79);

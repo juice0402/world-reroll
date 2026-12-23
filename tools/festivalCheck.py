@@ -39,7 +39,7 @@ def check(pg):
         if(id==='giant')check(c.P.g.scale.x>1,id);
         if(id==='vault'||id==='rainbow'){
           const box=foes.find(e=>e.d.loot&&e.hp>0);
-          check(box,id);hitFoe(box,box.hp,0,0,'test');
+          check(box,id);hitFoe(box,box.hp,0,0,'test');if(box.run){__step(13);hitFoe(box,box.hp,0,0,'test')}
           check(f.ground.some(o=>o.id==='core'),'core');
         }
         if(id==='kings')check(foes.some(e=>e.prize),'king');
