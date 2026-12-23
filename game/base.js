@@ -15,7 +15,7 @@ import { availableGear } from './guideRecord.js';
 import { TUNE } from './data/tune.js';
 import { GEAR, GEAR_IDS } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS, CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
-import { treePage, treeTap } from "./treePage.js";
+import { treePage, treeTap, revealTree } from "./treePage.js";
 import { WEAPONS } from './data/weapons.js';
 import { linkSummary, linksHtml } from './synergy.js';
 import { BASE8, STAT_IDS, STATS } from './data/stats.js';
@@ -162,6 +162,7 @@ function kitSheet(title,body){
 const TITLE = { diff: () => U.diffT, gear: () => U.gear, chg: () => fill(U.chgT, { s: WORDS.tab[famOf(UI.slot)] }), det: () => fill(U.detT, { s: WORDS.tab[famOf(UI.slot)] }), cus: () => U.cusT, tree: () => U.treeT, shop: () => WORDS.shop[UI.shop], go: () => U.goT, pair: () => U.pairT, set: () => U.setT };
 let previewGear;
 const PAGES = { starter: starterPage, diff: diffPage, res: resPage, home: homePage, gear: gearPage, chg: chgPage, det: detPage, cus: cusPage, tree: treePage, shop: shopPage, go: goPage, pair: pairPage, set: setPage };
+globalThis.addEventListener?.('resize',()=>{if(UI.page==='tree')revealTree();});
 let action = null, lastShop;
 export function render() {
   if (SAVE.pend && UI.page !== 'res') { UI.page='res'; hist=[]; }
@@ -190,6 +191,7 @@ export function render() {
       row.scrollTop = active.offsetTop - (row.clientHeight - active.offsetHeight) / 2;
   }
   const sel = pg.querySelector('.arow .sel'); if (sel) { const row = sel.parentNode, l = sel.offsetLeft - row.offsetLeft; if (l < row.scrollLeft || l + sel.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = l - (row.clientWidth - sel.offsetWidth) / 2; }   // えらんだ 品は 一覧の 見える 所に
+  if(p==='tree'&&p!==lastPage)revealTree();
   lastKey = key;
   pageMotion(p,p !== lastPage,action?.a === 'back',action);
   lastPage = p;

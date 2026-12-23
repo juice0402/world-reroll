@@ -30,16 +30,32 @@ function map(p,n,t,paths){
       routes+='<path class="'+(t[id]?(lit?'lit':'next'):'')+'" d="'+start+'L'+x+' '+y+'"/>';
     }
     const cl=[lit?'lit':open?'next':'',m===n?'focus':'',m.crown?'crown':m.special?'art':''].join(' ');
-    const status=lit?'取得済み':open?'取得可能':'未解放';
-    stars+='<button class="stNode '+cl+'" data-a="star-pick" data-id="'+m.id+'" aria-label="'+m.name+' '+status+'" aria-pressed="'+(m===n)+'" style="left:'+x+'%;top:'+y+'%">'+
+    const status=lit?'取得済み':!open?'未解放':pointsLeft()<m.pt?'ポイント不足':'取得可能';
+    stars+='<button class="stNode '+cl+'" data-a="star-pick" data-id="'+m.id+'" aria-label="'+m.name+' '+status+'" aria-pressed="'+(m===n)+'" style="--x:'+x+'%;--y:'+y+'%">'+
       iconImg(m.icon)+(m.crown?'<b>'+m.name+'</b>':'')+(lit?'<i>✓</i>':'')+'</button>';
   }
-  return '<div class="scroll stView"><div class="stMap '+(UI.starZoom?'zoom':'')+'"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+routes+'</svg>'+stars+'</div></div>';
+  return '<div class="scroll stView"><div class="stMap '+(UI.starZoom?'zoom':'')+'"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g>'+routes+'</g></svg>'+stars+'</div></div>';
 }
 function refund(t,id){
   const copy={...t};
   delete copy[id];
   return prune(copy);
+}
+// 左右どちらからでも届く分岐は、進んでいる方の取得可能な点を案内する。
+function nearest(n,t,paths){
+  let queue=n.prev;
+  while(queue.length){
+    const parents=queue.map(id=>NODES[id]);
+    const next=parents.find(m=>!t[m.id]&&allowed(m,t,paths));
+    if(next)return next;
+    queue=[...new Set(parents.flatMap(m=>m.prev))];
+  }
+}
+function effect(n){
+  const fx=n.fx[0];
+  const text=n.id==='h4'?'余った回復の'+fx.act.pow+'%をバリアに ・ '+fx.cd+'秒間隔'
+    :n.text||lines(n.fx).join(' ・ ');
+  return text.replace(/ ・ ([0-9.]+秒間隔)$/, ' <span>・ $1</span>');
 }
 function detail(n,t,paths){
   const taken=!!t[n.id],arm=UI.treeArm;
@@ -47,21 +63,24 @@ function detail(n,t,paths){
   const other=n.crown&&!taken&&paths.includes(n.path);
   const full=n.crown&&!taken&&paths.length>=GROW.crowns;
   const can=taken||allowed(n,t,paths)&&pointsLeft()>=n.pt;
+  const guide=!arm&&!taken&&!other&&!full&&!allowed(n,t,paths)&&nearest(n,t,paths);
   const hint=other?'同系統は1つ':full?'奥義枠が満杯':!allowed(n,t,paths)?'手前から取得':'ポイント不足';
-  const label=arm?'確定する':taken?(removed>1?removed+'個外す':'外す'):can?'取得する':hint;
+  const label=arm?'確定する':guide?'手前のマスへ':taken?(removed>1?removed+'個外す':'外す'):can?'取得する':hint;
   const tip=arm==='all'?'全系統をリセット':arm?'つながりの切れる'+removed+'個を外す':n.name;
-  const more=arm?'外す分のポイントが戻ります':n.text||lines(n.fx).join(' ・ ');
+  const more=arm?'外す分のポイントが戻ります':effect(n);
+  const action=guide?'star-guide':'star-take';
   return '<div class="stDetail" aria-live="polite"><div><strong>'+tip+'</strong>'+
     (arm?'':'<small>'+(n.crown?'奥義':n.special?'特技':WORDS.path[n.path])+'　'+n.pt+' pt</small>')+'</div><div class="stText">'+more+'</div>'+
     '<div class="stActions"><button class="glass" data-a="star-reset" '+(!Object.keys(t).length?'disabled':'')+'>'+(arm?'やめる':'全リセット')+'</button>'+
-    '<button class="gold" data-id="'+n.id+'" data-a="star-take" '+(can||arm?'':'disabled')+'>'+label+'</button></div></div>';
+    '<button class="gold" data-id="'+n.id+'" data-a="'+action+'" '+(can||arm||guide?'':'disabled')+'>'+label+'</button></div></div>';
 }
 export function treePage(){
   const n=selected(),p=TREE.find(q=>q.id===n.path),t=SAVE.tree,paths=crowns(t);
   const tabs=TREE.map((q,i)=>{
     const count=q.nodes.filter(m=>t[m.id]).length;
-    return '<button data-a="star-tab" data-id="'+q.id+'" aria-pressed="'+(p===q)+'" style="--tone:'+colors[i]+'">'+
-      iconImg(emblems[i])+'<b>'+WORDS.path[q.id]+'</b><small>'+(paths.includes(q.id)?'◆ ':'')+count+'</small></button>';
+    return '<button data-a="star-tab" data-id="'+q.id+'" aria-label="'+WORDS.path[q.id]+' '+count+'個取得" aria-pressed="'+(p===q)+'" style="--tone:'+colors[i]+'">'+
+      iconImg(emblems[i])+'<b>'+WORDS.path[q.id]+'</b>'+(paths.includes(q.id)?'<i>◆</i>':'')+
+      '<span class="stMeter"><span style="width:'+100*count/(q.nodes.length-1)+'%"></span></span></button>';
   }).join('');
   const r=duet(t)||(!t[n.id]&&n.crown?duet({...t,[n.id]:1}):null);
   const pair=r?(paths.length===2?'共鳴 ': '予告 ')+r.name+'　'+lines(r.fx).join(''):'奥義 '+paths.length+' / '+GROW.crowns+'　異なる2系統で共鳴';
@@ -73,18 +92,24 @@ export function treePage(){
 export function treeTap(a,id,btn,burst){
   const t=SAVE.tree,n=selected(),arm=UI.treeArm;
   UI.treeArm=null;
-  if(a==='star-pick')UI.node=id;
+  if(a==='star-guide'){
+    UI.node=nearest(n,t,crowns(t))?.id||n.id;
+    // 案内と取得は同じ場所。移動時の連打でポイントを消費させない。
+    UI.starLast={id:UI.node,at:performance.now()};
+  }
+  else if(a==='star-pick')UI.node=id;
   else if(a==='star-tab'){
     const nodes=TREE.find(q=>q.id===id).nodes;
     UI.node=(nodes.find(m=>t[m.id]&&m.crown)||nodes.find(m=>!t[m.id]&&allowed(m,t))||nodes[0]).id;
   }else if(a==='star-zoom')UI.starZoom=!UI.starZoom;
-  else if(a==='star-reset')UI.treeArm=arm?null:'all';
+  else if(a==='star-reset'){UI.treeArm=arm?null:'all';UI.armTime=performance.now();}
   else if(a==='star-take'&&n.id===id){
+    if(arm&&performance.now()-UI.armTime<TUNE.mashGap*1000){UI.treeArm=arm;return;}
     const take=!t[id]&&arm!=='all';
     if(take&&(!allowed(n,t)||pointsLeft()<n.pt))return render();
     const next=arm==='all'?{}:take?{...t,[id]:1}:refund(t,id);
     if(!arm&&Object.keys(t).length-Object.keys(next).length>1){
-      UI.treeArm=id;
+      UI.treeArm=id;UI.armTime=performance.now();
       return render();
     }
     // 二度押しで取得直後の点を外したり、外した点を戻したりしない。
@@ -98,9 +123,19 @@ export function treeTap(a,id,btn,burst){
   }
   sfx('tap');
   render();
-  if(a==='star-tab'||a==='star-zoom'){
-    const view=document.querySelector('.stView'),node=view.querySelector('.focus');
-    view.scrollTop=node.offsetTop-view.clientHeight/2;
-    view.scrollLeft=node.offsetLeft-view.clientWidth/2;
-  }
+  if(['star-tab','star-zoom','star-guide','star-pick'].includes(a))revealTree();
+}
+
+// 再入場と縦横切替でも選択中の点と奥義名を表示範囲に戻す。
+export function revealTree(){
+  const view=document.querySelector('.stView'),node=view?.querySelector('.focus');
+  if(!node)return;
+  const label=node.querySelector('b');
+  const x=node.offsetLeft,y=node.offsetTop;
+  const dx=Math.max(node.offsetWidth+16,label?.offsetWidth||0)/2;
+  const dy=node.offsetHeight/2+8;
+  if(x-dx<view.scrollLeft||x+dx>view.scrollLeft+view.clientWidth)
+    view.scrollLeft=x-view.clientWidth/2;
+  if(y-dy<view.scrollTop||y+dy+(label?.offsetHeight||0)>view.scrollTop+view.clientHeight)
+    view.scrollTop=y-view.clientHeight/2;
 }

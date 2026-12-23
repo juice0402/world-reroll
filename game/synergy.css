@@ -94,19 +94,22 @@
 .stTabs,.stBar,.stActions{display:flex;gap:5px}
 #base .stTabs button{flex:1;min-width:0;background:#202333eb;color:var(--tone);border:1px solid #ffffff38;border-radius:10px;padding:4px 0;display:grid;justify-items:center;font-size:13px}
 #base .stTabs button[aria-pressed=true]{border-color:var(--tone);background:#383748;box-shadow:inset 0 -3px var(--tone)}
-.stTabs small{color:#fff1cd;font-weight:700}
+.stTabs button{position:relative;align-content:center;gap:2px;min-height:44px}
+.stTabs i{position:absolute;right:3px;top:2px;color:#ffda8f;font:10px sans-serif}
+.stMeter{display:block;width:72%;height:3px;background:#ffffff1a;border-radius:2px;overflow:hidden}
+.stMeter span{display:block;height:100%;background:var(--tone)}
 .stTabs .ic{width:25px;height:25px}
 .stBar{align-items:center;justify-content:space-between;font-size:12px;padding-left:6px;text-shadow:0 1px 3px #000}
 .stBar b{color:#ffe4a8}
 #base .stBar button{padding:6px 12px;font-size:12px}
 #bpage .stView{margin:0;padding:0;border-radius:15px;border:1px solid #e6ce9d66;touch-action:pan-x pan-y;overscroll-behavior:contain;background:#141929}
-.stMap{--size:clamp(38px,5.1dvh,50px);position:relative;height:100%;min-height:435px;isolation:isolate;background:radial-gradient(1px 1px at 20% 27%,#ffebb6aa,transparent) 0 0/59px 43px,radial-gradient(1.5px 1.5px at 78% 81%,#c3def98c,transparent) 0 0/83px 77px,radial-gradient(ellipse at 50% 60%,#303750,transparent 77%),#121828}
+.stMap{--size:clamp(44px,5.1dvh,50px);position:relative;height:100%;min-height:452px;isolation:isolate;background:radial-gradient(1px 1px at 20% 27%,#ffebb6aa,transparent) 0 0/59px 43px,radial-gradient(1.5px 1.5px at 78% 81%,#c3def98c,transparent) 0 0/83px 77px,radial-gradient(ellipse at 50% 60%,#303750,transparent 77%),#121828}
 .stMap.zoom{width:145%;height:145%;min-height:670px;--size:60px}
 .stMap svg{position:absolute;inset:0;width:100%;height:100%;fill:none;pointer-events:none}
 .stMap path{stroke:#555e74;stroke-width:2;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
 .stMap path.next{stroke:var(--tone)}
 .stMap path.lit{stroke:#ffdc86;stroke-dasharray:none;stroke-width:3}
-#base .stNode{display:grid;place-items:center;position:absolute;translate:-50% -50%;width:var(--size);height:var(--size);padding:0;border-radius:50%;background:linear-gradient(#343b54,#1d2131);border:1.5px solid #747e93;box-shadow:0 2px 5px #0006;color:#f8e7bb}
+#base .stNode{display:grid;place-items:center;position:absolute;left:var(--x);top:var(--y);translate:-50% -50%;width:var(--size);height:var(--size);padding:0;border-radius:50%;background:linear-gradient(#343b54,#1d2131);border:1.5px solid #747e93;box-shadow:0 2px 5px #0006;color:#f8e7bb}
 .stNode .ic{width:73%;height:auto;opacity:.56}
 #base .stNode.art{border-radius:29%}
 #base .stNode.crown{width:calc(var(--size)*1.24);height:calc(var(--size)*1.24);outline:1px solid #bba373;outline-offset:3px}
@@ -121,9 +124,43 @@
 .stDetail{padding:10px 12px;background:linear-gradient(125deg,#363745,#202431);border:1px solid #d9c59b69;border-radius:13px}
 .stDetail strong{color:var(--tone);font-size:17px}
 .stDetail small{float:right;font-size:12px;line-height:24px}
-.stText{font-size:13px;line-height:1.42;min-height:2.84em;margin:3px 0}
+.stText{line-break:strict;text-wrap:pretty;font-size:13px;line-height:1.42;min-height:2.84em;margin:3px 0}
 #base .stActions button{font-size:14px;min-height:43px;flex:1;letter-spacing:.03em;padding:0}
 #base .stActions .gold{flex:1.45}
 @media(max-height:700px){
  .stTree{gap:3px}.stTabs .ic{display:none}.stDetail{padding:5px 8px}
+}
+.stText span{white-space:nowrap;color:#d6cfc8}
+.stDetail .glass:disabled{opacity:.52}
+#base .stBar button{min-height:36px}
+#base .stActions [data-a=star-guide]{background:#3e4353;color:#fff1cb!important;border-color:#e7ca88}
+#base .stActions [data-a=star-guide]:before{opacity:.2}
+#base[data-p=tree] #bTitle{font-size:clamp(16px,5.4vw,23px);letter-spacing:.07em}
+#base[data-p=tree] .bh{gap:7px}
+#base[data-p=tree] .ptx{letter-spacing:0;gap:5px}
+@media(max-width:360px){
+ #base[data-p=tree] .vl{display:none}
+ .stTabs{gap:4px}
+ .stTabs i{font-size:8px;right:2px}
+ .stDetail strong{font-size:15px}
+}
+/* 横長のスマホは操作部を右に固定。星図と結線を同じ座標で転置する。 */
+@media(min-width:540px) and (max-height:590px) and (orientation:landscape){
+ #base[data-p=tree]{padding: max(4px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right),calc(50% - 530px)) max(5px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left),calc(50% - 530px));gap:7px}
+ .stTree{display:grid;grid-template-columns:minmax(0,1fr) clamp(244px,34vw,324px);grid-template-rows:auto auto minmax(18px,1fr) auto;gap:5px 9px}
+ #bpage .stView{grid-area:1/1/5/2;min-height:0}
+ .stTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+ #base .stTabs button{min-height:38px;padding:2px}
+ .stPair{align-self:center}
+ .stDetail{padding:6px 8px}
+ .stDetail strong{font-size:15px}
+ .stText{font-size:12px;line-height:1.4;margin:2px 0}
+ #base .stActions button{font-size:13px}
+ #base .stBar button{min-height:32px}
+}
+@media(min-width:740px) and (max-height:590px) and (orientation:landscape){
+ .stMap{min-height:244px;--size:42px}
+ .stMap.zoom{min-height:356px}
+ .stMap g{transform:matrix(0,1,1,0,0,0);transform-origin:0 0}
+ #base .stNode{left:var(--y);top:var(--x)}
 }

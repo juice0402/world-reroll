@@ -46,18 +46,62 @@ def check(p, url):
     assert js('!!S.tree.tree_healL7 && !B.UI.treeArm')
     p.tap('[data-a=star-zoom]')
     assert js("document.querySelector('.stView').scrollLeft>=0 && !!document.querySelector('.stMap.zoom')")
+    p.wait_for_timeout(360)
     p.tap('[data-a=star-zoom]')
-    for w,h in [(320,568),(390,844),(768,1024),(1180,820),(844,390)]:
+    assert js("!B.UI.starZoom")
+    p.tap('.stTabs [data-id=atk]')
+    p.set_viewport_size(dict(width=844,height=390))
+    shot('wide')
+    p.tap('[data-a=star-reset]')
+    js("document.querySelector('[data-a=star-take]').click()")
+    assert js('!!B.UI.treeArm&&T.crowns(S.tree).length===2')
+    p.wait_for_timeout(350)
+    p.tap('[data-a=star-take]')
+    assert js('!Object.keys(S.tree).length')
+    p.tap('.stNode[data-id=tree_atkR7]')
+    p.tap('[data-a=star-guide]')
+    assert js("B.UI.node==='a1' && !Object.keys(S.tree).length")
+    p.wait_for_timeout(360)
+    p.tap('[data-a=star-take]')
+    assert js("!!S.tree.a1")
+    for w,h in [(320,568),(360,640),(390,844),(768,1024),(1180,820),(1590,983),
+                (568,320),(667,375),(740,360),(844,390),(932,430)]:
         p.set_viewport_size(dict(width=w,height=h))
         for q in ['atk','def','heal','odd','spd','seek']:
             p.tap('.stTabs [data-id='+q+']')
+            assert js('T.NODES[B.UI.node].path')==q,(w,h,q,'tab')
             assert js("""()=>{const v=document.querySelector('.stView');
             return v.clientHeight>70&&v.scrollWidth<=v.clientWidth+1&&
               document.querySelectorAll('.stNode').length===20&&
               document.querySelector('.stActions').getBoundingClientRect().bottom<=innerHeight+1}"""),(w,h,q)
-    p.tap('[data-a=star-reset]')
-    p.tap('[data-a=star-take]')
-    assert js('!Object.keys(S.tree).length')
+        issues=js("""()=>{
+          const issues=[],box=el=>el.getBoundingClientRect(),el=s=>document.querySelector(s);
+          for(const n of Object.values(T.NODES)){
+            show(n.id);
+            const view=el('.stView'), text=el('.stText'), footer=el('.stActions');
+            if(box(footer).bottom>innerHeight+1||box(footer).right>innerWidth+1||
+               box(footer).top<box(text).bottom-1||text.scrollWidth>text.clientWidth+1||
+               text.clientHeight>2*parseFloat(getComputedStyle(text).lineHeight)+1||
+               view.clientHeight<185||el('#base').scrollHeight>innerHeight+1||
+               el('#base').scrollWidth>innerWidth+1)issues.push([n.id,text.innerText,view.clientHeight,box(footer).bottom]);
+          }
+          return issues;
+        }""")
+        assert not issues,(w,h,issues[:3])
+        js("show('tree_seekR7')")
+        js("""()=>{B.nav('gear');B.nav('tree')}""")
+        assert js("""()=>{const r=s=>document.querySelector(s).getBoundingClientRect();
+          return r('.stNode.focus b').bottom<=r('.stView').bottom+1}"""),(w,h,'re-entry')
+        p.tap('[data-a=star-zoom]')
+        assert js("""()=>{
+          const box=s=>document.querySelector(s).getBoundingClientRect();
+          const v=box('.stView'),b=box('.focus b');
+          return b.bottom<=v.bottom && b.left>=v.left && b.right<=v.right;
+        }"""),(w,h,'zoom')
+        p.wait_for_timeout(360)
+        p.tap('[data-a=star-zoom]')
+        assert js("!B.UI.starZoom"),(w,h,'shrink')
+        print(w,h,'OK',flush=True)
     print('星図タップと保存 OK')
 
 if __name__=='__main__':
