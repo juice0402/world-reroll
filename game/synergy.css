@@ -88,3 +88,42 @@
    padding-bottom:max(14px,env(safe-area-inset-bottom,0px));
  }
 }
+
+/* 星図は表示中の系統だけを描く。光と星は静止背景。 */
+.stTree{display:flex;flex:1;min-height:0;flex-direction:column;gap:6px}
+.stTabs,.stBar,.stActions{display:flex;gap:5px}
+#base .stTabs button{flex:1;min-width:0;background:#202333eb;color:var(--tone);border:1px solid #ffffff38;border-radius:10px;padding:4px 0;display:grid;justify-items:center;font-size:13px}
+#base .stTabs button[aria-pressed=true]{border-color:var(--tone);background:#383748;box-shadow:inset 0 -3px var(--tone)}
+.stTabs small{color:#fff1cd;font-weight:700}
+.stTabs .ic{width:25px;height:25px}
+.stBar{align-items:center;justify-content:space-between;font-size:12px;padding-left:6px;text-shadow:0 1px 3px #000}
+.stBar b{color:#ffe4a8}
+#base .stBar button{padding:6px 12px;font-size:12px}
+#bpage .stView{margin:0;padding:0;border-radius:15px;border:1px solid #e6ce9d66;touch-action:pan-x pan-y;overscroll-behavior:contain;background:#141929}
+.stMap{--size:clamp(38px,5.1dvh,50px);position:relative;height:100%;min-height:435px;isolation:isolate;background:radial-gradient(1px 1px at 20% 27%,#ffebb6aa,transparent) 0 0/59px 43px,radial-gradient(1.5px 1.5px at 78% 81%,#c3def98c,transparent) 0 0/83px 77px,radial-gradient(ellipse at 50% 60%,#303750,transparent 77%),#121828}
+.stMap.zoom{width:145%;height:145%;min-height:670px;--size:60px}
+.stMap svg{position:absolute;inset:0;width:100%;height:100%;fill:none;pointer-events:none}
+.stMap path{stroke:#555e74;stroke-width:2;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.stMap path.next{stroke:var(--tone)}
+.stMap path.lit{stroke:#ffdc86;stroke-dasharray:none;stroke-width:3}
+#base .stNode{display:grid;place-items:center;position:absolute;translate:-50% -50%;width:var(--size);height:var(--size);padding:0;border-radius:50%;background:linear-gradient(#343b54,#1d2131);border:1.5px solid #747e93;box-shadow:0 2px 5px #0006;color:#f8e7bb}
+.stNode .ic{width:73%;height:auto;opacity:.56}
+#base .stNode.art{border-radius:29%}
+#base .stNode.crown{width:calc(var(--size)*1.24);height:calc(var(--size)*1.24);outline:1px solid #bba373;outline-offset:3px}
+.stNode.crown:before{content:'◆';position:absolute;top:-11px;background:#202333;font-size:11px;color:#ffe1a4}
+.stNode.crown b{position:absolute;top:calc(100% + 6px);white-space:nowrap;font-size:12px;letter-spacing:.06em}
+#base .stNode.next{border-color:var(--tone);box-shadow:inset 0 0 10px #fff2}
+#base .stNode.lit{border-color:#ffe4a1;background:linear-gradient(#815535,#462e2b);box-shadow:0 0 11px #ffc36a66,inset 0 0 6px #ffc36a66}
+#base .stNode.focus{outline:2px solid white;outline-offset:4px;box-shadow:0 0 18px var(--tone)}
+.stNode:is(.next,.lit,.focus) .ic{opacity:1}
+.stNode i{position:absolute;right:-4px;bottom:-3px;font:900 11px/15px sans-serif;width:15px;border-radius:50%;background:#ffe29d;color:#563610}
+.stPair{text-align:center;color:#fce2a3;font-weight:700;font-size:12px}
+.stDetail{padding:10px 12px;background:linear-gradient(125deg,#363745,#202431);border:1px solid #d9c59b69;border-radius:13px}
+.stDetail strong{color:var(--tone);font-size:17px}
+.stDetail small{float:right;font-size:12px;line-height:24px}
+.stText{font-size:13px;line-height:1.42;min-height:2.84em;margin:3px 0}
+#base .stActions button{font-size:14px;min-height:43px;flex:1;letter-spacing:.03em;padding:0}
+#base .stActions .gold{flex:1.45}
+@media(max-height:700px){
+ .stTree{gap:3px}.stTabs .ic{display:none}.stDetail{padding:5px 8px}
+}

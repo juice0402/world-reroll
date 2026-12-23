@@ -26,7 +26,8 @@ import { LINKS } from './data/synergy.js';
 import { techniques } from './data/links/tune.js';
 const recipes=[...LINKS,...techniques];
 import { SYNERGY, BALANCE, TUNE } from './data/tune.js';
-import { NODES } from './data/tree.js';
+import { GROW } from "./data/tree/tune.js";
+import { NODES, duet, prune } from './data/tree.js';
 import { stocked } from './catalog.js';
 import { BUILDS } from './data/builds.js';
 import { WEAPONS } from './data/weapons.js';
@@ -72,6 +73,7 @@ export function loadSave() {
 function fixPts() {
   let ch = SAVE.sp !== 2; SAVE.sp = 2;
   const used = Math.min(TUNE.spMax, pointsUsed()); if (pointsAll() < used) { SAVE.exp = expFor(used); ch = true; }
+  if(pointsUsed()>pointsAll()){ SAVE.tree=prune(SAVE.tree,pointsAll());ch=true; }
   return ch;
 }
 function writeSave(data) { if (MEMO) return; try { if (!writeRecord(KEY,data)) return false; } catch (_) { return false; } }
@@ -119,10 +121,22 @@ export function saveRescue(ids) {
 
 // ツリーの ポイント（レベルは 出さない。たまった 経験から 直接）
 // はじめの spEasy 点は spExp ずつ・そのあとは spExp2 ずつ（expFor：n 点に いる 数・expNext：次の 1点まで あと いくつ）
-export const expFor = n => n <= TUNE.spEasy ? n * TUNE.spExp : TUNE.spEasy * TUNE.spExp + (n - TUNE.spEasy) * TUNE.spExp2;
-const ptsOf = e => { const a = TUNE.spEasy * TUNE.spExp; return e < a ? Math.floor(e / TUNE.spExp) : TUNE.spEasy + Math.floor((e - a) / TUNE.spExp2); };
-export const pointsAll = () => Math.min(TUNE.spMax, ptsOf(SAVE.exp));
-export const expNext = () => expFor(ptsOf(SAVE.exp) + 1) - SAVE.exp;
+export const pointCap=()=>TUNE.spMax+GROW.extra;
+export function expFor(n){
+  const extra=Math.max(0,n-TUNE.spMax);
+  return Math.min(n,TUNE.spEasy)*TUNE.spExp + Math.max(0,n-TUNE.spEasy)*TUNE.spExp2
+    + GROW.step*extra*(extra+1)/2;
+}
+export function pointsAll(){
+  let lo=0, hi=pointCap();
+  while(lo<hi){
+    const mid=Math.ceil((lo+hi)/2);
+    if(expFor(mid)<=SAVE.exp)lo=mid;
+    else hi=mid-1;
+  }
+  return lo;
+}
+export const expNext=()=>pointsAll()>=pointCap()?0:expFor(pointsAll()+1)-SAVE.exp;
 export const pointsUsed = () => Object.keys(SAVE.tree).reduce((a, id) => a + (NODES[id] ? NODES[id].pt : 0), 0);
 export const pointsLeft = () => pointsAll() - pointsUsed();
 
@@ -141,7 +155,7 @@ export function applyBuild(name) {
   SAVE.gear = { weapon: b.weapon, armor: b.armor, acc: b.acc.slice() };
   SAVE.custom = b.custom.slice(); SAVE.skills = b.skills.slice(); SAVE.special = b.special;
   SAVE.tree = {}; for (const id of b.tree) SAVE.tree[id] = 1;
-  SAVE.exp = Math.max(SAVE.exp, expFor(TUNE.spMax)); save();
+  SAVE.exp = Math.max(SAVE.exp, expFor(pointCap())); save();
 }
 
 // 空の装備枠に残したカスタムは連携にも数えない。
@@ -172,6 +186,8 @@ export function collect(S0 = SAVE) {
   for(const id of customs) push(id,CUSTOMS[id].fx);
   for (const id of S0.skills) if (id && SKILLS[id]) push(id, SKILLS[id].fx);
   for (const id in S0.tree) if (NODES[id]) push(id, NODES[id].fx);
+  const resonance=duet(S0.tree);
+  if(resonance)push('treeDuet',resonance.fx);
   for(const {link,active,bonus} of combinations(S0,customs)) {
     if(!active) continue;
     const {fx,normal,strong}=link.power || SYNERGY[link.id];

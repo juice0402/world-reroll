@@ -1,3 +1,4 @@
+import { GROW } from './data/tree/tune.js';
 // 落とし物（素材）：たおすと ぽんと 出る → 近づくと すいよせて ひろう。床が くずれると いっしょに なくなる
 // ふつうの 素材は お知らせなし。めずらしい 素材だけ 下に 1行
 // ペア（game/net/loot.js）：落とし物は 計算する 側だけが 決める（写しの 側＝ctx.puppet は 出さず、届いた 物を addDrop で）。
@@ -26,9 +27,16 @@ export function makeDrops() {
 export function clearDrops() { L.length = 0; }
 const put = d => { L.push(d); ctx.onDrop && ctx.onDrop(d); };
 // ペアの拾得は吸い寄せ開始で確定。演出の終了・床崩壊・満杯による押し出しで再加算しない。
+const common=new Set(Object.values(DIMS).map(dim=>dim.drop?.id).filter(Boolean));
 export function credit(d) {
   if (d.credited) return;
   ctx.bag[d.it.id] = (ctx.bag[d.it.id] || 0) + d.amount;
+  // 個人の袋にだけ加算。共有するドロップ量や乱数は変えない。
+  const b=ctx.B;
+  if(b?.flags?.harvest && common.has(d.it.id)){
+    b.gathered=(b.gathered||0)+1;
+    if(b.gathered%GROW.harvest===0)ctx.bag[d.it.id]++;
+  }
   d.credited = true;
 }
 function attract(d, to) {
