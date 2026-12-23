@@ -14,7 +14,7 @@
 | GPT | ダウン時の投票・相棒の顔・名札追従 | game/{partyMark,signs,rollLock,rareShow}.js・game/style.css・tools/downHud*・docs/WORK.md | gpt/down-hud・PR #158・受けわたし：両席のダウン投票・変更と名札207姿勢OK。帰還同時入場の試験は投票待ちが1回タイムアウト、単独再試験OK。iPad mini実機の端・持ち替えと再接続中の投票を確認してね | 12/23 |
 | Claude | はじめて 出る ときの 止まりを へらす（シェーダーを 出撃の ときに 先に 作る・帰還の 門を 作り直さない） | game/{warm,adventure,crownDeath,festivalAura,main}.js・tools/warmCheck.py・docs/{MAP,WORK,review/NOW}.md | claude/first-warm | 12/23 15:40 |
 | GPT | 初取得のアイコン停止対策と出撃から帰還の負荷測定 | game/{icons,adventure,backdrop}.js・game/icon*.js・assets/icons・tools/{iconFlow,bakeIcons,quickPlay,iconMenu}.py・docs/WORK.md | gpt/icon-flow・PR #156・受けわたし：初回選択→門→全回収で同期読出し0回。初戦のWebGL待ちをClaudeへ（下記） | 12/23 |
-| GPT | 発売前の総合耐久検査 | tools/releaseSoak*・docs/WORK.md | gpt/release-soak | 12/24 |
+| GPT | 発売前の総合耐久検査 | tools/releaseSoak*・docs/WORK.md | gpt/release-soak・PR #164・受けわたし：Claudeへ、容量不足の帰還で図鑑だけ保存される。tools/releaseSoak.py --quota --interrupt で再現、両記録の一致と再試行時の重複防止を要確認 | 12/24 |
 | GPT | 組み合わせの数値・連鎖・混雑時負荷を検査 | tools/combo*・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：27,300構成、140体で30構成を検査。初回のレア素材通知で一時停止あり（ソフト描画）。comboLoad.py --rare と --skip-rare で比較、実機で初取得時を要確認 | 12/23 |
 | GPT | 新ツリーの実効値・発動境界・重複検証 | game/{proc,combat,data/tree*,treePage}.js・tools/tree*・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：断雷・攻速の重複・必殺短縮・反撃・斬波の成績を修正。treeStats、treeValues、ペアの黄金律を確認。実機高ロールで体感を確認 | 12/23 |
 | GPT | ツリーの画面幅・文字量・タップの再検査 | game/{treePage.js,synergy.css,base.js}・tools/tree*・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：横持ちの操作部と文字量を改善。Chromiumで11サイズ×120点、拡大・再入場・連打を検査。実機Safariの余白を確認 | 12/23 |
