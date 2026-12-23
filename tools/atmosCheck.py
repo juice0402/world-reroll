@@ -46,7 +46,8 @@ def run(pg,port,shots):
     }"""),flush=True)
     assert pg.locator('.rsPath>div').count()==5
     assert pg.locator('.rtop.ok').count()==1
-    assert '宵の灯守' in pg.locator('[data-prizes]').inner_text()
+    assert '宵の灯守' not in pg.locator('[data-prizes]').inner_text()
+    assert '件' in pg.locator('[data-prizes]').inner_text()
     assert pg.evaluate('!__SAVE.last.path && __SAVE.last.got===43')
     for w,h in [(320,568),(1024,768),(390,844)]:
         pg.set_viewport_size({'width':w,'height':h})
@@ -60,6 +61,7 @@ def run(pg,port,shots):
         }'''),w
     capture('atmos-win')
     pg.evaluate("document.querySelector('[data-prizes]').click()")
+    assert '宵の灯守' in ''.join(pg.locator('.gdRecent').all_inner_texts())
     assert pg.evaluate("""()=>{
       const d=document.querySelector('#fieldGuide');
       const rows=[...d.querySelectorAll('.gdList button')];

@@ -25,8 +25,9 @@ def check(pg):
         pg.wait_for_timeout(300)
         assert pg.evaluate("base.scrollWidth<=innerWidth+1 && document.querySelector('.mtiles').scrollWidth<=innerWidth")
     leaf.click()
-    assert keep.is_enabled() and '1種類' in keep.inner_text()
-    assert '4種類' in pg.locator('.resCount').inner_text()
+    assert keep.is_enabled() and keep.inner_text()=='持ち帰る'
+    assert '1 / 2種類' in pg.locator('.choosing [role=status]').inner_text()
+    assert not pg.locator('.choosing p,.rsNotices').count()
     if '--shot' in sys.argv: pg.screenshot(path='/tmp/rescuepick.png')
     leaf.click()
     assert keep.is_disabled()
@@ -36,9 +37,9 @@ def check(pg):
     assert keep.is_disabled() and pg.evaluate("base.dataset.p==='res'")
     leaf.click()
     keep.click()
-    assert '4種類' in keep.inner_text() and pg.evaluate('!!__SAVE.pend')
+    assert keep.inner_text()=='この選択で確定' and pg.evaluate('!!__SAVE.pend')
     pg.locator('[data-a=rpick][data-k=wood]').click()
-    assert '2種類' in keep.inner_text()
+    assert '2 / 2種類' in pg.locator('.choosing [role=status]').inner_text()
     keep.click()
     assert pg.evaluate("!__SAVE.pend && __SAVE.last.got===11 && __SAVE.last.lost.prism===2")
     pg.evaluate("""()=>{

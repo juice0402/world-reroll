@@ -82,6 +82,7 @@ export function finishGuideRun(bag,ok,went) {
   run={}; write();
 }
 export const unlockedNow = () => recent.map(t=>t.name);
+export const recentTitleIds = () => recent.map(t=>t.id);
 export const newTitles = () => book.fresh;
 export function markRead() { if (book.fresh.length) { book.fresh=[]; write(); } }
 export const equipped = () => book.equipped;
