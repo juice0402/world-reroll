@@ -131,8 +131,11 @@ export function resetLock() {
   if(sheet.width>1) sheet.width=sheet.height=1;
 }
 
+// 蘇生待ちの間もペアの投票権は残る。札と錠を同じ条件で出す。
+export const canVote = R => R?.phase==='warn' && (!ctx.P.down || (ctx.pair && ctx.P.wait));
+
 function update(R,dt,width,height) {
-  const voting=R?.phase==='warn'&&!ctx.P.down;
+  const voting=canVote(R);
   if (!voting && !state) return;
   const lite=failed||app.classList.contains('uiQuiet');
   if (voting && (state!=='lock'||vote!==R||roll!==R.roll)) {
