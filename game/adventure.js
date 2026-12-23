@@ -98,21 +98,29 @@ const beamTex = (() => {
   };
 })();
 const add = (map, op) => new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: op, side: T.DoubleSide });
+// 門の 形と 材質は 1回だけ 作って 使い回す（冒険ごとに 作り直すと、門の シェーダーも 毎回 作り直しに なって 一瞬 止まる）
+let gate = null;
+function gateParts() {
+  if (gate) return gate;
+  const g = new T.Group(), rg = new T.Group(); rg.position.y = .12; g.add(rg);
+  const gold = new T.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xd9a441, emissiveIntensity: .9, roughness: .5 }), white = new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff0c8, emissiveIntensity: 1 });
+  const stone = new T.BoxGeometry(.16, .08, .16);
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, m = new T.Mesh(stone, i % 2 ? white : gold); m.position.set(Math.cos(a) * .95, 0, Math.sin(a) * .95); m.rotation.y = -a; rg.add(m); }
+  const disk = new T.Mesh(new T.PlaneGeometry(2.2, 2.2), add(glowTex(), .7)); disk.rotation.x = -Math.PI / 2; disk.position.y = .14; g.add(disk);
+  const beam = new T.PlaneGeometry(1.3, 5), light = add(beamTex(), .55);
+  for (const ry of [0, Math.PI / 2]) { const b = new T.Mesh(beam, light); b.position.y = 2.5; b.rotation.y = ry; g.add(b); }
+  return gate = { g, rg, disk };
+}
+export const warmPortal = () => gateParts().g;   // warm.js：出撃の ときに 門の シェーダーを 先に 作る
 export function placePortal(side) {
   removePortal();
   let px = side ? F.W / 4 : -F.W / 4, pz = 0;
   for (let r = 0; r < 8 && !walkAt(px, pz); r += .5) for (let a = 0; a < 6.28; a += .5) { const x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r; if (walkAt(x, z)) { px = x; pz = z; break; } }
-  const g = new T.Group(); g.position.set(px, 0, pz); ctx.scene.add(g);
-  const rg = new T.Group(); rg.position.y = .12; g.add(rg);
-  const gold = new T.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xd9a441, emissiveIntensity: .9, roughness: .5 }), white = new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff0c8, emissiveIntensity: 1 });
-  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, m = new T.Mesh(new T.BoxGeometry(.16, .08, .16), i % 2 ? white : gold); m.position.set(Math.cos(a) * .95, 0, Math.sin(a) * .95); m.rotation.y = -a; rg.add(m); }
-  const disk = new T.Mesh(new T.PlaneGeometry(2.2, 2.2), add(glowTex(), .7)); disk.rotation.x = -Math.PI / 2; disk.position.y = .14; g.add(disk);
-  for (const ry of [0, Math.PI / 2]) { const b = new T.Mesh(new T.PlaneGeometry(1.3, 5), add(beamTex(), .55)); b.position.y = 2.5; b.rotation.y = ry; g.add(b); }
+  const { g, rg, disk } = gateParts(); g.position.set(px, 0, pz); ctx.scene.add(g);
   portal = { g, rg, disk, x: px, z: pz, side, t: 0 }; sfx('ready');
 }
-export function removePortal() {   // 門の 形と 材質を 手ばなす（光の 絵は 使いまわし）
-  if (!portal) return; ctx.scene.remove(portal.g);
-  portal.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); portal = null;
+export function removePortal() {   // 場面から 外すだけ（形と 材質は 次の 冒険でも 使う）
+  if (!portal) return; ctx.scene.remove(portal.g); portal = null;
 }
 export const portalAt = () => portal && [portal.x, portal.z];
 

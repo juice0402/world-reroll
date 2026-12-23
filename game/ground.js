@@ -164,4 +164,13 @@ export function stepGround(G, ms = 4) {
   return g;
 }
 // 一度に 作る（はじめの 島・見本）
+// warm.js：まとめた 形は 出撃の 少し あとに できる（こまを またいで 作る）ので、同じ 材質の 小さな 物で シェーダーだけ 先に 作る
+let proxy = null;
+export function warmGround() {
+  if (proxy) return proxy;
+  const geo = new T.BufferGeometry(), three = () => new T.Float32BufferAttribute(new Float32Array(9), 3);
+  geo.setAttribute('position', three()); geo.setAttribute('normal', three()); geo.setAttribute('color', three());
+  proxy = new T.Mesh(geo, GMAT); proxy.castShadow = proxy.receiveShadow = true;
+  return proxy;
+}
 export function dropGround(g) { if (!g) return; g.parent && g.parent.remove(g); for (const m of g.children) m.geometry.dispose(); }
