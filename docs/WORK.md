@@ -16,13 +16,18 @@
 | Claude | 総合デバッグ（12/23）：描く 点の 上限を 窓の 大きさに 合わせ直す・地図に 新しい 6本 | engine/pace.js・game/main.js・docs/{MAP,WORK,review/NOW}.md | claude/audit-1223 | 12/23 0:30 |
 | GPT | 宝箱5段階・12報酬と逃走・ペア同期 | game/{chest,chestGifts,festival,festivalHud,enemies,crownDeath,treasureView,net/foes}.js・game/data・tools・docs/{WORK,treasure}.md | gpt/chest-party・PR #146・受けわたし：抽選2万箱、ペア同時撃破・再接続・75件通過。両端を同じ版にして実機で逃走6秒と虹・伝説の強さを確認 | 12/23 朝 |
 | GPT | 水晶スティックの透過と再描画の削減 | game/orb.js・game/style.css・tools・docs/WORK.md | gpt/portal-battle・PR #141・受けわたし：水晶の待機再描画30→0回/秒、指先の明滅・回転を停止。iPad Proのホスト歩行時に同じ条件で再計測を。Claudeの診断と入力は変更なし | 12/22 夜 |
+| GPT | 自動スキルの演出刷新・軽量化 | game/skillSigns.js・skillStage.js・data/battle/tune.js・tools・docs/WORK.md | gpt/skill-show・PR #147・受けわたし：#145の後に取り込み。41種の演出・予兆を確認。実機で多重発動時の見やすさと発熱を確認してね | 12/23 朝 |
 | GPT | 画質維持の3D描画・転送最適化 | game/{grass,grassView,walkView,ground,fx3d,crownDeath,skillStage,instanceUpload,foeBatch}.js・tools・docs/WORK.md | gpt/portal-battle・PR #141・受けわたし：3D画像14条件一致、横の通常戦闘でbufferSubData平均201617→97857バイト。iPad Pro実機で歩行中のfps・発熱と画面端の草を確認 | 12/22 夜 |
 | GPT | 戦闘表示・通信の再計測と最適化 | game/{hud,partyMark,bits,net/world}.js・game/style.css・tools・docs/WORK.md | gpt/portal-battle・PR #141・受けわたし：HUD120回の属性変更840→240、帰還待ちの敵定期便10→4回/秒。iPad実機でゲージと発熱を確認 | 12/22 21時台 |
 | GPT | 帰還と戦闘バランス・味方表示・撃破と必殺 | game/{adventure,roll,player,proc,foes,combat,hud,mate,revive,net/*,data/*,戦闘表示}・tools・docs/WORK.md | gpt/portal-battle・PR #141・受けわたし：p19で両者生存・同時・ダウン中の帰還をChromium/WebKitで確認。初期鉄剣ソロ8試行は中央値ROLL 6。実機ペアの全滅時期・門での回線断と描画負荷を確認 | 12/22 夜 |
+| GPT | 必殺技18種の強化・負荷確認 | game/skillFinale.js・tools/finaleCheck.mjs・docs/WORK.md | gpt/finale-show・PR #148・受けわたし：18種と多段発動・#147との併用を確認。実機で敵予兆と重なる場面・発熱を確認してね | 12/23 朝 |
 | Claude | iPad Pro（120Hz・横・広い 画面）で 戦闘が 毎秒 21〜23こま：原因さがしの 自動しんだん ?perf=2 | game/{perfLab,motionFrame,main,data/tune}.js・index.html・docs/{MAP,WORK,review/NOW}.md | claude/perf-lab | 12/22 16:40 |
 | Claude | ペアで 相手が ダウン中、iPad Pro の こまが 45fps に 落ちる：蘇生の 札（#revive）を 自分だけの 層に | game/pair.css・docs/{WORK,review/NOW}.md | claude/revive-layer | 12/22 21:10 |
+| GPT | ペア帰還の再接続・素材選択の必須化 | game/{net,data/net,data/words,base,basepages,build,results.css}・server/{src,test}・tools・docs/WORK.md | gpt/return-receipt・PR #149・受けわたし：p21。Workerとゲームを同時更新。両端再読込後に実機でダウン中の回線切替と帰還、素材の選択を確認してね | 12/23 朝 |
 | GPT | #132〜134の統合・機能横断の不具合修正と軽量化 | 3件の変更箇所・game/{bgm,bgmStore,net/link}.js・tools/{integration*,pair*,bgm*}・docs/{WORK,MAP,integration}.md | gpt/final-integration・PR #135・受けわたし：両端末p18で実機回線切替、QR、発熱を確認 | 12/22 夕方 |
+| GPT | 持ち帰り簡略化・解放通知と図鑑の表示 | game/basepages・results・guide・関連UI・tools・docs/WORK.md | gpt/result-compact・PR #150・受けわたし：#149の後に取り込み。図鑑87項目×4画面と選択・店舗・称号を確認。実機で説明欄のスクロールを確認してね | 12/23 朝 |
 | GPT | BGM全曲・保存・通信の再点検 | docs/WORK.mdのみ | gpt/bgm-final-audit・PR #127・受けわたし：Claudeへ、WebKitの即時再読込と曲ごとの再試行を確認 | 12/22 昼 |
+| GPT | リザルトと宝箱の分離・持ち帰りなしの帰還 | game/base・base3d・basepages・results.css・rewardChest・data/tune・tools・docs/WORK.md | gpt/reward-chest・PR #151・受けわたし：#149→#150の後。素材ゼロ直帰・全回収・救済再開・ペア再出撃を確認済み。実機で開封と縦画面の確認をお願いします | 12/23 朝 |
 | GPT | ボス初撃の確定・復帰時の検証 | tools/pairFour.py・game/net/foes.js・tools/pairHit.mjs | gpt/boss-ack・PR #123・受けわたし：Chromiumで界主初撃16回・投票5通り・双方の離脱、WebKitで遅延重複10便と保存復帰を確認。実機の回線切替直後のHPを確認。BGMはClaudeへ | 12/22 7時台 |
 | GPT | 通常曲の共通シャッフル・先読み負荷軽減 | game/{bgm,bgmStore,data/bgm}.js・tools/bgm*・docs/WORK.md | gpt/music-light・PR #128・受けわたし：通常18曲共通、確定後の専用曲と撃破後の3択を活用。#127の別曲待ちと即時再読込を対策。BGMは両ブラウザ、店舗再読込はWebKit連続3回とChromium通過。実機で退避から開戦までの音と発熱を確認 | 12/22 昼 |
 | GPT | 拠点でペア継続・再出撃 | game/{basepages,base,pairPage,main,data/words}.js・game/base.css・tools/pairHome.py・docs/{MAP,WORK}.md | gpt/stay-paired・PR #136・受けわたし：実機で片方ずつ帰還→再出撃 | 12/22 夕方 |

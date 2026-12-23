@@ -17,7 +17,7 @@ def check(name, ok, detail):
 
 def tap(page, selector):
     page.wait_for_selector(selector, state='visible')
-    if selector in ('[data-a=home]', '[data-p=go]', '[data-a=rpick][data-k=leaf]'):
+    if selector in ('[data-a=reward]', '[data-a=home]', '[data-p=go]', '[data-a=rpick][data-k=leaf]'):
         page.wait_for_timeout(650)  # 画面切替直後の連打防止を待つ
     page.eval_on_selector(selector, 'el => el.click()')
 
@@ -84,9 +84,10 @@ def audit(br, url):
 
     # ホストが先に帰還し、ゲストがまだ戦っている間に再出撃する。
     b.evaluate('window.oldBag=__ctx.bag; __ctx.bag.leaf=17')
-    a.evaluate('__ctx.onReturn()')
+    a.evaluate('__endRun()')   # ひとりで やめる（帰還は p21 から 2人で 帰る）
     b.wait_for_function('__link.mate().run===0')  # #105：ホストの帰還は届くが、ゲストが冒険中の間は部屋はロビーに戻らない
     check('片方が冒険中の間は部屋も冒険中', b.evaluate('__link.s.phase') == 'run', b.evaluate('[__link.s.phase,__link.cur()]'))
+    if a.locator("[data-a=reward]").is_visible(): tap(a, "[data-a=reward]")
     tap(a, '[data-a=home]')
     lobby(a)
     if a.evaluate('!!document.querySelector("[data-a=pairGo]:not(.off)")'):
@@ -97,10 +98,12 @@ def audit(br, url):
 
     # 救済選択中に次の出撃が来た後、ソロを選んだ場合の種とモード。
     b.evaluate('__ctx.R.roll=__ctx.R.start+3; __ctx.bag={leaf:7}; __endRun()')
+    tap(b, '[data-a=reward]')
     b.wait_for_selector('[data-a=rkeep]')
     old = b.evaluate('__SAVE.mats.leaf||0')
-    a.evaluate('if (__ctx.mode==="battle") __ctx.onReturn()')
+    a.evaluate('if (__ctx.mode==="battle") __endRun()')
     b.wait_for_function('__link.s.phase==="lobby"')
+    if a.locator('[data-a=reward]').is_visible(): tap(a, '[data-a=reward]')
     if a.locator('[data-a=home]').is_visible():
         tap(a, '[data-a=home]')
         lobby(a)
@@ -111,11 +114,10 @@ def audit(br, url):
           b.evaluate('[__ctx.mode,__ctx.pairSeed,__link.s.phase]'))
     tap(b, '[data-a=rpick][data-k=leaf]')
     tap(b, '[data-a=rkeep]')
-    b.wait_for_selector('[data-a=home]')
+    b.wait_for_selector('[data-p=go]')
     delta = b.evaluate('__SAVE.mats.leaf') - old
     check('救済の入庫は1回', delta == 7, delta)
     b.wait_for_timeout(600)
-    tap(b, '[data-a=home]')
     tap(b, '[data-p=go]')
     tap(b, '[data-p=diff]')
     tap(b, '[data-a=solo]')

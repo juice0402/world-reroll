@@ -58,6 +58,13 @@ def check(page, tag):
     page.evaluate(SETUP)
     page.wait_for_timeout(600)
     assert page.locator('.rsNews').count()==0
+    click('[data-a=last]')
+    snap('detail')
+    text=page.locator('#sList').inner_text()
+    assert all(s in text for s in ['ハチ','大技','残りHP 3%','200','50%']),text
+    click('[data-a=close]')
+    click('[data-a=reward]')
+    page.wait_for_timeout(650)
     click('[data-a=rpick][data-k=sand]')
     click('[data-a=rpick][data-k=wood]')
     click('[data-a=rkeep]')
@@ -71,11 +78,6 @@ def check(page, tag):
     assert page.locator('.sel[data-id=ironSpear]').count()
     assert page.evaluate('__SAVE.mats.sand===18 && !__SAVE.own.ironSpear')
     click('.bh .back')
-    click('[data-a=last]')
-    snap('detail')
-    text=page.locator('#sList').inner_text()
-    assert all(s in text for s in ['ハチ','大技','残りHP 3%','200','50%']),text
-    click('[data-a=close]')
     for kind in ['fall','quit']:
         page.evaluate('k=>runCase(k)',kind)
     page.evaluate("runCase('win')")

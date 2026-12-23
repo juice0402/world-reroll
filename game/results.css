@@ -35,11 +35,11 @@
 .rsWorld{width:43px;height:40px;object-fit:contain;filter:drop-shadow(0 2px 3px #171425)}
 .rsPath small{font-size:10px;text-align:center;color:#f6eedc;line-height:1.16;overflow-wrap:anywhere}
 @keyframes rsIsland{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-#base .rsPanel .rsPrizes{display:flex;align-items:baseline;gap:10px;overflow:hidden;padding:9px 11px;text-align:left;background:linear-gradient(105deg,#745232,#3a2f39);border-color:var(--edge)}
-.rsPrizes small,.rsPrizes b{font-family:inherit;font-weight:700;font-size:13px;line-height:20px}
-.rsPrizes svg{align-self:center;flex:none}
-.rsPrizes small{color:var(--shine);flex:none}
-.rsPrizes b{min-width:0;flex:1;overflow-wrap:anywhere}
+#base .rsNotices{display:flex;gap:8px}
+#base .rsPanel .rsNotices button{position:relative;display:flex;flex:1 1 0;min-width:0;min-height:44px;align-items:center;justify-content:center;gap:6px;overflow:hidden;padding:6px;background:linear-gradient(105deg,#594434,#342f39);border-color:#eac17888;color:var(--shine)}
+.rsNotices small,.rsNotices b{font-family:inherit;font-size:13px;font-weight:700;line-height:20px;letter-spacing:0;white-space:nowrap}
+.rsNotices b{color:#fff5d9}
+.rsNotices svg{width:13px;height:13px;flex:none}
 #base .rsPanel .lb b{font-size:13px;color:#ffefca;letter-spacing:.06em}
 #base .rsPanel .mtiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-height:clamp(104px,20vh,205px);overflow:auto;padding:3px 2px}
 #base .rsPanel.choosing .mtiles{max-height:clamp(170px,32vh,325px)}
@@ -65,7 +65,6 @@
 .uiQuiet .rsSparks,.uiQuiet .rsPanel .big3:after,.uiQuiet .rsPrizes:after{display:none}
 .uiQuiet .rsPath>div,.uiQuiet .rsPanel .mt2{animation:none}
 
-#base .rsNews{border-color:#eac17888;color:var(--shine);background:linear-gradient(110deg,#634933,#39313b);min-height:44px}
 #sList .rsGood{display:flex;align-items:center;gap:8px;flex:none;padding:9px;text-align:left;min-height:56px;line-height:1.4}
 .rsGood .rsIcon,.rsGood img{flex:none;display:block;width:34px;height:34px}
 .rsGood span{flex:1;min-width:0;white-space:normal;font-weight:700;font-size:14px}
@@ -80,3 +79,21 @@
 .rsReport .sr span{white-space:normal;overflow-wrap:anywhere}
 .rsReport .sr b{margin-left:auto;white-space:normal;text-align:right}
 .rsHit{padding-bottom:7px;background:linear-gradient(90deg,#efc27c var(--share),#ffffff16 var(--share)) left bottom/100% 3px no-repeat}
+#base .choosing [data-a=rkeep]:disabled{background:#394050;color:#d3d8e3;border-color:#697083;box-shadow:none;text-shadow:none;cursor:default;opacity:1}
+#base .choosing .rp[aria-pressed=true] .mt2{border-color:#ffda80;box-shadow:inset 0 0 0 2px #f4c46c}
+#base .choosing .rp[aria-pressed=true] .mt2:before{content:'✓';color:#292336;background:#ffdb85;width:18px;line-height:18px;border-radius:50%;font:bold 14px/18px sans-serif}
+#base .choosing .mt2 small{overflow-wrap:anywhere;overflow:hidden}
+#base .hbtns{position:relative}
+#base .hbtns .rsNews{position:absolute;bottom:calc(100% + 6px);right:0;display:flex;align-items:center;gap:5px;padding:0 10px;min-height:44px;color:#ffdf9a;font-size:14px}
+.hbtns .rsNews .gy{width:15px}
+#base .loot .mtiles{grid-template-columns:repeat(3,minmax(0,1fr));max-height:clamp(180px,36vh,360px);gap:9px}
+#base .loot .mt2{height:96px;padding:7px 3px}
+#base .loot .mt2 .ic{width:54px;height:54px}
+#base .loot .mt2 b{top:43px;right:6px}
+#base .loot .lb b{font-size:16px}
+#base .loot .mt2{animation:none}
+@media(prefers-reduced-motion:no-preference){
+ #base .loot.opening .mt2{animation-name:prizePop;animation-fill-mode:backwards;animation-duration:.36s;animation-timing-function:ease-out}
+ .uiQuiet #base .loot.opening .mt2{animation:none}
+}
+@keyframes prizePop{from{opacity:0;transform:translateY(-20px) scale(.65)}70%{transform:scale(1.04)}to{opacity:1;transform:none}}

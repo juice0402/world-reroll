@@ -1,3 +1,4 @@
+import { REWARD } from './data/tune.js';
 import { pairedResult, roomStatus } from './pairPage.js';
 import { browserRows } from './browser.js';
 import { shopNews } from './report.js';
@@ -23,7 +24,7 @@ export function homePage() {
   const status = roomStatus();
   return `<button type="button" class="glass ico tr" data-a="nav" data-p="set" aria-label="${U.settings}">${GY.gear}</button>
     ${guideButton()}${logo(true)}<button type="button" aria-label="ペンギンに挨拶" data-a="greet" id="st3d" data-m="pen" class="hst"><span class="guideTitle" id="homeTitle" ${equipped() ? "" : "hidden"}>${titleName(equipped())}</span></button>
-    <div class="hbtns">
+    <div class="hbtns">${SAVE.last?.got && !SAVE.last.ok ? shopNews(SAVE.last) : ''}
     <button type="button" class="glass hb" id="pairHome" data-a="nav" data-p="pair" ${status?'':'hidden'}>${GY.users}${U.pRoom}<small aria-live="polite">${status}</small>${GY.next}</button>
     <button type="button" class="glass hb" data-a="nav" data-p="gear">${GY.sword}<i></i><span>${U.gear}</span></button>
     <button type="button" class="glass hb" data-a="nav" data-p="tree">${GY.tree}<i></i><span>${U.treeT}</span></button></div>
@@ -82,19 +83,31 @@ export function setPage(inPause) {
 export function resPage() {
   const r = SAVE.last || { roll: 0, kills: 0, got: 0, pts: 0, bag: {} }, bag = r.bag || {}, P = SAVE.pend;
   const mats = MAT_IDS.filter(m => bag[m] > 0);
-  const tile = (m, n, i, cls = '') => `<div class="card mt2${specialMat(m) ? ' rare' : ''}${cls}" style="animation-delay:${Math.min(i,8) * 52}ms">${iconImg(m, null, 'ic')}<b>×${n}</b><small>${esc(nameOf(m))}</small></div>`;
-  const sel = UI.rsel || [];
-  const body = P ? `<div class="lb c"><i></i><b>${fill(U.rescueT, { a: sel.length, n: P.slots })}</b><i></i></div><p class="st c">${U.rescueNote}</p>
-      <div class="mtiles">${MAT_IDS.filter(m => P.bag[m] > 0).map((m, i) => `<button type="button" class="rp" aria-pressed="${sel.includes(m)}" data-a="rpick" data-k="${m}">${tile(m, P.bag[m], i, sel.includes(m) ? ' sel' : ' dim')}</button>`).join('')}</div>
-      <button type="button" class="gold${UI.rArm ? ' arm' : ''}" data-a="rkeep">${UI.rArm ? U.rescueAsk : U.rescueKeep}</button>`
+  const tile = (m, n, i, cls = '') => `<div class="card mt2${specialMat(m) ? ' rare' : ''}${cls}" style="animation-delay:${REWARD.appear+Math.min(i,8)*REWARD.stagger}ms">${MAT_IDS.includes(m)?iconImg(m,null,'ic'):'<span class="ic">?</span>'}<b>×${n}</b><small>${esc(MAT_IDS.includes(m)?nameOf(m):m)}</small></div>`;
+  const choices=P?MAT_IDS.filter(m=>P.bag[m]>0):[];
+  // 旧版の素材も選択可能にし、名前が未登録でも確定を妨げない。
+  if (P) for (const k of Object.keys(P.bag)) if (P.bag[k]>0 && !choices.includes(k)) choices.push(k);
+  const sel=(UI.rsel||[]).filter(m=>choices.includes(m));
+  const limit=Math.min(P?.slots||0,choices.length);
+  const disabled=limit>0 && !sel.length;
+  const count=UI.reward?0:unlockedNow().length;
+  const news=P||UI.reward?'':shopNews(r);
+  const prizes=count?`<button type="button" class="glass rsPrizes" data-prizes><small>獲得称号</small><b>${count}件</b>${GY.next}</button>`:'';
+  const notices=news||prizes?`<div class="rsNotices">${news}${prizes}</div>`:'';
+  const exit = `<div class="drow">${pairedResult() ? `<button type="button" class="glass" id="pairResume" data-a="resumeRoom">${U.pResume}</button>` : `<button type="button" class="glass" data-a="solo">${U.again}</button>`}<button type="button" class="gold" data-a="home">${U.backHome}</button></div>`;
+  // 旧セーブに数量ゼロの袋だけが残っていれば、拠点ボタンで空の救済を確定する。
+  const empty=P && !choices.length;
+  if (!UI.reward || empty) return `${ceremony(r,r.ok?U.resOk:U.resT,LOGO)}
+    <div class="pnl rsPanel"><div class="big3 card"><span><small>${U.reachR}</small><b>${r.roll}</b></span><span><small>${U.killsT}</small><b>${r.kills}</b></span><span><small>${U.ptsGot}</small><b>${r.pts || 0}</b></span></div>
+      ${itinerary(r)}${notices}
+      <button type="button" class="glass rowb" data-a="last">${GY.sword}<span>${U.detailT}</span>${GY.next}</button>
+      ${empty?`<button type="button" class="gold" data-a="rkeep">${U.backHome}</button>`:P||mats.length?`<button type="button" class="gold" data-a="reward">素材へ${GY.next}</button>`:exit}</div>`;
+  const body = P ? `<div class="lb c" role="status"><i></i><b>${fill(U.rescueT,{a:sel.length,n:limit})}</b><i></i></div>
+      <div class="mtiles">${choices.map((m,i)=>`<button type="button" class="rp" aria-pressed="${sel.includes(m)}" data-a="rpick" data-k="${esc(m)}">${tile(m,P.bag[m],i,sel.includes(m)?' sel':' dim')}</button>`).join('')}</div>
+      <button type="button" class="gold${UI.rArm?' arm':''}" data-a="rkeep" ${disabled?'disabled':''}>${UI.rArm?U.rescueAsk:U.rescueKeep}</button>`
     : `<div class="lb c"><i></i><b>${U.matsGot}${mats.length?'　'+mats.length+'種 ・ '+mats.reduce((a,m)=>a+bag[m],0)+'個':''}</b><i></i></div>
       ${mats.length ? `<div class="mtiles">${mats.map((m, i) => tile(m, bag[m], i)).join('')}</div>` : `<p class="st c">${U.noMatsGot}</p>`}
-      <p class="st c note">${r.ok ? U.resNoteOk : r.slots ? fill(U.resNoteLost, { n: r.went || 0 }) : U.resNoteNone}</p>
-      <button type="button" class="glass rowb" data-a="last">${GY.sword}<span>${U.detailT}</span>${GY.next}</button>
-      <div class="drow">${pairedResult() ? `<button type="button" class="glass" id="pairResume" data-a="resumeRoom">${U.pResume}</button>` : `<button type="button" class="glass" data-a="solo">${U.again}</button>`}<button type="button" class="gold" data-a="home">${U.backHome}</button></div>`;
-  return `${ceremony(r,r.ok?U.resOk:U.resT,LOGO)}
-    <div class="pnl rsPanel${P?' choosing':''}"><div class="big3 card"><span><small>${U.reachR}</small><b>${r.roll}</b></span><span><small>${U.killsT}</small><b>${r.kills}</b></span><span><small>${U.ptsGot}</small><b>${r.pts || 0}</b></span></div>
-      ${P?'':shopNews(r)+itinerary(r)}
-      ${unlockedNow().length ? `<button type="button" class="glass rsPrizes" data-prizes><small>✦ 称号獲得</small><b>${unlockedNow().join('・')}</b>${GY.next}</button>` : ''}
-      ${body}</div>`;
+      ${exit}`;
+  return `${ceremony({ok:true},P?'素材を選ぶ':'全回収',LOGO)}
+    <div class="pnl rsPanel loot${P?' choosing':''}">${body}</div>`;
 }

@@ -31,16 +31,31 @@ export function settlement(w, flush, sync, pickedCount) {
   function start(fn, goingHome) {
     if (done) return;
     home=!!goingHome;
-    if (!connected()) return fn();
+    const complete=()=>{
+      if (goingHome && w.on) link.markHome(w.run);
+      fn();
+    };
+    if (!connected()) return complete();
     // 門に入ったあとに敵の攻撃や操作を進めない。接続が失われても結果画面へ進める。
     ctx.paused=true;
     ctx.hold.clear();
-    done=fn;
+    done=complete;
     left=NET.syncGap;
     timer=setTimeout(finish,left*1000);
     refreshed=false;
     retry=setTimeout(repeat,left*1000/2);
     request();
+  }
+  // 部屋が確認した帰還は、投票表示の遅れや進行役の交代をまたいでも有効。
+  // 旧世代の戦闘データや清算の返事は従来どおり受け取らない。
+  function receipt(run) {
+    if (!w.on || run!==w.run || run!==link.cur() || mateHome || ctx.mode!=='battle') return;
+    if (done && home) return;
+    if (done) cancel();
+    mateHome=true;
+    ctx.P.wait=false;
+    ctx.REP.end=null;
+    ctx.onReturn();
   }
   function receive(m) {
     if (!w.on || m.r!==w.run || m.g!==w.gen) return;
@@ -61,7 +76,7 @@ export function settlement(w, flush, sync, pickedCount) {
       finish();
     }
   }
-  return {connected,start,receive,active:()=>!!done,mateHome:()=>mateHome,
+  return {connected,start,receive,receipt,active:()=>!!done,mateHome:()=>mateHome,
     cancel() { cancel(); mateHome=false; },   // 冒険の はじまりと おわり（world.js の closeWorld）
     waiting(dt) {
       if (!done) return false;
