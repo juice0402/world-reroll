@@ -1,5 +1,6 @@
 // 戦闘の面だけでページ操作を止める。ショップ、図鑑、ポーズ、コード入力のスクロールは残す。
 import { ctx } from './state.js';
+import { stopTrackLoads } from './bgmStore.js';
 import { watchRecords, retryRecords } from './saveFix.js';
 
 const $ = id => document.getElementById(id);
@@ -55,6 +56,8 @@ async function toggle(button) {
 
 function showConflict() {
   if ($('saveConflict')) return;
+  // この画面は再読込専用。ボタンの初タッチで古い画面の曲を取りに行かない。
+  stopTrackLoads();
   const box=document.createElement('dialog');
   box.id='saveConflict';
   box.setAttribute('aria-labelledby','conflictHeading');

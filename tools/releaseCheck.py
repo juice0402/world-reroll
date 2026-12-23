@@ -55,6 +55,12 @@ def check(browser,url):
       build.save();guide.reachRoll(11);
     }""")
     b.wait_for_selector('#saveConflict[open]',timeout=90000)
+    # 再読込専用のタブでは初タップに伴う曲の取得も止まっている。
+    assert b.evaluate("""async()=>{
+      const {getBytes}=await import("./game/bgmStore.js");
+      try { await getBytes("/assets/bgm/home-yu.mp3"); return false; }
+      catch(e) { return e.name==="AbortError"; }
+    }""")
     assert not a.locator('#saveConflict').count()
     before=records(a)
     assert before[0]['mats']['leaf']==35 and before[1]['roll']==11

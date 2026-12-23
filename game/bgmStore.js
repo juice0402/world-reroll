@@ -4,8 +4,9 @@ import { BGM } from './data/bgm.js';
 
 // ページを 閉じる・読み直す ときは、とちゅうの 取りこみを 止める（読み直しの しゅんかんの 読みこみエラーを 出さない）
 let stop = new AbortController();
+export function stopTrackLoads() { stop.abort(); }
 if (typeof addEventListener === 'function') {
-  addEventListener('pagehide', () => stop.abort());
+  addEventListener('pagehide', stopTrackLoads);
   addEventListener('pageshow', () => { if (stop.signal.aborted) stop = new AbortController(); });
 }
 
@@ -15,20 +16,34 @@ export function rejectTrack(url) {
   if (stop.signal.aborted) return;
   suspect.add(url);
 }
+// Cache Storage の待ち時間にページが閉じたら、次の処理や通信を始めない。
+function active(signal) {
+  if (signal.aborted) throw new DOMException('page hidden','AbortError');
+}
 export async function getBytes(url) {
   const signal = stop.signal;
+  active(signal);
   let box = null;
   try {
     box = await caches.open(BGM.store);
-    if (suspect.has(url)) await box.delete(url);
+    active(signal);
+    if (suspect.has(url)) { await box.delete(url); active(signal); }
     const hit = suspect.has(url) ? null : await box.match(url);
-    if (hit && !signal.aborted) return await hit.arrayBuffer();
+    if (hit) {
+      active(signal);
+      const data=await hit.arrayBuffer();
+      active(signal);
+      return data;
+    }
   } catch (e) { box = null; }
+  active(signal);
   const r = await fetch(url, { signal, cache: suspect.has(url) ? 'reload' : 'default' });
+  active(signal);
   if (!r.ok) throw new Error(r.status + ' ' + url);
   // WebKitではページを閉じる途中のBlob再読込が失敗する。通信から直接1回だけ読む。
   const bytes = await r.arrayBuffer();
-  if (!signal.aborted && bytes.byteLength) {
+  active(signal);
+  if (bytes.byteLength) {
     // Responseはバイト列をコピーするので、この後デコーダーに渡しても保存分は残る。
     if (box) {
       try { box.put(url,new Response(bytes,{headers:{'Content-Type':r.headers.get('Content-Type') || 'audio/mpeg'}})).catch(()=>{}); }
