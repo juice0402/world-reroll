@@ -19,11 +19,14 @@ export function endFinales(){
   layer.visible=true;
   uploadInstances(layer);
 }
+// warm.js：出撃の ときに 先に 作る（箱ごとの 色も 持たせて、はじめての 撃破で シェーダーを 作らない）
+export function warmFinales(){
+  if(layer)return;
+  layer=new T.InstancedMesh(BOX,new T.MeshBasicMaterial(),limit);
+  layer.count=0;layer.frustumCulled=false;layer.setColorAt(0,color.setHex(0xffffff));ctx.scene.add(layer);
+}
 function box(x,y,z,w,h,d,c,rx=0,ry=0,rz=0){
-  if(!layer){
-    layer=new T.InstancedMesh(BOX,new T.MeshBasicMaterial(),limit);
-    layer.count=0;layer.frustumCulled=false;ctx.scene.add(layer);
-  }
+  warmFinales();
   if(layer.count>=limit)return;
   m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.set(rx,ry,rz);m.updateMatrix();
   layer.setColorAt(layer.count,color.setHex(c));layer.setMatrixAt(layer.count++,m.matrix);

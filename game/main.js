@@ -52,7 +52,7 @@ import { makeGrass, updGrass, clearGrass } from './grass.js';
 import { mountOrb, drawOrb } from './orb.js';
 import { iconURL, updLiveIcons } from './icons.js';
 import { updAtelier } from './atelier.js';
-import { clearSeamBloom } from './seamBloom.js';
+import { warmRun } from './warm.js'; import { clearSeamBloom } from './seamBloom.js';
 import { makeSeam, updSeam } from './seam.js';
 import { mountPractice, openPractice, closePractice, updatePractice, drawPractice } from './practice.js';
 import { KING } from './data/legend.js';
@@ -79,7 +79,7 @@ Object.assign(ctx, { stage, scene: stage.scene, cam, stageEl, rnd: makeRnd(fixed
 // すぐ出撃／訓練に入った場合も、残りだけを同じ順番で同期的に作る。
 const prep = [
   () => makeSky(ctx.rnd), makeBits, makeFoes, makeDrops, makeCombat, makePlayer,
-  makeFx3d, makeFx16, makeSummons, makeGrass, makeSeam,
+  makeFx3d, makeFx16, makeSummons, makeGrass, makeSeam, () => fixedScene || warmRun(stage),   // さいごに シェーダーを 先に 作る（warm.js）
 ];
 let prepared = 0;
 function prepareBattle() {
@@ -160,7 +160,7 @@ function startRun(start = 0, training = 0, pair = null) {   // pair＝{ seed, se
   initRoll(0, seed, start || 0);
   if (!training) startDiary(ctx.R.roll,sideDim(0),sideDim(1));
   resetPlayer(...safeStart(-1.5 + (ctx.pair && ctx.pairSeat ? NET.startGap : 0), 6)); initProc(); ctx.resultRoom = ctx.pair ? link.s.code : ''; ctx.bag = {}; ctx.kills = 0; ctx.hold.clear();
-  layout();
+  layout(); if (!fixedScene) warmRun(stage);   // はじめて 出る 物の シェーダーを 先に 作る（warm.js）
   if (training) { openPractice(training); return; }
   if (depart) gateOpen();
   if (!fixedScene) { wave(0, 8); wave(1, 8); if (runN === 1) tip(TUNE.stick ? U.tipStick : U.tipHold, 7); }

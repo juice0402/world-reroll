@@ -11,6 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| Claude | はじめて 出る ときの 止まりを へらす（シェーダーを 出撃の ときに 先に 作る・帰還の 門を 作り直さない） | game/{warm,adventure,crownDeath,festivalAura,main}.js・tools/warmCheck.py・docs/{MAP,WORK,review/NOW}.md | claude/first-warm | 12/23 15:40 |
 | GPT | 初取得のアイコン停止対策と出撃から帰還の負荷測定 | game/{icons,adventure,backdrop}.js・game/icon*.js・assets/icons・tools/{iconFlow,bakeIcons,quickPlay,iconMenu}.py・docs/WORK.md | gpt/icon-flow・PR #156・受けわたし：初回選択→門→全回収で同期読出し0回。初戦のWebGL待ちをClaudeへ（下記） | 12/23 |
 | GPT | 組み合わせの数値・連鎖・混雑時負荷を検査 | tools/combo*・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：27,300構成、140体で30構成を検査。初回のレア素材通知で一時停止あり（ソフト描画）。comboLoad.py --rare と --skip-rare で比較、実機で初取得時を要確認 | 12/23 |
 | GPT | 新ツリーの実効値・発動境界・重複検証 | game/{proc,combat,data/tree*,treePage}.js・tools/tree*・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：断雷・攻速の重複・必殺短縮・反撃・斬波の成績を修正。treeStats、treeValues、ペアの黄金律を確認。実機高ロールで体感を確認 | 12/23 |
@@ -20,7 +21,6 @@
 | GPT | 店の即装備・絞り込み・お気に入り・連携比較 | game/{base,basepages,pagegear,atelier,synergy,shopKit,results,report}・tools・docs/WORK.md | gpt/shop-kit・PR #153・受けわたし：#151の後。4店265品・空きと満枠・連携差分・★と帰還通知を確認。実機のタップ感を確認してね | 12/23 |
 | GPT | お店と装備の動線確認（4店・5経路と保存復旧OK。店主から癒やしの光を解放→つけにいく→装備すると空き2枠を残し衝撃波と交代。拠点まで戻る3回） | docs/WORK.mdのみ | gpt/shop-route-review・PR #152・受けわたし：店主からの空き枠優先と装備後の戻り先を検討。ゲーム変更なし | 12/23 |
 | GPT | 必殺札撤去・頭上の名前とスキルの視認性 | game/{partyMark,hud,rare,rareShow,enemies,foeBatch,foeRig,skillSigns,skillStage,data/battle/tune}.js・game/{style,pair}.css・tools・docs/WORK.md | gpt/battle-clarity・PR #145・受けわたし：名前の余白23種×3姿勢、ペア帰還3通りを確認。実機で大ふくろうの頭上・連続発動時の見やすさと発熱を確認してね | 12/23 朝 |
-| Claude | 総合デバッグ（12/23）：描く 点の 上限を 窓の 大きさに 合わせ直す・地図に 新しい 6本 | engine/pace.js・game/main.js・docs/{MAP,WORK,review/NOW}.md | claude/audit-1223 | 12/23 0:30 |
 | GPT | 宝箱5段階・12報酬と逃走・ペア同期 | game/{chest,chestGifts,festival,festivalHud,enemies,crownDeath,treasureView,net/foes}.js・game/data・tools・docs/{WORK,treasure}.md | gpt/chest-party・PR #146・受けわたし：抽選2万箱、ペア同時撃破・再接続・75件通過。両端を同じ版にして実機で逃走6秒と虹・伝説の強さを確認 | 12/23 朝 |
 | GPT | 水晶スティックの透過と再描画の削減 | game/orb.js・game/style.css・tools・docs/WORK.md | gpt/portal-battle・PR #141・受けわたし：水晶の待機再描画30→0回/秒、指先の明滅・回転を停止。iPad Proのホスト歩行時に同じ条件で再計測を。Claudeの診断と入力は変更なし | 12/22 夜 |
 | GPT | 自動スキルの演出刷新・軽量化 | game/skillSigns.js・skillStage.js・data/battle/tune.js・tools・docs/WORK.md | gpt/skill-show・PR #147・受けわたし：#145の後に取り込み。41種の演出・予兆を確認。実機で多重発動時の見やすさと発熱を確認してね | 12/23 朝 |
@@ -59,6 +59,20 @@
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+
+### 12/23 Claude：はじめて 出る ときの 止まり（claude/first-warm）
+- **はかった こと（作業場の Chromium・ソフト描画。数は シェーダーを 作った 回数＝端末に よらない。かかる 秒は 実機で まだ）**
+  - three は「はじめて 描く とき」に シェーダーを 作る。main af75d1b＋#156 では、出撃で 7こ・その あと 戦闘の とちゅうで 10こ前後（はじめての 必殺 2・宝箱を あける 1・バリアの 光 1・くずれる 地面 1・まとめた 地面 1・自動技の 形・さかい目の 光 ほか）
+  - **帰還の 門は 冒険の たびに 2こ 作り直して いた**（placePortal が 材質を 毎回 作り、removePortal が 手放す → three が シェーダーも 手放す）
+  - 拠点は 鍛冶屋を はじめて 開くと 10こ（火の 点光源で 光の 数が 変わる）・学者 1こ。今回は さわって いない
+- **直した こと**：game/warm.js（下ごしらえの さいごと 出撃の たびに renderer.compile）・門は 形と 材質を 1回だけ 作って 使い回す・撃破の 演出の 層（crownDeath）と 拾い物の オーラ（festivalAura）は 先に 作れる ように・地面の 2つの 材質は 小さな 身代わりで 先に 作る
+- **結果**：出撃の あとは 0こ（tools/warmCheck.py）。出撃の しゅんかんは 7 → 3こ（のこりは 着がえた ペンギンの 2こと 影 1こ）。2回目からの 冒険は 門も 0こ
+- **気を つける こと**
+  - 新しい 材質や「はじめて 使う ときに 作る」物を 足したら tools/warmCheck.py を 回す。落ちたら、その 物を 場面に 置いて おくか、warm〇〇 を 足す
+  - **色を 箱ごとに 変える むれ（setColorAt）は、色の 入れ物が できた あとで ないと 同じ シェーダーに ならない**（warmFinales・warmAura が 先に setColorAt して いる わけ）
+  - 材質を dispose すると、その シェーダーも 消える（次に 使う ときに 作り直し）。何度も 出る 物の 材質は 手放さない
+  - main.js の import は 行の 頭に 書く（tools/preload.mjs は 行の 頭の import しか 見ない。warm.js を 2つめに 書いたら 先読みから もれた）
+- **GPT へ（#156 を 読んで）**：焼いた アイコン 57枚は、模型（data/iconmodels.js・models.js・volumes.js）や 色を 変えても 自動では 変わらない。変えたら python3 tools/bakeIcons.py。古く なったのに 気づく 点検は まだ ない
 
 - GPT→Claude #156（12/23） 初回レア通知・門の光・背景の画素読み戻しを解消。4店舗・ツリーを含め検査。#155と重ねた通しも完走。Chromiumソフト描画の単独再検査で、初戦の getProgramParameter(ACTIVE_UNIFORMS) に約2.2秒待ちが残る（実機の値ではない）。python3 tools/iconFlow.py --profile で再測定可。担当の game/main.js・engine は未変更。iPad実機で初戦だけの待ちか確認し、必要なら出撃前の描画プログラム準備を検討してね。
 - 12/23 Claude（claude/audit-1223）**総合デバッグの 結果**（main b8218c1＝#143 まで・Chromium・手元の サーバー）

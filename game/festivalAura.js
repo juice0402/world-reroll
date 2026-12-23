@@ -4,12 +4,15 @@ import { ctx } from './state.js';
 const part=new T.Object3D(),color=new T.Color();
 let mesh;
 export function hideAura(){if(mesh)mesh.visible=false;}
+// warm.js：出撃の ときに 先に 作る（はじめて 拾った ときに シェーダーを 作らない）
+export function warmAura(){
+  if(mesh)return;
+  mesh=new T.InstancedMesh(BOX,new T.MeshBasicMaterial({transparent:true,opacity:.63,depthWrite:false}),8);
+  mesh.frustumCulled=false;mesh.count=0;mesh.visible=false;mesh.setColorAt(0,color.set(0xffffff));
+  ctx.scene.add(mesh);
+}
 export function rise(t,scale,left,right){
-  if(!mesh){
-    mesh=new T.InstancedMesh(BOX,new T.MeshBasicMaterial({transparent:true,opacity:.63,depthWrite:false}),8);
-    mesh.frustumCulled=false;
-    ctx.scene.add(mesh);
-  }
+  warmAura();
   const {x,z}=ctx.P.pos;
   mesh.visible=true;mesh.count=0;
   for(const dir of [-1,1]){
