@@ -110,6 +110,7 @@ const canSpawn = i => sideState(i) === 'ok' && !DIMS[sideDim(i)].peace;
 
 // 初期配置と世界の入れ替え。特殊な大量発生でも、一つの群れを巨大化させない。
 export function wave(i, n) {
+  if (ctx.R?.lesson?.waves) { ctx.R.lesson.waves.push([i,n]); return; }
   if (!canSpawn(i)) return;
   let left = 0, group = 0;
   while (n > 0 && L.length < CAP) {
@@ -316,7 +317,7 @@ export function updFoes(dt) {
     return;
   }
   const pace=ctx.fest?.active.sandClock?CHEST.slow:1;
-  if (!G) trickle(dt); grid();
+  if (!G && !ctx.R?.lesson?.waves) trickle(dt); grid();
   for (let i = L.length - 1; i >= 0; i--) {
     const e = L[i]; e.t += dt; e.fl = Math.max(0, e.fl - dt * 6); e.st = Math.max(0, e.st - dt * 5); e.q = Math.max(0, e.q - dt * 1.6);
     if (e.master && (e.master.fall || e.master.hp <= 0)) dismiss(e);
