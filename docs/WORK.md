@@ -12,6 +12,7 @@
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 | GPT | お店と装備の動線確認（4店・5経路と保存復旧OK。店主から癒やしの光を解放→つけにいく→装備すると空き2枠を残し衝撃波と交代。拠点まで戻る3回） | docs/WORK.mdのみ | gpt/shop-route-review・PR #152・受けわたし：店主からの空き枠優先と装備後の戻り先を検討。ゲーム変更なし | 12/23 |
+| GPT | 組み合わせの数値・連鎖・混雑時負荷を検査 | tools/combo*・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：27,300構成、140体で30構成を検査。初回のレア素材通知で一時停止あり（ソフト描画）。comboLoad.py --rare と --skip-rare で比較、実機で初取得時を要確認 | 12/23 |
 | GPT | 新ツリーの実効値・発動境界・重複検証 | game/{proc,combat,data/tree*,treePage}.js・tools/tree*・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：断雷・攻速の重複・必殺短縮・反撃・斬波の成績を修正。treeStats、treeValues、ペアの黄金律を確認。実機高ロールで体感を確認 | 12/23 |
 | GPT | ツリーの画面幅・文字量・タップの再検査 | game/{treePage.js,synergy.css,base.js}・tools/tree*・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：横持ちの操作部と文字量を改善。Chromiumで11サイズ×120点、拡大・再入場・連打を検査。実機Safariの余白を確認 | 12/23 |
 | GPT | 六系統の分岐ツリー・成長と戦闘・互換確認 | game/{data/tree*,data/words,build,preset,saveFix,base,pageshop,tree*,synergy,proc,chestGifts,drops}・tools・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：#154の後。実機ペアで奥義と高ロールの成長速度を確認 | 12/23 |
