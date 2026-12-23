@@ -64,6 +64,10 @@ def check(p, url):
     p.wait_for_timeout(360)
     p.tap('[data-a=star-take]')
     assert js("!!S.tree.a1")
+    js("S.tree={d1:1,d2:1,d3:1};S.gear.armor='cloth';show('d4')")
+    assert p.inner_text('.stText').endswith('+0')
+    js("S.gear.armor='ironMail';show('d4')")
+    assert p.inner_text('.stText').endswith('+1')
     for w,h in [(320,568),(360,640),(390,844),(768,1024),(1180,820),(1590,983),
                 (568,320),(667,375),(740,360),(844,390),(932,430)]:
         p.set_viewport_size(dict(width=w,height=h))

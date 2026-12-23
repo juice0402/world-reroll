@@ -8,7 +8,7 @@ import { BALANCE, TUNE, SKILL_SHOW } from './data/tune.js';
 import { SAVE } from './build.js';
 import { formationRange } from './data/links/tune.js';
 import { impact } from './impact.js';
-import { foesNear, hitFoe } from './enemies.js';
+import { foesNear, hitFoe, nearest } from './enemies.js';
 import { scorch, burnFx, healFx } from './fx16.js';
 import { ring } from './fx3d.js';
 import { bit, burst } from './bits.js';
@@ -26,10 +26,21 @@ const ELEM_STAT = { none: 'dmgNone', ice: 'dmgIce', poison: 'dmgPoison', fire: '
 const TIMED = { tick: 1, move: 1, lowhp: 1 };
 let H = {}, budget = 0, lx = 0, lz = 0, galeK = 0, low = false;
 const later = [];
+// 同じ倍率は長い方を残す。強い加速が終わった時だけ残りを探し直す。
+const tempos=new Map();
+function selectTempo(P){
+  P.tempoT=P.tempoV=0;
+  for(const [v,end] of tempos){
+    if(end<=ctx.t)tempos.delete(v);
+    else if(v>P.tempoV){P.tempoV=v;P.tempoT=end;}
+  }
+}
 let bonusTime=0, hasMark=false;
 
 export function initProc() {
   bonusTime=0;
+  tempos.clear();ctx.P.tempoV=0;ctx.P.ctrCd=0;
+  budget=TUNE.procBudget;
   hasMark=SAVE.skills.includes('aimMark');
   H = {}; for (const e of EVS) H[e] = [];
   for (const h of ctx.B.hooks) H[h.fx.ev].push({ fx: h.fx, src: h.src, cdT: 0, acc: 0, k: SKILLS[h.src] ? 1 - ctx.B.S.haste / 100 : 1 });   // k：自動スキルの 待ち短縮（haste）
@@ -51,6 +62,8 @@ function inFormation(kind,d) {
 }
 function ready(h, d, depth) {
   const fx = h.fx;
+  // 短縮できないときは発動回数と内部待ち時間も消費しない。
+  if(fx.act.do==='cdr'&&(d.origin==='sp'||ctx.P.spT<=0||ctx.P.spCut<=0))return false;
   // 加護中の経過分だけスキルの時計を速める。装備とカスタムは実時間のまま。
   const clock=ctx.t+(SKILLS[h.src]?bonusTime:0);
   if (h.cdT > clock || (fx.need && !need(fx.need, d))) return false;
@@ -68,7 +81,7 @@ function fire(h, d, depth) {
   const R = ctx.REP; R.fires[h.src] = (R.fires[h.src] || 0) + 1; R.deep = Math.max(R.deep, depth);
   const a=h.fx.act;
   if(h.src.startsWith('link_'))sign(h.src,d.e);
-  if(SKILLS[h.src] && !(a.do==='cdr' && (d.origin==='sp'||ctx.P.spT<=0||ctx.P.spCut<=0))){
+  if(SKILLS[h.src]){
     const target=a.at==='target'||['killBreath','lifeStrike','chainBolt'].includes(h.src);
     sign(h.src,target?d.e:null,0,(a.r||0)*(1+ctx.B.S.area/100));
   }
@@ -137,11 +150,11 @@ export function doAct(a, d, depth, src, origin) {
       break;
     }
     case 'summon': spawnSummon(a.sec * dur, origin); break;
-    case 'wave': spawnWave(v, depth, origin); break;
+    case 'wave': spawnWave(v, depth, origin, src?.startsWith('tree_')?src:'wave'); break;
     case 'shot': extraShot(v, tg || null, a, o); break;   // 追加の 弾（双影の弾・貫流弾）
     case 'tempo':
-      if(P.tempoT>ctx.t && P.tempoV>a.v)break;
-      P.tempoT = ctx.t + a.sec * dur; P.tempoV = a.v; break;   // 少しの あいだ 攻撃が 速く
+      tempos.set(a.v,Math.max(tempos.get(a.v)||0,ctx.t+a.sec*dur));
+      selectTempo(P);break;
     case 'gale': P.galeT = a.sec * dur; P.iT = Math.max(P.iT, .6); galeK = 0; sfx('ready'); break;
     case 'pull':
       foesNear(P.pos.x, P.pos.z, a.r, e => { e.kx += (P.pos.x - e.x) * 3.2; e.kz += (P.pos.z - e.z) * 3.2; if (e.pk) e.pk.aggro = true; return false; });
@@ -151,7 +164,10 @@ export function doAct(a, d, depth, src, origin) {
     // 必殺技の 足した 分（指南書 41・見た目は game/spfx.js）
     case 'chain': {   // 雷：当てた 敵（いなければ 近い 敵）から、近い 敵へ n 体まで つながる。1体ごとに 少し 弱く
       const seen = new Set(), r = (a.r || 4) * (1 + S.area / 100); let cur = tg || null, px = P.pos.x, pz = P.pos.z;
-      if (!cur) { let bd = 1e9; foesNear(px, pz, 7, (e, dd) => { if (e.hp > 0 && dd < bd) { bd = dd; cur = e; } return false; }); }
+      // 撃破時は倒れた敵が起点。生きている最初の敵まで回数・減衰を進めない。
+      if(cur && cur.hp<=0){
+        px=cur.x;pz=cur.z;cur=nearest(px,pz,r);
+      }else if(!cur)cur=nearest(px,pz,7);
       if(a.big)flourish(src,0,cur);
       for (let k = 0; cur && k < (a.n || 3); k++) {
         seen.add(cur); boltFx(px, pz, cur.x, cur.z); px = cur.x; pz = cur.z;
@@ -274,6 +290,7 @@ export function addBarrier(amt) {
 export function updProc(dt) {
   budget = TUNE.procBudget;
   const P = ctx.P; if (P.down) return;
+  if(tempos.size && P.tempoT<=ctx.t)selectTempo(P);
   // 端のフレームを分割。移動距離の条件は短縮しない。
   const extra=Math.max(0,Math.min(dt,P.bless-ctx.t+dt))*(SKILL_SHOW.blessRate-1);
   bonusTime+=extra;

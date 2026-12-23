@@ -2,7 +2,7 @@ import { TREE, NODES, allowed, crowns, duet, prune } from './data/tree.js';
 import { TUNE } from './data/tune.js';
 import { GROW } from './data/tree/tune.js';
 import { WORDS } from './data/words.js';
-import { SAVE, save, pointsAll, pointsLeft, pointCap, expNext } from './build.js';
+import { SAVE, save, calc, pointsAll, pointsLeft, pointCap, expNext } from './build.js';
 import { lines } from './describe.js';
 import { iconImg } from './icons.js';
 import { sfx, chime } from './sound.js';
@@ -53,6 +53,13 @@ function nearest(n,t,paths){
 }
 function effect(n){
   const fx=n.fx[0];
+  // 防御の変換は最後に整数化される。装備ごとの実際の差だけを見せる。
+  if(n.id==='d4'&&SAVE.tree.d3){
+    const stats=tree=>calc({...SAVE,tree}).S.atk;
+    const without={...SAVE.tree};delete without.d4;
+    const plus=stats({...without,d4:1})-stats(without);
+    return '防御の'+fx.v+'%を攻撃に（上限'+fx.cap+'）・今は+'+plus;
+  }
   const text=n.id==='h4'?'余った回復の'+fx.act.pow+'%をバリアに ・ '+fx.cd+'秒間隔'
     :n.text||lines(n.fx).join(' ・ ');
   return text.replace(/ ・ ([0-9.]+秒間隔)$/, ' <span>・ $1</span>');
