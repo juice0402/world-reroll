@@ -191,7 +191,7 @@ def late_vote(a,b):
 
 def gauge(a,b):
     # 表示用の丸めを進行役の交代に使うと、まだ0.24秒あるのに満タンになる。
-    a.evaluate('__ctx.R.gauge=.996;__ctx.onReturn()')
+    a.evaluate('__ctx.R.gauge=.996;__endRun()')   # ひとりで やめる
     wait(b,'__link.mate()?.run===0')
     b.evaluate('probe.net(1);__step(1,.01)')
     result=b.evaluate('[__ctx.R.phase,__ctx.R.gauge,!!__ctx.puppet]')
@@ -201,7 +201,7 @@ def last_millisecond(a,b):
     cards=warn([a,b])
     b.evaluate('q.pick(2)')
     wait(a,'__ctx.R.mate===__ctx.R.cands[2]')
-    a.evaluate('__ctx.R.t=__ctx.R.warn-.001;__ctx.onReturn()')
+    a.evaluate('__ctx.R.t=__ctx.R.warn-.001;__endRun()')   # ひとりで やめる（帰還は p21 から 2人で 帰るので、ここでは 使わない）
     wait(b,'__link.mate()?.run===0')
     b.evaluate('probe.net(1);__step(1,.0005)')
     result=b.evaluate('[__ctx.R.phase,__ctx.R.pick,__ctx.R.warn-__ctx.R.t]')
