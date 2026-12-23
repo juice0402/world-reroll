@@ -75,3 +75,16 @@
  #base .ainfo h3{font-size:16px}
  #base .ainfo .atip{font-size:11px}
 }
+#base[data-p=shop] .bh .mini{min-width:40px;justify-content:center}
+#base .kitCompare{min-height:36px}
+#base .kitPreview{align-items:stretch;justify-content:safe center}
+#base .kitPreview>div{flex:none;flex-wrap:wrap;gap:3px}
+#base .kitLine small span{white-space:nowrap}
+/* 横持ち等の低い窓は拠点側で一括スクロール。板の切り抜き内に最下段まで収める。 */
+@media(max-height:540px){
+ #base[data-p=shop] .pnl.shop.at{
+   height:auto;flex:none;overflow:visible;
+   grid-template-rows:40px 70px 130px 86px 52px;
+   padding-bottom:max(14px,env(safe-area-inset-bottom,0px));
+ }
+}
