@@ -18,7 +18,8 @@ export function protectRecord(key) {
   report();
 }
 export function retryRecords() {
-  for (const retry of [...pending.values()]) retry();
+  if (!pending.size) return true;
+  for (const retry of pending.values()) retry();
   return !pending.size;
 }
 export function readRecord(key) {
@@ -54,10 +55,13 @@ export function writeRecord(key,data,retry) {
   try {
     const text=JSON.stringify(data);
     if (!current()) return false;
-    localStorage.setItem(key,text);
-    loaded.set(key,text);
+    // 同じ内容でも別画面との照合は省かない。未保存の変更を取り消した場合も下で通知を消す。
+    if (loaded.get(key)!==text) {
+      localStorage.setItem(key,text);
+      loaded.set(key,text);
+    }
   } catch {
-    if (retry) { pending.set(key,retry); report(); }
+    if (retry && !pending.has(key)) { pending.set(key,retry); report(); }
     return false;
   }
   if (pending.delete(key)) report();

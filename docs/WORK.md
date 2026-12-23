@@ -12,7 +12,7 @@
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
 | Claude | はじめて 出る ときの 止まりを へらす（シェーダーを 出撃の ときに 先に 作る・帰還の 門を 作り直さない） | game/{warm,adventure,crownDeath,festivalAura,main}.js・tools/warmCheck.py・docs/{MAP,WORK,review/NOW}.md | claude/first-warm | 12/23 15:40 |
-| GPT | セーブ保護・ペア耐久・切断時投票の点検 | game/{build,save*,guideRecord,browser}.js・game/browser.css・tools/{save*,pair*}・docs/WORK.md | gpt/save-pair-check・PR #159・受けわたし：2画面の自動帰還・交代、保存再試行、仮想2時間の位置補間を確認。iPad実機で長時間のペア移動とスリープ復帰を要確認 | 12/24 |
+| GPT | セーブ保護・ペア耐久・保存と位置補間の最適化 | game/{build,save*,guideRecord,browser,mate,net/smooth}.js・game/browser.css・tools/{save*,pair*}・docs/WORK.md | gpt/save-pair-check・PR #159・受けわたし：2画面の自動帰還・交代、保存再試行、仮想2時間の位置補間を確認。同一保存100回の追加書込0、変更前と15万フレームの位置・状態一致。iPad実機で長時間のペア移動とスリープ復帰を要確認 | 12/24 |
 | GPT | 初取得のアイコン停止対策と出撃から帰還の負荷測定 | game/{icons,adventure,backdrop}.js・game/icon*.js・assets/icons・tools/{iconFlow,bakeIcons,quickPlay,iconMenu}.py・docs/WORK.md | gpt/icon-flow・PR #156・受けわたし：初回選択→門→全回収で同期読出し0回。初戦のWebGL待ちをClaudeへ（下記） | 12/23 |
 | GPT | 組み合わせの数値・連鎖・混雑時負荷を検査 | tools/combo*・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：27,300構成、140体で30構成を検査。初回のレア素材通知で一時停止あり（ソフト描画）。comboLoad.py --rare と --skip-rare で比較、実機で初取得時を要確認 | 12/23 |
 | GPT | 新ツリーの実効値・発動境界・重複検証 | game/{proc,combat,data/tree*,treePage}.js・tools/tree*・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：断雷・攻速の重複・必殺短縮・反撃・斬波の成績を修正。treeStats、treeValues、ペアの黄金律を確認。実機高ロールで体感を確認 | 12/23 |

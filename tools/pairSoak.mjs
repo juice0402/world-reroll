@@ -5,7 +5,7 @@ import { createSender, createTrack } from '../game/net/smooth.js';
 import { ballot } from '../game/net/vote.js';
 
 for (const side of [-1,1]) {
-  const send=createSender(NET), track=createTrack(NET), queue=[];
+  const send=createSender(NET), track=createTrack(NET), queue=[], out={};
   let checked=0;
   for (let i=0;i<7200*60;i++) {
     const t=i/60, frame=i%3600, run=Math.floor(t/600), moving=frame<3000;
@@ -13,7 +13,8 @@ for (const side of [-1,1]) {
     const m=send({pos,moving,face:side,swing:0,down:frame>=3000 && frame<3300},1/60,t,run);
     if (m && (frame<1200 || frame>=1500) && i%71) queue.push([i+1+i%5,m]);
     while (queue.length && queue[0][0]<=i) track.push(queue.shift()[1],t);
-    const p=track.sample(t,1/60);
+    const p=track.sample(t,1/60,out);
+    if (p) assert.equal(p,out);
     if (p) assert.ok(Number.isFinite(p.x+p.z+p.f));
     if (frame===1499) assert.ok(track.age(t)>NET.lost);
     if ([1620,3250,3599].includes(frame)) {
@@ -25,6 +26,15 @@ for (const side of [-1,1]) {
   }
   assert.equal(checked,360);
 }
+// 再利用する結果に以前のHP・ダウン・歩行状態を残さない。
+const tr=createTrack(NET), pos={};
+tr.push({x:0,z:0,f:0,c:0,r:1,hp:2,m:1,d:1,w:1},0);
+tr.sample(0,1/60,pos);
+assert.equal(pos.hp,2);
+tr.reset();
+tr.push({x:1,z:1,f:1,c:1,r:2},1);
+tr.sample(1,1/60,pos);
+for(const k of ['hp','d','m','w']) assert.equal(pos[k],undefined);
 const wire=[], guest=ballot(m=>wire.push(m)), host=ballot(()=>{});
 let old;
 for(let roll=0;roll<2000;roll++) {

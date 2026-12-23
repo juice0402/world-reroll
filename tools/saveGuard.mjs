@@ -5,10 +5,10 @@ import { key, loadGuide, reachRoll } from '../game/guideRecord.js';
 import { retryRecords } from '../game/saveFix.js';
 
 const store=new Map();
-let full=false, denied=false;
+let full=false, denied=false, writes=0;
 globalThis.localStorage={
   getItem(k) { if (denied) throw Error('denied'); return store.get(k)??null; },
-  setItem(k,v) { if (full) throw Error('full'); store.set(k,v); }
+  setItem(k,v) { if (full) throw Error('full'); writes++; store.set(k,v); }
 };
 for (const raw of ['{','null','','{"v":2,"exp":9000}']) {
   store.set(KEY,raw);
@@ -24,6 +24,9 @@ assert.equal(save(),false);
 store.clear();
 loadSave();
 save();
+const initialWrites=writes;
+for (let i=0;i<100;i++) assert.notEqual(save(),false);
+assert.equal(writes,initialWrites);
 store.set(key,'{');
 loadGuide(SAVE);
 reachRoll(100);
@@ -47,6 +50,11 @@ full=false;
 assert.ok(retryRecords() && retryRecords());
 assert.equal(JSON.parse(store.get(KEY)).mats.leaf,13);
 full=true;
+const exp=SAVE.exp;
+SAVE.exp++;
+assert.equal(save(),false);
+SAVE.exp=exp;
+assert.ok(retryRecords()); // 取り消した変更のために容量を必要としない
 SAVE.exp+=100;
 save();
 full=false;

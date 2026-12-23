@@ -6,10 +6,11 @@ const lerpA = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 export function createTrack(N) {   // N：data/net.js の NET
-  let buf = [], offs = [], off = 0, jit = 0, gap = 1 / N.hz, play = null, delay = N.delayMin, ex = 0, ez = 0, px = 0, pz = 0, rx = null, rz = 0, was = false, lastAt = -Infinity;
+  const offs = new Float64Array(80);
+  let cursor = 0, buf = [], off = 0, jit = 0, gap = 1 / N.hz, play = null, delay = N.delayMin, ex = 0, ez = 0, px = 0, pz = 0, rx = null, rz = 0, was = false, lastAt = -Infinity;
   const S = { under: 0, delay: 0, jit: 0, n: 0 };   // はかる 用（?net=1 の 札）
   function reset() {
-    buf.length = offs.length = 0; play = rx = null; was = false; lastAt = -Infinity;
+    buf.length = cursor = 0; play = rx = null; was = false; lastAt = -Infinity;
     gap = 1 / N.hz; delay = N.delayMin; off = jit = ex = ez = 0;
     S.n = S.under = S.delay = S.jit = 0;
   }
@@ -25,8 +26,15 @@ export function createTrack(N) {   // N：data/net.js の NET
       if (m.c < last.c) jit = Math.max(jit, now - m.c - off);
       return;
     }
-    const d = now - m.c; offs.push(d); if (offs.length > 80) offs.shift();
-    off = Math.min(...offs);   // 時計の ずれ＋いちばん 速い 通信（ここ 数秒の 最小）
+    // 直近80通の最小値。最小を上書きした時だけ全件を調べる。
+    const d = now - m.c, expired = offs[cursor];
+    offs[cursor] = d;
+    cursor = (cursor + 1) % offs.length;
+    if (!last || d <= off) off = d;
+    else if (S.n >= offs.length && expired === off) {
+      off = d;
+      for (let i = 0; i < offs.length; i++) if (offs[i] < off) off = offs[i];
+    }
     // 一時的な遅れは経過秒で忘れる。静止中の低頻度送信でも、歩行中と同じ速さで戻す
     jit = Math.max(jit * Math.exp(lastAt - now), d - off);
     // 等速時に意図して省いた1便を、回線の遅れとして蓄積しない。
@@ -36,24 +44,27 @@ export function createTrack(N) {   // N：data/net.js の NET
   }
 
   // いま 見せる 姿（dt＝前の こまからの 秒）。まだ なければ null
-  function sample(now, dt) {
+  function sample(now, dt, o = {}) {
     const n = buf.length; if (!n) return null;
     const want = clamp(gap + jit + .01, N.delayMin, N.delayMax);
     delay += (want - delay) * Math.min(1, dt * (want > delay ? 6 : 1));   // ふやすのは 早く・へらすのは ゆっくり
     const target = now - off - delay;
     if (play == null || Math.abs(target - play) > .5) play = target;
     else play += dt * (1 + clamp((target - play) * 2, -.06, .06));   // 見せる 時刻は とばさず、速さを 6％まで 変えて 合わせる
-    const z = buf[n - 1]; let o, under = false;
+    const z = buf[n - 1]; let under = false;
     if (play >= z.c) {   // 次が まだ：速さで 先へ（N.ahead 秒まで）
       const k = z.m ? Math.min(play - z.c, N.ahead) : 0;
-      o = { x: z.x + (z.vx || 0) * k, z: z.z + (z.vz || 0) * k, f: z.f, m: z.m, w: z.w, d: z.d }; under = !!z.m && play - z.c > .02 + (z.stride ? 1 / N.hz : 0);
+      o.x = z.x + (z.vx || 0) * k; o.z = z.z + (z.vz || 0) * k;
+      o.f = z.f; o.m = z.m; o.w = z.w; o.d = z.d;
+      under = !!z.m && play - z.c > .02 + (z.stride ? 1 / N.hz : 0);
     } else {
       let i = n - 1; while (i > 0 && buf[i - 1].c > play) i--;
       const a = buf[i - 1] || buf[i], b = buf[i], T = b.c - a.c, k = T > 0 ? clamp((play - a.c) / T, 0, 1) : 1;
       if (T > 0 && T < .3 && a.m && b.m) {   // 速さも 使う 曲線（曲がり角が なめらか）
         const k2 = k * k, k3 = k2 * k, h1 = 2 * k3 - 3 * k2 + 1, h2 = k3 - 2 * k2 + k, h3 = -2 * k3 + 3 * k2, h4 = k3 - k2;
-        o = { x: h1 * a.x + h2 * T * (a.vx || 0) + h3 * b.x + h4 * T * (b.vx || 0), z: h1 * a.z + h2 * T * (a.vz || 0) + h3 * b.z + h4 * T * (b.vz || 0) };
-      } else o = { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k };
+        o.x = h1 * a.x + h2 * T * (a.vx || 0) + h3 * b.x + h4 * T * (b.vx || 0);
+        o.z = h1 * a.z + h2 * T * (a.vz || 0) + h3 * b.z + h4 * T * (b.vz || 0);
+      } else { o.x = a.x + (b.x - a.x) * k; o.z = a.z + (b.z - a.z) * k; }
       o.f = lerpA(a.f, b.f, k); o.m = b.m; o.w = b.w; o.d = b.d;
     }
     // とびを 出さない：先へ 進めた あとの もどり・間が あいた あとの 追いつきは、ずれとして 持って 少しずつ ならす
@@ -68,7 +79,7 @@ export function createTrack(N) {   // N：data/net.js の NET
     const fade = N.mend / (N.mend + dt); ex *= fade; ez *= fade;
     o.x += ex; o.z += ez; px = o.x; pz = o.z;
     S.delay = delay; S.jit = jit;
-    if (z.hp) o.hp=z.hp;
+    o.hp = z.hp;
     return o;
   }
   // 施錠後に届く停止位置。解除直後に古い歩行経路へ戻らないよう補間もここで終える。
