@@ -59,8 +59,18 @@ def check(b,url,wide):
     p.wait_for_function("__ctx.mode==='battle' && __ctx.t>0")
     p.evaluate("__ctx.bag.gleaf=3;__ctx.onReturn()")
     p.wait_for_function("base.dataset.p==='res'")
-    p.locator('[data-a=reward]').first.click()
-    p.locator('[data-a=home]').first.click()
+    # 素材に切り替えた直後の連打は無視され、保護時間後のタップでは戻れる。
+    delay=p.evaluate("Math.ceil(1000*Math.max(__tune.calmSec,__tune.mashGap))")
+    p.wait_for_timeout(delay)
+    assert p.evaluate("""()=>{
+      document.querySelector('[data-a=reward]').click();
+      const home=document.querySelector('.loot [data-a=home]');
+      if(!home)return false;
+      home.click();
+      return base.dataset.p==='res';
+    }""")
+    p.wait_for_timeout(delay)
+    p.locator('.loot [data-a=home]').click()
     p.wait_for_function("base.dataset.p==='home'")
     p.evaluate("__goBase('starter');__goBase('gear')")
     assert p.evaluate("titles.includes('gear')&&!titles.includes('res')&&!titles.includes('starter')"),p.evaluate("titles")

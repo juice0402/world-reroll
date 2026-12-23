@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | GPT | ダウン時の投票・相棒の顔・名札追従 | game/{partyMark,signs,rollLock,rareShow}.js・game/style.css・tools/downHud*・docs/WORK.md | gpt/down-hud・PR #158・受けわたし：両席のダウン投票・変更と名札207姿勢OK。帰還同時入場の試験は投票待ちが1回タイムアウト、単独再試験OK。iPad mini実機の端・持ち替えと再接続中の投票を確認してね | 12/23 |
 | Claude | はじめて 出る ときの 止まりを へらす（シェーダーを 出撃の ときに 先に 作る・帰還の 門を 作り直さない） | game/{warm,adventure,crownDeath,festivalAura,main}.js・tools/warmCheck.py・docs/{MAP,WORK,review/NOW}.md | claude/first-warm | 12/23 15:40 |
-| GPT | 初回の背景分割・初描画・見出し演出 | game/{backdrop,base3d,uiMotion,ground}.js・tools/{firstFrames,uiMotion}.py・docs/WORK.md | gpt/first-frames | 12/24 |
+| GPT | 初回の背景分割・初描画・見出し演出 | game/{backdrop,base3d,uiMotion,ground}.js・tools/{firstFrames,uiMotion}.py・docs/WORK.md | gpt/first-frames・PR #163・受けわたし：背景分割・地形索引・隠れた見出しを改善。WebKit横とChromiumで途中出撃・縦横変更・連打防止後の帰還、56面の形状一致を確認。実機で初回のホーム待機・即出撃・初帰還を確認 | 12/24 |
 | GPT | 初取得のアイコン停止対策と出撃から帰還の負荷測定 | game/{icons,adventure,backdrop}.js・game/icon*.js・assets/icons・tools/{iconFlow,bakeIcons,quickPlay,iconMenu}.py・docs/WORK.md | gpt/icon-flow・PR #156・受けわたし：初回選択→門→全回収で同期読出し0回。初戦のWebGL待ちをClaudeへ（下記） | 12/23 |
 | GPT | 組み合わせの数値・連鎖・混雑時負荷を検査 | tools/combo*・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：27,300構成、140体で30構成を検査。初回のレア素材通知で一時停止あり（ソフト描画）。comboLoad.py --rare と --skip-rare で比較、実機で初取得時を要確認 | 12/23 |
 | GPT | 新ツリーの実効値・発動境界・重複検証 | game/{proc,combat,data/tree*,treePage}.js・tools/tree*・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：断雷・攻速の重複・必殺短縮・反撃・斬波の成績を修正。treeStats、treeValues、ペアの黄金律を確認。実機高ロールで体感を確認 | 12/23 |
