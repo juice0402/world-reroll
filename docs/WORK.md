@@ -11,7 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 店の即装備・絞り込み・お気に入り・連携比較 | game/{base,basepages,pagegear,atelier,synergy,shopKit,results,report}・tools・docs/WORK.md | gpt/shop-kit | 12/23 |
+| GPT | 店の即装備・絞り込み・お気に入り・連携比較 | game/{base,basepages,pagegear,atelier,synergy,shopKit,results,report}・tools・docs/WORK.md | gpt/shop-kit・PR #153・受けわたし：#151の後。4店265品・空きと満枠・連携差分・★と帰還通知を確認。実機のタップ感を確認してね | 12/23 |
 | GPT | 必殺札撤去・頭上の名前とスキルの視認性 | game/{partyMark,hud,rare,rareShow,enemies,foeBatch,foeRig,skillSigns,skillStage,data/battle/tune}.js・game/{style,pair}.css・tools・docs/WORK.md | gpt/battle-clarity・PR #145・受けわたし：名前の余白23種×3姿勢、ペア帰還3通りを確認。実機で大ふくろうの頭上・連続発動時の見やすさと発熱を確認してね | 12/23 朝 |
 | Claude | 総合デバッグ（12/23）：描く 点の 上限を 窓の 大きさに 合わせ直す・地図に 新しい 6本 | engine/pace.js・game/main.js・docs/{MAP,WORK,review/NOW}.md | claude/audit-1223 | 12/23 0:30 |
 | GPT | 宝箱5段階・12報酬と逃走・ペア同期 | game/{chest,chestGifts,festival,festivalHud,enemies,crownDeath,treasureView,net/foes}.js・game/data・tools・docs/{WORK,treasure}.md | gpt/chest-party・PR #146・受けわたし：抽選2万箱、ペア同時撃破・再接続・75件通過。両端を同じ版にして実機で逃走6秒と虹・伝説の強さを確認 | 12/23 朝 |
