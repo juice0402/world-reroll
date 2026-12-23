@@ -36,11 +36,13 @@ def finish(page, rescue=False):
     page.click('#pQuit')
     page.wait_for_timeout(600)  # 画面切り替え時の連打防止
     if rescue:
+        page.click('[data-a=reward]')
+        page.wait_for_timeout(700)
         page.wait_for_selector('[data-a=rkeep]')
         assert not page.is_visible('#pairResume')
         page.click('[data-a=rpick][data-k=leaf]')
         page.click('[data-a=rkeep]')
-    page.wait_for_selector('#pairResume')
+    page.wait_for_selector('#pairHome' if rescue else '#pairResume')
     page.wait_for_timeout(600)
     assert not page.is_visible('[data-a=solo]')
 
@@ -56,7 +58,6 @@ with sync_playwright() as pw:
     b.click('[data-a=pairJoin]')
     first = depart(a, b)
     finish(a, True)
-    a.click('[data-a=home]')
     a.wait_for_selector('#pairHome:has-text("相手は冒険中")')
     assert b.evaluate("__ctx.mode==='battle' && __link.cur()") == first
     for width, height in [(320, 568), (390, 844)]:

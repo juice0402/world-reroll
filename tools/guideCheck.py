@@ -87,6 +87,36 @@ CHECK = """async () => {
  $('[data-close]').click();
 }"""
 
+def stable_grid(page):
+    for w,h in [(320,568),(390,844),(844,390),(1024,768)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        page.wait_for_timeout(300)
+        count=page.evaluate("""()=>{
+          const $=s=>document.querySelector(s), list=$('.gdList'), detail=$('.gdDetail');
+          let count=0;
+          for(const key of ['foes','mats','titles']){
+            $('.gdTabs [data-tab='+key+']').click();
+            if($('#fieldGuide').dataset.tab!==key)throw Error(key);
+            list.scrollTop=120;
+            const rect=el=>{
+              const r=el.getBoundingClientRect();
+              return [r.x,r.y,r.width,r.height]
+            };
+            const sizes=()=>JSON.stringify([rect(detail),rect(list),rect(list.firstElementChild),list.scrollTop]);
+            const before=sizes();
+            for(const b of list.children){
+              b.click();
+              if(before!==sizes() || detail.scrollLeft || detail.scrollTop ||
+                detail.scrollWidth>detail.clientWidth+1 || list.clientHeight<60)
+                throw Error(key+' '+b.dataset.index+' '+before+' → '+sizes());
+              count++;
+            }
+          }
+          return count
+        }""")
+        print('一覧固定',w,h,count,flush=True)
+    page.set_viewport_size(dict(width=390,height=844))
+
 def run(page, url):
     page.goto(url+'?dev=1')
     page.wait_for_function('window.__boot')
@@ -113,6 +143,7 @@ def run(page, url):
     page.wait_for_function('window.__boot')
     assert page.locator('#homeTitle').is_hidden()
     page.evaluate(DISCOVERY,'full')
+    stable_grid(page)
     assert stored==page.evaluate("localStorage.getItem('world-reroll.guide.v1')")
 
 if __name__ == '__main__':

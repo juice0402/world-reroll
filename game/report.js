@@ -9,9 +9,7 @@ import { esc, shopOf } from './base.js';
 export function shopNews(r) {
   const items=deliveries(r);
   if (!items.length) return '';
-  const fresh=items.filter(i=>i.fresh).length, ready=items.filter(i=>i.ready).length;
-  const caption=[fresh && '新入荷 '+fresh+'品', ready && '解放可能 '+ready+'品'].filter(Boolean).join('　');
-  return `<button class="glass rowb rsNews" data-a="news"><span>${caption}</span>${GY.next}</button>`;
+  return `<button type="button" class="glass rsNews" data-a="news"><small>お店</small><b>${items.length}品</b>${GY.next}</button>`;
 }
 export function newsList(r) {
   return deliveries(r).map(({id,ready,fresh})=>

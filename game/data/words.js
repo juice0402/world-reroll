@@ -145,7 +145,7 @@ export const WORDS = {
     presetT: 'プリセット', pName: 'プリセット {n}', pEmpty: 'まだ ないよ', pPts: 'ツリーの ポイントが たりないよ', pSave: '保存', pLoad: '呼び出す', pSaved: 'プリセット {n} に保存したよ', pLoaded: 'プリセット {n} を呼び出したよ', pLocked: 'まだ解放していない物があるよ',
     resOk: '帰還成功', resNoteOk: '帰還ポータルから もどったので、集めた素材は ぜんぶ 持ちかえり！',
     resNoteLost: '今回は {n}ロール すすんだので、救済枠の 素材だけ 持ちかえったよ', resNoteNone: '3ロールより前に おわったので、今回の素材は 持ちかえれなかったよ（拠点の素材は そのまま）',
-    rescueT: '救済枠 {a} / {n}', rescueNote: '持ちかえる素材を えらんでね（1枠＝1種類ぜんぶ）。えらばなかった素材は なくなるよ', rescueKeep: '持ちかえる', rescueAsk: 'もう一度 押すと 決定（のこりは なくなる）', rFull: '救済枠は {n}つまで',
+    rescueT: '持ち帰る素材　{a} / {n}種類', rescueKeep: '持ち帰る', rescueAsk: 'この選択で確定', rFull: '最大{n}種類',
     resume2: '戦闘に戻る', quitT: '冒険を終了', quitAsk: 'もう一度 押すと 終了', quitWent: '今回は {n}ロール すすんだよ', quitNow0: 'いま 終えると 素材は 持ちかえれない', quitNow: 'いま 終えると {k}種類を ぜんぶ 持ちかえれる', quitNext: 'あと {m}ロールで {k}種類に', quitAll: '（帰還ポータルなら ぜんぶ）', moreT: '全文を 見る ›', quitNote2: '終了すると 救済枠の 素材だけ 持ちかえるよ（帰還ポータルなら ぜんぶ）', menuSet: '設定', nearT: '近くの敵',
   },
 };

@@ -81,3 +81,20 @@ test('別の冒険・回線断・ソロ継続なら即時終了',t=>{
   assert.equal(saved,4);
   assert.deepEqual(events,[]);
 });
+
+test('同じ冒険の部屋の帰還通知だけを一度受け取る。遅れた投票・終了判定より優先',t=>{
+  const {exit,w}=setup(t);
+  const before={...ctx};
+  t.after(()=>Object.assign(ctx,before));
+  let count=0;
+  Object.assign(ctx,{mode:'battle',P:{wait:true},R:{phase:'warn'},REP:{end:'hp'},onReturn:()=>count++});
+  exit.start(()=>assert.fail('帰還後に失敗が確定'));
+  exit.receipt(w.run-1);
+  assert.equal(count,0);
+  exit.receipt(w.run);
+  exit.receipt(w.run);
+  t.mock.timers.tick(limit*2);
+  assert.equal(count,1);
+  assert.equal(ctx.P.wait,false);
+  assert.equal(ctx.REP.end,null);
+});

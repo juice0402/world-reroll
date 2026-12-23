@@ -40,6 +40,7 @@ export function openWorld(mate) {
   if (!W.auth) { W.quiet = -NET.takeover; W.since = performance.now() + NET.takeover * 1000; }
 }
 export const exitSync = settlement(W, sendPending, sendSync, LO.pickedCount);
+link.onHome = exitSync.receipt;
 function sendPending() {
   if (W.auth) {
     collectDrops();
@@ -146,7 +147,6 @@ function prepareEvents(dt, kill) {
     W.fastT = 1 / NET.evHz;
   }
 }
-// 毎こま（game/mate.js の updMate から）
 export function tickWorld(dt) {
   if (!W.on) return;
   const R = ctx.R, mate = link.mate(), there = !!mate && mate.run === W.run;   // there：相手が この 冒険に いる

@@ -1,5 +1,5 @@
 import { GUIDE } from './data/guide.js';
-import { recorded, progress, titles, equipped, wear, newTitles, markRead, notSaved, titleName } from './guideRecord.js';
+import { recorded, progress, titles, equipped, wear, newTitles, recentTitleIds, markRead, notSaved, titleName } from './guideRecord.js';
 import { SAVE } from './build.js';
 import { inspect, stopArt, thumbnail, updateArt } from './guideArt.js';
 import { sfx } from './sound.js';
@@ -77,6 +77,7 @@ const clues={
 const clue=t=>!t.open && clues[t.id];
 function titlePanel(rows) {
   const t=rows[selected], active=equipped()===t.id, hint=clue(t);
+  dialog.querySelector('.gdDetail').scrollTop=0;
   dialog.querySelector('.gdDetail').innerHTML=`
     <div class="gdMedal"><small>${active?'装着中':t.open?'獲得済み':'未獲得'}</small>
     <h2>${hint?'？？？':t.name}</h2><span>${hint?hint[1]:t.goal}</span>
@@ -87,10 +88,12 @@ function titlePanel(rows) {
     if (b.querySelector('em')) b.querySelector('em').textContent=equipped()===rows[i].id?'装着中':'獲得';
   }
 }
-function show(key) {
+function show(key,prizes=false) {
   tab=key;
   const rows=entries(key), isTitle=key==='titles';
-  selected=isTitle ? Math.max(0,rows.findIndex(t=>t.id===(newTitles()[0] || equipped()))) : 0;
+  const recent=prizes?recentTitleIds():[];
+  const first=recent[0] || newTitles()[0] || equipped();
+  selected=isTitle ? Math.max(0,rows.findIndex(t=>t.id===first)) : 0;
   dialog.dataset.tab=key;
   dialog.querySelector('.gdTabs').innerHTML=Object.keys(tabs).map(k=>`
     <button type="button" data-tab="${k}" aria-pressed="${k===key}">${tabs[k]}<small>${count(k)} / ${entries(k).length}</small>${k==='titles' && newTitles().length?'<i></i>':''}</button>`).join('');
@@ -101,7 +104,7 @@ function show(key) {
     const found= isTitle ? e.open : recorded(key,e.id)>0;
     if (!found && e.mystery) return `<button type="button" data-index="${i}">${unknown}
       <span><small>No. ${num(i)}　${e.mystery}</small><b>${e.where.join('・')}</b></span></button>`;
-    return `<button type="button" data-index="${i}" class="${found?'found':''}">
+    return `<button type="button" data-index="${i}" class="${found?'found':''}${recent.includes(e.id)?' gdRecent':''}">
       ${isTitle ? '<span class="gdGem">'+(found?'◆':'◇')+'</span>' : '<span data-art="'+i+'"></span>'}
       <span><small>${hint?hint[0]:isTitle?e.goal:'No. '+num(i)}</small><b>${hint?'？？？':e.name}</b></span>
       ${isTitle ? found?'<em></em>':hint?'<small>手がかり</small>':'<small>'+e.value+'/'+e.need+'</small>' : found?'<em>◆</em>':''}</button>`;
@@ -128,7 +131,7 @@ export function mountGuide() {
   document.getElementById('base').addEventListener('click',e=>{
     const b=e.target.closest('#openGuide,[data-prizes]');
     if (!b || dialog.open) return;
-    sfx('tap'); dialog.showModal(); show(b.id?'foes':'titles');
+    sfx('tap'); dialog.showModal(); show(b.id?'foes':'titles',!b.id);
   });
   dialog.addEventListener('close',()=>{
     stopIcons(); stopArt(); dialog.querySelector('.gdDetail').replaceChildren(); list.replaceChildren();
@@ -147,11 +150,7 @@ export function mountGuide() {
     if (a.index!=null) {
       selected=+a.index;
       if (tab==='titles') titlePanel(titles());
-      else {
-        detail();
-        // 説明が開いて一覧が縮んでも、選んだ行は見える位置に残す。
-        b.scrollIntoView({block:'nearest'});
-      }
+      else detail();
     }
     if (a.wear) {
       if (wear(equipped()===a.wear?'':a.wear)) { titlePanel(titles()); status(); sfx('equip'); }

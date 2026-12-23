@@ -98,7 +98,7 @@ SAVE.pend={slots:1,bag:{leaf:7,prism:2}};
 SAVE.last={bag:{},lost:{...SAVE.pend.bag},got:0};
 save();
 const report=SAVE.last, before=structuredClone(SAVE);
-for(const ids of [['leaf','leaf'],['leaf','prism'],['other']])assert(!saveRescue(ids));
+for(const ids of [[],['leaf','leaf'],['leaf','prism'],['other']])assert(!saveRescue(ids));
 fail=true;assert(!saveRescue(['leaf']));fail=false;
 assert.deepEqual(SAVE,before);
 assert(saveRescue(['prism']));
