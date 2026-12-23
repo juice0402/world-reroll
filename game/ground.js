@@ -60,9 +60,16 @@ function installRanges(m,q) {
 export function makeGround(a, col, n, nb, s, W, H) {
   const GW = Math.round(W / s) + 2, GH = Math.round(H / s) + 2;   // 小さな マス（まわりに 1つ 余分）
   const head = new Int32Array(GW * GH).fill(-1), nx = [], bx = [], B = new Float32Array(n * 6), ok = new Uint8Array(n);
+  return { a, col, n, nb, s, W, H, GW, GH, head, nx, bx, B, ok, index: 0, j: 0, bands: new Map(), group: null };
+}
+
+// 隣接検索も面の生成と同じ時間枠で進める。索引が揃うまで表示・当たり判定は従来の箱を使う。
+function indexGround(G, t0, ms) {
+  const { a, n, nb, s, W, H, GW, GH, head, nx, bx, B, ok } = G;
   const grid = v => { const g = v / s, k = Math.round(g); return Math.abs(g - k) < EPS * 4 ? k + 1 : -1; };
-  for (let j = 0; j < n; j++) {   // 小さな マスに そろった 箱：どの マスに いて、上下 どこまでか
-    const o = j * nb; if (a[o + 6] !== 0) continue;
+  for (; G.index < n; G.index++) {   // 小さな マスに そろった 箱：どの マスに いて、上下 どこまでか
+    if ((G.index & 255) === 0 && G.index && performance.now()-t0 > ms) return false;
+    const j = G.index, o = j * nb; if (a[o + 6] !== 0) continue;
     const x0 = grid(a[o] - a[o + 3] / 2 + W / 2), x1 = grid(a[o] + a[o + 3] / 2 + W / 2), z0 = grid(a[o + 2] - a[o + 5] / 2 + H / 2), z1 = grid(a[o + 2] + a[o + 5] / 2 + H / 2);
     if (x0 < 1 || z0 < 1 || x1 <= x0 || z1 <= z0 || x1 >= GW || z1 >= GH) continue;
     ok[j] = 1;
@@ -71,13 +78,14 @@ export function makeGround(a, col, n, nb, s, W, H) {
     B[t + 4] = a[o + 1] - a[o + 4] / 2; B[t + 5] = a[o + 1] + a[o + 4] / 2;
     for (let gx = x0; gx < x1; gx++) for (let gz = z0; gz < z1; gz++) { const c = gz * GW + gx; nx.push(head[c]); bx.push(j); head[c] = nx.length - 1; }
   }
-  return { a, col, n, nb, s, W, H, GW, head, nx, bx, B, ok, j: 0, bands: new Map(), group: null };
+  return true;
 }
 
 // 少しずつ 作る（ms ミリ秒まで）。できあがったら 形の Group を 返す
 export function stepGround(G, ms = 4) {
   const { a, col, n, nb, s, W, H, GW, head, nx, bx, B, ok } = G, t0 = performance.now();
   const wx = g => (g - 1) * s - W / 2, wz = g => (g - 1) * s - H / 2;
+  if (G.index < n && !indexGround(G, t0, ms)) return null;
   let q = null;
   // 四角 1つ（p0〜p3 は ぐるっと 1周・向きに 合うよう まわる 順を そろえる）
   const quad = (P, ex, ey, ez, j) => {

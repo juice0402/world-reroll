@@ -129,9 +129,37 @@ function blurDraw(o, src, w, h, scale, work) {
 // 景色を 撮って ぼかした 絵（w・h は 画面の 点）
 // level：soft（ホーム・出撃：遠くほど ぼける 被写界深度）／deep（装備・お店：しっかり ぼかす）／dusk（成績：夕方の 色）
 const BLUR = { morning:[2,0,0], soft: [5, 3, 0], deep: [7, 7, 9] };
+let pending = null;
+// 拠点で次の背景を一段ずつ準備。描画用の場面は共有なので同時に複数作らない。
+export function stopBackdrop() {
+  const job = pending;
+  pending = null;
+  job?.steps.return();
+}
+export function prepareBackdrop(w, h, level) {
+  w = Math.max(64, Math.round(w)); h = Math.max(64, Math.round(h));
+  const key = w + 'x' + h + level;
+  if (CACHE.has(key)) return { done: true };
+  if (pending?.key !== key) {
+    stopBackdrop();
+    pending = {key, steps: layers(w, h, level, key)};
+  }
+  const job = pending;
+  pending = null;
+  const part = job.steps.next();
+  if (!part.done) pending = job;
+  return part;
+}
+
 export function backdrop(w, h, level) {
   w = Math.max(64, Math.round(w)); h = Math.max(64, Math.round(h));
   const key = w + 'x' + h + level;
+  if (pending?.key === key) {
+    const steps = pending.steps;
+    pending = null;
+    return finish(steps);
+  }
+  stopBackdrop();
   if (CACHE.has(key)) {
     const hit = CACHE.get(key);
     CACHE.delete(key); CACHE.set(key, hit);
@@ -146,6 +174,16 @@ export function backdrop(w, h, level) {
     dusk(o, out.height);
     return remember(key, out);
   }
+  return finish(layers(w, h, level, key));
+}
+
+function finish(steps) {
+  let part;
+  do { part = steps.next(); } while (!part.done);
+  return part.value;
+}
+
+function* layers(w, h, level, key) {
   if (!R) init();
   const morning=level==='morning'; const sc = morning?Math.min(1.8,1450/h):.5, bw = Math.round(w * sc), bh = Math.round(h * sc), asp = bw / bh;
   if (R.domElement.width !== bw || R.domElement.height !== bh) R.setSize(bw, bh, false);
@@ -169,15 +207,18 @@ export function backdrop(w, h, level) {
       scene.background = k ? back : scene.userData.sky;
       if (k) back.needsUpdate = true;
       R.render(scene, cam);
+      // preserveDrawingBuffer のため次の空き時間まで描画結果を保てる。
+      yield;
       blurDraw(o, R.domElement, bw, bh, scale[e], work);
       k = e;
+      if (k < 2) yield;
     }
   } finally {
     scene.background = scene.userData.sky;
     back.dispose();
     for (const cv of work) cv.width = cv.height = 1;
+    if (morning) R.setSize(4, 4, false); // 大きな朝の絵は途中で中止しても描画面を手放す
   }
-  if (morning) R.setSize(4, 4, false);   // 朝の 絵は 大きい（約 100万点）：撮りおわったら 描く 面を 手放す
   if (level === 'deep') { o.fillStyle = 'rgba(28,36,50,.2)'; o.fillRect(0, 0, bw, bh); }
   if(morning){
     const wash=o.createLinearGradient(0,0,0,bh);
