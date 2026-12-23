@@ -1,3 +1,4 @@
+import { recordOf } from './results.js';
 // 拠点：ページの 切りかえ・タップの ふりわけ・解放と つけかえ・成績。ページの 中身は basepages.js・pagegear.js・pageshop.js
 // ページ：home ホーム／gear 装備／chg 変更の 一覧／det くわしく／cus カスタム／tree スキルツリー／shop お店／go 出撃／set 設定
 // 素材で 解放するのは お店だけ（12/15 しょーくん）。装備の 画面は つけるだけ。カスタムは 枠に おぼえる
@@ -64,7 +65,7 @@ function onRange(e) {
   SAVE.opt = Object.assign({}, SAVE.opt, { [t.dataset.k]: +t.value }); save(); t.style.setProperty('--p', ((t.value - t.min) / (t.max - t.min) * 100).toFixed(0) + '%');
   O.onOpt && O.onOpt(true);
 }
-export function showBase(p) { if (p) { UI.page = p; hist = []; } $('base').hidden = false; calm(); render(); }
+export function showBase(p) { if (p) { UI.page = p; hist = []; UI.reward=!!(p==='res' && SAVE.pend && !recordOf(SAVE.last) && Object.values(SAVE.pend.bag).some(n=>n>0)); UI.rsel=[]; UI.rArm=0; } $('base').hidden = false; calm(); render(); }
 export function hideBase() { leaveAtelier(); lastPage = ''; leaveBase(); $('base').hidden = true; closeSheet(); }
 
 // どの 枠か：weapon armor acc0 acc1 skill0〜2 special hole0〜7
@@ -189,11 +190,11 @@ export function render() {
   }
   if (p === 'gear') $('bX').insertAdjacentHTML('afterbegin', `<button type="button" class="mini" data-a="presets">${GY.redo}<span>${U.presetT}</span></button>`);
   // 同じ ページ・同じ タブで えらび直す ときは 一覧の 送り位置を そのまま（下の 品を えらんでも 先頭に もどらない）
-  const pg = $('bpage'), SC = '.scroll,.pnl,.arow,#sList,.choosing .mtiles', key = [p, UI.shop, UI.tab, UI.wk, UI.slot, UI.hole].join(':');
+  const pg = $('bpage'), SC = '.scroll,.pnl,.arow,#sList,.choosing .mtiles', key = [p, UI.reward, UI.shop, UI.tab, UI.wk, UI.slot, UI.hole].join(':');
   const keep = key === lastKey ? [...pg.querySelectorAll(SC)].map(e => [e.scrollTop, e.scrollLeft]) : null, top = b.scrollTop;
   pg.innerHTML = PAGES[p]();
   if (p === 'starter') previewGear = { ...SAVE.gear, weapon: starterShow(pg) };
-  if (keep) { pg.querySelectorAll(SC).forEach((e, i) => { if (keep[i]) [e.scrollTop, e.scrollLeft] = keep[i]; }); b.scrollTop = top; } else if (p !== lastPage) b.scrollTop = 0;
+  if (keep) { pg.querySelectorAll(SC).forEach((e, i) => { if (keep[i]) [e.scrollTop, e.scrollLeft] = keep[i]; }); b.scrollTop = top; } else if (p !== lastPage || UI.reward) b.scrollTop = 0;
   if (p === 'diff') {
     const row = pg.querySelector('.tierRows'), active = row.querySelector('.sel');
     const y = active.offsetTop - row.scrollTop;
@@ -212,7 +213,7 @@ export function stageInfo() {
   const mode = p === 'shop' ? 'shop:' + UI.shop : el && el.dataset.m === 'pen' ? 'pen' : 'none';
   // お店は 工房を くっきり・まわりの 景色は うすく やわらかく（全体を 強く ぼかさない・指南書 43）
   const won = p === 'res' && SAVE.last && SAVE.last.ok;   // 帰還成功は 晴れて ぴょん・冒険終了は 夕方で すわる
-  const blur = p === 'res' ? (won ? 'soft' : 'dusk') : p === 'starter' || p === 'home' || p === 'go' || p === 'pair' || p === 'diff' || p === 'set' || p === 'shop' ? 'soft' : 'deep', pose = p === 'res' ? (won ? 'cheer' : 'tired') : '';
+  const blur = p === 'res' ? (won ? 'soft' : 'dusk') : p === 'starter' || p === 'home' || p === 'go' || p === 'pair' || p === 'diff' || p === 'set' || p === 'shop' ? 'soft' : 'deep', pose = p === 'res' ? (UI.reward ? 'reward' : won ? 'cheer' : 'tired') : '';
   let gear = p === 'starter' ? previewGear : SAVE.gear;
   if (p === 'det' && UI.pick && GEAR[UI.pick]) { const k = UI.slot; gear = JSON.parse(JSON.stringify(SAVE.gear)); if (k.startsWith('acc')) gear.acc[+k[3]] = UI.pick; else gear[k] = UI.pick; }
   if (!el || mode === 'none') return { mode: 'none', blur, cy: h * .4, hh: h * .5, cw: 300, gear, pose };
@@ -299,6 +300,7 @@ function onClick(e) {
   else if (a === 'practice' && UI.page === 'gear') { sfx('equip'); O.practice(); }
   else if (a === 'solo') { sfx('equip'); O.onGo && O.onGo(allowed(UI.start, SAVE.unlock) ? UI.start : 0); }
   else if (a === 'diff') { const n = +b.dataset.n; if (allowed(n, SAVE.unlock)) { UI.start = n; sfx('tap'); render(); } else { toast(U.bossLock2); sfx('hurt'); } }
+  else if (a === 'reward' && UI.page==='res' && !UI.reward) { UI.reward=true; calm(); chime(); render(); $('bpage').querySelector('.loot')?.classList.add('opening'); }
   else if (a === 'rpick') { if (!SAVE.pend?.bag[k]) return; const s = UI.rsel || (UI.rsel = []), i = s.indexOf(k); if (i >= 0) s.splice(i, 1); else if (s.length < SAVE.pend.slots) s.push(k); else { toast(fill(U.rFull, { n: SAVE.pend.slots })); sfx('hurt'); return; } UI.rArm = 0; sfx('tap'); render(); }
   else if (a === 'rkeep') keepRescue(b);
   else if (['psave','pload','pconfirm'].includes(a)) preset(a, +b.dataset.i);
@@ -317,7 +319,7 @@ function keepRescue(btn) {
   if (short) { const r = arm2(UI, 'rArm'); if (r === 'arm') { sfx('warn'); render(); } if (r !== 'go') return; }   // 連打では 決まらない（素材を なくさない）
   UI.rArm=0;
   if (!saveRescue(s)) { sfx('hurt'); toast(U.saveRetry); render(); return; }
-  UI.rsel=[]; chime(); burst(btn); calm(); render();
+  chime(); burst(btn); showBase('home');
 }
 // プリセット（3つ）：装備・カスタム・スキル・必殺技・ツリーを まとめて 保存／呼び出す（解放して いない 物は 呼び出さない）
 function preset(a, i) {

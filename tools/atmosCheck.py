@@ -76,6 +76,9 @@ def run(pg,port,shots):
       __ctx.bag=Object.fromEntries(MAT_IDS.map(k=>[k,2]));
       __ctx.R.roll=4;__goBase('res');return MAT_IDS.length;
     }""")
+    pg.wait_for_timeout(650)
+    pg.click('[data-a=reward]')
+    pg.wait_for_timeout(800)
     assert pg.locator('[data-a=rpick]').count()==mats   # 素材の 数は 表から（素材を 足しても 落ちない）
     capture('atmos-loss')
     for w,h in [(320,568),(1024,768),(390,844)]:
