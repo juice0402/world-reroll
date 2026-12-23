@@ -1,5 +1,6 @@
 // お気に入りは端末の表示設定。冒険のセーブ・プリセットとは独立。
 import {SAVE,canUnlock,combinations,save,HOLE_OWNER} from './build.js';
+import {TUNE} from './data/tune.js';
 import {GEAR} from './data/gear.js';
 import {SKILLS,SPECIALS,CUSTOMS} from './data/kit.js';
 import {nameOf} from './data/words.js';
@@ -12,14 +13,26 @@ import {UI,cur,slotWord,holesOf,render,toast,dataOf,diffOf,diffHtml,shopOf,listF
 const key='world-reroll.favorites.v1';
 const demo=typeof location==='undefined'||new URLSearchParams(location.search).has('scene');
 function read(){
+  const text=localStorage.getItem(key);
   try{
-    const a=JSON.parse(localStorage.getItem(key));
+    const a=JSON.parse(text);
     if(Array.isArray(a))return new Set(a.filter(id=>typeof id==='string'&&[GEAR,SKILLS,SPECIALS,CUSTOMS].some(t=>Object.hasOwn(t,id))));
   }catch{}
   return new Set();
 }
 let stars;
-const fav=()=>stars ||= demo?new Set():read();
+function fav(){
+  if(!stars)try{stars=demo?new Set():read();}catch{stars=new Set();}
+  return stars;
+}
+if(!demo && typeof window!=='undefined')window.addEventListener('storage',e=>{
+  if(e.key!==key && e.key!==null)return;
+  stars=null;
+  if(!['shop','gear','chg','cus'].includes(UI.page)||document.getElementById('base')?.hidden!==false)return;
+  render();
+  const list=document.getElementById('sList');
+  if(list?.querySelector('.kitLine,.kitNoStar'))list.innerHTML=shelf();
+});
 export const starred=id=>fav().has(id);
 export const readyStar=id=>starred(id)&&canUnlock(id);
 export const mark=id=>starred(id)?'<i class="kitMark">★</i>':'';
@@ -29,7 +42,7 @@ export const isNew=id=>{
 };
 export function materials(){
   const wanted=new Set();
-  for(const id of fav())if(!SAVE.own[id]){
+  for(const id of fav())if(!SAVE.own[id]&&listFor(family(id)).includes(id)){
     for(const [m,n] of Object.entries(dataOf(id).cost||{}))if((SAVE.mats[m]||0)<n)wanted.add(m);
   }
   return wanted;
@@ -51,7 +64,7 @@ function shelf(){
     const lack=Object.entries(dataOf(id).cost||{}).filter(([m,n])=>(SAVE.mats[m]||0)<n);
     const detail=SAVE.own[id]?U.unlocked:canUnlock(id)?'解放可能':lack.map(([m,n])=>`<span>${iconImg(m)}${(SAVE.mats[m]||0)}/${n}</span>`).join('');
     return `<button class="glass kitLine" data-a="toshop" data-id="${id}">${iconImg(id)}<b>${nameOf(id)}</b><small>${detail}</small>›</button>`;
-  }).join('')||'<p class="st c">☆ でお気に入りに追加</p>';
+  }).join('')||'<p class="st c kitNoStar">☆ でお気に入りに追加</p>';
 }
 function family(id){return GEAR[id]?.slot||(SKILLS[id]?'skill':SPECIALS[id]?'special':'custom');}
 function targets(id){
@@ -117,9 +130,12 @@ function choices(id){
 }
 export function kitTap(a,id,k,from,close,show){
   if(a==='star'){
-    const next=new Set(demo?fav():read());
-    if(next.has(id))next.delete(id);else next.add(id);
-    try{if(!demo)localStorage.setItem(key,JSON.stringify([...next]));}
+    let next;
+    try{
+      next=new Set(demo?fav():read());
+      if(next.has(id))next.delete(id);else next.add(id);
+      if(!demo)localStorage.setItem(key,JSON.stringify([...next]));
+    }
     catch{toast(U.saveRetry);return;}
     stars=next;sfx('tap');render();
   }else if(a==='shelf')show('お気に入り',shelf());
@@ -131,19 +147,39 @@ export function kitTap(a,id,k,from,close,show){
   }else if(a==='wear'||a==='swap'){
     if(UI.page!=='shop'||!SAVE.own[id]||shopOf(id)!==UI.shop)return;
     const slot=a==='swap'?k:preferred(id,from);
-    if(!slot){show(nameOf(id)+'　装備先',choices(id));return;}
+    if(!slot){show(nameOf(id)+'　装備先',choices(id));protectNext('swap',id);return;}
     if(!targets(id).includes(slot)||cur(slot)===id)return;
-    const old={gear:SAVE.gear,skills:SAVE.skills,custom:SAVE.custom,special:SAVE.special};
-    let failed=false;
-    const msg=linkChange(()=>{
-      const t=trial(slot,id);
-      Object.assign(SAVE,{gear:t.gear,skills:t.skills,custom:t.custom,special:t.special});
-      if(save()===false){Object.assign(SAVE,old);failed=true;}
-    });
-    if(failed){toast(U.saveRetry);return;}
-    close();sfx('equip');render();toast(msg||nameOf(id)+' を装備');
+    if(applySlot(slot,id)) {close();render();}
   }
 }
 export function shopBadge(shop){
   return [...fav()].some(id=>shopOf(id)===shop&&canUnlock(id))?'<i class="kitMark" aria-label="お気に入りを解放可能">★</i>':'';
+}
+
+// 同じ場所のボタンが別の操作に切り替わる瞬間だけ、連打を引き継がない。
+let guard;
+export function protectNext(action,id){
+  const pending=guard={action,id,time:Infinity};
+  requestAnimationFrame(()=>{if(guard===pending)pending.time=performance.now();});
+}
+export function repeated(action,id){
+  if(!guard || action!==guard.action || id!==guard.id)return false;
+  const now=performance.now(), rapid=now-guard.time<TUNE.mashGap*1000;
+  if(!rapid)guard=null;else if(Number.isFinite(guard.time))guard.time=now;
+  return rapid;
+}
+
+// 店頭と装備一覧の両方で保存成功後にだけ表示を切り替える。
+export function applySlot(slot,id){
+  const old={gear:SAVE.gear,skills:SAVE.skills,custom:SAVE.custom,special:SAVE.special};
+  let failed=false;
+  const msg=linkChange(()=>{
+    const t=trial(slot,id);
+    Object.assign(SAVE,{gear:t.gear,skills:t.skills,custom:t.custom,special:t.special});
+    if(save()===false){Object.assign(SAVE,old);failed=true;}
+  });
+  if(failed){toast(U.saveRetry);return false;}
+  sfx(id?'equip':'back');
+  if(msg||id)toast(msg||nameOf(id)+' を装備');
+  return true;
 }

@@ -40,6 +40,9 @@ CHECK = """async()=>{
     click('unlock'); A.updAtelier(2.3);
     check(s.own[id] && Object.keys(cost).every(k=>s.mats[k]===0),'素材');
     click('wear');
+    check((page==='cus'?s.custom[B.holesOf(slot)[hole]]:B.cur(slot))!==id,'解放の連打で装備しない');
+    await new Promise(done=>requestAnimationFrame(()=>setTimeout(done,350)));
+    click('wear');
     const worn=page==='cus'?s.custom[B.holesOf(slot)[hole]]:B.cur(slot);
     check(u.page==='shop' && worn===id && u.spick===id,'店で装着');
     click('back'); check(u.page===page && u.slot===slot && u.hole===hole,'装備に戻る');

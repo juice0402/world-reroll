@@ -1,9 +1,9 @@
-import { kitTools,kitTap,trial,materials,isNew } from './shopKit.js';
+import { kitTools,kitTap,trial,materials,isNew,applySlot,protectNext,repeated } from './shopKit.js';
 import { recordOf } from './results.js';
 // 拠点：ページの 切りかえ・タップの ふりわけ・解放と つけかえ・成績。ページの 中身は basepages.js・pagegear.js・pageshop.js
 // ページ：home ホーム／gear 装備／chg 変更の 一覧／det くわしく／cus カスタム／tree スキルツリー／shop お店／go 出撃／set 設定
 // 素材で 解放するのは お店だけ（12/15 しょーくん）。装備の 画面は つけるだけ。カスタムは 枠に おぼえる
-import { SAVE, save, saveRescue, calc, unlock, canUnlock, setCustom, pointsAll, firstSkill, pointsLeft, HOLE_OWNER } from './build.js';
+import { SAVE, save, saveRescue, calc, unlock, canUnlock, pointsAll, firstSkill, pointsLeft, HOLE_OWNER } from './build.js';
 import { watchGoods,newsList,repHtml } from './report.js';
 export { repHtml, actLine, canUnlock as canBuy };
 import { browserTap } from './browser.js';
@@ -17,7 +17,7 @@ import { GEAR, GEAR_IDS } from './data/gear.js';
 import { CUSTOMS, SKILLS, SPECIALS, CUSTOM_IDS, SKILL_IDS, SPECIAL_IDS } from './data/kit.js';
 import { TREE, NODES } from './data/tree.js';
 import { WEAPONS } from './data/weapons.js';
-import { linkChange, linkSummary, linksHtml } from './synergy.js';
+import { linkSummary, linksHtml } from './synergy.js';
 import { BASE8, STAT_IDS, STATS } from './data/stats.js';
 import { stocked, nextStock, displayStock } from './catalog.js';
 import { DIMS, SPECIAL_MATS } from './data/dims.js';
@@ -95,15 +95,6 @@ export function where(k, id) {
   const fam = k.startsWith('acc') ? ['acc', SAVE.gear.acc] : k.startsWith('skill') ? ['skill', SAVE.skills] : k.startsWith('hole') ? ['hole', SAVE.custom] : null;
   if (!fam) return null; const i = fam[1].indexOf(id); return i >= 0 && fam[0] + i !== k ? fam[0] + i : null;
 }
-function put(k, id) {
-  const g = SAVE.gear;
-  if (k === 'weapon' || k === 'armor') g[k] = id;
-  else if (k.startsWith('acc')) { const j = g.acc.indexOf(id); if (id && j >= 0) g.acc[j] = null; g.acc[+k[3]] = id; }
-  else if (k.startsWith('skill')) { const j = SAVE.skills.indexOf(id); if (id && j >= 0) SAVE.skills[j] = null; SAVE.skills[+k[5]] = id; }
-  else if (k === 'special') SAVE.special = id;
-  else setCustom(+k.slice(4), id);
-  save();
-}
 export const removable = k => k !== 'weapon' && k !== 'special';
 export const dataOf = id => GEAR[id] || CUSTOMS[id] || SKILLS[id] || SPECIALS[id];
 // どの お店で 解放するか
@@ -156,7 +147,7 @@ export const diffHtml = list => list.length ? list.map(([s, d]) => `<span class=
 export function nav(p, patch) {
   // 店を経由して別の枠を見ても、戻るときに元の選択を復元する。所持品や報酬は戻さない。
   const {page,slot,pick,wk,hole,cpick,shop,tab,spick}=UI;
-  hist.push({page,slot,pick,wk,hole,cpick,shop,tab,spick,buyOnly:UI.buyOnly,ownedOnly:UI.ownedOnly});
+  if(page!=='shop'||p!=='shop')hist.push({page,slot,pick,wk,hole,cpick,shop,tab,spick,buyOnly:UI.buyOnly,ownedOnly:UI.ownedOnly});
   UI.buyOnly=UI.ownedOnly=false;
   UI.page=p; Object.assign(UI,patch||{}); sfx('tap'); closeSheet(); render();
 }
@@ -233,7 +224,7 @@ export function finishUnlock(id, btn, quiet) {
   if (!unlock(id,()=>{message=U.saveNoPay;})) { sfx('hurt'); toast(message); render(); return false; }
   UI.buyOnly=false; UI.spick=id;
   chime(); if (!quiet) { O.react && O.react(); burst(btn); } else O.turn && O.turn(); UI.said = 1; UI.saidT = performance.now();
-  toast(fill(U.gotIt, { n: nameOf(id) })); render(); return true;
+  toast(fill(U.gotIt, { n: nameOf(id) })); render(); protectNext('wear',id); return true;
 }
 export function toast(s) { const t = $('btoast'); t.textContent = s; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); }
 function burst(el) {
@@ -254,6 +245,7 @@ function onClick(e) {
   action = { ...b.dataset };
   queueMicrotask(() => { action = null; });
   const a = b.dataset.a, id = b.dataset.id, k = b.dataset.k;
+  if(repeated(a==='back' && b.closest('.pick')?'done':a,a==='off'?cur(UI.slot):id))return;
   if (['wear','star','swap','filter','compare','shelf'].includes(a)){
     if(!forging())kitTap(a,id,k,shopOrigin(),closeSheet,kitSheet);
     return;
@@ -261,7 +253,7 @@ function onClick(e) {
   if (a === 'browser') return browserTap(b);
   if (UI.page === 'starter' && e.currentTarget === $('base')) {
     const r = starterTap($('bpage'), a, id);
-    if (r === 'go') { firstSkill(FIRST.skill); put('weapon', FIRST.weapon); sfx('equip'); if (invited()) showBase('pair'); else O.onGo(0); }   // 招待で 来た 人は はじめの ソロへ 行かずに 部屋へ
+    if (r === 'go') { firstSkill(FIRST.skill); SAVE.gear.weapon=FIRST.weapon; save(); sfx('equip'); if (invited()) showBase('pair'); else O.onGo(0); }   // 招待で 来た 人は はじめの ソロへ 行かずに 部屋へ
     else if (r) { previewGear.weapon = FIRST.weapon; sfx('tap'); }
     return;
   }
@@ -270,14 +262,18 @@ function onClick(e) {
   else if (a === 'sel') nav('chg', { slot:k, pick:cur(k), wk:'all' });
   else if (a === 'pick') { UI.pick = id; sfx('tap'); render(); }
   else if (a === 'see') nav('det', { pick: id || UI.pick });
-  else if (a === 'equip' && SAVE.own[id] && listFor(UI.slot).includes(id)) { const msg=linkChange(()=>put(UI.slot,id)); sfx('equip'); toast(msg||nameOf(id)); if (UI.page === 'det') back(); else render(); }
-  else if (a === 'off') { const msg=linkChange(()=>put(UI.slot,null)); if(msg) toast(msg); sfx('back'); render(); }
+  else if (a === 'equip' && SAVE.own[id] && listFor(UI.slot).includes(id)) {
+    if(applySlot(UI.slot,id)){if(UI.page==='det')back();else render();protectNext('off',id);}
+  }
+  else if (a === 'off' && removable(UI.slot)) { const prev=cur(UI.slot); if(applySlot(UI.slot,null)){render();protectNext('equip',prev);} }
   else if (a === 'wk') { UI.wk = k; sfx('tap'); render(); }
   else if (a === 'cus') nav('cus', { slot: k, hole: +b.dataset.h || 0, cpick: null });
   else if (a === 'hole') { UI.hole = +b.dataset.h; UI.cpick = null; sfx('tap'); render(); }
   else if (a === 'cpick') { UI.cpick = UI.cpick === id ? null : id; sfx('tap'); render(); }
-  else if (a === 'cset' && SAVE.own[id] && CUSTOMS[id]) { const msg=linkChange(()=>setCustom(holesOf(UI.slot)[UI.hole],id)); if(msg) toast(msg); UI.cpick = null; sfx('equip'); render(); }
-  else if (a === 'coff') { setCustom(holesOf(UI.slot)[UI.hole], null); UI.cpick = null; sfx('back'); render(); }
+  else if ((a==='cset' && SAVE.own[id] && CUSTOMS[id]) || a==='coff') {
+    const h=holesOf(UI.slot)[UI.hole];
+    if(h!=null && applySlot('hole'+h,a==='coff'?null:id)){UI.cpick=null;render();protectNext('done');}
+  }
   else if (a === 'toshop') { if (UI.page==='res') calm(); nav('shop', { shop: shopOf(id), tab: Math.max(0, SHOP_TABS[shopOf(id)].findIndex(t => t[1].includes(id))), spick: id, said: '', sayKey: '' }); }
   else if (forging() && (a === 'tab' || a === 'spick' || a === 'unlock')) return;   // 仕上げの 一打の あいだは 変えない
   else if (a === 'tab') { UI.tab = +b.dataset.i; UI.spick = null; sfx('tap'); render(); }

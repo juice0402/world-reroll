@@ -11,6 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | 店頭・装備・お気に入りの操作検証 | game/{base,shopKit,atelier,synergy,pagegear,basepages,report}・tools・docs/WORK.md | gpt/shop-audit・PR #154・受けわたし：#153の後。4店7サイズ・連打・別タブ・保存失敗を確認。Safari実機の横持ちを確認してね | 12/23 |
 | GPT | 店の即装備・絞り込み・お気に入り・連携比較 | game/{base,basepages,pagegear,atelier,synergy,shopKit,results,report}・tools・docs/WORK.md | gpt/shop-kit・PR #153・受けわたし：#151の後。4店265品・空きと満枠・連携差分・★と帰還通知を確認。実機のタップ感を確認してね | 12/23 |
 | GPT | お店と装備の動線確認（4店・5経路と保存復旧OK。店主から癒やしの光を解放→つけにいく→装備すると空き2枠を残し衝撃波と交代。拠点まで戻る3回） | docs/WORK.mdのみ | gpt/shop-route-review・PR #152・受けわたし：店主からの空き枠優先と装備後の戻り先を検討。ゲーム変更なし | 12/23 |
 | GPT | 必殺札撤去・頭上の名前とスキルの視認性 | game/{partyMark,hud,rare,rareShow,enemies,foeBatch,foeRig,skillSigns,skillStage,data/battle/tune}.js・game/{style,pair}.css・tools・docs/WORK.md | gpt/battle-clarity・PR #145・受けわたし：名前の余白23種×3姿勢、ペア帰還3通りを確認。実機で大ふくろうの頭上・連続発動時の見やすさと発熱を確認してね | 12/23 朝 |

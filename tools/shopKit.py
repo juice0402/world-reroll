@@ -53,9 +53,11 @@ def check(p):
     js("tap('wear')")
     assert js("B.UI.page==='shop' && S.skills.join()==='shock,mend,'")
     js("S.skills[2]='shell';S.own.shell=S.own.trail=1;S.custom[0]='sharp';tap('spick','trail');tap('wear')")
+    assert js("tap('swap');S.skills.join()==='shock,mend,shell'")
     assert p.locator('.kitSlot').count()==3
     assert '雷の切っ先' in p.inner_text('.kitSlot:first-child')
     snap('slots')
+    js("()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,350)))")
     js("tap('swap')")
     assert js("S.skills.join()==='trail,mend,shell'")
     js("B.nav('chg',{slot:'skill0',pick:'shock',wk:'all'})")
