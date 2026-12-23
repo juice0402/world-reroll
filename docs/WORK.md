@@ -11,7 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | 帰還保存・空室の招待・複数指の投票・検査安定化 | game/{saveFix,guideRecord,build,signs,net/link}.js・server/src/{room,logic}.js・server/test・tools/{release*,bgmCheck,pairAudit,pairQr}・docs/WORK.md | gpt/release-fixes | 12/24 |
+| GPT | 帰還保存・空室の招待・複数指の投票・検査安定化 | game/{saveFix,guideRecord,build,signs,net/link}.js・server/src/{room,logic}.js・server/test・tools/{release*,bgmCheck,pairAudit,pairQr}・docs/WORK.md | gpt/release-fixes・PR #165・受けわたし：#159 と #164 込み。帰還の容量不足で再起動後も素材7個・帰還1回、本体／図鑑の拒否と再試行を1000回確認。旧QR終了はサーバーと画面の両方を反映。実機で複数指・中断復帰を要確認 | 12/24 |
 | GPT | ダウン時の投票・相棒の顔・名札追従 | game/{partyMark,signs,rollLock,rareShow}.js・game/style.css・tools/downHud*・docs/WORK.md | gpt/down-hud・PR #158・受けわたし：両席のダウン投票・変更と名札207姿勢OK。帰還同時入場の試験は投票待ちが1回タイムアウト、単独再試験OK。iPad mini実機の端・持ち替えと再接続中の投票を確認してね | 12/23 |
 | Claude | はじめて 出る ときの 止まりを へらす（シェーダーを 出撃の ときに 先に 作る・帰還の 門を 作り直さない） | game/{warm,adventure,crownDeath,festivalAura,main}.js・tools/warmCheck.py・docs/{MAP,WORK,review/NOW}.md | claude/first-warm | 12/23 15:40 |
 | GPT | セーブ保護・ペア耐久・保存と位置補間の最適化 | game/{build,save*,guideRecord,browser,mate,net/smooth}.js・game/browser.css・tools/{save*,pair*}・docs/WORK.md | gpt/save-pair-check・PR #159・受けわたし：2画面の自動帰還・交代、保存再試行、仮想2時間の位置補間を確認。同一保存100回の追加書込0、変更前と15万フレームの位置・状態一致。iPad実機で長時間のペア移動とスリープ復帰を要確認 | 12/24 |
