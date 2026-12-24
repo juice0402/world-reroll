@@ -1,6 +1,6 @@
 // 戦闘の面だけでページ操作を止める。ショップ、図鑑、ポーズ、コード入力のスクロールは残す。
 import { ctx } from './state.js';
-import { watchRecords } from './saveFix.js';
+import { watchRecords, retryRecords } from './saveFix.js';
 
 const $ = id => document.getElementById(id);
 const web = () => typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
@@ -68,6 +68,25 @@ function showConflict() {
   box.showModal();
 }
 
+function saveStatus(blocked,pending,unreadable) {
+  let button=$('saveRetry');
+  if (!blocked.length && !pending) { button?.remove(); return; }
+  if (!button) {
+    button=document.createElement('button');
+    button.type='button';
+    button.id='saveRetry';
+    button.setAttribute('aria-live','polite');
+    document.body.append(button);
+  }
+  const what=unreadable ? '進行・図鑑' : blocked.map(k=>k.includes('.guide.')?'図鑑':'進行').join('・');
+  button.textContent=pending?'未保存・再試行':what+'の保存停止中 ⓘ';
+  button.onclick=()=>{
+    if (pending) {
+      if (!retryRecords() && !$('saveConflict')) alert('まだ保存できません。画面を閉じずに、空き容量と保存設定を確認してください。');
+    } else alert(what+'の記録が読めないため、元の記録を保護しています。新しい変更は保存されません。保存設定とゲームの版を確認してください。');
+  };
+}
+
 export function mountBrowser(layout) {
   const stopScroll = e => {
     if (e.cancelable && ctx.mode==='battle' && $('pause').hidden) e.preventDefault();
@@ -77,8 +96,8 @@ export function mountBrowser(layout) {
     for (const name of ['touchmove','gesturestart','gesturechange'])
       $(id).addEventListener(name,stopScroll,{passive:false});
   }
+  watchRecords(showConflict,saveStatus);
   if (!web()) return;
-  watchRecords(showConflict);
   function change() {
     ctx.hold?.clear();
     refresh();
