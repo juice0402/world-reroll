@@ -40,6 +40,20 @@ export function roomStatus() {
 }
 export const pairedResult = () => ctx.resultRoom && ctx.resultRoom === link.s.code && link.s.you >= 0;
 
+// 部屋の コードは 英数字だけ：全角は 半角に・かななどは 打った そばから 外す（変換の とちゅうは さわらない）。キーボードは inputmode="email" で 英字を たのむ（決めるのは 端末）
+export const codeText = v => String(v || '').normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+function tidyCode(e) {
+  const el = e.target;
+  if (!el || el.id !== 'pcode' || e.isComposing) return;
+  const raw = el.value, v = codeText(raw);
+  if (v === raw) return;
+  const at = codeText(raw.slice(0, el.selectionStart ?? raw.length)).length;
+  el.value = v;
+  try { el.setSelectionRange(at, at); } catch (_) { }
+  if (/[^\x00-\x7f]/.test(raw.normalize('NFKC'))) toast(U.pAbc);   // かなが 入った ときだけ ひとこと
+}
+if (typeof document !== 'undefined') for (const ev of ['input', 'compositionend']) document.addEventListener(ev, tidyCode);
+
 // 部屋の 知らせで 描き直す：押して いる 間は 待つ（pressGuard.js）・入力中の コードと カーソルは のこす
 function redraw() {
   if (UI.page !== 'pair' || $('base').hidden) return;
@@ -100,7 +114,7 @@ export function pairPage() {
       ${s.err ? `<p class="perr" role="alert">${esc(ERR()[s.err] || U.pErrNet)}</p>` : ''}
       <button type="button" class="card mode${busy ? ' off' : ''}" data-a="pairMake"><span class="mi">${GY.users}</span><span class="nt"><b>${U.pMake}</b><small>${U.pMakeSub}</small></span>${GY.next}</button>
       <div class="card pjoin"><label class="nt" for="pcode"><b>${U.pJoin}</b><small>${U.pJoinSub}</small></label>
-        <input id="pcode" class="pcode" inputmode="latin" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="5" placeholder="ABCDE" aria-label="${U.pCode}">
+        <input id="pcode" class="pcode" inputmode="email" lang="en" enterkeyhint="go" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="5" placeholder="ABCDE" aria-label="${U.pCode}">
         <button type="button" class="gold pin${busy ? ' off' : ''}" data-a="pairJoin">${U.pEnter}</button></div>
       <p class="pnote">${busy ? U.pLinking : U.pTip}</p></div>`;
   }
@@ -126,7 +140,7 @@ export function pairTap(a) {
   const s = link.s;
   if (a === 'pairMake') { if (!s.busy) { sfx('tap'); link.create(myLook()); } }
   else if (a === 'pairJoin') {
-    const code = ($('pcode')?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const code = codeText($('pcode')?.value);
     if (s.busy) return;
     if (code.length !== 5) { toast(U.pErrCode); sfx('hurt'); return; }
     sfx('tap'); link.join(code, myLook());
