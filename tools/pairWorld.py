@@ -2,6 +2,7 @@
 先に 手元の サーバーを 動かす：cd server && npm i && npm run public && npm run dev
   python3 tools/pairWorld.py [http://127.0.0.1:8799] [--webkit] [--light]"""
 from pairNav import to_pair
+from pairSyncAudit import cut, restore
 import sys
 from playwright.sync_api import sync_playwright
 from shot import OUT
@@ -45,6 +46,20 @@ def same_ids(a, b, pages, what):
         step(pages)
     raise AssertionError(f'敵の 番号が そろわない（{what}）：\n A {a.evaluate(IDS)}\n B {b.evaluate(IDS)}\n {a.evaluate(DUMP)}\n {b.evaluate(DUMP)}')
 
+def disconnect(pg, other):
+    if '--webkit' in sys.argv:
+        return cut(pg, other)  # WebKitのoffline設定だけではローカルのWebSocketが再接続する
+    pg.context.set_offline(True)
+    pg.evaluate("window.__link.kick()")
+    other.wait_for_function("!__link.mate()?.on",timeout=10000)
+
+def reconnect(pg, other):
+    if '--webkit' in sys.argv:
+        return restore(pg, other)
+    pg.context.set_offline(False)
+    pg.evaluate("dispatchEvent(new Event('online'))")
+    pg.wait_for_function("window.__link.s.on",timeout=20000)
+
 def start(br, errors):
     a, b = open_page(br, errors, 'A'), open_page(br, errors, 'B')
     a.click('[data-a=pairMake]'); a.wait_for_selector('.pbig'); code = a.inner_text('.pbig').strip()
@@ -53,6 +68,9 @@ def start(br, errors):
     for pg in (a, b):
         pg.wait_for_function("window.__ctx.mode==='battle'&&window.__ctx.pair")
         pg.evaluate("()=>{const c=window.__ctx;c.P.hp=c.P.max=99999;window.__tune.spawnPerSec=0}")   # 点検の 間は たおれない（P.max も：自然回復が 体力を 最大までに 切る）・増援は 止める（数を 数えやすく）
+        if '--webkit' in sys.argv:
+            pg.evaluate("""async()=>{const w=await import('/game/net/world.js');
+              window.probe={net(n){for(let i=0;i<n;i++)w.tickWorld(.05)}}}""")
     return a, b
 
 with sync_playwright() as p:
@@ -163,10 +181,9 @@ with sync_playwright() as p:
         until(AB, b, "(i)=>window.__ctx.foesList.some(e=>e.id===i&&e.hp>0)", '見うしなった 敵が もどる', arg=lost)
         same_ids(a, b, AB, '見うしなった あと')
         # 7b つなぎ直し：ゲストの つなぎを 切って もどす → 受けそこねた 敵も そろう
-        b.context.set_offline(True); b.evaluate("window.__link.kick()")
+        disconnect(b,a)
         a.evaluate("window.__wave(0,5);window.__wave(1,5)"); step((a,), 6, 4)
-        b.context.set_offline(False); b.evaluate("dispatchEvent(new Event('online'))")
-        b.wait_for_function("window.__link.s.on", timeout=20000)
+        reconnect(b,a)
         same_ids(a, b, AB, 'つなぎ直した あと')
 
         print('  8 ボス', flush=True)
@@ -194,11 +211,10 @@ with sync_playwright() as p:
         print('  9 引きつぎ', flush=True)
         # 9 引きつぎ（切れた）：ホストの つなぎが 切れて 何も 届かない → ゲストが 計算を 引きつぐ。ホストは もどって 来たら 写しに なり、同じ 敵・同じ 島に そろう
         net = b.evaluate("[...document.querySelectorAll('#app>div')].map(e=>e.textContent).filter(t=>t.includes('おくれ')).join()")
-        safe(AB); a.context.set_offline(True); a.evaluate("window.__link.kick()")
+        safe(AB); disconnect(a,b)
         until((b,), b, "!window.__ctx.puppet", 'ゲストが 引きつぐ（切れた）', tries=60)
         b.evaluate("window.__wave(0,4);window.__wave(1,4)"); step(AB, 6, 4)   # はなれて いる 間に 2人の 世界は ずれる
-        a.context.set_offline(False); a.evaluate("dispatchEvent(new Event('online'))")
-        a.wait_for_function("window.__link.s.on", timeout=20000)
+        reconnect(a,b)
         until(AB, a, "!!window.__ctx.puppet", 'もどった ホストは 写しに なる')
         assert b.evaluate("!window.__ctx.puppet")
         same_ids(a, b, AB, 'ホストが もどった あと')
