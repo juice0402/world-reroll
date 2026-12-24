@@ -17,14 +17,23 @@ const L = [], free = [];   // L：出て いる 数字（先頭から count こ�
 let count = 0, top = 0, mesh = null, pos, uv, col, flip = 1, seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
+// 字の 絵：上の 段＝白い 字（色は 頂点の 色で つける）・下の 段＝会心の 金の 字（明るい 金 → 深い 金の ぬり・こげ茶の ふち・上に 白い つや）
 function atlas() {
-  const c = document.createElement('canvas'); c.width = CELL[0] * GLYPHS.length; c.height = CELL[1];
+  const c = document.createElement('canvas'); c.width = CELL[0] * GLYPHS.length; c.height = CELL[1] * 2;
   const g = c.getContext('2d');
   g.font = '900 54px "Arial Black","Hiragino Sans",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const gold = g.createLinearGradient(0, CELL[1] + 8, 0, CELL[1] * 2 - 6);
+  gold.addColorStop(0, '#fff7c4'); gold.addColorStop(.38, '#ffd84a'); gold.addColorStop(.62, '#ffb21e'); gold.addColorStop(1, '#e07a08');
   for (let i = 0; i < GLYPHS.length; i++) {
-    const x = CELL[0] * (i + .5), y = CELL[1] * .54;
-    g.lineWidth = 9; g.strokeStyle = '#1d1626'; g.strokeText(GLYPHS[i], x, y, CELL[0] - 6);
-    g.fillStyle = '#fff'; g.fillText(GLYPHS[i], x, y, CELL[0] - 6);
+    const x = CELL[0] * (i + .5), y = CELL[1] * .54, w = CELL[0] - 6;
+    g.lineWidth = 9; g.strokeStyle = '#1d1626'; g.strokeText(GLYPHS[i], x, y, w);
+    g.fillStyle = '#fff'; g.fillText(GLYPHS[i], x, y, w);
+    const y2 = y + CELL[1];
+    g.lineWidth = 10; g.strokeStyle = '#3d1c05'; g.strokeText(GLYPHS[i], x, y2, w);
+    g.lineWidth = 4; g.strokeStyle = '#fff1a8'; g.strokeText(GLYPHS[i], x, y2, w);   // 内がわの 明るい ふち
+    g.fillStyle = gold; g.fillText(GLYPHS[i], x, y2, w);
+    g.save(); g.beginPath(); g.rect(x - CELL[0] / 2, CELL[1] + 10, CELL[0], 15); g.clip();   // 上の ほうだけ 白い つや
+    g.globalAlpha = .55; g.fillStyle = '#fff'; g.fillText(GLYPHS[i], x, y2, w); g.restore();
   }
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
   return t;
@@ -47,10 +56,10 @@ function write(n) {
   const v = Math.max(1, Math.round(n.v));   // 5字まで：9999 → 12.3K → 123K → 1.2M
   let s = v < 10000 ? '' + v : v < 99950 ? (v / 1000).toFixed(1) + 'K' : v < 999500 ? Math.round(v / 1000) + 'K' : v < 99.95e6 ? (v / 1e6).toFixed(1) + 'M' : Math.round(v / 1e6) + 'M';
   if (s.length > MAXG) s = s.slice(0, MAXG - 1) + 'M';
-  const q0 = n.i * MAXG;
+  const q0 = n.i * MAXG, v0 = n.crit ? 0 : .5;   // 会心は 下の 段（金の 字）
   for (let c = 0; c < s.length; c++) {
     const g = GLYPHS.indexOf(s[c]), t = (q0 + c) * 8, p = (q0 + c) * 12, u0 = g / GLYPHS.length, u1 = (g + 1) / GLYPHS.length;
-    uv[t] = u0; uv[t + 1] = 0; uv[t + 2] = u1; uv[t + 3] = 0; uv[t + 4] = u1; uv[t + 5] = 1; uv[t + 6] = u0; uv[t + 7] = 1;
+    uv[t] = u0; uv[t + 1] = v0; uv[t + 2] = u1; uv[t + 3] = v0; uv[t + 4] = u1; uv[t + 5] = v0 + .5; uv[t + 6] = u0; uv[t + 7] = v0 + .5;
     for (let k = 0; k < 12; k += 3) { col[p + k] = n.r; col[p + k + 1] = n.g; col[p + k + 2] = n.b; }
   }
   if (s.length < n.len) pos.fill(0, (q0 + s.length) * 12, (q0 + n.len) * 12);   // 字が へった：あまった 板を たたむ
@@ -58,7 +67,7 @@ function write(n) {
   const a = mesh.geometry.attributes; a.uv.needsUpdate = a.color.needsUpdate = true;
 }
 function paint(n, crit, elem) {
-  [n.r, n.g, n.b] = crit ? [1, .8, .26] : elem === 'poison' ? [.72, 1, .5] : elem === 'fire' ? [1, .66, .36] : elem === 'ice' ? [.66, .93, 1] : elem === 'thunder' ? [1, .95, .55] : [1, 1, 1];
+  [n.r, n.g, n.b] = crit ? [1, 1, 1] : elem === 'poison' ? [.72, 1, .5] : elem === 'fire' ? [1, .66, .36] : elem === 'ice' ? [.66, .93, 1] : elem === 'thunder' ? [1, .95, .55] : [1, 1, 1];
 }
 function drop(k) {   // k 番めを 消して わくを 返す
   const n = L[k]; n.on = false;
