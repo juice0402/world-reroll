@@ -26,11 +26,19 @@ with sync_playwright() as p:
     br = p.chromium.launch(); errors = []
     a, b = open_page(br, errors), open_page(br, errors)
     fits(a); a.screenshot(path=str(OUT / 'pair-1-menu.png'))
+    # 部屋の 知らせで 描き直しても、入力中の コードと カーソルが のこる（pairPage.js の redraw）
+    NOTICE = "window.__link.s.err=window.__link.s.err?'':'net';window.__link.onChange(window.__link.s)"
+    b.click('#pcode'); b.keyboard.type('ab'); b.evaluate(NOTICE); b.keyboard.type('c')
+    assert b.evaluate("[document.getElementById('pcode').value,document.activeElement.id,!!document.querySelector('.perr')]") == ['abc', 'pcode', True]
+    b.evaluate(NOTICE)
     # まちがった コード
     b.fill('#pcode', 'ZZ'); b.click('[data-a=pairJoin]'); assert b.locator('.proom').count() == 0
     b.fill('#pcode', 'ZZZZZ'); b.click('[data-a=pairJoin]'); b.wait_for_selector('.perr'); fits(b)
     # 作る → 入る
-    a.click('[data-a=pairMake]'); a.wait_for_selector('.pbig'); code = a.inner_text('.pbig').strip(); assert len(code) == 5, code
+    # マウスで 押して いる 間に 知らせが 来ても、タップが 消えない（pressGuard.js＝はなすまで 描き直しを 待つ）
+    box = a.locator('[data-a=pairMake]').bounding_box(); a.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+    a.mouse.down(); a.evaluate(NOTICE); assert a.locator('.perr').count() == 0; a.wait_for_timeout(50); a.mouse.up()
+    a.wait_for_selector('.pbig'); code = a.inner_text('.pbig').strip(); assert len(code) == 5, code
     assert 'off' in a.get_attribute('[data-a=pairGo]', 'class')   # 1人では 出撃できない
     b.fill('#pcode', code.lower()); b.click('[data-a=pairJoin]'); b.wait_for_selector('.pbig')
     a.wait_for_function("document.querySelectorAll('.pseat.on').length===2"); b.wait_for_function("document.querySelectorAll('.pseat.on').length===2")
