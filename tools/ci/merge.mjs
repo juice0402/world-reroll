@@ -34,7 +34,7 @@ export const marked = (pr, comments, line, label, word) => line.test(pr.body || 
   || comments.some(c => c.author_association === 'OWNER' && (c.body || '').trim() === word);
 
 // 1つの PR を どう するか（ここは 何も 変えない＝点検しやすい 形）
-export function decide({ pr, repo, main, files, guard, comments, status, running, moved }) {
+export function decide({ pr, repo, main, files, guard, comments, status, running, moved, tired }) {
   if (!pr.head.repo || pr.head.repo.full_name !== repo) return { act: 'skip', why: '外の 枝' };
   if (pr.draft) return { act: 'skip', why: '下書き' };
   if (!marked(pr, comments, MERGE_LINE, LABEL, '/merge')) return { act: 'skip', why: 'マージの 印が ない' };
@@ -43,9 +43,10 @@ export function decide({ pr, repo, main, files, guard, comments, status, running
     return { act: 'say', why: '大事な 所', note: `**自動では 入れません**：大事な 所（docs/GUARD.md）を さわって います。\n\n${hit.slice(0, 20).map(f => '- `' + f + '`').join('\n')}\n\n出して いない 側（GPT の PR なら Claude・Claude の PR なら GPT）が 見てから、本文に「大事な所：見た」の 行（か ラベル \`${GUARD_LABEL}\`）を つけると 入ります。急ぐ ときは しょーくんの「大事な所も入れて」で つけて よい。` };
   if (pr.mergeable === false) return { act: 'say', why: 'ぶつかって いる', note: '**自動では 入れません**：main と ぶつかって います。出した 側が main を 取りこんで push して ください（点検は push で もう一度 回ります）。' };
   const base = status && (status.description || '').match(/main:([0-9a-f]{40})/)?.[1];
-  if (!status || status.state === 'pending') return running ? { act: 'wait', why: '点検中' } : { act: 'recheck', why: status ? '点検が 止まって いる' : '点検の 結果が ない' };
+  const stuck = { act: 'say', why: '点検が つづけて 止まって いる', note: '**点検を 呼び直すのを やめました**：この 30分に 3回 回しても 結果が 出て いません。Actions の 画面で 点検の 記録を 見て ください（直ったら 空の push か、PR の 本文を 書きかえると もう一度 見に 来ます）。' };
+  if (!status || status.state === 'pending') return running ? { act: 'wait', why: '点検中' } : tired ? stuck : { act: 'recheck', why: status ? '点検が 止まって いる' : '点検の 結果が ない' };
   if (status.state !== 'success') return { act: 'wait', why: '点検が 落ちて いる（直して push）' };
-  if (base !== main || moved) return running ? { act: 'wait', why: '点検し直し中' } : { act: 'recheck', why: 'main が 進んだ' };
+  if (base !== main || moved) return running ? { act: 'wait', why: '点検し直し中' } : tired ? stuck : { act: 'recheck', why: 'main が 進んだ' };
   return { act: 'merge', why: '緑・いまの main と 合わせた 形' };
 }
 
@@ -64,7 +65,9 @@ async function main() {
   const guard = globs(readFileSync(join(ROOT, 'docs', 'GUARD.md'), 'utf8'));
   if (guard.length < 5) throw new Error('docs/GUARD.md の 道が 読めない（- `道` の 行）→ 何も 入れない');
   let mainSha = (await api('GET', `repos/${REPO}/git/ref/heads/${def}`)).object.sha, moved = false, rechecked = false;
-  const active = (await api('GET', `repos/${REPO}/actions/workflows/${CHECK}/runs?per_page=40`)).workflow_runs.filter(r => r.status !== 'completed').map(r => r.display_title);
+  const runs = (await api('GET', `repos/${REPO}/actions/workflows/${CHECK}/runs?per_page=60`)).workflow_runs;
+  const active = runs.filter(r => r.status !== 'completed').map(r => r.display_title);
+  const lately = n => runs.filter(r => r.display_title === `点検 #${n}` && Date.now() - Date.parse(r.created_at) < 30 * 60e3).length;   // 呼び直しが 回りつづけない ように
   const prs = (await all(`repos/${REPO}/pulls?state=open&base=${def}&sort=created&direction=asc`)).sort((a, b) => a.number - b.number);
   console.log(`main ${mainSha.slice(0, 7)}・開いて いる PR ${prs.length}${DRY ? '（--dry＝何も 変えない）' : ''}`);
   for (const p of prs) {
@@ -73,7 +76,7 @@ async function main() {
     if (pr.state !== 'open') continue;
     const [files, comments, statuses] = await Promise.all([all(`repos/${REPO}/pulls/${pr.number}/files`), all(`repos/${REPO}/issues/${pr.number}/comments`), api('GET', `repos/${REPO}/commits/${pr.head.sha}/statuses?per_page=100`)]);
     const status = statuses.find(s => s.context === CONTEXT), running = active.includes(`点検 #${pr.number}`);
-    const d = decide({ pr, repo: REPO, main: mainSha, files, guard, comments, status, running, moved });
+    const d = decide({ pr, repo: REPO, main: mainSha, files, guard, comments, status, running, moved, tired: lately(pr.number) >= 3 });
     console.log(`#${pr.number} ${pr.head.ref}：${d.act}（${d.why}）`);
     if (d.act === 'say') await note(pr, comments, d.note);
     if (d.act === 'recheck' && !rechecked) {   // 1回に 1つだけ 点検し直す（1つずつ 順に）
@@ -126,6 +129,9 @@ function selftest() {
   assert.equal(go(pr(M), { status: old }), 'recheck');
   assert.equal(go(pr(M), { status: old, running: true }), 'wait');
   assert.equal(go(pr(M), { moved: true }), 'recheck');
+  assert.equal(go(pr(M), { status: undefined, tired: true }), 'say');
+  assert.equal(go(pr(M), { status: old, tired: true }), 'say');
+  assert.equal(go(pr(M), { tired: true }), 'merge');
   console.log('マージの 係の 読み方 OK');
 }
 
