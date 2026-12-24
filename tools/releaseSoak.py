@@ -29,7 +29,7 @@ def two_fingers(p):
     finally:
         session.detach()
 
-def run(br,url,interrupt,quota):
+def run(br,url,interrupt,quota,split=False):
     cx=br.new_context(viewport={'width':390,'height':844},has_touch=True,timezone_id='Asia/Tokyo')
     errors=[]
     def boot():
@@ -53,6 +53,40 @@ def run(br,url,interrupt,quota):
       game.SAVE.mats.leaf=50000;game.save();__newRun();c.P.iT=999;
     }""")
     p.wait_for_function("c.mode==='battle'&&c.t>0")
+    if split:
+        # 本体を書いた瞬間の保存領域だけを別のブラウザ環境に渡す。
+        # 元の画面の後続の書き込み・終了処理は復元先に伝わらない。
+        saved=js("""()=>{
+          const set=Storage.prototype.setItem;
+          let snapshot=null;
+          Storage.prototype.setItem=function(k,v){
+            set.call(this,k,v);
+            if(this===localStorage && k===game.KEY && !snapshot &&
+               localStorage.getItem('world-reroll.return.v1'))
+              snapshot=Object.entries(localStorage).map(([name,value])=>({name,value}));
+          };
+          try { c.bag={leaf:7}; c.onReturn(); return snapshot; }
+          finally { Storage.prototype.setItem=set; }
+        }""")
+        assert saved,'本体保存直後の帰還記録がない'
+        origin=p.evaluate('location.origin')
+        cx.close()
+        import json
+        raw={v['name']:v['value'] for v in saved}
+        tx=json.loads(raw['world-reroll.return.v1'])
+        assert raw['world-reroll.save.v1']==tx['main']
+        assert raw.get('world-reroll.guide.v1')==tx['before']!=tx['guide']
+        cx=br.new_context(storage_state={'cookies':[], 'origins':[{'origin':origin,'localStorage':saved}]})
+        for restart in range(2):
+            p=boot()
+            state=p.evaluate("""()=>{const [s,g]=read();
+              return [s.mats.leaf,g.returns,!!s.last?.ok,localStorage.getItem('world-reroll.return.v1')]}""")
+            assert state==[50007,1,True,None],(restart,state)
+            p.close()
+        assert not errors,errors
+        cx.close()
+        print('OK 本体保存と図鑑保存の間で中断・再起動2回で重複なし')
+        return
     if not interrupt:
         js("""()=>{
           for(let i=0;i<20;i++){
@@ -134,12 +168,14 @@ if __name__=='__main__':
     ap.add_argument('--web',action='store_true')
     ap.add_argument('--interrupt',action='store_true')
     ap.add_argument('--quota',action='store_true')
+    ap.add_argument('--split',action='store_true',help='本体と図鑑の保存の間で中断')
     args=ap.parse_args()
+    if args.split and (args.quota or args.interrupt):ap.error('--split は単独で使用')
     if args.web and args.quota:ap.error('--quota はChromiumのみ')
     srv=serve()
     try:
         with sync_playwright() as pw:
             br=launch(pw,args.web)
-            try:run(br,f'http://127.0.0.1:{srv.server_port}/?dev=1',args.interrupt,args.quota)
+            try:run(br,f'http://127.0.0.1:{srv.server_port}/?dev=1',args.interrupt,args.quota,args.split)
             finally:br.close()
     finally:srv.shutdown()

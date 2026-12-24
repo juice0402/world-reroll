@@ -2,7 +2,7 @@
 import sys
 from playwright.sync_api import sync_playwright
 from pairRevive import start, down, put, ME, TAG, revive_by, step, until, same
-from pairFour import INIT, start_boss
+from pairFour import INIT, start_boss, wait
 from pairSyncAudit import cut, restore
 from shot import OUT
 
@@ -41,7 +41,9 @@ def run(br):
     # 同じ安全側で蘇生中に、床の崩壊が完了と同じこまに来る。
     a.evaluate('__ctx.R.gauge=1;__step(1)')
     step(pages,2,4)
-    assert all(p.evaluate('__ctx.R.phase==="warn"') for p in pages)
+    assert a.evaluate('__ctx.R.phase==="warn"')
+    wait(b,'__ctx.R.phase==="warn"')
+    assert a.evaluate("__ctx.R.cands")==b.evaluate("__ctx.R.cands")
     t=a.evaluate(ME)['t'];step(pages,8,3);assert a.evaluate(ME)['t']==t
     a.evaluate('__ctx.R.t=__ctx.R.warn')
     step(pages,2,4)

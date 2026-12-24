@@ -35,6 +35,8 @@
 45 python3 tools/bgmCheck.py
 60 python3 tools/releaseCheck.py --chrome
 13 python3 tools/releaseSoak.py
+18 python3 tools/releaseSoak.py --web --interrupt
+24 python3 tools/releaseSoak.py --web --split
 28 python3 tools/treeTouch.py
 5 python3 tools/treeBattle.py
 5 python3 tools/treeValues.py
