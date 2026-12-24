@@ -23,7 +23,7 @@ canvas.ic{display:block}
 #base[data-p=shop]{background:linear-gradient(180deg,rgba(18,22,28,.55) 0,rgba(18,22,28,0) 90px)}
 #base[data-p=chg],#base[data-p=cus],#base[data-p=tree]{background:linear-gradient(180deg,rgba(18,20,25,.1) 0,rgba(18,20,25,.82) 120px,rgba(18,20,25,.93) 100%)}
 #app.inbase #hud,#app.inbase #stick,#app.inbase #guide,#app.inbase #hpb,#app.inbase #flee,#app.inbase #danger,#app.inbase #tip,#app.inbase #signs,#app.inbase #tgtBtn,#app.inbase #pauseBtn,#app.inbase #vig{display:none!important}
-#app.inbase #tuneBtn{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto;left:14px;z-index:8}
+#app.inbase #tuneBtn{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto;left:calc(env(safe-area-inset-left,0px) + 104px);z-index:8}
 #app.inbase:not(.athome) #tuneBtn{display:none}
 .bh{position:relative;display:flex;align-items:center;gap:12px;min-height:44px}
 .bh::after{content:'';position:absolute;left:66px;right:0;bottom:-6px;height:1px;background:linear-gradient(90deg,rgba(242,235,218,.5),rgba(242,235,218,.04))}
