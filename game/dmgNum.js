@@ -29,7 +29,7 @@ function atlas() {
 }
 // 出撃の 前に 作って おく（warm.js：はじめての 数字で シェーダーを 作らない）
 export function warmNums() {
-  if (mesh) return;
+  if (mesh || !ctx.stage?.renderer) return;
   const geo = new T.BufferGeometry(), idx = [];
   for (let q = 0; q < QUADS; q++) idx.push(q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3);
   const attr = (name, n) => { const b = new T.Float32BufferAttribute(QUADS * 4 * n, n); b.setUsage(T.DynamicDrawUsage); geo.setAttribute(name, b); return b.array; };
@@ -47,7 +47,7 @@ function text(n, v) {   // 5字まで：9999 → 12.3K → 123K → 1.2M
 
 // e：当たった 敵・v：ダメージ・crit：会心・hit：ふつうの 当たり（false は 毒や 炎の きざみ＝小さく）
 export function addNum(e, v, crit, hit, elem) {
-  if (!(v >= .5) || SAVE.opt?.num === 0 || !(TUNE.feelNum > 0) || !ctx.scene) return;
+  if (!(v >= .5) || SAVE.opt?.num === 0 || !(TUNE.feelNum > 0) || !ctx.stage?.renderer) return;   // 画面の ない 点検（node）では 出さない
   const old = e.num;
   if (old && old.e === e && old.on && old.t < N.merge + N.pop && (crit || !old.crit)) {   // まとめる
     old.v += v; text(old, old.v); old.t = Math.min(old.t, N.pop * .4); if (crit && !old.crit) { old.crit = true; paint(old, true, elem); }
