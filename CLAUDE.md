@@ -1,6 +1,6 @@
 # world-reroll（WORLD REROLL・仮）
 
-**作業の 前に docs/WORK.md を 読む・書く**（GPT との 共同の 作業場・code-rules の I。いまの リーダーと 相手の 持ち場を 見て、「持ち場：Claude」の いちばん 下に 1行 足してから 始める。枝は claude/…・受けわたしは PR の 本文に）
+**作業の 前に docs/WORK.md を 読み、開いて いる PR の 一覧を 見る**（GPT との 共同の 作業場・code-rules の I。いまの リーダーと 決まりを 見る → 開いて いる PR の 題・本文の「さわるファイル」は さわらない → 始めたら 早めに PR を 出す〔とちゅうでも よい・本文に「さわるファイル」・終わったら「受けわたし」〕。docs/WORK.md には PR ごとに 書かない＝同時の PR が ぶつかって 自動の マージが 止まる。枝は claude/…）
 
 **マージ（12/24〜）**：PR を 出すと 自動の 点検（Actions・check.yml）が main と 合わせた 形で 回る。GPT の ふつうの PR は 印（本文の「自動マージ：する」）で マージの 係が 入れる＝Claude を 通さない。**大事な 所（docs/GUARD.md）を さわった GPT の PR は Claude が 見る** → よければ その PR の 本文に「大事な所：見た（Claude）」を 足す。Claude の PR は 今までどおり「ここでマージして」で 手で（点検が 緑なのを 見てから）か、同じ 印で。点検は 手元でも `node tools/ci/run.mjs quick｜screen --only <名前>`。.js を 足したら `node tools/preload.mjs --write`、新しい 画面の 点検は tools/checks.txt に 1行
 

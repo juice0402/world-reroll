@@ -50,7 +50,7 @@ export function compose({ items, lost, bad, again }, mins) {
   if (ok) L.push(`### 自動の 点検：○ ぜんぶ OK（${items.length}本${time}${skip}）`, '', `main \`${b7}\` と 合わせた 形・PR の 先頭 \`${h7}\``);
   else {
     L.push(`### 自動の 点検：× 落ちた（${bad.length}本${lost.length ? '・止まった 組 ' + lost.length : ''}${time}）`, '',
-      `main \`${b7}\` と 合わせた 形（PR の 先頭 \`${h7}\`）で、**回し直しても 落ちた** 物です（同じ 機械で 2回・別の 機械で もう 1回）。直して push すると もう一度 回ります。手元では \`node tools/ci/run.mjs screen --only <名前>\`（node の 点検は \`node tools/ci/run.mjs quick\`）。`, '');
+      `main \`${b7}\` と 合わせた 形（PR の 先頭 \`${h7}\`）で、**回し直しても 落ちた** 物です（同じ 機械で もう 1回〔時間切れは のぞく〕・別の 機械で もう 1回）。直して push すると もう一度 回ります。手元では \`node tools/ci/run.mjs screen --only <名前>\`（node の 点検は \`node tools/ci/run.mjs quick\`）。`, '');
     for (const x of bad.slice(0, 10)) L.push(`#### × \`${x.name}\`${x.over ? '（時間切れ）' : ''}`, '```', x.tail.replace(/```/g, "'''").slice(-1800), '```', '');
     if (bad.length > 10) L.push(`ほか ${bad.length - 10}本：` + bad.slice(10).map(x => '`' + x.name + '`').join('・'), '');
     if (lost.length) L.push(`**結果が ない 組**（機械が 止まった・時間切れ）：${lost.join('・')} → Actions の 画面で「Re-run failed jobs」か、空の push で 回し直す`, '');

@@ -4,11 +4,9 @@
 # ・入れたら 公開の 係（server.yml）を 自分で 呼ぶ（Actions の マージは 次の 係を 起こさない ため）
 name: マージの係
 on:
-  workflow_run:                  # 点検が 終わった
-    workflows: [点検]
+  workflow_run:                  # 点検が 終わった／印が ついた（本文の 行・ラベル＝mark.yml が 知らせる）
+    workflows: [点検, 印]
     types: [completed]
-  pull_request_target:           # 印が ついた（本文の 行・ラベル）
-    types: [edited, labeled, ready_for_review]
   issue_comment:                 # 持ち主の「/merge」
     types: [created]
   push:                          # main が 進んだ（手の マージ）→ 待って いる PR を 点検し直す

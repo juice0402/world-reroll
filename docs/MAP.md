@@ -3,8 +3,8 @@
 出口は index.html＋assets/（code-rules.md の D）。ビルドはなし（ES モジュールを そのまま 読む）。向きは game → engine だけ。
 
 ## 出口と外の部品
-- **点検と マージの しくみ（12/24〜・code-rules の I）**：.github/workflows/check.yml（自動の 点検＝PR ごとに main と 合わせた 形で 回す）・merge.yml（マージの 係＝印の ある PR を 緑なら 入れて server.yml を 呼ぶ）・tools/ci/run.mjs（点検を 回す 道具・手元も 同じ：`node tools/ci/run.mjs quick｜screen [--only 名前]｜all`）・tools/ci/report.mjs（結果を PR に 知らせる）・tools/ci/merge.mjs（入れて よいかの 判断・`--dry`・`--selftest`）・tools/checks.txt（画面と 部屋の 点検の ならび＝新しい 道具は 1行 足す）・docs/GUARD.md（大事な 所の 道＝さわった PR は 自動では 入らない）・docs/WORK-old.md（12/24 までの 作業板の 記録・ふだんは 読まない）
-- AGENTS.md：GPT（Codex）が 自動で 読む 決まり・docs/WORK.md：Claude と GPT の 作業板（いまの リーダー・持ち場・受けわたし。作業の 前に 読む・書く）
+- **点検と マージの しくみ（12/24〜・code-rules の I）**：.github/workflows/check.yml（自動の 点検＝PR ごとに main と 合わせた 形で 回す）・merge.yml（マージの 係＝印の ある PR を 緑なら 入れて server.yml を 呼ぶ）・mark.yml（PR の 本文・ラベルが 変わったら マージの 係を 起こすだけ）・tools/ci/run.mjs（点検を 回す 道具・手元も 同じ：`node tools/ci/run.mjs quick｜screen [--only 名前]｜all`）・tools/ci/report.mjs（結果を PR に 知らせる）・tools/ci/merge.mjs（入れて よいかの 判断・`--dry`・`--selftest`）・tools/checks.txt（画面と 部屋の 点検の ならび＝新しい 道具は 1行 足す）・docs/GUARD.md（大事な 所の 道＝さわった PR は 自動では 入らない）・docs/WORK-old.md（12/24 までの 作業板の 記録・ふだんは 読まない）
+- AGENTS.md：GPT（Codex）が 自動で 読む 決まり・docs/WORK.md：Claude と GPT の 作業板（いまの リーダー・役わり・決まり。作業の 前に 読む・PR ごとには 書かない＝持ち場と 受けわたしは 開いて いる PR の 一覧で 見る）
 - index.html：遊ぶ人が 開く ページ（場所と 名前は 変えない）。game/style.css・game/boot.js・game/main.js を 読む
 - assets/app.webmanifest・reroll-*.png はホーム画面起動用。game/browser.js・browser.css が全画面とタッチ、browserSave.js が初回の引き継ぎ。実機での手順は docs/browser.md。
 - assets/three.<中身の印>.js：three.js r187 の 使っている 部品だけを 縮めた 1ファイル。tools/slim-three.mjs が 作る・手で 直さない・読まない。engine/core.js だけが import する・three.LICENSE
@@ -63,7 +63,7 @@
   - settle(箱の 並び)：色の ちがう 箱の 同じ 向きの 面が 同じ 平面で 重なって いたら、小さい ほうを 少し ちぢめる（乱数で 置く 物の たまたまの 重なり＝ちらつき）。gardenBlocks と base3d.js の island の 最後に 通す
 - perfLab.js：?perf=2 の 自動しんだん（重い 原因さがし・ふだんは 動かない）。戦闘で 歩いて いる 間、見た目の 部品を 1つずつ 止めて こまの 速さを くらべる 札（ふつう／ふちの 光 #vig なし／札と スティック なし／2D の 絵を かくす／2D の 絵を 描かない／札と 絵 ぜんぶ なし／3D を 半分の こまかさ／影 なし／3D を 描かない／3D を 描かない＋札と 絵 なし／さいごに ふつう）。時間は 実時間（中央・p95・最大）・rAF と 描いた 回数・待ち＋計算＋描く 指示の ms。ふちの なめらかさ なしで 起動は ?aa=0（engine/core.js の o.antialias）。入口は motionFrame.js の motionMeter('2')・数は tune.js の THRIFT.labSec・labWarm
 - warm.js：はじめて 出る ときの 止まりを へらす。戦闘で あとから 出る 物の シェーダーを 先に 作る（warmRun＝場面に ある 物は renderer.compile・まだ ない 物は warmPortal〔adventure.js〕・warmFinales〔crownDeath.js〕・warmAura〔festivalAura.js〕・warmGround〔ground.js〕・warmField〔field.js〕に 作って もらう）。呼ぶのは main.js の 下ごしらえの さいご（拠点で 手が あいた とき）と 出撃の たび。見はりは tools/warmCheck.py
-- thrift.js：熱と 電池の 節約（描く 点の 上限 pixelCap・影を 2こまに 1回 createShadowTurn・数は tune.js の THRIFT）。描く 点の 上限は 窓の 大きさが 変わるたびに 決め直す（engine/pace.js が resize を 聞く・main.js は pixelCap を 関数で わたす）
+- thrift.js：熱と 電池の 節約（描く 点の 上限 pixelCap・影を 2こまに 1回 createShadowTurn・**拠点は 止まって 見て いる 間 毎秒 30回だけ 描く createBaseTurn**〔さわった あと・場面が 変わった あと THRIFT.baseBusy 秒と、宝箱 reward・鍛える 演出 atelier.js の forgeShow の 間は 毎こま・THRIFT.baseFps 0 で 前と 同じ・点検 tools/thriftCheck.mjs〕・数は tune.js の THRIFT）。描く 点の 上限は 窓の 大きさが 変わるたびに 決め直す（engine/pace.js が resize を 聞く・main.js は pixelCap を 関数で わたす）
 - backdrop.js：うしろの 景色（遠くの 雪山・谷と 川・段々の 崖・浮き島と 滝・遺跡・大木と 石の 門・雲の 海を ボクセルで）。べつの 小さな レンダラーで 1回だけ 撮る：遠景／中景／近景の 3層を 遠いほど 強く ぼかして 重ねる（被写界深度・大気遠近）。level soft（ホーム・出撃）／deep（装備・お店）／dusk（冒険の あと）。画面の 大きさ ごとに おぼえる。朝（ホーム）の 大きい 絵は softDraw（半分に ちぢめて 戻す）・ぼかさない 層は まとめて 撮る・撮ったら 描く 面を 手放す（12/17）
 - shop3d.js：お店の 舞台（data/shops.js の stage → MORNING の 朝の 舞台〔鍛冶屋 forge.js・スキル屋 study.js・宝石屋 gemshop.js・必殺技屋 dojo.js〕・stage が '' の お店は 店主だけ〔bare〕・shell＝お店の 外がわの 壁と 床を 画面の はしまで）。はじめて 開く ときに 作る。react は 舞台が 持って いれば それ（なければ ぴょん）
 - study.js：スキル屋の 朝の 書斎（指南書 45：右の アーチ窓から 朝日〔base3d の LIGHT.scholar も 右から〕・床と 机に 日だまりを 焼く sunAt・窓辺の 紙は 明るく・左の 本棚は 一段 くらい・目地の 奥は 下地で ふさぐ・透明の 板なし）。店主は 本を めくる（本の 背を 軸に 0.7秒・終わりに 紙の 端が 一瞬 光る・3.2〜4.8秒 ごと）・日だまりの ほこり 14・地球儀。update(dt, t)・react()。カメラの わくは 鍛冶屋と 同じ
@@ -138,6 +138,7 @@
 ## tools/
 - check.mjs：マスターデータの 点検（node tools/check.mjs：参照切れ・名前と アイコンと 入手先の ぬけ・負の 重み・手に はいらない 素材・知らない きっかけ・変換の 上限・試しの ビルド）
 - saveCheck.mjs：セーブの 手当ての 点検（node tools/saveCheck.mjs：こわれた セーブ 19とおりが 開ける 形に なる・ふつうの セーブは 変わらない）
+- cpuTop.py：重い 関数を さがす（`python3 tools/cpuTop.py [--roll 30] [--crowd 60] [--atk 60] [--still]`＝ふつうの 描画ループで 戦闘を 回し、CPU を 4倍 おそくして、1こまの JS の 時間・ファイルごとの 割合・関数の 上位・はかって いる 間に 作られた シェーダーを 出す。fillText や bufferSubData は 呼んだ 関数の 名前つき。軽量化の あたりを つける 道具＝点検では ない）
 - buildLab.py：ビルドの 実測（17系統 × 16の 型を 本物の 戦闘で 早回し・囲まれ／1体／受けた量の 平均。数を 変えたら 回す・約 5分・--x で 強そうな 組み合わせ）
 - look.mjs：見た目の 点検（node tools/look.mjs：石門が めりこまない・お店の 舞台は 1つだけ 見える・金づちが 金床に 当たる）
 - shopcheck.py：お店の 点検（python3 tools/shopcheck.py・--try <お店> で 表を かえずに 46 の 画面で）。ズームが 鍛冶屋と 同じ・舞台の すきまから うしろが すけない（うしろを 赤紫に）・タブと 一覧と 素材の すきまと はしの そろい・半分 のぞく 品なし・最後の 品も 見える・はみ出し・解放の 字・展示・5段の 並び・連打で 1回・離れたら 使わない。決まりの 本は docs/SHOPS.md
@@ -181,7 +182,7 @@
 - guide.js
 - guideArt.js：図鑑専用の小さな撮影台。島を除き、角や翼を含む見えている箱の範囲に合わせる。
 - guideRecord.js：既存セーブとは独立。見本は本番の図鑑を読み書きしない。
-- impact.js：命中の手応えは戦闘の時計・乱数・報酬から独立。操作は止めず、強打の絵だけ短く残す。
+- impact.js：命中の手応えは戦闘の時計・乱数・報酬から独立。操作は止めず、強打の絵だけ短く残す。連続撃破の 札は、うごかない 部分（台・線・数字・字）を plate() が 数の 変わった ときだけ 描き、毎こまは その 絵を はる（12/24）。
 - iosSession.js・main.js：ペアで画面が見えている間の blur・向きの通知・縦横比の入れ替わりは入力だけ解除。ソロや、実際の非表示・ページ離脱・描画障害では一時停止。通知が前後しても自動再開しない。
 - legendLink.js：1区分につき1段。何も着けていない枠の石は数えない。
 - motionFrame.js：操作中は固定のスティックと舞台の位置を使い回す。タッチの座標変換・

@@ -141,15 +141,22 @@ function drawBadge() {
   const k = quiet() ? 1 : 1+I.pop*Math.max(0,1-age/I.popTime)**2;
   c.scale(k,k);
   const half = boss ? 117 : 61;
+  const gold = chain>=I.steps[1] || boss ? '#ffcb65' : '#ffe5a2';
+  if (!boss) {   // 連続撃破：台・線・字は 数が 変わった ときだけ 描いて、毎こまは その 絵を はる（影つきの 字を 毎こま 書かない）
+    c.drawImage(plate(gold),-144,-42,288,84);
+    c.shadowColor = '#231629'; c.shadowBlur = 4;
+    shard(c,-half*left/I.window,18,3,3,'white');
+    shard(c,half*left/I.window,18,3,3,'white');
+    c.restore(); return;
+  }
   const g = c.createLinearGradient(-half,0,half,0);
   g.addColorStop(0,'#19182600'); g.addColorStop(.25,'#191826dc');
   g.addColorStop(.75,'#191826dc'); g.addColorStop(1,'#19182600');
   c.fillStyle = g; c.fillRect(-half,-16,half*2,34);
-  const gold = chain>=I.steps[1] || boss ? '#ffcb65' : '#ffe5a2';
   shard(c,0,18,half,1,gold);
   shard(c,0,-16,half,1,gold);
   c.textAlign = 'center'; c.fillStyle = '#fff6df'; c.shadowColor = '#231629'; c.shadowBlur = 4;
-  if (boss) {
+  {
     const span = quiet() ? 1 : Math.min(1,age/.35);
     for (const side of [-1,1]) {
       shard(c,0,side*22,86*span,1,gold);
@@ -162,14 +169,29 @@ function drawBadge() {
     }
     c.font = '900 17px sans-serif'; c.fillText(finisher+'  撃破',0,7,192);
     for (const dx of [-1,1]) shard(c,dx*105,1,5,5,gold);
-  } else {
-    c.font = 'italic 1000 38px sans-serif'; c.fillStyle = gold; c.fillText(chain,-18,11,48);
-    c.font = '900 12px sans-serif'; c.fillStyle = '#fff9de';
-    c.fillText('連続',22,-1); c.fillText('撃破',22,13);
-    shard(c,-half*left/I.window,18,3,3,'white');
-    shard(c,half*left/I.window,18,3,3,'white');
   }
   c.restore();
+}
+// 連続撃破の 札の うごかない 部分（台・金の 線・数字・「連続 撃破」）。数か 色が 変わった ときだけ 描き直す
+let plateOf, plateKey;
+function plate(gold) {
+  const key = chain+gold;
+  if (plateOf && plateKey === key) return plateOf.canvas;
+  plateOf ||= (() => { const ratio = Math.min(devicePixelRatio || 1,2), canvas = document.createElement('canvas'); canvas.width = 288*ratio; canvas.height = 84*ratio; const c = canvas.getContext('2d'); c.scale(ratio,ratio); c.translate(144,42); return {canvas,c}; })();
+  plateKey = key;
+  const c = plateOf.c, half = 61;
+  c.clearRect(-144,-42,288,84);
+  const g = c.createLinearGradient(-half,0,half,0);
+  g.addColorStop(0,'#19182600'); g.addColorStop(.25,'#191826dc');
+  g.addColorStop(.75,'#191826dc'); g.addColorStop(1,'#19182600');
+  c.shadowBlur = 0; c.fillStyle = g; c.fillRect(-half,-16,half*2,34);
+  shard(c,0,18,half,1,gold);
+  shard(c,0,-16,half,1,gold);
+  c.textAlign = 'center'; c.shadowColor = '#231629'; c.shadowBlur = 4;
+  c.font = 'italic 1000 38px sans-serif'; c.fillStyle = gold; c.fillText(chain,-18,11,48);
+  c.font = '900 12px sans-serif'; c.fillStyle = '#fff9de';
+  c.fillText('連続',22,-1); c.fillText('撃破',22,13);
+  return plateOf.canvas;
 }
 
 // 同じこまの多段攻撃は最も強い1音に集約。連続撃破の節目だけ音程を上げる。

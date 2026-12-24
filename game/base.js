@@ -165,6 +165,7 @@ let previewGear;
 const PAGES = { starter: starterPage, diff: diffPage, res: resPage, home: homePage, gear: gearPage, chg: chgPage, det: detPage, cus: cusPage, tree: treePage, shop: shopPage, go: goPage, pair: pairPage, set: setPage };
 globalThis.addEventListener?.('resize',()=>{if(UI.page==='tree')revealTree();});
 let action = null, lastShop;
+let pairMarkup = '';
 export function render() {
   if (SAVE.pend && UI.page !== 'res') { UI.page='res'; hist=[]; }
   if (lastPage === 'shop' && (UI.page !== 'shop' || lastShop !== UI.shop)) leaveAtelier();
@@ -182,7 +183,11 @@ export function render() {
   // 同じ ページ・同じ タブで えらび直す ときは 一覧の 送り位置を そのまま（下の 品を えらんでも 先頭に もどらない）
   const pg = $('bpage'), SC = '.scroll,.pnl,.arow,#sList,.choosing .mtiles', key = [p, UI.buyOnly, UI.ownedOnly, UI.reward, UI.shop, UI.tab, UI.wk, UI.slot, UI.hole].join(':');
   const keep = key === lastKey ? [...pg.querySelectorAll(SC)].map(e => [e.scrollTop, e.scrollLeft]) : null, top = b.scrollTop;
-  pg.innerHTML = PAGES[p]();
+  // 同じ部屋通知で押下中の出撃ボタンや入力中のコードを消さない。
+  const html = PAGES[p]();
+  if (p === 'pair' && lastPage === 'pair' && html === pairMarkup) return;
+  pg.innerHTML = html;
+  pairMarkup = p === 'pair' ? html : '';
   if (p === 'starter') previewGear = { ...SAVE.gear, weapon: starterShow(pg) };
   if (keep) { pg.querySelectorAll(SC).forEach((e, i) => { if (keep[i]) [e.scrollTop, e.scrollLeft] = keep[i]; }); b.scrollTop = top; } else if (p !== lastPage || UI.reward) b.scrollTop = 0;
   if (p === 'diff') {

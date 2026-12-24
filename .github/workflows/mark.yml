@@ -1,0 +1,17 @@
+# 印が ついた かも：PR の 本文・ラベルが 変わったら、マージの 係（merge.yml）を 起こす。この 係 自体は 何も しない（権限も なし）
+# なぜ：merge.yml を pull_request_target で 起こす 形は、この リポジトリでは 動き出す 前に 止まった（startup_failure・12/24）。
+#       そこで「ここが 終わったら merge.yml が main の ファイルで 動く」形に した（点検 → マージの 係 と 同じ つなぎ方）
+name: 印
+run-name: "印 #${{ github.event.pull_request.number }}"
+on:
+  pull_request:
+    types: [edited, labeled, ready_for_review]
+permissions: {}
+jobs:
+  ping:
+    name: マージの 係を 起こす
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "PR の 本文か ラベルが 変わった → マージの 係が 見に 行く"

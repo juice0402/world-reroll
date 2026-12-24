@@ -104,3 +104,4 @@ skip tools/treeValues.mjs
 skip tools/comboLoad.mjs
 skip tools/foeFaces.mjs
 skip tools/pairAudit.mjs
+65 python3 tools/releaseInput.py

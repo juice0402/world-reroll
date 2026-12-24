@@ -1,11 +1,12 @@
 // WORLD REROLL（仮）：つなぐ・1こまの 動き・画面合わせ・拠点 ⇔ 出撃（ctx.mode：'base' 拠点／'battle' 戦い）
+import { clearNums } from './dmgNum.js';
 import { budget,assess,resetBudget } from './festivalBudget.js';
 import { clearFestival, festivalKill, updFestival } from './festival.js';
 import { drawFestival } from './festivalView.js';
 import { T, createStage, makeRnd } from '../engine/core.js';
 import { createVoxBatch } from '../engine/voxbatch.js';
 import { createWalkView } from './walkView.js';
-import { pixelCap, createShadowTurn } from './thrift.js';
+import { pixelCap, createShadowTurn, createBaseTurn } from './thrift.js';
 import { createCamera } from '../engine/camera.js';
 import { createPace } from '../engine/pace.js';
 import { mountSession } from './iosSession.js'; import { mountBrowser } from './browser.js';
@@ -51,7 +52,7 @@ import { makeBase3d } from './base3d.js';
 import { makeGrass, updGrass, clearGrass } from './grass.js';
 import { mountOrb, drawOrb } from './orb.js';
 import { iconURL, updLiveIcons } from './icons.js';
-import { updAtelier } from './atelier.js';
+import { updAtelier, forgeShow } from './atelier.js';
 import { warmRun } from './warm.js'; import { clearSeamBloom } from './seamBloom.js';
 import { makeSeam, updSeam } from './seam.js';
 import { mountPractice, openPractice, closePractice, updatePractice, drawPractice } from './practice.js';
@@ -196,7 +197,6 @@ function layout() {
   stick.invalidate();
   $('app').style.setProperty('--sb', (TUNE.stick ? bottom + stickRadius * 2 - 10 : 22) + 'px');   // お知らせと ヒントは スティックの 上
 }
-
 // 戦いの おわり（仕様書 6.3）：帰還ポータル（ok）なら 素材を ぜんぶ 持ちかえる。たおれた・とちゅうで 終えた（lost）ときは
 // 今回 じっさいに すすんだ ロール数で 救済枠（data/bosses.js の rescueSlots）→ 冒険の あとの 画面で えらぶ（SAVE.pend）。拠点に ある 物は へらさない
 // スキルポイント：たおした 数＋ボスと 中ボスの 加点（どちらの おわりでも）
@@ -216,7 +216,6 @@ ctx.onBossDown = roll => {
   if (fresh) { SAVE.unlock = roll; save(); }
   note(fresh ? fill(U.rollOpen, { n: roll }) : U.bossDown);
 };   // 開始難易度の 解放
-
 // 冒険の おわり（たおれた・一時停止から 終了）→ 冒険の あとの 画面
 function exitPractice() { goBase('gear'); }
 function endRun() { if (ctx.practice) return exitPractice(); finishRun(); goBase('res'); }
@@ -251,6 +250,7 @@ mountBase({ greet:()=>base3d.greet(), practice:()=>startRun(0,1), onGo: startRun
 // 設定（音・スティックの 玉）を うつす
 function applyOpt(soft) {
   const o = SAVE.opt || {}; soundOpt(o); TUNE.orbA = o.oa ?? .55; ctx.lite = !!o.lite; motionLevel(ctx.lite);
+  if (o.num === 0) { clearNums(); pDrawn = false; }
   if (ctx.mode === 'battle') applyLook(); if (!soft && !$('pause').hidden && pv === 'set') pauseView('set');
 }
 applyOpt();
@@ -347,7 +347,7 @@ function tick(dt) {
   if (ctx.mode === 'battle') updateImpact(dt);
 }
 
-const pace = createPace(stage.renderer, { adapt: !fixedScene, max: fixedScene ? 2 : () => pixelCap(innerWidth, innerHeight), slowFps: THRIFT.slowFps, steps: THRIFT.steps }), shadowTurn = createShadowTurn(stage.renderer, fixedScene);
+const pace = createPace(stage.renderer, { adapt: !fixedScene, max: fixedScene ? 2 : () => pixelCap(innerWidth, innerHeight), slowFps: THRIFT.slowFps, steps: THRIFT.steps }), shadowTurn = createShadowTurn(stage.renderer, fixedScene), baseTurn = createBaseTurn(fixedScene);
 const meter = /^[12]$/.test(qs.get('perf')) ? motionMeter(qs.get('perf')) : null;   // はかる 札は ?perf=1・自動しんだんは ?perf=2 の ときだけ
 let errN = 0, fpsN = 0, fpsT = 0, fps = 60;
 // ctx.paused：確かめ用（止めて 撮る・描くのは つづける）
@@ -359,9 +359,9 @@ function frame(now) {
   const dt = pace.step(now); if (level !== pace.level()) pDrawn = false;
   if (dt < 0 || guideFrame(dt)) return;
   if (ctx.mode === 'gal') { const w = stageEl.clientWidth, h = stageEl.clientHeight; gal.view(w, h, 56, 70); gal.upd(dt); shadowTurn('gal'); stage.renderer.render(gal.scene, gal.cam); return; }
-  if (ctx.mode === 'base') {   // 拠点：見本の ペンギンだけ 描く
-    const w = stageEl.clientWidth, h = stageEl.clientHeight, v = stageInfo();
-    base3d.bg(w, h, v.blur); base3d.view(w, h, v.cy, v.hh, v.cw, v.mode); base3d.upd(dt, v.gear, v.pose); shadowTurn('base' + v.mode); stage.renderer.render(base3d.scene, base3d.cam); updLiveIcons(dt); updAtelier(dt); return;
+  if (ctx.mode === 'base') {   // 拠点：見本の ペンギンだけ 描く（止まって 見て いる 間は 毎秒 30回＝thrift.js の createBaseTurn）
+    const w = stageEl.clientWidth, h = stageEl.clientHeight, v = stageInfo(), bd = baseTurn(dt, v.mode + '|' + v.pose + '|' + v.cy, v.pose === 'reward' || forgeShow());
+    base3d.bg(w, h, v.blur); base3d.view(w, h, v.cy, v.hh, v.cw, v.mode); if (bd < 0) return; base3d.upd(bd, v.gear, v.pose); shadowTurn('base' + v.mode); stage.renderer.render(base3d.scene, base3d.cam); updLiveIcons(bd); updAtelier(bd); return;
   }
   if (ctx.paused && !fixedScene) { if (pDrawn) return; pDrawn = true; }   // 止めて いる 間は 1回 描いたら 休む（電池と 熱）
   // スティックの位置を読むのはHUD更新前。
