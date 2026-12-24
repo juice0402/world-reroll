@@ -1,4 +1,4 @@
-"""初回選択から帰還まで通常の描画ループで測る。待ち時間・敵HP・移動距離は短縮。"""
+"""初回選択から帰還まで通常の描画ループで測る。待ち時間・敵HP・移動距離は短縮。--final は #159・#160 反映後に実行。"""
 import sys
 from playwright.sync_api import sync_playwright
 from shot import serve
@@ -22,6 +22,7 @@ PROBE="""()=>{
   });
 }"""
 def run(pg,url):
+    final='--final' in sys.argv  # 初回案内・帰還の保存失敗を含む統合版用
     errors=[]
     pg.on('pageerror',lambda e:errors.append(str(e)))
     pg.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
@@ -58,6 +59,9 @@ def run(pg,url):
     js("phase='depart'")
     tap('firstGo')
     wait("c.mode==='battle' && c.t>0")
+    if final:
+        assert js("!c.pair && !enemiesMod.foes.length && !c.R.gauge && c.R.lesson?.waves.length===2")
+        js("c.stage.renderer.setPixelRatio(.45)")
     js("""()=>{
       phase='hunt';c.P.iT=999;
       c.hold.stick.sim(.6,.3);
@@ -65,13 +69,23 @@ def run(pg,url):
     }""")
     wait("c.t>huntStart+1")
     js("""()=>{
-      c.hold.clear();phase='loot';
+      c.hold.stick.sim(null);c.hold.clear();phase='loot';
       const {x,z}=c.P.pos;
       window.before=c.bag.gleaf||0;
       for(let i=0;i<3;i++)dropsMod.spawnDrop(x,z,'grass','rare');
     }""")
     wait("(c.bag.gleaf||0)>=before+3")
     wait("document.querySelector('#note img')?.naturalWidth>0")
+    if final:
+        assert js('enemiesMod.foes.length>0')
+        js("c.P.spT=0")
+        wait("c.paused && document.getElementById('firstSpecial')")
+        before=js('[c.t,c.R.t,c.P.hp]')
+        pg.wait_for_timeout(350)
+        assert js('[c.t,c.R.t,c.P.hp]')==before
+        pg.locator('#firstSpecial').tap()
+        wait("!c.paused && c.REP.fires[c.B.special]===1")
+        print('OK 初回・移動・拾得・必殺',flush=True)
     for stage in ['world','boss','home']:
         if stage=='home':
             js("""()=>{phase='victory';const b=adventureMod.bossAlive();
@@ -80,8 +94,16 @@ def run(pg,url):
             js("""s=>{phase=s;if(s==='boss')c.R.roll=difficultyMod.interval-1;c.R.gauge=1}""",stage)
         wait("c.R.phase==='warn'")
         wait("""()=>Array.from(document.querySelectorAll('#signs img')).filter(i=>i.naturalWidth>0).length>=3""")
+        if final:
+            if stage=='world':
+                js('()=>{for(let i=0;i<300;i++)rollMod.updRoll(.05)}')
+                assert js('c.R.t===0 && !c.R.pick')
+                pg.locator('#signs .sign').first.tap()
+                wait('c.R.pick && c.R.t>0 && !c.R.lesson')
+            else:
+                wait('c.R.t>0 && !c.R.pick')
         js("""home=>{
-          const r=c.R;rollMod.choose(home?r.cands.indexOf('home'):0);
+          const r=c.R;if(!r.pick)rollMod.choose(home?r.cands.indexOf('home'):0);
           if(!r.pick)throw Error('no choice');
           r.t=r.warn;
         }""",stage=='home')
@@ -93,8 +115,21 @@ def run(pg,url):
         }""")
         wait("['boss','hunt'].includes(c.R.phase)")
         print(stage,js('[c.R.roll,c.R.phase,c.t]'),flush=True)
+    if final:
+        js("""()=>{
+          window.put=Storage.prototype.setItem;
+          Storage.prototype.setItem=function(k,v){
+            if(k.startsWith('world-reroll.')) throw new DOMException('full','QuotaExceededError');
+            return put.call(this,k,v);
+          };
+        }""")
     js("""()=>{phase='portal';const [x,z]=adventureMod.portalAt();c.P.pos.set(x,0,z)}""")
     wait("c.mode==='base' && buildMod.SAVE.last?.ok")
+    if final:
+        wait("document.getElementById('saveRetry')")
+        expected=js("()=>{Storage.prototype.setItem=put;return buildMod.SAVE.mats.gleaf}")
+        pg.locator('#saveRetry').tap()
+        wait("!document.getElementById('saveRetry')")
     js("phase='reward'")
     tap('reward')
     wait("document.querySelector('.mtiles img')?.naturalWidth>0")
@@ -108,6 +143,15 @@ def run(pg,url):
     if '--profile' in sys.argv: print('slow GL calls',js('slow.sort((a,b)=>b[2]-a[2]).slice(0,12)'))
     assert not errors,errors[:4]
     assert not js('reads.length')
+    if final:
+        pg.reload()
+        wait("window.__boot && document.getElementById('base').dataset.p==='home'")
+        assert js('''async n=>{
+          const b=await import('/game/build.js'),g=await import('/game/guideRecord.js');
+          return b.SAVE.mats.gleaf===n && b.SAVE.last.ok && JSON.parse(localStorage.getItem(g.key)).returns===1;
+        }''',expected)
+        assert not errors,errors[:4]
+        print('OK 再試行・拠点・再読込・帰還1回',flush=True)
     print('OK',flush=True)
 
 if __name__=='__main__':
