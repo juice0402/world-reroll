@@ -45,6 +45,7 @@ export function decide({ pr, repo, main, files, guard, comments, status, running
   const base = status && (status.description || '').match(/main:([0-9a-f]{40})/)?.[1];
   const stuck = { act: 'say', why: '点検が つづけて 止まって いる', note: '**点検を 呼び直すのを やめました**：この 30分に 3回 回しても 結果が 出て いません。Actions の 画面で 点検の 記録を 見て ください（直ったら 空の push か、PR の 本文を 書きかえると もう一度 見に 来ます）。' };
   if (!status || status.state === 'pending') return running ? { act: 'wait', why: '点検中' } : tired ? stuck : { act: 'recheck', why: status ? '点検が 止まって いる' : '点検の 結果が ない' };
+  if (status.state === 'error') return running ? { act: 'wait', why: '点検中' } : tired ? stuck : { act: 'recheck', why: '点検が 用意の 段で 止まった' };   // error＝点検を 回せなかった（合わせた 形を 作れなかった など）・failure＝点検が 落ちた
   if (status.state !== 'success') return { act: 'wait', why: '点検が 落ちて いる（直して push）' };
   if (base !== main || moved) return running ? { act: 'wait', why: '点検し直し中' } : tired ? stuck : { act: 'recheck', why: 'main が 進んだ' };
   return { act: 'merge', why: '緑・いまの main と 合わせた 形' };
@@ -126,6 +127,9 @@ function selftest() {
   assert.equal(go(pr(M), { status: undefined }), 'recheck');
   assert.equal(go(pr(M), { status: { state: 'pending', description: '' }, running: true }), 'wait');
   assert.equal(go(pr(M), { status: { state: 'failure', description: `落ちた main:${main}` } }), 'wait');
+  assert.equal(go(pr(M), { status: { state: 'error', description: '合わせた 形を 作れなかった' } }), 'recheck');
+  assert.equal(go(pr(M), { status: { state: 'error', description: '' }, running: true }), 'wait');
+  assert.equal(go(pr(M), { status: { state: 'error', description: '' }, tired: true }), 'say');
   assert.equal(go(pr(M), { status: old }), 'recheck');
   assert.equal(go(pr(M), { status: old, running: true }), 'wait');
   assert.equal(go(pr(M), { moved: true }), 'recheck');
