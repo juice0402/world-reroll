@@ -288,6 +288,7 @@ export function addBarrier(amt) {
 
 // 毎こま：時間・歩いた・HPが 少ない・疾風・あとで 動く 効果
 export function updProc(dt) {
+  if (ctx.R?.lesson?.waves) return;
   budget = TUNE.procBudget;
   const P = ctx.P; if (P.down) return;
   if(tempos.size && P.tempoT<=ctx.t)selectTempo(P);
