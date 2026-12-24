@@ -17,7 +17,11 @@ def test(br,first):
           __ctx.P.spT=0;__step(1)}""")
         assert p.locator('#charged').count()==0 and p.evaluate('__ctx.P.chargeRing.step>0')
     a.evaluate('__ctx.R.post=true;__ctx.R.gauge=1;__step(1)')
-    until(pages,b,'__ctx.R.phase==="warn"','投票')
+    # 投票が届く前に次の段階まで時計を進めない。帰還の候補も両者で確認。
+    assert a.evaluate('__ctx.R.phase==="warn"')
+    b.wait_for_function('__ctx.R.phase==="warn"',polling=30,timeout=5000)
+    cards=a.evaluate('__ctx.R.cands')
+    assert 'home' in cards and b.evaluate('__ctx.R.cands')==cards,cards
     for p in pages:
         p.evaluate("async()=>{(await import('/game/roll.js')).choose(__ctx.R.cands.indexOf('home'))}")
     a.evaluate('__ctx.R.t=__ctx.R.warn')

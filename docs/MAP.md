@@ -21,6 +21,7 @@
 - state.js：ctx（P 主人公・R ロール・B ビルド〔build.js の calc〕・REP 成績・bag 素材・mode・onKill・onDot・onRare）
 - build.js：セーブ（localStorage world-reroll.save.v1：素材・解放 own・装備 gear・カスタム 8つ・スキル 3つ・必殺技・ツリー・たおした数 exp・前回の 成績）と ステータスの 計算 calc（もと → add → mul → conv → 上限）。**いちばん上に 効果の 書き方**。解放 unlock・カスタムは 1か所だけ setCustom・試しの ビルド applyBuild・ツリーの ポイント（はじめの TUNE.spEasy 点は spExp ずつ・そのあと spExp2 ずつ・TUNE.spMax まで。取った 点が 総数を こえて いたら 読むときに 経験を おぎなう fixPts〔ただで 点は ふやさない〕・印 sp は 点の 数え方の 版）
 - saveFix.js：セーブの 手当て fixSave（読んだ セーブの 形の こわれ・いまは ない 物の id を 直して かならず 開ける 形に・build.js の loadSave が 呼ぶ）。セーブの 項目を ふやしたら ここにも 足す・点検は tools/saveCheck.mjs
+- saveFix.js の端末内復旧：world-reroll.backup.v1（本体と図鑑の正常な組）・world-reroll.return.v1（帰還の書きかけ）・world-reroll.damaged.v1（破損した文字列の退避）。本体と図鑑のキーは従来どおり。
 - proc.js：きっかけで 動く 効果（emit・doAct・指南書 42 の 共通イベント〔attack・hit・crit・sumHit・kill・hurt＝HP に とどいた とき・blocked・barrierBreak・heal・overheal・status・move・tick・lowhp・hpCross・ultimate〕・hit の タグ〔direct・secondary・summon・属性・crit・projectile・movement〕・効果の tags／notTags・perAtk〔攻撃ID ごと〕・gen〔世代〕・act.max〔何体まで〕）・当てる dmgFoe（会心・属性・HP吸収）・こおる freeze・毒 poison／dot・回復 healP（あふれは overheal）・バリア addBarrier・毎こま updProc（時間・歩いた・HPが 少ない・疾風・あとで 動く）・成績 ctx.REP。連鎖は TUNE.chainMax 段・1こま TUNE.procBudget まで
 - describe.js：効果の データ → 説明の 文（data/words.js から）・条件が たりない 効果の ひとこと needNotes（弾が ない・召喚が ない）
 - sled.js：ソリ（勢い P.mom・動いている あいだの 体あたり ram〔タグ movement〕・しぶき・ふつうの 攻撃の 勢いボーナス sledBonus）
@@ -138,6 +139,7 @@
 ## tools/
 - check.mjs：マスターデータの 点検（node tools/check.mjs：参照切れ・名前と アイコンと 入手先の ぬけ・負の 重み・手に はいらない 素材・知らない きっかけ・変換の 上限・試しの ビルド）
 - saveCheck.mjs：セーブの 手当ての 点検（node tools/saveCheck.mjs：こわれた セーブ 19とおりが 開ける 形に なる・ふつうの セーブは 変わらない）
+- localRecovery.mjs：帰還の途中で中断・再起動・片方の欠落と破損・別タブ・容量不足・未知版の保護を点検（node tools/localRecovery.mjs）。
 - cpuTop.py：重い 関数を さがす（`python3 tools/cpuTop.py [--roll 30] [--crowd 60] [--atk 60] [--still]`＝ふつうの 描画ループで 戦闘を 回し、CPU を 4倍 おそくして、1こまの JS の 時間・ファイルごとの 割合・関数の 上位・はかって いる 間に 作られた シェーダーを 出す。fillText や bufferSubData は 呼んだ 関数の 名前つき。軽量化の あたりを つける 道具＝点検では ない）
 - buildLab.py：ビルドの 実測（17系統 × 16の 型を 本物の 戦闘で 早回し・囲まれ／1体／受けた量の 平均。数を 変えたら 回す・約 5分・--x で 強そうな 組み合わせ）
 - look.mjs：見た目の 点検（node tools/look.mjs：石門が めりこまない・お店の 舞台は 1つだけ 見える・金づちが 金床に 当たる）
