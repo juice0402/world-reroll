@@ -163,7 +163,7 @@ async function request(create) {
     if (!create) return fail(r.ok ? 'none' : 'net');
     const j = await r.json();
     if (pending !== job) return;
-    if (!j.code) return fail('net');
+    if (!j.code) return fail(r.status === 429 ? 'many' : 'net');   // many＝同じ 回線から 作りすぎ（サーバーの 上限）
     pending = null; link.s.code = j.code; connect();
   } catch { fail('net'); }
   finally { clearTimeout(timeout); }

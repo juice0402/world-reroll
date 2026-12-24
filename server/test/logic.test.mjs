@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newRoom, join, drop, ready, go, end, view, stale, nextSweep, makeCode, cleanCode, validCode, LIMIT } from '../src/logic.js';
+import { newRoom, join, drop, ready, go, end, view, stale, nextSweep, makeCode, cleanCode, validCode, allowMake, LIMIT } from '../src/logic.js';
 
 const K = n => String(n).repeat(20), M = n => ({ key: K(n), ver: 'a', ready: 1 });   // M＝待つ 画面に いる 人
 const pair = () => { const r = newRoom('ABCDE', 0); join(r, M(1), 1); join(r, M(2), 2); return r; };
@@ -119,4 +119,20 @@ test('両回線の切断中に終えた冒険には戻さない', () => {
     assert.ok(go(r, 0, { seed: 2 }, 7).ok);
     assert.deepEqual(r.seats.map(s => s.run), [2, 2]);
   }
+});
+test('部屋を 作る 回数：10分に 20回・1日に 200回まで（同じ 回線）', () => {
+  const [n, ms] = LIMIT.makeShort, [day, dayMs] = LIMIT.makeDay; let list, t = 1e9;
+  for (let i = 0; i < n; i++) { const g = allowMake(list, t += 1000); assert.ok(g.ok, 'i=' + i); list = g.list; }
+  const no = allowMake(list, t + 1000); assert.equal(no.ok, false); assert.equal(no.list.length, n);
+  assert.equal(no.wait, Math.ceil((list[0] + ms - (t + 1000)) / 1000));        // いちばん 古い 1回が 窓を 出るまで
+  assert.equal(allowMake(list, list[0] + ms - 1).ok, false);
+  const again = allowMake(list, list[0] + ms); assert.ok(again.ok); assert.equal(again.list.length, n + 1);
+  // 1日の 上限：10分ごとに 20回ずつ 作りつづける
+  list = undefined; t = 2e9; let made = 0;
+  for (let k = 0; k < 20; k++, t += ms) for (let i = 0; i < n; i++) { const g = allowMake(list, t + i); if (g.ok) { made++; list = g.list; } }
+  assert.equal(made, day); assert.equal(list.length, day);
+  const late = allowMake(list, t); assert.equal(late.ok, false); assert.ok(late.wait > 3600 && late.wait <= dayMs / 1000);
+  assert.ok(allowMake(list, list[0] + dayMs).ok);                              // 1日 たてば また 作れる
+  // こわれた 表・先の 時刻・古い 時刻は 数えない
+  for (const bad of [null, 'x', {}, [t + 5e9], [1]]) { const g = allowMake(bad, t); assert.ok(g.ok); assert.deepEqual(g.list, [t]); }
 });

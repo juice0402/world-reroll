@@ -1,5 +1,5 @@
 // ペアの 部屋（Durable Object・部屋 1つに 1つ）。きまりは logic.js・ここは 通信と 保存だけ
-import { newRoom, join, drop, ready, go, end, view, stale, nextSweep, cleanLook, LIMIT } from './logic.js';
+import { newRoom, join, drop, ready, go, end, view, stale, nextSweep, cleanLook, allowMake, LIMIT } from './logic.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
 
@@ -27,6 +27,12 @@ export class Room {
       if (this.room && !stale(this.room, now)) return json({ err: 'taken' }, 409);
       this.room = newRoom(url.searchParams.get('code'), now); await this.save();
       await this.state.storage.setAlarm(now + LIMIT.idleMs);
+      return json({ ok: true });
+    }
+    if (url.pathname === '/gate') {   // 部屋を 作る 回数を 数える（回線ごとに 1つ・名前は ip:…＝部屋の コードとは かぶらない・index.js から）
+      const g = allowMake(await this.state.storage.get('gate'), now);
+      if (!g.ok) return json({ err: 'many', wait: g.wait }, 429);
+      await this.state.storage.put('gate', g.list); await this.state.storage.setAlarm(now + LIMIT.makeDay[1]);
       return json({ ok: true });
     }
     if (url.pathname === '/ws') {
@@ -97,7 +103,7 @@ export class Room {
   // だれも いない まま 30分で 部屋を 消す
   async alarm() {
     const now = Date.now();
-    if (!this.room) return;
+    if (!this.room) { await this.state.storage.deleteAll(); return; }   // 部屋で ない 物（作った 回数の 表）：1日 作らなければ 消す
     if (this.socks().length === 0 && stale(this.room, now)) { this.room = null; await this.state.storage.deleteAll(); return; }
     await this.state.storage.setAlarm(nextSweep(this.room, now));
   }

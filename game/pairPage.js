@@ -10,9 +10,10 @@ import { link } from './net/link.js';
 import { U, UI, $, esc, render, toast, nav } from './base.js';
 import { qrSvg } from './qr.js';
 import { note } from './hud.js';
+import { mountPress, later } from './pressGuard.js';
 
 const myLook = () => ({ gear: SAVE.gear, body: SAVE.body, title: equipped() || '' });
-const ERR = () => ({ none: U.pErrNone, full: U.pErrFull, ver: U.pErrVer, net: U.pErrNet, key: U.pErrNet, moved: U.pErrMoved });
+const ERR = () => ({ none: U.pErrNone, full: U.pErrFull, ver: U.pErrVer, net: U.pErrNet, key: U.pErrNet, moved: U.pErrMoved, many: U.pErrMany });
 let go = null, hadMate = false, mateIn = false;
 // 招待：部屋の コードを のせた この ページの 住所（QR に して 見せる）。?room=コード で 開いたら、拠点が 出た ところで ペアの ページへ 行って 入る（1回だけ）
 const web = typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
@@ -39,9 +40,20 @@ export function roomStatus() {
 }
 export const pairedResult = () => ctx.resultRoom && ctx.resultRoom === link.s.code && link.s.you >= 0;
 
+// 部屋の 知らせで 描き直す：押して いる 間は 待つ（pressGuard.js）・入力中の コードと カーソルは のこす
+function redraw() {
+  if (UI.page !== 'pair' || $('base').hidden) return;
+  const old = $('pcode'), keep = old && { v: old.value, f: document.activeElement === old, a: old.selectionStart, b: old.selectionEnd };
+  render();
+  const now = $('pcode');
+  if (!now || !keep || now === old) return;
+  now.value = keep.v;
+  if (keep.f) { now.focus({ preventScroll: true }); try { now.setSelectionRange(keep.a, keep.b); } catch (_) { } }
+}
+
 // main.js から 1回：出撃の しかた（startRun）を もらい、部屋の 知らせを 受ける
 export function mountPair(startRun) {
-  go = startRun;
+  go = startRun; mountPress($('base'));
   link.onChange = s => {
     const mate = !!(link.mate() && link.mate().on);
     if (s.code && s.on && mate !== hadMate && ctx.mode === 'base') { if (UI.page!=='pair') toast(mate ? U.pMateIn : U.pMateOut); sfx(mate ? 'equip' : 'back'); }
@@ -58,7 +70,7 @@ export function mountPair(startRun) {
     const resume = $('pairResume');
     if (resume) resume.hidden = !pairedResult();
     if (s.err && UI.page === 'pair') sfx('hurt');
-    if (UI.page === 'pair' && !$('base').hidden) render();
+    if (UI.page === 'pair' && !$('base').hidden) later(redraw);
   };
   link.onGo = m => { if (!waiting() || go(m.start, 0, { seed: m.seed, seat: link.s.you }) === false) return false; link.ready(false); sfx('equip'); };   // 2人とも 同じ シードで 出撃（待って いなければ ことわる）
   link.onNo = () => { if (UI.page === 'pair' && ctx.mode === 'base') { toast(U.pMateBusy); sfx('hurt'); } };
@@ -90,7 +102,7 @@ export function pairPage() {
       <div class="card pjoin"><label class="nt" for="pcode"><b>${U.pJoin}</b><small>${U.pJoinSub}</small></label>
         <input id="pcode" class="pcode" inputmode="latin" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="5" placeholder="ABCDE" aria-label="${U.pCode}">
         <button type="button" class="gold pin${busy ? ' off' : ''}" data-a="pairJoin">${U.pEnter}</button></div>
-      <p class="pnote">${busy ? U.pLinking : U.pTest}</p></div>`;
+      <p class="pnote">${busy ? U.pLinking : U.pTip}</p></div>`;
   }
   const mate = link.mate(), host = link.isHost(), both = s.on && mate && mate.on, busy = s.phase === 'run' || (mate && !mate.ready), ready = both && !busy;
   const seat = (who, title, isHost) => {
