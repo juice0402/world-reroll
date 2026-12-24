@@ -77,19 +77,27 @@ export function positionFilter() {
   return (m, bundled = false) => {
     const dt = last ? m.c - last.c : 0;
     const same = dt > 0 && last.r === m.r && last.m === m.m && last.d === m.d &&
-      last.hp === m.hp && last.f === m.f && last.w === m.w;
-    if (same && !m.m && dt < NET.idleRepeat && m.x === last.x && m.z === last.z) return false;
+      last.hp === m.hp && last.w === m.w;
+    if (same && last.f === m.f && !m.m && dt < NET.idleRepeat && m.x === last.x && m.z === last.z) return false;
     const vx = last?.vx || 0, vz = last?.vz || 0;
-    const straight = same && m.m && !m.d && dt <= 3 / NET.hz &&
+    const walk = same && m.m && !m.d && dt <= 3 / NET.hz;
+    const straight = walk && last.f === m.f &&
       Math.hypot(vx - (m.vx || 0), vz - (m.vz || 0)) <= NET.strideSpeed &&
       Math.hypot(m.x - last.x - vx * dt, m.z - last.z - vz * dt) <= NET.strideError;
+    // 旋回中も直前の送信位置からの誤差で判断。省略後の2周期分は次回の判定だけに使う。
+    const steps = skipped ? 2 : 1;
+    const turn = walk && !m.w && m.f !== last.f && (m.vx || m.vz) && (vx || vz) &&
+      Math.abs(m.f-last.f) <= NET.turnAngle*steps &&
+      Math.hypot(vx-(m.vx||0),vz-(m.vz||0)) <= NET.turnSpeed*steps &&
+      Math.hypot(m.x-last.x-vx*dt,m.z-last.z-vz*dt) <= NET.turnError*steps*steps;
+    const predictable = straight || turn;
     // 同時に別の便があれば同梱し、次の単独便を省けるようにする。
-    if (!bundled && straight && last.stride && !skipped && dt < 1.5 / NET.hz) {
+    if (!bundled && predictable && last.stride && !skipped && dt < 1.5 / NET.hz) {
       skipped = true;
       return false;
     }
     skipped = false;
-    last = { ...m, stride: !!straight };
+    last = { ...m, stride: !!predictable };
     return last;
   };
 }

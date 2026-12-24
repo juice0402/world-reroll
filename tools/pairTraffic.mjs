@@ -278,3 +278,44 @@ test('p22 同じ便の中だけで番号を復元。連番・負の差・折り�
     transmit([position(pos),broken.buffer],p=>assert.deepEqual(decode(p),[]));
   }
 });
+
+test('緩い旋回の単独便だけを最大1回省き、急な変化・同梱・冒険変更を通す',()=>{
+  const at=i=>({c:i*.05,x:i*.3,z:i*i*.006,f:i*.04,vx:6,vz:i*.24,m:1,r:1,hp:6});
+  for(const change of [{f:1},{x:1},{vz:2},{hp:5},{w:.2},{m:0},{d:1},{r:2},null]){
+    const f=positionFilter();
+    assert.ok(f(at(0)));assert.ok(f(at(1)));
+    assert.ok(f({...at(2),...change},!change));
+  }
+  const f=positionFilter();
+  for(let i=0;i<18;i++)assert.equal(!!f(at(i)),i===0||i%2===1);
+});
+
+test('旋回中の予測誤差と受信側の軌道。30/60/120fps、遅延と揺れあり',()=>{
+  for(const fps of [30,60,120]){
+    const next=createSender(NET),filter=positionFilter(),track=createTrack(NET),q=[];
+    let sent=0,total=0,prior,miss=false,max=0;
+    for(let i=0;i<fps*10;i++){
+      const t=i/fps, a=Math.min(t,9);
+      const p=next({pos:{x:6*Math.cos(a),z:6*Math.sin(a)},moving:t<9,face:a},1/fps,t,1);
+      if(p){
+        total++;
+        const m=filter(p);
+        if(m){
+          prior=m;sent++;miss=false;
+          q.push({m,at:t+.04+(i%7)*.006});
+        }else if(p.m){
+          assert.ok(!miss);
+          const dt=p.c-prior.c;
+          assert.ok(Math.hypot(p.x-prior.x-(prior.vx||0)*dt,p.z-prior.z-(prior.vz||0)*dt)<=NET.turnError);
+          miss=true;
+        }else assert.ok(!prior.m);
+      }
+      while(q.length&&q[0].at<=t)track.push(q.shift().m,t);
+      const v=track.sample(t,1/fps);
+      if(t>1)max=Math.max(max,Math.abs(Math.hypot(v.x,v.z)-6));
+      if(t>9.9)assert.ok(Math.hypot(v.x-6*Math.cos(9),v.z-6*Math.sin(9))<.02);
+    }
+    console.log('旋回',fps,sent,total,max);
+    assert.ok(max<.04 && sent<total*.8);
+  }
+});
