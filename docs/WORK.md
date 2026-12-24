@@ -16,6 +16,7 @@
 | GPT | 初回の背景分割・初描画・見出し演出 | game/{backdrop,base3d,uiMotion,ground}.js・tools/{firstFrames,uiMotion}.py・docs/WORK.md | gpt/first-frames・PR #163・受けわたし：背景分割・地形索引・隠れた見出しを改善。WebKit横とChromiumで途中出撃・縦横変更・連打防止後の帰還、56面の形状一致を確認。実機で初回のホーム待機・即出撃・初帰還を確認 | 12/24 |
 | GPT | セーブ保護・ペア耐久・保存と位置補間の最適化 | game/{build,save*,guideRecord,browser,mate,net/smooth}.js・game/browser.css・tools/{save*,pair*}・docs/WORK.md | gpt/save-pair-check・PR #159・受けわたし：2画面の自動帰還・交代、保存再試行、仮想2時間の位置補間を確認。同一保存100回の追加書込0、変更前と15万フレームの位置・状態一致。iPad実機で長時間のペア移動とスリープ復帰を要確認 | 12/24 |
 | GPT | 初取得のアイコン停止対策と出撃から帰還の負荷測定 | game/{icons,adventure,backdrop}.js・game/icon*.js・assets/icons・tools/{iconFlow,bakeIcons,quickPlay,iconMenu}.py・docs/WORK.md | gpt/icon-flow・PR #156・受けわたし：初回選択→門→全回収で同期読出し0回。初戦のWebGL待ちをClaudeへ（下記） | 12/23 |
+| GPT | 発売前の総合耐久検査 | tools/releaseSoak*・docs/WORK.md | gpt/release-soak・PR #164・受けわたし：Claudeへ、容量不足の帰還で図鑑だけ保存される。tools/releaseSoak.py --quota --interrupt で再現、両記録の一致と再試行時の重複防止を要確認 | 12/24 |
 | GPT | 出撃・帰還の停止と通信復帰・長時間検査 | tools/deepCheck.py・docs/WORK.md | gpt/deep-check・PR #162・受けわたし：初回の背景生成と3D初描画を実機で計測。非表示のリザルト見出し演出は省略候補。WebKit戦闘30分相当・短縮300往復・通信20回復帰を検査 | 12/24 |
 | GPT | 組み合わせの数値・連鎖・混雑時負荷を検査 | tools/combo*・docs/WORK.md | gpt/star-tree・PR #155・受けわたし：27,300構成、140体で30構成を検査。初回のレア素材通知で一時停止あり（ソフト描画）。comboLoad.py --rare と --skip-rare で比較、実機で初取得時を要確認 | 12/23 |
 | GPT | 初回ソロの移動・必殺・選択案内と横持ちの再出撃 | game/{tutorial*,starter,roll,player,enemies,hud,base,festival,proc,style,signs}.*・tools/tutorial*・docs/WORK.md | gpt/first-solo・PR #160・受けわたし：縦横初回・再出撃・招待リンク2画面を確認。実機で初回の操作感を確認 | 12/24 |
