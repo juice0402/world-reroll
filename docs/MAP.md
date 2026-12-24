@@ -4,7 +4,7 @@
 
 ## 出口と外の部品
 - **点検と マージの しくみ（12/24〜・code-rules の I）**：.github/workflows/check.yml（自動の 点検＝PR ごとに main と 合わせた 形で 回す）・merge.yml（マージの 係＝印の ある PR を 緑なら 入れて server.yml を 呼ぶ）・mark.yml（PR の 本文・ラベルが 変わったら マージの 係を 起こすだけ）・tools/ci/run.mjs（点検を 回す 道具・手元も 同じ：`node tools/ci/run.mjs quick｜screen [--only 名前]｜all`）・tools/ci/setup.sh（Actions の 用意＝ブラウザと 日本語の 字・おそければ やり直す）・tools/ci/report.mjs（結果を PR に 知らせる）・tools/ci/merge.mjs（入れて よいかの 判断・`--dry`・`--selftest`）・tools/checks.txt（画面と 部屋の 点検の ならび＝新しい 道具は 1行 足す）・docs/GUARD.md（大事な 所の 道＝さわった PR は 自動では 入らない）・docs/WORK-old.md（12/24 までの 作業板の 記録・ふだんは 読まない）
-- AGENTS.md：GPT（Codex）が 自動で 読む 決まり・docs/WORK.md：Claude と GPT の 作業板（いまの リーダー・持ち場・受けわたし。作業の 前に 読む・書く）
+- AGENTS.md：GPT（Codex）が 自動で 読む 決まり・docs/WORK.md：Claude と GPT の 作業板（いまの リーダー・役わり・決まり。作業の 前に 読む・PR ごとには 書かない＝持ち場と 受けわたしは 開いて いる PR の 一覧で 見る）
 - index.html：遊ぶ人が 開く ページ（場所と 名前は 変えない）。game/style.css・game/boot.js・game/main.js を 読む
 - assets/app.webmanifest・reroll-*.png はホーム画面起動用。game/browser.js・browser.css が全画面とタッチ、browserSave.js が初回の引き継ぎ。実機での手順は docs/browser.md。
 - assets/three.<中身の印>.js：three.js r187 の 使っている 部品だけを 縮めた 1ファイル。tools/slim-three.mjs が 作る・手で 直さない・読まない。engine/core.js だけが import する・three.LICENSE

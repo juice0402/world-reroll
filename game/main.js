@@ -1,4 +1,5 @@
 // WORLD REROLL（仮）：つなぐ・1こまの 動き・画面合わせ・拠点 ⇔ 出撃（ctx.mode：'base' 拠点／'battle' 戦い）
+import { clearNums } from './dmgNum.js';
 import { budget,assess,resetBudget } from './festivalBudget.js';
 import { clearFestival, festivalKill, updFestival } from './festival.js';
 import { drawFestival } from './festivalView.js';
@@ -196,7 +197,6 @@ function layout() {
   stick.invalidate();
   $('app').style.setProperty('--sb', (TUNE.stick ? bottom + stickRadius * 2 - 10 : 22) + 'px');   // お知らせと ヒントは スティックの 上
 }
-
 // 戦いの おわり（仕様書 6.3）：帰還ポータル（ok）なら 素材を ぜんぶ 持ちかえる。たおれた・とちゅうで 終えた（lost）ときは
 // 今回 じっさいに すすんだ ロール数で 救済枠（data/bosses.js の rescueSlots）→ 冒険の あとの 画面で えらぶ（SAVE.pend）。拠点に ある 物は へらさない
 // スキルポイント：たおした 数＋ボスと 中ボスの 加点（どちらの おわりでも）
@@ -216,7 +216,6 @@ ctx.onBossDown = roll => {
   if (fresh) { SAVE.unlock = roll; save(); }
   note(fresh ? fill(U.rollOpen, { n: roll }) : U.bossDown);
 };   // 開始難易度の 解放
-
 // 冒険の おわり（たおれた・一時停止から 終了）→ 冒険の あとの 画面
 function exitPractice() { goBase('gear'); }
 function endRun() { if (ctx.practice) return exitPractice(); finishRun(); goBase('res'); }
@@ -251,6 +250,7 @@ mountBase({ greet:()=>base3d.greet(), practice:()=>startRun(0,1), onGo: startRun
 // 設定（音・スティックの 玉）を うつす
 function applyOpt(soft) {
   const o = SAVE.opt || {}; soundOpt(o); TUNE.orbA = o.oa ?? .55; ctx.lite = !!o.lite; motionLevel(ctx.lite);
+  if (o.num === 0) { clearNums(); pDrawn = false; }
   if (ctx.mode === 'battle') applyLook(); if (!soft && !$('pause').hidden && pv === 'set') pauseView('set');
 }
 applyOpt();

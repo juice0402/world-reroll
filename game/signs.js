@@ -13,24 +13,36 @@ import { ctx } from './state.js';
 
 const $ = id => document.getElementById(id);
 const S = [], K = 260, C = 13;   // ばねの 強さ・とまりやすさ
-let key = '', tm = null, ty = -200, tv = 0, secs = '', label = '';
+let first=null, key = '', tm = null, ty = -200, tv = 0, secs = '', label = '';
+
+// 複数指ではブラウザが click を作らない。札を押した最初の指を優先する。
+const card = target => target.closest?.('.sign:enabled:not(.out)');
+// 2本目が札の外でも検知する。地面だけの操作と一時停止中の操作は奪わない。
+function multi(e) {
+  if (!key || !canVote(ctx.R) || !$('pause').hidden) return;
+  const touches=Array.from(e.touches);
+  if (!touches.some(t=>t.identifier===first)) {
+    first=Array.from(e.changedTouches).find(t=>card(t.target))?.identifier;
+  }
+  if (first==null || touches.length<2) return;
+  const b=card(touches.find(t=>t.identifier===first)?.target || $('signs'));
+  if (!b || !$('signs').contains(b)) return;
+  if (e.cancelable) e.preventDefault();
+  if (ctx.R.pick!==ctx.R.cands[+b.dataset.i]) choose(+b.dataset.i);
+}
+const release=e=>{ if (first!=null && !Array.from(e.touches).some(t=>t.identifier===first)) first=null; };
+function watchTouches(on) {
+  first=null;
+  const method=on?'addEventListener':'removeEventListener';
+  document[method]('touchstart',multi,{capture:true,passive:false});
+  for (const type of ['touchend','touchcancel']) document[method](type,release,true);
+}
 
 export function mountSigns() {
   const box = $('signs');
   mountLock(box);
   box.innerHTML = '<div class="row">' + [0, 1, 2].map(i => `<button type="button" class="sign" data-i="${i}"><img alt=""><span class="tags"></span><b></b><small></small><small hidden></small></button>`).join('') +
     '</div><div class="tm" role="timer"><small id="sgSide"></small><span id="sgVote">選択</span><b id="sgSec"></b></div>';
-  // 複数指ではブラウザが click を作らない。札を押した最初の指を優先する。
-  const card = target => target.closest?.('.sign:enabled:not(.out)');
-  let first;
-  box.addEventListener('touchstart', e => {
-    const touches=Array.from(e.touches);
-    if (!touches.some(t=>t.identifier===first)) first=touches.find(t=>card(t.target))?.identifier;
-    if (touches.length<2) return;
-    if (e.cancelable) e.preventDefault();
-    const b=card(touches.find(t=>t.identifier===first)?.target || box);
-    if (b && canVote(ctx.R) && ctx.R.pick!==ctx.R.cands[+b.dataset.i]) choose(+b.dataset.i);
-  },{passive:false});
   box.addEventListener('click', e => {
     const b=card(e.target);
     if (b && canVote(ctx.R) && ctx.R.pick!==ctx.R.cands[+b.dataset.i]) choose(+b.dataset.i);
@@ -40,12 +52,14 @@ export function mountSigns() {
 }
 
 export function clearSigns() {
+  if (key) watchTouches(false);
   resetLock();key='';ty=-200;tv=0;
   for(const s of S){s.out=true;s.y=-300;s.vy=0;s.wait=0;}
   $('signs').classList.remove('on');
 }
 
 function setup(R) {
+  watchTouches(true);
   const snap = R.t>=SEAL.shut || $('app').classList.contains('uiQuiet');
   S.forEach((s, i) => {
     s.id = R.cands[i]; const boss = !!BOSSES[s.id];   // ボスの カードは ボスの 形と 名前・金と 赤の わく
@@ -80,7 +94,7 @@ export function updSigns(dt,w,h) {
   if (!timed && !key && !$('signs').classList.contains('on')) return;
   const quiet = $('app').classList.contains('uiQuiet');
   if (show) { const k = R.roll + ':' + R.cands.join(); if (k !== key) { key = k; setup(R); } }
-  else if (key) { key = ''; S.forEach((s, i) => { s.out = true; s.wait = i * .04; s.el.disabled = true; }); }
+  else if (key) { watchTouches(false); key = ''; S.forEach((s, i) => { s.out = true; s.wait = i * .04; s.el.disabled = true; }); }
   $('signs').classList.toggle('on', timed || S.some(s => s.y > -250));
   // のこり 秒（上の 小さな 札）
   if (quiet) { ty=timed?0:-200; tv=0; }
