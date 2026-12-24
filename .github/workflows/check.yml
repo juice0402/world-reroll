@@ -1,5 +1,5 @@
 # 自動の 点検：PR ごとに「いまの main と 合わせた 形」で、node・サーバー・部屋・画面の 点検を 回す（code-rules の I・docs/WORK.md）
-# ・回す 物：tools/ci/run.mjs（quick＝文法・400行・先読み・tools/*.mjs・サーバーの 単体／screen＝tools/checks.txt を 6組に 分けて）
+# ・回す 物：tools/ci/run.mjs（quick＝文法・400行・先読み・tools/*.mjs・サーバーの 単体／screen＝tools/checks.txt を 8組に 分けて）
 # ・落ちたら 1回だけ 回し直す。2回 落ちたら PR に 理由の コメント（tools/ci/report.mjs）
 # ・結果は PR の 先頭の コミットに 印（点検）。マージの 係（merge.yml）が これを 見る
 # ・この リポジトリの 枝からの PR だけ（外の 人の PR では 動かない）
@@ -20,7 +20,7 @@ env:
   REPO: ${{ github.repository }}
   PR: ${{ github.event.pull_request.number || inputs.pr }}
   RUN_ID: ${{ github.run_id }}
-  SHARDS: 6
+  SHARDS: 8
 jobs:
   plan:
     name: 合わせた 形を 決める
@@ -72,14 +72,14 @@ jobs:
         with: { name: result-quick, path: tools/out/ci/, retention-days: 7 }
 
   screen:
-    name: 画面と 部屋 ${{ matrix.shard }}/6
+    name: 画面と 部屋 ${{ matrix.shard }}/8
     needs: plan
     if: needs.plan.outputs.screens == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { shard: [1, 2, 3, 4, 5, 6] }
+      matrix: { shard: [1, 2, 3, 4, 5, 6, 7, 8] }
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ needs.plan.outputs.merge }}" }
@@ -95,7 +95,7 @@ jobs:
           fc-match "sans-serif:lang=ja"
       - name: 部屋サーバーの 部品
         run: cd server && npm ci --no-audit --no-fund
-      - run: node tools/ci/run.mjs screen --shard ${{ matrix.shard }}/6
+      - run: node tools/ci/run.mjs screen --shard ${{ matrix.shard }}/8
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "result-screen-${{ matrix.shard }}", path: tools/out/ci/, retention-days: 7 }
@@ -115,5 +115,5 @@ jobs:
         env:
           HEAD: ${{ needs.plan.outputs.head }}
           BASE: ${{ needs.plan.outputs.base }}
-          SHARDS: ${{ needs.plan.outputs.screens == 'true' && 6 || 0 }}
+          SHARDS: ${{ needs.plan.outputs.screens == 'true' && 8 || 0 }}
           DIR: results

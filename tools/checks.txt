@@ -5,97 +5,99 @@
 # ・めやすの 秒は、機械を 何組かに 分ける ときの 重さ（Actions で はかった 数・だいたいで よい）
 
 # ── ソロ（画面）
-60 python3 tools/festivalCheck.py
-60 python3 tools/festivalBudget.py
-60 python3 tools/festivalGlow.py
-60 python3 tools/treasureCheck.py
-60 python3 tools/chestCheck.py
-60 python3 tools/starterCheck.py
+5 python3 tools/festivalCheck.py
+5 python3 tools/festivalBudget.py
+5 python3 tools/festivalGlow.py
+5 python3 tools/treasureCheck.py
+5 python3 tools/chestCheck.py
+87 python3 tools/starterCheck.py
 60 python3 tools/reportCheck.py
-60 python3 tools/rescuePick.py
-60 python3 tools/shopcheck.py
-60 python3 tools/shopRoute.py
-60 python3 tools/shopTouch.py
-60 python3 tools/shopKit.py
-60 python3 tools/guideCheck.py
-60 python3 tools/foerig.py
-60 python3 tools/foetest.py
-60 python3 tools/voxelAudit.py
-60 python3 tools/iosLayout.py
-60 python3 tools/iosShop.py
-60 python3 tools/iosFlow.py --chrome
-60 python3 tools/bossTrialCheck.py
-60 python3 tools/legendCheck.py
-60 python3 tools/rareCheck.py
-60 python3 tools/atmosCheck.py
-60 python3 tools/atmosAudit.py
-60 python3 tools/quickPlay.py
-60 python3 tools/motionCheck.py
-60 python3 tools/perf.py start horde
-60 python3 tools/bgmCheck.py
-60 python3 tools/releaseCheck.py --chrome
-60 python3 tools/releaseSoak.py
-60 python3 tools/treeTouch.py
-60 python3 tools/treeBattle.py
-60 python3 tools/treeValues.py
-60 python3 tools/comboLoad.py
-60 python3 tools/iconFlow.py
-60 python3 tools/iconFlow.py --final
-60 python3 tools/iconMenu.py
-60 python3 tools/warmCheck.py
-60 python3 tools/firstFrames.py
-60 python3 tools/deepCheck.py
-60 python3 tools/downHud.py
-60 python3 tools/saveReturn.py
-60 python3 tools/tutorialCheck.py
-60 python3 tools/feelCheck.py
-60 python3 tools/integrationCheck.py
+18 python3 tools/rescuePick.py
+225 python3 tools/shopcheck.py
+19 python3 tools/shopRoute.py
+20 python3 tools/shopTouch.py
+44 python3 tools/shopKit.py
+13 python3 tools/guideCheck.py
+5 python3 tools/foerig.py
+5 python3 tools/foetest.py
+5 python3 tools/voxelAudit.py
+5 python3 tools/iosLayout.py
+10 python3 tools/iosShop.py
+19 python3 tools/iosFlow.py --chrome
+22 python3 tools/bossTrialCheck.py
+8 python3 tools/legendCheck.py
+5 python3 tools/rareCheck.py
+10 python3 tools/atmosCheck.py
+9 python3 tools/atmosAudit.py
+18 python3 tools/quickPlay.py
+5 python3 tools/motionCheck.py
+8 python3 tools/perf.py start horde
+45 python3 tools/bgmCheck.py
+37 python3 tools/releaseCheck.py --chrome
+9 python3 tools/releaseSoak.py
+27 python3 tools/treeTouch.py
+5 python3 tools/treeBattle.py
+5 python3 tools/treeValues.py
+20 python3 tools/comboLoad.py
+97 python3 tools/iconFlow.py
+67 python3 tools/iconFlow.py --final
+38 python3 tools/iconMenu.py
+79 python3 tools/warmCheck.py
+14 python3 tools/firstFrames.py
+28 python3 tools/deepCheck.py
+13 python3 tools/downHud.py
+5 python3 tools/saveReturn.py
+28 python3 tools/tutorialCheck.py
+6 python3 tools/feelCheck.py
+12 python3 tools/integrationCheck.py
 
 # ── ペア（2画面・手元の 部屋サーバー）
-60 node server/tools/roomTest.mjs
-60 node --test tools/pairAudit.mjs
-60 python3 tools/pairLoot.py
-60 python3 tools/pairWorld.py
-60 python3 tools/pairCheck.py
+5 node server/tools/roomTest.mjs
+74 node --test tools/pairAudit.mjs
+58 python3 tools/pairLoot.py
+230 python3 tools/pairWorld.py
+72 python3 tools/pairCheck.py
 60 python3 tools/pairAudit.py
-60 python3 tools/pairSyncAudit.py
-60 python3 tools/pairConverge.py --light
-60 python3 tools/pairLatency.py
-60 python3 tools/pairFourMotion.py --strict
-60 python3 tools/pairFour.py --strict --light
-60 python3 tools/pairResume.py --light
-60 python3 tools/pairResume.py --freeze
-60 python3 tools/pairHit.py --light
-60 python3 tools/pairHitDelay.py
-60 python3 tools/pairSolid.py
-60 python3 tools/pairEdge.py
-60 python3 tools/pairEdge.py --stress
-60 python3 tools/pairEndurance.py
-60 python3 tools/pairEndurance.py --handoff
-60 python3 tools/pairEndurance.py --repeat
-60 python3 tools/pairRace.py
-60 python3 tools/pairTraffic.py
-60 python3 tools/treasurePair.py
-60 python3 tools/pairChest.py
-60 python3 tools/pairLock.py
-60 python3 tools/rollBreak.py
-60 python3 tools/rollLock.py
-60 python3 tools/escapeGuide.py --pair
-60 python3 tools/browserPlay.py --pair
-60 python3 tools/releaseCheckPair.py
-60 python3 tools/pairFestival.py
-60 python3 tools/pairRevive.py
-60 python3 tools/pairReviveEdge.py
-60 python3 tools/pairQr.py
-60 python3 tools/pairHome.py
-60 python3 tools/roomEdges.py
-60 python3 tools/pairIsland.py
-60 python3 tools/pairPortal.py
-60 python3 tools/pairLinks.py
-60 python3 tools/pairReturn.py
-60 python3 tools/downHud.py --pair
-60 python3 tools/tutorialPair.py
-60 python3 tools/finalPair.py
+63 python3 tools/pairSyncAudit.py
+22 python3 tools/pairConverge.py --light
+5 python3 tools/pairLatency.py
+5 python3 tools/pairFourMotion.py --strict
+61 python3 tools/pairFour.py --strict --light
+56 python3 tools/pairResume.py --light
+58 python3 tools/pairResume.py --freeze
+22 python3 tools/pairHit.py --light
+20 python3 tools/pairHitDelay.py
+73 python3 tools/pairSolid.py
+70 python3 tools/pairEdge.py
+22 python3 tools/pairEdge.py --stress
+39 python3 tools/pairEndurance.py
+16 python3 tools/pairEndurance.py --handoff
+56 python3 tools/pairEndurance.py --repeat
+54 python3 tools/pairRace.py
+22 python3 tools/pairTraffic.py
+16 python3 tools/treasurePair.py
+29 python3 tools/pairChest.py
+26 python3 tools/pairLock.py
+20 python3 tools/rollBreak.py
+16 python3 tools/rollLock.py
+33 python3 tools/escapeGuide.py --pair
+72 python3 tools/browserPlay.py --pair
+21 python3 tools/releaseCheckPair.py
+74 python3 tools/pairFestival.py
+172 python3 tools/pairRevive.py
+66 python3 tools/pairReviveEdge.py
+184 python3 tools/pairQr.py
+59 python3 tools/pairHome.py
+32 python3 tools/roomEdges.py
+70 python3 tools/pairIsland.py
+89 python3 tools/pairPortal.py
+33 python3 tools/pairLinks.py
+107 python3 tools/pairReturn.py
+74 python3 tools/downHud.py --pair
+18 python3 tools/tutorialPair.py
+84 python3 tools/finalPair.py
+
+20 python3 tools/pairNavProbe.py
 
 # ── node の 点検で 回さない 物（tools/*.mjs の うち・ページの 中で 読む 部品や 作る 道具）
 skip tools/slim-three.mjs

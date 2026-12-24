@@ -50,6 +50,7 @@ async function attempt(item, o) {
     const r = item.fn ? await item.fn() : await sh(item.cmd, o);
     runs.push(r);
     appendFileSync(join(LOGS, slug(item.name) + '.log'), `\n===== ${n + 1}回目：${item.name}（${r.secs}秒・${r.ok ? 'OK' : r.over ? '時間切れ' : '落ちた'}）=====\n${r.out}\n`);
+    for (const l of r.out.split('\n')) if (/^::(notice|warning) /.test(l)) console.log(l);   // 道具が 出した 注記は その まま 通す
     if (r.ok) break;
   }
   const last = runs.at(-1), res = { name: item.name, ok: last.ok, tries: runs.length, secs: Math.round(runs.reduce((a, r) => a + r.secs, 0) * 10) / 10, over: !!last.over, tail: last.ok ? '' : tail(last.out) };

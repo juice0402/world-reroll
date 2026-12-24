@@ -128,9 +128,13 @@ def vote(pages, picks):
         if k is not None:
             p.evaluate('k=>q.pick(k)',k)
     step(pages,3,3)
-    for p,k,other in zip(pages,picks,reversed(picks)):
-        actual=p.evaluate('[__ctx.R.cands.indexOf(__ctx.R.pick),__ctx.R.cands.indexOf(__ctx.R.mate),q.marks()]')
-        assert actual==[k if k is not None else -1,other if other is not None else -1,[] if other is None else [other]],actual
+    want=[[k if k is not None else -1,other if other is not None else -1,[] if other is None else [other]] for k,other in zip(picks,reversed(picks))]
+    look=lambda:[p.evaluate('[__ctx.R.cands.indexOf(__ctx.R.pick),__ctx.R.cands.indexOf(__ctx.R.mate),q.marks()]') for p in pages]
+    for _ in range(24):   # 相手の 票が 届くまで 待つ（速い 機械・混んだ 機械で 3回の 小きざみでは 足りない ことが あった・12/24 自動の 点検）
+        if look()==want: break
+        step(pages,1,1); pages[0].wait_for_timeout(60)
+    actual=look()
+    assert actual==want,actual
 
 
 def resolve(pages, choices):
