@@ -1,6 +1,7 @@
 # 自動の 点検：PR ごとに「いまの main と 合わせた 形」で、node・サーバー・部屋・画面の 点検を 回す（code-rules の I・docs/WORK.md）
 # ・回す 物：tools/ci/run.mjs（quick＝文法・400行・先読み・tools/*.mjs・サーバーの 単体／screen＝tools/checks.txt を 8組に 分けて）
 # ・落ちたら その場で 1回だけ 回し直す。2回 落ちた 物だけ、別の 機械で もう 1回（機械の 当たり外れで 落ちる 点検が ある ため）。それでも 落ちたら PR に 理由の コメント（tools/ci/report.mjs）
+# ・合わせた 形：ふだんは GitHub の 試しの マージ（merge_commit_sha）。main が 進んだ あと 作り直されて いない ときは、PR の 先頭に 同じ main を 自分で 合わせる（plan の 段と 各係の「main と 合わせる」）
 # ・結果は PR の 先頭の コミットに 印（点検）。マージの 係（merge.yml）が これを 見る
 # ・この リポジトリの 枝からの PR だけ（外の 人の PR では 動かない）
 name: 点検
@@ -32,29 +33,44 @@ jobs:
       head: ${{ steps.plan.outputs.head }}
       base: ${{ steps.plan.outputs.base }}
       screens: ${{ steps.plan.outputs.screens }}
+      depth: ${{ steps.plan.outputs.depth }}   # 1＝GitHub の 合わせた 形を 取る／0＝自分で 合わせる（歴史が 要る）
+      tree: ${{ steps.plan.outputs.tree }}     # 自分で 合わせた ときの 中身（あとの 係が 同じに なったか 確かめる）
     steps:
       - id: plan
         run: |
           set -euo pipefail
           say() { gh api "repos/$REPO/statuses/$HEAD" -f state="$1" -f context=点検 -f description="$2" -f target_url="https://github.com/$REPO/actions/runs/$RUN_ID" >/dev/null; }
-          OK=
-          for i in $(seq 1 24); do
+          OK=; STALE=0; DEPTH=1; TREE=
+          for i in $(seq 1 12); do
             J=$(gh api "repos/$REPO/pulls/$PR")
             HEAD=$(jq -r .head.sha <<<"$J"); REF=$(jq -r .base.ref <<<"$J"); M=$(jq -r .mergeable <<<"$J"); MS=$(jq -r .merge_commit_sha <<<"$J")
             [ "$(jq -r .state <<<"$J")" = open ] || { echo "PR は 開いて いない"; exit 1; }
             [ "$(jq -r .head.repo.full_name <<<"$J")" = "$REPO" ] || { echo "外の 枝の PR は 点検しない"; exit 1; }
             BASE=$(gh api "repos/$REPO/git/ref/heads/$REF" --jq .object.sha)
             if [ "$M" = false ]; then say failure "main と ぶつかって いる main:$BASE"; echo "main と ぶつかって いる"; exit 1; fi
-            if [ "$M" = true ] && [ "$(gh api "repos/$REPO/commits/$MS" --jq '[.parents[].sha]|join(" ")')" = "$BASE $HEAD" ]; then OK=1; break; fi
+            if [ "$M" = true ]; then
+              if [ "$(gh api "repos/$REPO/commits/$MS" --jq '[.parents[].sha]|join(" ")')" = "$BASE $HEAD" ]; then OK=1; break; fi
+              STALE=$((STALE+1)); if [ "$STALE" -ge 4 ]; then break; fi   # 「入れられる」の まま 親が 古い＝GitHub は 作り直さない（下で 自分で 合わせる）
+            fi
             sleep 5   # GitHub が 合わせた 形を 作り直すのを 待つ
           done
-          [ -n "$OK" ] || { say error "合わせた 形を 作れなかった（もう一度 回す）"; exit 1; }
+          if [ -z "$OK" ]; then
+            # main が 進んだ あと PR に push が ないと、GitHub は 合わせた 形（merge_commit_sha）を 古い main の ままに する ことが ある（#180・#181）
+            # → ここで 自分で 合わせて 確かめる（ぶつかるなら 落とす）。あとの 係は PR の 先頭を 取って 同じ main を 合わせる（下の「main と 合わせる」の 段）
+            git init -q own
+            git -C own fetch -q "https://x-access-token:${GH_TOKEN}@github.com/$REPO" "$BASE" "$HEAD"
+            if ! TREE=$(git -C own merge-tree --write-tree "$BASE" "$HEAD" | head -1) || [ "${#TREE}" != 40 ]; then
+              say failure "main と ぶつかって いる main:$BASE"; echo "main と ぶつかって いる（自分で 合わせて 確かめた）"; exit 1
+            fi
+            MS=; DEPTH=0
+            echo "GitHub の 合わせた 形が 古い → 自分で 合わせる（中身 $TREE）" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           # 文書だけの PR は 画面を とばす
           FILES=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')
           if grep -qvE '^docs/|\.md$' <<<"$FILES"; then S=true; else S=false; fi
           say pending "点検中 main:$BASE"
-          { echo "merge=$MS"; echo "head=$HEAD"; echo "base=$BASE"; echo "screens=$S"; } >> "$GITHUB_OUTPUT"
-          echo "PR #$PR：先頭 $HEAD ＋ main $BASE → $MS（画面 $S）" | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo "merge=$MS"; echo "head=$HEAD"; echo "base=$BASE"; echo "screens=$S"; echo "depth=$DEPTH"; echo "tree=$TREE"; } >> "$GITHUB_OUTPUT"
+          echo "PR #$PR：先頭 $HEAD ＋ main $BASE → ${MS:-自分で 合わせる}（画面 $S）" | tee -a "$GITHUB_STEP_SUMMARY"
 
   quick:
     name: node・サーバー
@@ -63,7 +79,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "${{ needs.plan.outputs.merge }}" }
+        with: { ref: "${{ needs.plan.outputs.merge || needs.plan.outputs.head }}", fetch-depth: "${{ needs.plan.outputs.depth }}" }
+      - name: main と 合わせる（GitHub の 合わせた 形が 古い とき）
+        if: needs.plan.outputs.merge == ''
+        env: { B: "${{ needs.plan.outputs.base }}", T: "${{ needs.plan.outputs.tree }}" }
+        run: git fetch -q origin "$B" && git -c user.name=tenken -c user.email=tenken@users.noreply.github.com merge -q --no-edit "$B" && [ "$(git rev-parse 'HEAD^{tree}')" = "$T" ]
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node tools/ci/run.mjs quick
@@ -82,7 +102,11 @@ jobs:
       matrix: { shard: [1, 2, 3, 4, 5, 6, 7, 8] }
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "${{ needs.plan.outputs.merge }}" }
+        with: { ref: "${{ needs.plan.outputs.merge || needs.plan.outputs.head }}", fetch-depth: "${{ needs.plan.outputs.depth }}" }
+      - name: main と 合わせる（GitHub の 合わせた 形が 古い とき）
+        if: needs.plan.outputs.merge == ''
+        env: { B: "${{ needs.plan.outputs.base }}", T: "${{ needs.plan.outputs.tree }}" }
+        run: git fetch -q origin "$B" && git -c user.name=tenken -c user.email=tenken@users.noreply.github.com merge -q --no-edit "$B" && [ "$(git rev-parse 'HEAD^{tree}')" = "$T" ]
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: server/package-lock.json }
       - uses: actions/setup-python@v5
@@ -113,7 +137,11 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "${{ needs.plan.outputs.merge }}" }
+        with: { ref: "${{ needs.plan.outputs.merge || needs.plan.outputs.head }}", fetch-depth: "${{ needs.plan.outputs.depth }}" }
+      - name: main と 合わせる（GitHub の 合わせた 形が 古い とき）
+        if: needs.plan.outputs.merge == ''
+        env: { B: "${{ needs.plan.outputs.base }}", T: "${{ needs.plan.outputs.tree }}" }
+        run: git fetch -q origin "$B" && git -c user.name=tenken -c user.email=tenken@users.noreply.github.com merge -q --no-edit "$B" && [ "$(git rev-parse 'HEAD^{tree}')" = "$T" ]
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: server/package-lock.json }
       - uses: actions/setup-python@v5
@@ -146,7 +174,11 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "${{ needs.plan.outputs.merge }}", sparse-checkout: tools/ci, sparse-checkout-cone-mode: false }
+        with: { ref: "${{ needs.plan.outputs.merge || needs.plan.outputs.head }}", fetch-depth: "${{ needs.plan.outputs.depth }}", sparse-checkout: tools/ci, sparse-checkout-cone-mode: false }
+      - name: main と 合わせる（GitHub の 合わせた 形が 古い とき）
+        if: needs.plan.outputs.merge == ''
+        env: { B: "${{ needs.plan.outputs.base }}", T: "${{ needs.plan.outputs.tree }}" }
+        run: git fetch -q origin "$B" && git -c user.name=tenken -c user.email=tenken@users.noreply.github.com merge -q --no-edit "$B" && [ "$(git rev-parse 'HEAD^{tree}')" = "$T" ]
       - uses: actions/download-artifact@v4
         with: { pattern: result-*, path: results }
       - run: node tools/ci/report.mjs
