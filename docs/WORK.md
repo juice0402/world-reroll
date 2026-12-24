@@ -25,7 +25,6 @@
 ### 持ち場：Claude
 （Claude の 行は この 下に 足す）
 - 12/24 17:50 点検の 用意の 直し（ブラウザの 用意が おそい ときの やり直し・結果を のこせなかった 組を 別の 機械で）｜.github/workflows/check.yml・tools/ci/setup.sh・tools/ci/run.mjs｜claude/ci-setup
-- 12/24 16:50 マージの 係の 直し（印が ついた ときに 起きない＝pull_request_target が 動き出す 前に 止まる）｜.github/workflows/merge.yml・mark.yml・docs/MAP.md｜claude/mark-ping
 
 ### 持ち場：GPT
 （GPT の 行は この 下に 足す）
