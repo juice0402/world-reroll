@@ -6,7 +6,7 @@
 //   node tools/ci/run.mjs screen --shard 2/8    8組に 分けた 2組目だけ（Actions が 使う・--budget 28 で 組の 持ち時間）
 //   node tools/ci/run.mjs screen --only pairQr  コマンドに pairQr を ふくむ 行だけ
 //   node tools/ci/run.mjs all                   quick → screen
-//   node tools/ci/run.mjs screen --failed <dir> <dir> の 中の 結果（screen-*.json）で 落ちた 物だけを 1回ずつ（Actions が 別の 機械で 回し直す）
+//   node tools/ci/run.mjs screen --failed <dir> [--shards 8]  <dir> の 中の 結果（screen-*.json）で 落ちた 物と、結果の ない 組の ぜんぶを 1回ずつ（Actions が 別の 機械で 回し直す）
 // 決まり：落ちたら その場で 1回だけ 回し直す（時間切れは その場では 回し直さない）。それでも 落ちたら 終わりの コード 1（Actions では、落ちた 物だけ 別の 機械で もう 1回）。記録は tools/out/ci/（<組>.json と logs/）
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, appendFileSync, statSync } from 'node:fs';
@@ -125,18 +125,30 @@ function failed(dir, out = new Set()) {   // 結果の フォルダから、落�
   for (const n of readdirSync(dir)) { const p = join(dir, n); if (statSync(p).isDirectory()) failed(p, out); else if (/^screen.*\.json$/.test(n)) for (const x of JSON.parse(readFileSync(p, 'utf8')).items) if (!x.ok) out.add(x.name); }
   return out;
 }
+const has = (dir, name) => readdirSync(dir).some(n => { const p = join(dir, n); return statSync(p).isDirectory() ? has(p, name) : n === name; });
+function split(items, n) {   // 重い 順に、いちばん 軽い 組へ
+  const bins = Array.from({ length: n }, () => ({ w: 0, items: [] }));
+  for (const x of [...items].sort((a, b) => b.weight - a.weight || a.cmd.localeCompare(b.cmd))) { const b = bins.reduce((m, c) => (c.w < m.w ? c : m)); b.w += x.weight; b.items.push(x); }
+  return bins.map(b => b.items);
+}
+let lost = [];   // --failed：結果を のこせなかった 組（[組の 番号, 組の 数, その 組の 物の 名前]）
 function pick(items) {
   const only = opt('--only'), sh = opt('--shard');
-  if (opt('--failed')) { const bad = failed(opt('--failed')); return items.filter(x => bad.has(x.name)).map(x => ({ ...x, once: true })); }
+  if (opt('--failed')) {   // 落ちた 物＋結果の ない 組（--shards n）の ぜんぶを、1回ずつ
+    const dir = opt('--failed'), bad = failed(dir), n = +(opt('--shards') || 0);
+    split(items, n || 1).forEach((part, i) => { if (n && !has(dir, `screen-${i + 1}of${n}.json`)) { lost.push([i + 1, n, part.map(x => x.name)]); for (const x of part) bad.add(x.name); } });
+    if (lost.length) console.log('結果の ない 組：' + lost.map(l => l[0] + '/' + l[1]).join('・') + ' → ぜんぶ 回す');
+    return items.filter(x => bad.has(x.name)).map(x => ({ ...x, once: true }));
+  }
   if (only) items = items.filter(x => x.cmd.includes(only));
   if (!sh) return items;
-  const [k, n] = sh.split('/').map(Number), bins = Array.from({ length: n }, () => ({ w: 0, items: [] }));
-  for (const x of [...items].sort((a, b) => b.weight - a.weight || a.cmd.localeCompare(b.cmd))) { const b = bins.reduce((m, c) => (c.w < m.w ? c : m)); b.w += x.weight; b.items.push(x); }   // 重い 順に、いちばん 軽い 組へ
-  return bins[k - 1].items;
+  const [k, n] = sh.split('/').map(Number);
+  return split(items, n)[k - 1];
 }
 async function screen() {
   const items = pick(readList().items);
   console.log(`画面と 部屋の 点検 ${items.length}本${opt('--shard') ? '（' + opt('--shard') + ' 組）' : ''}`);
+  if (args.includes('--list')) { for (const x of items) console.log('  ' + x.name); return []; }   // 回さずに、回す 物の 名前だけ 出す
   if (!items.length) return [];
   const stop = await server();
   process.on('SIGINT', () => { stop(); process.exit(130); });
@@ -148,6 +160,7 @@ function save(group, items, t) {
   const bad = items.filter(x => !x.ok), again = items.filter(x => x.ok && x.tries > 1);
   const file = opt('--failed') ? 'again' : group + (opt('--shard') ? '-' + opt('--shard').replace('/', 'of') : '');
   writeFileSync(join(OUT, file + '.json'), JSON.stringify({ group, shard: opt('--shard'), secs: secs(t), items }, null, 1));
+  for (const [k, n, names] of lost) writeFileSync(join(OUT, `screen-${k}of${n}.json`), JSON.stringify({ group, shard: `${k}/${n}`, redo: true, items: items.filter(x => names.includes(x.name)) }, null, 1));   // 結果の なかった 組の 分は、その 組の 結果として のこす
   const md = [`### ${group === 'quick' ? 'node・サーバー' : '画面と 部屋'}${opt('--shard') ? ' ' + opt('--shard') : ''}：${bad.length ? '× ' + bad.length + '本 落ちた' : '○ ぜんぶ OK'}（${items.length}本・${Math.round(secs(t))}秒）`, '',
     ...bad.map(x => `- × \`${x.name}\`（2回 落ちた${x.over ? '・時間切れ' : ''}）`), ...again.map(x => `- △ \`${x.name}\`（回し直しで OK）`), '',
     '<details><summary>かかった 秒</summary>', '', ...[...items].sort((a, b) => b.secs - a.secs).map(x => `- ${x.secs}秒 ${x.tries > 1 ? '（2回）' : ''}\`${x.name}\``), '', '</details>', ''].join('\n');
