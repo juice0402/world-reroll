@@ -3,11 +3,11 @@
 // 使い方：
 //   node tools/ci/run.mjs quick                 文法・400行・先読み・node の 点検（tools/*.mjs）・サーバーの 単体
 //   node tools/ci/run.mjs screen                画面と 部屋（tools/checks.txt）。手元の 部屋サーバー（8799）を 自分で 立てて 止める
-//   node tools/ci/run.mjs screen --shard 2/6    6組に 分けた 2組目だけ（Actions が 使う）
+//   node tools/ci/run.mjs screen --shard 2/8    8組に 分けた 2組目だけ（Actions が 使う・--budget 28 で 組の 持ち時間）
 //   node tools/ci/run.mjs screen --only pairQr  コマンドに pairQr を ふくむ 行だけ
 //   node tools/ci/run.mjs all                   quick → screen
 //   node tools/ci/run.mjs screen --failed <dir> <dir> の 中の 結果（screen-*.json）で 落ちた 物だけを 1回ずつ（Actions が 別の 機械で 回し直す）
-// 決まり：落ちたら その場で 1回だけ 回し直す。2回 落ちたら 終わりの コード 1（Actions では、2回 落ちた 物だけ 別の 機械で もう 1回）。記録は tools/out/ci/（<組>.json と logs/）
+// 決まり：落ちたら その場で 1回だけ 回し直す（時間切れは その場では 回し直さない）。それでも 落ちたら 終わりの コード 1（Actions では、落ちた 物だけ 別の 機械で もう 1回）。記録は tools/out/ci/（<組>.json と logs/）
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, appendFileSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -47,14 +47,20 @@ function sh(cmd, { timeout = TIMEOUT, cwd = ROOT, env = {} } = {}) {
 }
 
 // 落ちたら 1回だけ 回し直す
+const T0 = Date.now(), BUDGET = +(opt('--budget') || 0) * 60e3;   // --budget 分：組の 持ち時間。こえたら のこりは 回さずに「落ちた」に する（結果を のこして、別の 機械に まかせる）
 async function attempt(item, o) {
+  if (BUDGET && item.weight && Date.now() - T0 > BUDGET) { console.log(`× 回して いない  ${item.name}（組の 持ち時間を こえた）`); return { name: item.name, ok: false, tries: 0, secs: 0, over: true, tail: `組の 持ち時間（${opt('--budget')}分）を こえたので 回して いない`, first: '' }; }
   const runs = [];
   for (let n = 0; n < (item.once ? 1 : 2); n++) {
-    const r = item.fn ? await item.fn() : await sh(item.cmd, o);
+    // 画面の 点検の 時間切れ：めやすの 秒の 4倍（短い 物は 5分）。別の 機械での 回し直しは 6倍（8分から）
+    let limit = item.weight ? Math.max(item.once ? 480 : 300, item.weight * (item.once ? 6 : 4)) : undefined;
+    if (limit && BUDGET) limit = Math.min(limit, Math.max(60, (BUDGET + 9 * 60e3 - (Date.now() - T0)) / 1000));   // 機械ごと 止められる 前に 終わる ように
+    const r = item.fn ? await item.fn() : await sh(item.cmd, limit ? { ...o, timeout: limit } : o);
     runs.push(r);
     appendFileSync(join(LOGS, slug(item.name) + '.log'), `\n===== ${n + 1}回目：${item.name}（${r.secs}秒・${r.ok ? 'OK' : r.over ? '時間切れ' : '落ちた'}）=====\n${r.out}\n`);
     for (const l of r.out.split('\n')) if (/^::(notice|warning) /.test(l)) console.log(l);   // 道具が 出した 注記は その まま 通す
     if (r.ok) break;
+    if (r.over) { if (process.env.GITHUB_ACTIONS) console.log(`::warning title=時間切れ ${item.name}::${limit || o?.timeout || TIMEOUT}秒で 止めた（機械が おそい ときは その場では 回し直さない＝別の 機械で）`); if (item.weight) break; }
   }
   const last = runs.at(-1), res = { name: item.name, ok: last.ok, tries: runs.length, secs: Math.round(runs.reduce((a, r) => a + r.secs, 0) * 10) / 10, over: !!last.over, tail: last.ok ? '' : tail(last.out), first: runs.length > 1 ? tail(runs[0].out) : '' };
   console.log(`${res.ok ? (res.tries > 1 ? '△ 回し直しで OK' : '○') : '× 落ちた'}  ${res.secs}秒  ${item.name}`);
