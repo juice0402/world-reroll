@@ -1,3 +1,4 @@
+import { beginLesson } from './tutorial.js';
 import { returning } from './returning.js';
 // ロール：撃破ゲージ → 3択（戦闘停止）→ くずれる 側の 警告（退避）→ 落ちる → 組み上がる → 新しい 波
 // R.phase：hunt → warn → escape → fall → build → hunt
@@ -25,11 +26,16 @@ import { ctx } from './state.js';
 // base：この 冒険の シード（作りかわる 世界の シードは base から 順に・同じ base なら 同じ 島が 同じ 順に 出る）・start：開始難易度の ロール
 export function initRoll(first = 0, base = 1, start = 0) {
   ctx.R = { roll: start, start, gauge: 0, phase: 'hunt', next: first, side: first, t: 0, warn: TUNE.warnSec, cands: [], pick: null, base, seed: base * 1000 + 100, beep: 0, post: false, resoOn: false, bossKills: 0 };
+  beginLesson(ctx.R);
 }
 export function addKill() { const R = ctx.R; if (R.phase === 'hunt' && !returning()) R.gauge = Math.min(1, R.gauge + TUNE.perKill * FEST.instant / 100); }
 export function fillGauge() { const R = ctx.R; if (R.phase === 'hunt' && !returning()) R.gauge = 1; }
 export function choose(i) {
   const R = ctx.R; if (R.phase !== 'warn' || !R.cands[i]) return;
+  if (R.lesson?.choice) {
+    R.lesson.choice=false;
+    if (!R.lesson.special) delete R.lesson;
+  }
   R.pick = R.cands[i]; sfx('pickCard'); ctx.onPick && ctx.onPick(R.pick);   // ペア：えらんだ 札を 相手へ
 }
 // 1まいごとに 種類（ふつう・有利・お宝）を 重みで えらぶ（すすんだ ロールで 有利と お宝が 少し ふえる・同じ 世界は 2まい 出さない）
@@ -116,7 +122,17 @@ export function syncBuild(kind, seed) {
 }
 
 export function updRoll(dt) {
-  const R = ctx.R, G = ctx.puppet; R.t += dt;   // G：ペアの 写しの 側。ゲージ・3択・くずれ・組み上げ・完成は進行役の知らせで進める
+  const R = ctx.R, G = ctx.puppet;
+  if (R.lesson) {
+    if (R.lesson.waves) {
+      if (!ctx.hold.vec().m) return;
+      const waves=R.lesson.waves;
+      R.lesson.waves=null;
+      for (const [side,n] of waves) wave(side,n);
+    }
+    if (R.phase==='warn' && R.lesson.choice) return;
+  }
+  R.t += dt;   // G：ペアの 写しの 側。ゲージ・3択・くずれ・組み上げ・完成は進行役の知らせで進める
   if (R.phase === 'hunt') { if (G || returning()) return; R.gauge = Math.min(1, R.gauge + dt / TUNE.gaugeSec); if (R.gauge >= 1) startWarn(); }
   else if (R.phase === 'boss') {   // ボスを たおすまで すすまない（時間では ロールしない）
     if (G) return;
