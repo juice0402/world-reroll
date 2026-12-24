@@ -23,12 +23,14 @@ try() {   # try <名前> <1回目の 秒> <2回目の 秒> <コマンド…>
 }
 done_note() { [ $((SECONDS - START)) -ge 60 ] && echo "::notice title=用意が おそかった::${NOTE}合わせて $((SECONDS - START))秒"; return 0; }
 
+parts() { try "点検の 部品（pip）" 90 150 pip install -q playwright pillow numpy; }
 if [ "${1:-}" = pip ]; then
-  try "点検の 部品（pip）" 90 150 pip install -q playwright pillow numpy || exit 1
+  parts || exit 1
   v=$(python -m playwright --version 2>/dev/null | tr -cd '0-9.')
   [ -n "${GITHUB_OUTPUT:-}" ] && echo "pw=$v" >> "$GITHUB_OUTPUT"
   echo "playwright $v"; done_note; exit 0
 fi
+python -c "import playwright, PIL, numpy" 2>/dev/null || parts || exit 1   # pip の 段を 通らずに 呼ばれても 動く（古い check.yml から 呼ばれた とき）
 # ブラウザの 本体（キャッシュに あれば すぐ 終わる）と、ブラウザが 使う 部品（apt）を 分ける＝どちらが おそいか 分かる
 try "ブラウザ（Chromium と WebKit）" 120 180 python -m playwright install chromium webkit || exit 1
 try "ブラウザの 部品（apt）" 150 210 python -m playwright install-deps chromium webkit || exit 1
