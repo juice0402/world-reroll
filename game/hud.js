@@ -1,3 +1,5 @@
+import { clearLesson, teachSpecial } from './tutorial.js';
+import { special } from './combat.js';
 import { updateNames } from './rare.js';
 import { mountMarks, hideMarks, updateMarks } from './partyMark.js';
 import { returning } from './returning.js';
@@ -17,7 +19,7 @@ const U = WORDS.ui;
 
 const $ = id => document.getElementById(id);
 const v3 = new T.Vector3(), hex = c => '#' + c.toString(16).padStart(6, '0');
-let noteT = 0, tipT = 0, cache = {}, hadPortal = false, spTold = false;
+let noteT = 0, cache = {}, hadPortal = false;
 const set = (el, k, v) => { if (cache[k] !== v) { cache[k] = v; el.textContent = v; } };
 
 export function mountHud(onAgain) {
@@ -33,8 +35,8 @@ export function mountHud(onAgain) {
 let lastLoot = '', count = 0;
 // 拠点では戦闘の時計が止まる。前の冒険の通知や拾得数を次の出撃・試し斬りに持ち越さない。
 export function clearRunNotices() {
-  clearSigns(); clearEscape(); hideMarks();
-  noteT = tipT = count = 0; lastLoot = ''; hadPortal = false;
+  clearLesson(); clearSigns(); clearEscape(); hideMarks();
+  noteT = count = 0; lastLoot = ''; hadPortal = false;
   const n = $('note'); n.classList.remove('on'); n.textContent = '';
   const t = $('tip'); t.hidden = true; t.textContent = ''; t.classList.remove('off', 'low');
 }
@@ -50,7 +52,10 @@ export function note(text, icon, amount = 1) {
   n.appendChild(document.createTextNode(text)); n.classList.add('on'); noteT = 2.6;
 }
 
-export function tip(text, sec = 6) { const t = $('tip'); t.textContent = text; t.hidden = false; tipT = sec; }
+export function tip(text) {
+  if (!ctx.R?.lesson?.waves) return;
+  const t=$('tip'); t.textContent=text; t.hidden=false;
+}
 
 const hidden = (el,off) => { if(el.hidden!==off) el.hidden=off; };
 const scr = (x, y, z) => ctx.cam.project(v3.set(x, y, z));
@@ -86,10 +91,12 @@ export function updHud(dt) {
   guide(w, h, P); $('stick').classList.toggle('off', P.down || R.phase === 'warn');
   // めずらしい 素材の 1行・はじめの ヒント
   if (noteT > 0 && (noteT -= dt) <= 0) $('note').classList.remove('on');
-  if (!returning() && !spTold && P.spT <= 0 && !P.down && R.phase === 'hunt') { spTold = true; tip(U.tipSp, 3); }   // はじめて 必殺技が 使える とき 1回
-  if (tipT > 0) { if (P.moving && tipT > 2 && !spTold) tipT = 2; if ((tipT -= dt) <= 0) $('tip').hidden = true; }
-  $('tip').classList.toggle('off', R.phase === 'warn');   // 3択の カードと かさねない
-  $('tip').classList.toggle('low', !bb.hidden);   // ボスの 名前と 体力が 出ている ときは その 下へ
+  if (R.lesson && !R.lesson.waves) {
+    hidden($('tip'),true);
+    if (R.lesson.special && P.spT<=0 && !P.spW && !P.down && R.phase==='hunt') {
+      teachSpecial(R,()=>scr(P.pos.x,.5,P.pos.z),special);
+    }
+  }
   updateMarks(w,h,scr,R.phase==='warn',returning());
   portalArrow(w, h, P);
   // たおれた あとは 冒険の あとの 画面（main.js の endRun）
