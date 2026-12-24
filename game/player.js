@@ -115,7 +115,7 @@ export function updPlayer(dt) {
   const want = P.aimT < .35 ? P.aim : v.m ? Math.atan2(mx, mz) : P.face, f0 = P.face;
   P.face = turn(P.face, want, Math.min(1, dt * 16)); P.g.rotation.y = P.face;
   P.turnV = dt > 0 ? turn(0, P.face - f0, 1) / dt : 0;   // 向きの 変わる 速さ（マフラーと 体の 慣性だけ・向きは おくらせない）
-  P.swing = Math.max(0, P.swing - dt * (ctx.B.W.quake ? 3 : 5));   // ハンマーは 余韻が 長い
+  if ((P.swHold = Math.max(0, (P.swHold || 0) - dt)) <= 0) P.swing = Math.max(0, P.swing - dt * (ctx.B.W.quake ? 3 : 5));   // ハンマーは 余韻が 長い・当てた しゅんかんは ふりぬきを 少し 止める（hitFeel.js）
   P.guardT = Math.max(0, P.guardT - dt); P.spR += dt;
   P.g.visible = P.iT <= 0 || P.galeT > 0 || Math.floor(P.iT * 20) % 2 === 0;
   // バリア（うすい 泡）

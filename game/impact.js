@@ -3,6 +3,8 @@ import { T } from '../engine/core.js';
 import { ctx } from './state.js';
 import { IMPACT as I, RHYTHM as H } from './data/tune.js';
 import { sfx } from './sound.js';
+import { feel, updFeel, clearFeel } from './hitFeel.js';
+import { updNums, clearNums } from './dmgNum.js';
 
 const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const quiet = () => ctx.lite || reduce?.matches;
@@ -10,6 +12,7 @@ const pool = [], point = new T.Vector3();
 let heavy=false;
 let badge, chain, last, finisher, wonAt, pitch, beat, wait, freeze, strike, kills;
 export function clearImpact() {
+  clearFeel(); clearNums();
   for (const fx of pool) fx.canvas.hidden = true;
   if (badge) badge.canvas.hidden = true;
   heavy=false;
@@ -46,7 +49,8 @@ function slot(rank) {
   return low.rank <= rank ? low : null;
 }
 
-export function impact(e, o, crit, killed) {
+export function impact(e, o, crit, killed, dmg) {
+  if (ctx.mode === 'battle') feel(e, o, crit, killed, dmg);   // 3D の 手ごたえ（止まり・火花・のこる かけら・数字）は hitFeel.js
   if (ctx.mode !== 'battle' || e.d.loot || ctx.P.down) return;
   const boss = killed && e.d.boss;
   if (killed) {
@@ -170,6 +174,7 @@ function drawBadge() {
 
 // 同じこまの多段攻撃は最も強い1音に集約。連続撃破の節目だけ音程を上げる。
 export function updateImpact(dt) {
+  updFeel(dt); updNums(dt);
   beat -= dt; wait -= dt; freeze = Math.max(0,freeze-dt);
   if (kills) {
     const level = I.steps.filter(n => chain>=n).length;

@@ -11,9 +11,9 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| Claude | 当たった 手ごたえ（敵が 一瞬 止まって つぶれる・火花・のこる ボクセル・ダメージの 数字。見た目だけ・戦闘の 時計と 計算は さわらない） | game/{hitFeel,dmgNum,impact,bits,warm}.js・game/data/feel.js・enemies.js の 描く 1行・player.js の 1行・proc.js の 1行・roll.js の 1行・basepages.js と words.js（設定の 1行）・tools/feelCheck.py | claude/hit-feel | 12/24 10:40 |
 | GPT | 曲の再読込・帰還保存・空室の招待・複数指の投票・検査安定化 | game/{bgmStore,browser,saveFix,guideRecord,build,signs,net/link}.js・server/src/{room,logic}.js・server/test・tools/{release*,bgmCheck,pairAudit,pairQr}・docs/WORK.md | gpt/release-fixes・PR #165・受けわたし：#159 と #164 込み。帰還の容量不足で再起動後も素材7個・帰還1回、本体／図鑑の拒否と再試行を1000回確認。再読込時の音源Blob再読込を廃止し、競合画面で曲取得を停止。旧QR終了はサーバーと画面の両方を反映。実機で複数指・中断復帰を要確認 | 12/24 |
 | GPT | ダウン時の投票・相棒の顔・名札追従 | game/{partyMark,signs,rollLock,rareShow}.js・game/style.css・tools/downHud*・docs/WORK.md | gpt/down-hud・PR #158・受けわたし：両席のダウン投票・変更と名札207姿勢OK。帰還同時入場の試験は投票待ちが1回タイムアウト、単独再試験OK。iPad mini実機の端・持ち替えと再接続中の投票を確認してね | 12/23 |
-| Claude | はじめて 出る ときの 止まりを へらす（シェーダーを 出撃の ときに 先に 作る・帰還の 門を 作り直さない） | game/{warm,adventure,crownDeath,festivalAura,main}.js・tools/warmCheck.py・docs/{MAP,WORK,review/NOW}.md | claude/first-warm | 12/23 15:40 |
 | GPT | 初回の背景分割・初描画・見出し演出 | game/{backdrop,base3d,uiMotion,ground}.js・tools/{firstFrames,uiMotion}.py・docs/WORK.md | gpt/first-frames・PR #163・受けわたし：背景分割・地形索引・隠れた見出しを改善。WebKit横とChromiumで途中出撃・縦横変更・連打防止後の帰還、56面の形状一致を確認。実機で初回のホーム待機・即出撃・初帰還を確認 | 12/24 |
 | GPT | セーブ保護・ペア耐久・保存と位置補間の最適化 | game/{build,save*,guideRecord,browser,mate,net/smooth}.js・game/browser.css・tools/{save*,pair*}・docs/WORK.md | gpt/save-pair-check・PR #159・受けわたし：2画面の自動帰還・交代、保存再試行、仮想2時間の位置補間を確認。同一保存100回の追加書込0、変更前と15万フレームの位置・状態一致。iPad実機で長時間のペア移動とスリープ復帰を要確認 | 12/24 |
 | GPT | 初取得のアイコン停止対策と出撃から帰還の負荷測定 | game/{icons,adventure,backdrop}.js・game/icon*.js・assets/icons・tools/{iconFlow,bakeIcons,quickPlay,iconMenu}.py・docs/WORK.md | gpt/icon-flow・PR #156・受けわたし：初回選択→門→全回収で同期読出し0回。初戦のWebGL待ちをClaudeへ（下記） | 12/23 |
@@ -67,6 +67,23 @@
 持ち場は 固定の 分担では ない（12/16 しょーくん「今 手が 空いてる 所に 当ててるだけ・四角四面に 横割りしない」）。いま だれが どの ファイルを さわって いるかを 書くだけ。
 
 ## 受けわたし（次の人へ）
+
+### 12/24 Claude：当たった 手ごたえ（claude/hit-feel）
+- **きっかけ**：しょーくん 12/24「友達に 斬撃感とか ヒット感が 薄いと 言われる」「ヒットストップは 前、重さの 原因に なってる 可能性を 危惧して 消した・描写の 方法だけで 軽量を 維持しつつ 戻せるか」「火花・ボクセルが 弾けて 残る・ダメージの 数字も」「軽量を 維持したまま できる 限り」
+- **前からの 物（GPT の game/impact.js）は そのまま**：2D の 火花（小さな canvas 12枚まで）・連続撃破の 札・絵を 止める ヒットストップ（holdPicture）。**絵を 止める ほうは、歩いて いる 間は 動かない 作り**（main.js の `!ctx.P.moving`）＝ふだんは ほぼ 出て いなかった
+- **足した 物（見た目だけ・戦闘の 時計と 計算と 乱数は さわらない・通信 p21 の まま）**
+  - 敵ごとの ヒットストップ：当たった 敵を、その場に 一瞬 止めて 描いて から 本当の 位置へ 追いつかせる（計算の 上では もう はじかれて いる）＋つぶれて もどる＋小さな ふるえ。絵 ぜんたいは 止めないので、歩いて いても 出る・こま落ちには 見えない
+  - 自分の 武器：当てたら ふりぬきを 少し 止める（P.swHold・見た目の P.swing だけ）
+  - 火花：白い すじ 1本＋粒。前からの「かけら」の むれで 描く＝描く 回数は ふえない
+  - のこる ボクセル：たおした ときの かけらの うち 5こが 地面に 4.5秒 のこる・会心や 重い 当たりで 1こ。上限 140（軽い とき 50）・くずれた 側は いっしょに 落ちる・島の 外に 落ちたら のこらない
+  - 点検 tools/pairQr.py：使い終わった ページを 閉じる・待ち時間 30秒 → 60秒（6ページを 開いた ままだと、作業場の 2コアでは「ない 部屋」の 表示が 24〜26秒 かかり、main だけでも ときどき 30秒を こえて 落ちた。ゲームは 変えて いない）
+  - ダメージの 数字：DOM を 使わず 1回の 描画。同じ 敵への 数字は 0.2秒 まとめる・上限 36（軽い とき 14）・会心は 金。設定で 消せる。**動きは「まっすぐ 上」では なく、横へ ポロっと とび出して 山なりに 落ちる**（12/24 11:09 しょーくん）。字と 色を 書くのは 出た ときと 変わった ときだけ・毎こま 送るのは 位置だけ
+- **はかった こと（作業場の Chromium）**：1こまの 計算は あり 1.6ms・なし 1.6〜1.8ms（差は ぶれの 中）・描く 回数は ＋1（数字が 出て いる 間だけ）・出撃の あとの シェーダーは 0こ（warmCheck）。実機の 重さと、動いた ときの 手ざわりは まだ
+- **気を つける こと**
+  - かけらの 数は「混んで いる」（festivalBudget の load）に 入る。火花で かけらが ふえると、少し 早く「軽い ほう」に 切りかわる
+  - **bits.js の scatter は、混んで いる ときに 出す 数が へる ぶん Math.random を 使う 回数も へる**（前から）。同じ 乱数で 2回 回しても 同じ 戦いに ならない わけの 1つ（もう 1つは ctx.rnd の たねが 時刻）。点検で「同じ 戦い」を くらべるのは むずかしいので、feelCheck は 手ごたえを じかに 呼んで「敵と 自分の 数が 変わらない・Math.random 0回」を 見て いる
+  - 敵に 書く 欄は hx0・hz0・hT・hA・hD・hJ・hV・hQ・hL・fx・fz・fs・fq・num だけ。ここに 戦いの 数を 足さない
+  - 界主（foeRig）と 宝箱は、止まりと つぶれを かけて いない（火花と 数字だけ）
 
 ### 12/23 Claude：はじめて 出る ときの 止まり（claude/first-warm）
 - **はかった こと（作業場の Chromium・ソフト描画。数は シェーダーを 作った 回数＝端末に よらない。かかる 秒は 実機で まだ）**
