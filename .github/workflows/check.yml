@@ -87,8 +87,16 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: server/package-lock.json }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
+      - id: pw
+        name: 点検の 部品（pip）
+        timeout-minutes: 6
+        run: bash tools/ci/setup.sh pip
+      - uses: actions/cache@v4   # ブラウザの 本体は 版ごとに とって おく（取りに 行く 先が おそい 回の 手当て）
+        timeout-minutes: 3
+        continue-on-error: true
+        with: { path: ~/.cache/ms-playwright, key: "pw-${{ runner.os }}-${{ steps.pw.outputs.pw }}" }
       - name: ブラウザ（Chromium と WebKit）と 日本語の 字
-        timeout-minutes: 18
+        timeout-minutes: 15
         run: bash tools/ci/setup.sh
       - name: 部屋サーバーの 部品
         run: cd server && npm ci --no-audit --no-fund
@@ -110,8 +118,16 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: server/package-lock.json }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
+      - id: pw
+        name: 点検の 部品（pip）
+        timeout-minutes: 6
+        run: bash tools/ci/setup.sh pip
+      - uses: actions/cache@v4   # ブラウザの 本体は 版ごとに とって おく（取りに 行く 先が おそい 回の 手当て）
+        timeout-minutes: 3
+        continue-on-error: true
+        with: { path: ~/.cache/ms-playwright, key: "pw-${{ runner.os }}-${{ steps.pw.outputs.pw }}" }
       - name: ブラウザ（Chromium と WebKit）と 日本語の 字
-        timeout-minutes: 18
+        timeout-minutes: 15
         run: bash tools/ci/setup.sh
       - name: 部屋サーバーの 部品
         run: cd server && npm ci --no-audit --no-fund
