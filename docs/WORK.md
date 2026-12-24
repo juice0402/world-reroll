@@ -24,6 +24,7 @@
 
 ### 持ち場：Claude
 （Claude の 行は この 下に 足す）
+- 12/24 16:05 軽量化の 見直し（はかる 道具 tools/cpuTop.py を 足す・ゲームは さわらない）｜tools/cpuTop.py・docs/MAP.md｜claude/feel-light
 
 ### 持ち場：GPT
 （GPT の 行は この 下に 足す）
