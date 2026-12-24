@@ -18,3 +18,17 @@ export function createShadowTurn(renderer, always) {
     renderer.shadowMap.needsUpdate = fresh;
   };
 }
+
+// 拠点（ホーム・お店・装備）は、止まって 見て いる 間は V.baseFps こま/秒だけ 描く（12/24：何も して いなくても 毎秒 60回 描いて いた＝熱と 電池）。
+// 画面を さわった・場面や 姿が 変わった あと V.baseBusy 秒と、宝箱の 演出（reward）の 間は 毎こま 描く。?scene= の 撮影は いつも 毎こま。V.baseFps を 0 に すると 前と 同じ
+// 返す 数：描く こまなら たまった 秒・とばす こまなら -1
+export function createBaseTurn(always) {
+  let acc = 0, was = '', busy = 0;
+  addEventListener('pointerdown', () => { busy = V.baseBusy; }, { passive: true, capture: true });
+  return (dt, key, full) => {
+    if (key !== was) { was = key; busy = V.baseBusy; }
+    acc += dt; busy -= dt;
+    if (!always && !full && V.baseFps > 0 && busy <= 0 && acc < 1 / V.baseFps - .004) return -1;
+    const d = Math.min(.05, acc); acc = 0; return d;
+  };
+}

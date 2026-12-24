@@ -20,6 +20,7 @@ export const ATELIER = new Proxy({}, { get: (_, k) => !!(SHOP_LOOK[k] && SHOP_LO
 const TAB_GY = { weapon: GY.sword, armor: GY.shield, acc: GY.plus, custom: GY.gear, skill: GY.tree, special: GY.burst };   // タブの しるし
 const FX = { pend: null, at: 0, from: 0, t: 0, shine: -9, turn: 0, held: null, pid: null, cur: '' };
 export const forging = () => !!FX.pend;
+export const forgeShow = () => !!FX.pend || FX.t - FX.shine < 1.2;   // 鍛える 演出と 仕上がりの 光の 間（拠点の 描く 回数を へらさない＝thrift.js）
 // 次の描画まで待つと、すでに別の店に入り直していることがある。
 export function leaveAtelier() {
   FX.pend = FX.held = FX.pid = null;

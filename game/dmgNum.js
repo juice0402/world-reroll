@@ -123,8 +123,8 @@ export function updNums(dt) {
       pos[o + 9] = cx - ax + bx; pos[o + 10] = cy - ay + by; pos[o + 11] = cz - az + bz;
     }
   }
-  const geo = mesh.geometry;
-  geo.attributes.position.needsUpdate = true;   // 消えた 数字の 板を たたんだ ぶんも ここで 送る
+  const geo = mesh.geometry, at = geo.attributes.position;
+  at.clearUpdateRanges(); at.addUpdateRange(0, top * MAXG * 12); at.needsUpdate = true;   // 使って いる わくの ぶんだけ 送る（消えた 数字の 板を たたんだ ぶんも ここで）
   geo.setDrawRange(0, top * MAXG * 6); mesh.visible = true;
 }
 export function clearNums() { while (count) drop(count - 1); top = 0; if (mesh) { mesh.visible = false; mesh.geometry.setDrawRange(0, 0); } }
