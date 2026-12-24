@@ -24,7 +24,6 @@
 
 ### 持ち場：Claude
 （Claude の 行は この 下に 足す）
-- 12/24 16:50 マージの 係の 直し（印が ついた ときに 起きない＝pull_request_target が 動き出す 前に 止まる）｜.github/workflows/merge.yml・mark.yml・docs/MAP.md｜claude/mark-ping
 
 ### 持ち場：GPT
 （GPT の 行は この 下に 足す）
