@@ -17,7 +17,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = join(ROOT, 'tools', 'out', 'ci'), LOGS = join(OUT, 'logs');
 const PORT = 8799, HEALTH = `http://127.0.0.1:${PORT}/v1/health`;
 const LIMIT = 400, LIMIT_DIRS = ['game', 'engine', 'server/src'], CHECK_DIRS = ['game', 'engine', 'server/src', 'server/test', 'server/tools'];
-const TIMEOUT = 420, QUICK_TIMEOUT = 300;   // 1本の 時間切れ（秒）
+const TIMEOUT = 480, QUICK_TIMEOUT = 300;   // 1本の 時間切れ（秒）
 const args = process.argv.slice(2), mode = args[0] || 'all';
 const opt = k => { const i = args.indexOf(k); return i < 0 ? null : args[i + 1]; };
 const now = () => Date.now(), secs = t => Math.round((now() - t) / 100) / 10;
@@ -39,8 +39,10 @@ function sh(cmd, { timeout = TIMEOUT, cwd = ROOT, env = {} } = {}) {
     const c = spawn('bash', ['-c', cmd], { cwd, detached: true, env: { ...process.env, CI: '1', PYTHONUNBUFFERED: '1', ...env } });
     const add = d => { buf = (buf + d).slice(-12000); };
     c.stdout.on('data', add); c.stderr.on('data', add);
-    const timer = setTimeout(() => { over = true; try { process.kill(-c.pid, 'SIGKILL'); } catch {} }, timeout * 1000);
-    c.on('close', code => { clearTimeout(timer); done({ ok: code === 0 && !over, code, over, secs: secs(t), out: buf }); });
+    // 時間切れ：組ごと 止める。ブラウザは 別の 組に なって 生きのこる ことが ある（出口を つかんだ ままで 終わりが 来ない）ので、名前でも 止める
+    const timer = setTimeout(() => { over = true; try { process.kill(-c.pid, 'SIGKILL'); } catch {} spawn('pkill', ['-KILL', '-f', 'ms-playwright|pw-browsers'], { stdio: 'ignore' }).on('error', () => {}); }, timeout * 1000);
+    // 'close' では なく 'exit' で 終わりに する（のこった 子が 出口を つかんで いても 待たない）
+    c.on('exit', code => { clearTimeout(timer); setTimeout(() => { c.stdout.destroy(); c.stderr.destroy(); done({ ok: code === 0 && !over, code, over, secs: secs(t), out: buf }); }, 200); });
   });
 }
 

@@ -131,6 +131,7 @@ def run(browser, url):
     print('安全到達・ダウン・復帰直後・同期中・崩壊後 OK', flush=True)
     for w,h in [(320,568),(360,800),(375,812),(390,844),(430,932),(768,1024),(844,390)]:
         page.set_viewport_size({'width':w,'height':h})
+        page.wait_for_timeout(300)   # 画面の 大きさが 変わった あとの 置き直しを 待つ（速い 機械で、札が 前の 大きさの 位置の ままで 落ちた・12/24 自動の 点検）
         page.evaluate('testEscape.layout()')
     assert not errors, errors
     print('7画面・3桁ロールと時計・HP・矢印の向き OK')
