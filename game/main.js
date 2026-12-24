@@ -201,7 +201,7 @@ function layout() {
 // 今回 じっさいに すすんだ ロール数で 救済枠（data/bosses.js の rescueSlots）→ 冒険の あとの 画面で えらぶ（SAVE.pend）。拠点に ある 物は へらさない
 // スキルポイント：たおした 数＋ボスと 中ボスの 加点（どちらの おわりでも）
 function finishRun(kind = 'lost') {
-  if (runDone) return; runDone = true; clearRevive(); endMate();
+  if (runDone) return; runDone = true; ctx.onRunEnd?.(kind); clearRevive(); endMate();   // onRunEnd＝ハート（hearts.js）
   const ok = kind === 'ok', R = ctx.R, went = R.roll - R.start, slots = ok ? 0 : rescueSlots(went), bag = Object.assign({}, ctx.bag);
   let got = 0; if (ok) for (const k in bag) { SAVE.mats[k] = (SAVE.mats[k] || 0) + bag[k]; got += bag[k]; }
   finishGuideRun(bag, ok, went);
