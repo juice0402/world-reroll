@@ -107,3 +107,4 @@ skip tools/comboLoad.mjs
 skip tools/foeFaces.mjs
 skip tools/pairAudit.mjs
 65 python3 tools/releaseInput.py
+40 python3 tools/heartPage.py

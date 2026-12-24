@@ -11,6 +11,10 @@ import { U, UI, $, esc, render, toast, nav } from './base.js';
 import { qrSvg } from './qr.js';
 import { note } from './hud.js';
 import { mountPress, later } from './pressGuard.js';
+import { HEART } from './data/heart.js';
+import { fill } from './data/words.js';
+import { clock } from './heartCalc.js';
+import { heartsOn, heartsNow, heartWait, heartFell, heartWatch, adCan, adReady, heartAd } from './hearts.js';
 
 const myLook = () => ({ gear: SAVE.gear, body: SAVE.body, title: equipped() || '' });
 const ERR = () => ({ none: U.pErrNone, full: U.pErrFull, ver: U.pErrVer, net: U.pErrNet, key: U.pErrNet, moved: U.pErrMoved, many: U.pErrMany });
@@ -28,9 +32,10 @@ function joinInvite() {
   try { const q = new URLSearchParams(location.search); q.delete('room'); const rest = q.toString(); history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '')); } catch (_) { }   // 読み直しで 入り直さない
   if (link.s.code) return;   // もう どこかの 部屋に いる
   if (UI.page !== 'pair') nav('pair');
+  if (heartsNow() <= 0) { toast(U.hZero); sfx('hurt'); return; }   // ハートが ない（招待は 流す・ページの 上に 回復までの 時間）
   link.join(code, myLook());
 }
-const waiting = () => link.s.you >= 0 && ctx.mode === 'base' && !$('base').hidden && UI.page === 'pair' && !SAVE.pend;   // 出撃を 受けられる
+const waiting = () => link.s.you >= 0 && ctx.mode === 'base' && !$('base').hidden && UI.page === 'pair' && !SAVE.pend && heartsNow() > 0;   // 出撃を 受けられる（ハートが 0 の 間は 受けない）
 
 // 拠点では部屋を維持するだけ。待合に戻るまで出撃の準備完了は送らない。
 export function roomStatus() {
@@ -54,6 +59,26 @@ function tidyCode(e) {
 }
 if (typeof document !== 'undefined') for (const ev of ['input', 'compositionend']) document.addEventListener(ev, tidyCode);
 
+// ハートの 帯（ペアの ページの 上・hearts.js）：数・次の 1こまで・アプリだけ「動画で 全回復」。0 の ときは わけを ひとこと
+const HSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6C5.6 15.7 3 12.5 3 9c0-2.7 2.1-4.8 4.7-4.8 1.7 0 3.3.9 4.3 2.5 1-1.6 2.6-2.5 4.3-2.5C18.9 4.2 21 6.3 21 9c0 3.5-2.6 6.7-9 11.6z"/></svg>';
+function heartBar() {
+  if (!heartsOn()) return '';
+  const n = heartsNow(), m = HEART.max;
+  return `<div class="card hbar${n ? '' : ' zero'}" id="hbar" data-n="${n}" role="status" aria-label="${fill(U.hHave, { n, m })}">
+    <span class="hrow">${Array.from({ length: m }, (_, i) => `<i${i < n ? ' class="on"' : ''}>${HSVG}</i>`).join('')}</span>
+    <span class="nt"><b>${n ? U.hT : U.hZero}</b><small id="hnext">${n >= m ? U.hFull : fill(U.hNext, { t: clock(heartWait()) })}</small></span>
+    ${adCan() && n < m ? `<button type="button" class="gold had${adReady() ? '' : ' off'}" data-a="pairAd">${U.hAd}</button>` : ''}</div>`;
+}
+// 0.3秒ごと：のこりの 時間だけ 書きかえる・数が 変わったら 描き直す・へった 知らせは 拠点が 見えてから 1回
+function heartTick() {
+  if (ctx.mode !== 'base' || $('base').hidden) return;
+  if (heartFell()) toast(fill(U.hLost, { n: heartsNow() }));
+  const bar = $('hbar'), n = heartsNow();
+  if (!bar) return;
+  if (String(n) !== bar.dataset.n) return later(redraw);
+  const t = $('hnext'); if (t && n < HEART.max) t.textContent = fill(U.hNext, { t: clock(heartWait()) });
+}
+
 // 部屋の 知らせで 描き直す：押して いる 間は 待つ（pressGuard.js）・入力中の コードと カーソルは のこす
 function redraw() {
   if (UI.page !== 'pair' || $('base').hidden) return;
@@ -67,7 +92,7 @@ function redraw() {
 
 // main.js から 1回：出撃の しかた（startRun）を もらい、部屋の 知らせを 受ける
 export function mountPair(startRun) {
-  go = startRun; mountPress($('base'));
+  go = startRun; mountPress($('base')); heartWatch(() => later(redraw));
   link.onChange = s => {
     const mate = !!(link.mate() && link.mate().on);
     if (s.code && s.on && mate !== hadMate && ctx.mode === 'base') { if (UI.page!=='pair') toast(mate ? U.pMateIn : U.pMateOut); sfx(mate ? 'equip' : 'back'); }
@@ -91,6 +116,7 @@ export function mountPair(startRun) {
   let last;
   setInterval(() => {
     if (invite) joinInvite();
+    heartTick();
     const here=waiting();
     if (here && link.s.on) {
       // 待機中は見た目の値だけ比較。変更を送った後は部屋の通知で1回だけ描き直す。
@@ -109,22 +135,22 @@ export function mountPair(startRun) {
 export function pairPage() {
   const s = link.s, st = allowed(UI.start, SAVE.unlock) ? UI.start : 0;
   if (!s.code || s.you < 0) {   // まだ 部屋に いない
-    const busy = s.busy;
-    return `<div id="st3d" data-m="pen" class="gost"></div><div class="pnl pair">
+    const zero = heartsNow() <= 0, busy = s.busy || zero;
+    return `<div id="st3d" data-m="pen" class="gost"></div><div class="pnl pair">${heartBar()}
       ${s.err ? `<p class="perr" role="alert">${esc(ERR()[s.err] || U.pErrNet)}</p>` : ''}
       <button type="button" class="card mode${busy ? ' off' : ''}" data-a="pairMake"><span class="mi">${GY.users}</span><span class="nt"><b>${U.pMake}</b><small>${U.pMakeSub}</small></span>${GY.next}</button>
       <div class="card pjoin"><label class="nt" for="pcode"><b>${U.pJoin}</b><small>${U.pJoinSub}</small></label>
         <input id="pcode" class="pcode" inputmode="email" lang="en" enterkeyhint="go" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="5" placeholder="ABCDE" aria-label="${U.pCode}">
         <button type="button" class="gold pin${busy ? ' off' : ''}" data-a="pairJoin">${U.pEnter}</button></div>
-      <p class="pnote">${busy ? U.pLinking : U.pTip}</p></div>`;
+      <p class="pnote">${zero ? U.hSolo : busy ? U.pLinking : U.pTip}</p></div>`;
   }
-  const mate = link.mate(), host = link.isHost(), both = s.on && mate && mate.on, busy = s.phase === 'run' || (mate && !mate.ready), ready = both && !busy;
+  const mate = link.mate(), host = link.isHost(), both = s.on && mate && mate.on, busy = s.phase === 'run' || (mate && !mate.ready), ready = both && !busy && heartsNow() > 0;
   const seat = (who, title, isHost) => {
     const name=titleName(title);
     return `<span class="pseat${s.on?' on':''}">${name?`<strong>${esc(name)}</strong>`:''}<b>${who}${isHost?` · ${U.pHost}`:''}</b></span>`;
   };
   return `<div id="st3d" data-m="pen" data-room="${esc(s.code)}" class="gost reunion">${seat(U.pYou,equipped(),host)}${both?seat(U.pMate,mate.look?.title,!host):''}</div>
-    <div class="pnl pair visit">
+    <div class="pnl pair visit">${heartBar()}
     <div class="arrival${both?' together':''}" role="status"><i></i>${!s.on?U.pRe:both?'合流したよ！':mate?'相手の再接続を待っています':'仲間を待っています'}<em>${both?2:1} / 2</em></div>
     <div class="card proom">
       <div><small>${U.pCode}</small><b class="pbig" aria-label="${[...s.code].join(' ')}">${esc(s.code)}</b>
@@ -138,7 +164,12 @@ export function pairPage() {
 // base.js の タップから（data-a が pair… の もの）
 export function pairTap(a) {
   const s = link.s;
-  if (a === 'pairMake') { if (!s.busy) { sfx('tap'); link.create(myLook()); } }
+  if (a === 'pairAd') {   // 動画で 全回復（アプリだけ・出せない ときは ひとこと＝待てば 回復する）
+    if (!adReady()) { toast(U.hAdNo); sfx('hurt'); return; }
+    sfx('tap'); heartAd().then(r => { if (r === 'rewarded') { toast(U.hAdOk); sfx('equip'); } else if (r === 'unavailable') toast(U.hAdNo); });
+  }
+  else if (a !== 'pairLeave' && heartsNow() <= 0) { toast(U.hZero); sfx('hurt'); }   // ハートが ない 間は 作れない・入れない・出撃できない
+  else if (a === 'pairMake') { if (!s.busy) { sfx('tap'); link.create(myLook()); } }
   else if (a === 'pairJoin') {
     const code = codeText($('pcode')?.value);
     if (s.busy) return;
