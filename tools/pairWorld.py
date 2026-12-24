@@ -1,12 +1,12 @@
 """ペアの 世界と 敵（#106）：2つの 画面で 出撃 → 同じ 敵・人数の 補正・ダメージ・たおした・状態・敵の 攻撃と 弾・3択の 投票・くずれる・そろえ直し・ボス・引きつぎ（切れた／終えた）。
 先に 手元の サーバーを 動かす：cd server && npm i && npm run public && npm run dev
-  python3 tools/pairWorld.py [http://127.0.0.1:8799]"""
+  python3 tools/pairWorld.py [http://127.0.0.1:8799] [--webkit] [--light]"""
 from pairNav import to_pair
 import sys
 from playwright.sync_api import sync_playwright
 from shot import OUT
 
-BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8799'
+BASE = next((x for x in sys.argv[1:] if x.startswith('http')), 'http://127.0.0.1:8799')
 ALIVE = "window.__ctx.foesList.filter(e=>e.hp>0&&!e.fall&&e.id)"
 IDS = f"()=>{ALIVE}.map(e=>e.id).sort((a,b)=>a-b).join()"
 
@@ -18,6 +18,7 @@ def open_page(br, errors, tag):
     page = cx.new_page(); page.set_default_timeout(60000)
     page.on('pageerror', lambda e: errors.append(tag + ': ' + str(e)))
     page.goto(BASE + '/?dev=1&net=1'); page.wait_for_function('window.__boot'); page.wait_for_timeout(600)
+    if '--light' in sys.argv: page.evaluate('__ctx.stage.renderer.setPixelRatio(.35)')
     to_pair(page)
     return page
 
@@ -55,13 +56,15 @@ def start(br, errors):
     return a, b
 
 with sync_playwright() as p:
-    br = p.chromium.launch(); errors = []
+    br = p.webkit.launch(executable_path=p.webkit.executable_path) if '--webkit' in sys.argv else p.chromium.launch()
+    errors = []
     try:
         a, b = start(br, errors); AB = (a, b)
 
         print('  1 役わり', flush=True)
         # 1 役わり：ホストが 計算・ゲストは 写し。同じ 敵（番号・場所・HP）・2人ぶんの HP
-        assert a.evaluate("!window.__ctx.puppet") and b.evaluate("!!window.__ctx.puppet")
+        roles=[pg.evaluate("!!window.__ctx.puppet") for pg in AB]
+        assert roles==[False,True],(roles,[pg.evaluate(DUMP) for pg in AB])
         ids = same_ids(a, b, AB, 'はじめ'); n0 = len(ids.split(','))
         assert n0 >= 8, n0
         assert a.evaluate("window.__ctx.crowd") == 1.6
