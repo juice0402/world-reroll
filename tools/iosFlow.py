@@ -45,7 +45,10 @@ def test(pg,url):
       point('pointerdown');if(!c.hold.vec().m)return false;
       point('lostpointercapture');if(c.hold.vec().m)return false;
       point('pointerdown');window.dispatchEvent(new Event('pagehide'));
-      return c.paused&&!c.hold.vec().m;
+      // 裏に回る直前のタップが遅れて届いても復帰前に解除しない。
+      if(!c.paused || c.hold.vec().m)return false;
+      pGo.click();
+      return c.paused;
     }""")
     t=js('__ctx.t')
     js("window.dispatchEvent(new Event('pageshow'))")
