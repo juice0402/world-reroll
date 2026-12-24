@@ -6,7 +6,8 @@
 //   node tools/ci/run.mjs screen --shard 2/6    6組に 分けた 2組目だけ（Actions が 使う）
 //   node tools/ci/run.mjs screen --only pairQr  コマンドに pairQr を ふくむ 行だけ
 //   node tools/ci/run.mjs all                   quick → screen
-// 決まり：落ちたら 1回だけ 回し直す。2回 落ちたら 終わりの コード 1。記録は tools/out/ci/（<組>.json と logs/）
+//   node tools/ci/run.mjs screen --failed <dir> <dir> の 中の 結果（screen-*.json）で 落ちた 物だけを 1回ずつ（Actions が 別の 機械で 回し直す）
+// 決まり：落ちたら その場で 1回だけ 回し直す。2回 落ちたら 終わりの コード 1（Actions では、2回 落ちた 物だけ 別の 機械で もう 1回）。記録は tools/out/ci/（<組>.json と logs/）
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, appendFileSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -53,7 +54,7 @@ async function attempt(item, o) {
     for (const l of r.out.split('\n')) if (/^::(notice|warning) /.test(l)) console.log(l);   // 道具が 出した 注記は その まま 通す
     if (r.ok) break;
   }
-  const last = runs.at(-1), res = { name: item.name, ok: last.ok, tries: runs.length, secs: Math.round(runs.reduce((a, r) => a + r.secs, 0) * 10) / 10, over: !!last.over, tail: last.ok ? '' : tail(last.out) };
+  const last = runs.at(-1), res = { name: item.name, ok: last.ok, tries: runs.length, secs: Math.round(runs.reduce((a, r) => a + r.secs, 0) * 10) / 10, over: !!last.over, tail: last.ok ? '' : tail(last.out), first: runs.length > 1 ? tail(runs[0].out) : '' };
   console.log(`${res.ok ? (res.tries > 1 ? '△ 回し直しで OK' : '○') : '× 落ちた'}  ${res.secs}秒  ${item.name}`);
   if (!res.ok) console.log(res.tail.split('\n').map(l => '    ' + l).join('\n'));
   return res;
@@ -112,8 +113,13 @@ async function server() {
   for (let i = 0; i < 90; i++) { if (await alive()) { console.log(`部屋サーバーを 立てた（${PORT}）`); return stop; } await new Promise(r => setTimeout(r, 1000)); }
   stop(); throw new Error('部屋サーバーが 立たない（90秒）\n' + tail(readFileSync(log, 'utf8')));
 }
+function failed(dir, out = new Set()) {   // 結果の フォルダから、落ちた 物の 名前を 集める
+  for (const n of readdirSync(dir)) { const p = join(dir, n); if (statSync(p).isDirectory()) failed(p, out); else if (/^screen.*\.json$/.test(n)) for (const x of JSON.parse(readFileSync(p, 'utf8')).items) if (!x.ok) out.add(x.name); }
+  return out;
+}
 function pick(items) {
   const only = opt('--only'), sh = opt('--shard');
+  if (opt('--failed')) { const bad = failed(opt('--failed')); return items.filter(x => bad.has(x.name)).map(x => ({ ...x, once: true })); }
   if (only) items = items.filter(x => x.cmd.includes(only));
   if (!sh) return items;
   const [k, n] = sh.split('/').map(Number), bins = Array.from({ length: n }, () => ({ w: 0, items: [] }));
@@ -123,6 +129,7 @@ function pick(items) {
 async function screen() {
   const items = pick(readList().items);
   console.log(`画面と 部屋の 点検 ${items.length}本${opt('--shard') ? '（' + opt('--shard') + ' 組）' : ''}`);
+  if (!items.length) return [];
   const stop = await server();
   process.on('SIGINT', () => { stop(); process.exit(130); });
   try { return await pool(items, 1); } finally { stop(); }
@@ -131,7 +138,7 @@ async function screen() {
 // ── まとめ
 function save(group, items, t) {
   const bad = items.filter(x => !x.ok), again = items.filter(x => x.ok && x.tries > 1);
-  const file = group + (opt('--shard') ? '-' + opt('--shard').replace('/', 'of') : '');
+  const file = opt('--failed') ? 'again' : group + (opt('--shard') ? '-' + opt('--shard').replace('/', 'of') : '');
   writeFileSync(join(OUT, file + '.json'), JSON.stringify({ group, shard: opt('--shard'), secs: secs(t), items }, null, 1));
   const md = [`### ${group === 'quick' ? 'node・サーバー' : '画面と 部屋'}${opt('--shard') ? ' ' + opt('--shard') : ''}：${bad.length ? '× ' + bad.length + '本 落ちた' : '○ ぜんぶ OK'}（${items.length}本・${Math.round(secs(t))}秒）`, '',
     ...bad.map(x => `- × \`${x.name}\`（2回 落ちた${x.over ? '・時間切れ' : ''}）`), ...again.map(x => `- △ \`${x.name}\`（回し直しで OK）`), '',
@@ -140,7 +147,8 @@ function save(group, items, t) {
   if (process.env.GITHUB_ACTIONS) {   // Actions の 外からも API で 読める 形（注記）で、かかった 秒と 落ちた 物を のこす
     const esc = x => x.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
     console.log(`::notice title=${file} ${Math.round(secs(t))}秒::` + esc(items.map(x => `${x.ok ? (x.tries > 1 ? '△' : '○') : '×'} ${x.secs} ${x.name}`).join('\n')));
-    for (const x of bad.slice(0, 9)) console.log(`::error title=× ${x.name}::` + esc(x.tail.slice(-3000)));
+    for (const x of bad.slice(0, 6)) console.log(`::error title=× ${x.name}::` + esc(x.tail.slice(-3000)));
+    for (const x of again.slice(0, 4)) console.log(`::warning title=△ ${x.name}（1回目に 落ちた わけ）::` + esc(x.first.slice(-2000)));
   }
   console.log(`\n${group}：${items.length}本・OK ${items.length - bad.length}・回し直しで OK ${again.length}・落ちた ${bad.length}・${Math.round(secs(t))}秒`);
   return !bad.length;

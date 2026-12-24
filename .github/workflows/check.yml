@@ -1,6 +1,6 @@
 # 自動の 点検：PR ごとに「いまの main と 合わせた 形」で、node・サーバー・部屋・画面の 点検を 回す（code-rules の I・docs/WORK.md）
 # ・回す 物：tools/ci/run.mjs（quick＝文法・400行・先読み・tools/*.mjs・サーバーの 単体／screen＝tools/checks.txt を 8組に 分けて）
-# ・落ちたら 1回だけ 回し直す。2回 落ちたら PR に 理由の コメント（tools/ci/report.mjs）
+# ・落ちたら その場で 1回だけ 回し直す。2回 落ちた 物だけ、別の 機械で もう 1回（機械の 当たり外れで 落ちる 点検が ある ため）。それでも 落ちたら PR に 理由の コメント（tools/ci/report.mjs）
 # ・結果は PR の 先頭の コミットに 印（点検）。マージの 係（merge.yml）が これを 見る
 # ・この リポジトリの 枝からの PR だけ（外の 人の PR では 動かない）
 name: 点検
@@ -100,9 +100,36 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: "result-screen-${{ matrix.shard }}", path: tools/out/ci/, retention-days: 7 }
 
+  again:
+    name: 2回 落ちた 物を 別の 機械で
+    needs: [plan, screen]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.screen.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ needs.plan.outputs.merge }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: server/package-lock.json }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: ブラウザ（Chromium と WebKit）と 日本語の 字
+        run: |
+          pip install -q playwright pillow numpy
+          python -m playwright install --with-deps chromium webkit
+          sudo apt-get install -y -q fonts-noto-cjk >/dev/null
+      - name: 部屋サーバーの 部品
+        run: cd server && npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with: { pattern: result-screen-*, path: results }
+      - run: node tools/ci/run.mjs screen --failed results
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: result-again, path: tools/out/ci/, retention-days: 7 }
+
   report:
     name: まとめて 知らせる
-    needs: [plan, quick, screen]
+    needs: [plan, quick, screen, again]
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

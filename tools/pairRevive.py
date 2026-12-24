@@ -7,7 +7,7 @@
  10 相手が 帰還の 門に 入った → たおれて 待つ 人も いっしょに 帰還成功（どちらが 計算する 側でも）
 先に 手元の サーバーを 動かす：cd server && npm i && npm run public && npm run dev
   python3 tools/pairRevive.py [http://127.0.0.1:8799] [--webkit]"""
-from pairNav import to_pair
+from pairNav import to_pair, make_room, join_room, depart
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -54,11 +54,8 @@ def onto(pg, other):
 def start(br, errors):
     for cx in list(br.contexts): cx.close()   # 前の 段の 画面を 閉じる（開いた ままだと 重くて 押せなく なる）
     a, b = open_page(br, errors, 'A'), open_page(br, errors, 'B')
-    a.click('[data-a=pairMake]'); a.wait_for_selector('.pbig'); code = a.inner_text('.pbig').strip()
-    b.fill('#pcode', code.lower()); b.click('[data-a=pairJoin]'); b.wait_for_selector('.pbig')
-    a.wait_for_selector('[data-a=pairGo]:not(.off)'); a.click('[data-a=pairGo]')
+    code = make_room(a); join_room(b, code.lower()); depart(a, (a, b))   # 押し方は tools/pairNav.py（描き直しに 負けない 形）
     for pg in (a, b):
-        pg.wait_for_function("window.__ctx.mode==='battle'&&window.__ctx.pair")
         # 敵は 攻めて こない（こうげき 0・ふやさない）。たおれるのは 点検が たおした ときだけ
         pg.evaluate("()=>{const c=window.__ctx;c.stage.renderer.setPixelRatio(.35);c.paused=true;c.B.S.atk=0;c.B.S.magnet=-1.2;window.__tune.spawnPerSec=0;window.__tune.enemyDmg=0}")
     AB = (a, b)
