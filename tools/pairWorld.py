@@ -64,17 +64,37 @@ def disconnect_state(pg, label):
     except Exception as e:
         return f'{label} 診断失敗 {type(e).__name__}: {str(e)[:150]}'
 
-def disconnect(pg, other, stage):
-    if '--webkit' in sys.argv:
-        return cut(pg, other)  # WebKitのoffline設定だけではローカルのWebSocketが再接続する
-    pg.context.set_offline(True)
-    session = pg.evaluate("() => {const n = __link.session; __link.kick(); return n}")
+def disconnect(pg, other, stage, *, abrupt=False):
+    session = pg.evaluate("__link.session")
     try:
-        other.wait_for_function("!__link.mate()?.on", timeout=10000)
-    except PlaywrightTimeoutError as e:
+        if '--webkit' in sys.argv:
+            cut(pg, other)  # WebKitのoffline設定だけではローカルのWebSocketが再接続する
+        elif abrupt:
+            # 9：先に圏外にすると旧ソケットの切断通知まで止まる場合がある。
+            # 部屋の表示を待たず、本番の無受信判定で相方が計算を引き継げるか調べる。
+            pg.context.set_offline(True)
+            pg.evaluate("__link.kick()")
+        else:
+            # 7b：旧ソケットは実際に閉じ、kick直後の新しい接続だけ保留する。
+            pg.evaluate("""() => {
+              const WS = window.WebSocket;
+              try {
+                window.WebSocket = class { readyState = 0; close() {} };
+                __link.kick();
+              } finally { window.WebSocket = WS; }
+            }""")
+            other.wait_for_function("__link.s.on && __link.mate()?.on === false", timeout=10000)
+            pg.context.set_offline(True)
+        assert not pg.evaluate("__link.s.on"), '切断側が接続中'
+        if abrupt:
+            until((other,), other, "!__ctx.puppet", 'ゲストが引きつぐ', tries=60)
+            assert other.evaluate("__ctx.mode==='battle' && __link.s.on && __link.cur()>0 && __link.mate()?.run === __link.cur()"), '切断中に部屋を離脱'
+            assert not pg.evaluate("__link.s.on"), '引きつぎ前に再接続'
+            print(stage, '引きつぎ時の相手の接続表示', other.evaluate('__link.mate().on'), flush=True)
+    except (PlaywrightTimeoutError, AssertionError) as e:
         waiting = disconnect_state(other, '待機側')
         offline = disconnect_state(pg, '切断側')
-        raise AssertionError(f'disconnect {stage} 切断直前session={session}: {e}\n{waiting}\n{offline}') from None
+        raise AssertionError(f'disconnect {stage} 切断直前session={session}: {str(e).splitlines()[0]}\n{waiting}\n{offline}') from None
 
 def reconnect(pg, other):
     if '--webkit' in sys.argv:
@@ -234,8 +254,9 @@ with sync_playwright() as p:
         print('  9 引きつぎ', flush=True)
         # 9 引きつぎ（切れた）：ホストの つなぎが 切れて 何も 届かない → ゲストが 計算を 引きつぐ。ホストは もどって 来たら 写しに なり、同じ 敵・同じ 島に そろう
         net = b.evaluate("[...document.querySelectorAll('#app>div')].map(e=>e.textContent).filter(t=>t.includes('おくれ')).join()")
-        safe(AB); disconnect(a, b, '9 ホストA切断')
-        until((b,), b, "!window.__ctx.puppet", 'ゲストが 引きつぐ（切れた）', tries=60)
+        safe(AB)
+        assert b.evaluate('!!__ctx.puppet'), '切断前にゲストが計算側になった'
+        disconnect(a, b, '9 ホストA切断', abrupt=True)
         b.evaluate("window.__wave(0,4);window.__wave(1,4)"); step(AB, 6, 4)   # はなれて いる 間に 2人の 世界は ずれる
         reconnect(a,b)
         until(AB, a, "!!window.__ctx.puppet", 'もどった ホストは 写しに なる')
