@@ -13,6 +13,69 @@ const protectedKeys=new Set(), unreadable=new Set(), pending=new Map();
 let conflict, status, pair;
 // 戦闘前に一度だけ確保する使い捨ての余白。セーブ本体にも書き出しにも含めない。
 const reserve='world-reroll.reserve';
+// 既存の2キーはそのまま。予備は端末内だけ。帰還中は書きかけの組も区別する。
+const mainKey='world-reroll.save.v1', guideKey='world-reroll.guide.v1';
+const backup='world-reroll.backup.v1', journal='world-reroll.return.v1', damaged='world-reroll.damaged.v1';
+const get=k=>localStorage.getItem(k) ?? null;
+function discard(k,value) {
+  try { if (value!=null && get(k)===value) localStorage.removeItem(k); } catch { /* 次回に再確認 */ }
+}
+export function clearRecovery() {
+  for (const k of [journal,backup,damaged]) localStorage.removeItem(k);
+}
+function validCopy(main,guide) {
+  try {
+    const s=JSON.parse(main), g=JSON.parse(guide);
+    return s?.v===1 && obj(s.mats) && obj(s.own) && obj(s.gear) && obj(g?.foes) && obj(g.mats);
+  } catch { return false; }
+}
+function snapshot() {
+  const main=loaded.get(mainKey), guide=loaded.get(guideKey);
+  if (!main || !guide || protectedKeys.size || !validCopy(main,guide)) return;
+  try {
+    const text=JSON.stringify({main,guide});
+    if (get(backup)!==text && get(mainKey)===main && get(guideKey)===guide)
+      localStorage.setItem(backup,text);
+  } catch { /* 予備が作れなくても本体の保存は成功 */ }
+}
+function auxiliary(key) {
+  try { return get(key); } catch { return null; }
+}
+function parse(text) {
+  try { return JSON.parse(text); } catch { return undefined; }
+}
+// 起動時に本体を読む直前だけ実行。ほかのタブで進んだ記録や未知の版には触れない。
+function recover() {
+  const raw=auxiliary(journal), copy=auxiliary(backup);
+  if (!raw && !copy) return;
+  const main=get(mainKey), guide=get(guideKey);
+  const tx=parse(raw);
+  if (tx && main===tx.main && guide===tx.before && validCopy(main,tx.guide)) {
+    if (get(journal)===raw && get(mainKey)===main && get(guideKey)===guide) {
+      put(guideKey,tx.guide);
+      discard(journal,raw);
+    }
+    return;
+  }
+  if (tx && main===tx.main && guide===tx.guide) discard(journal,raw);
+  const b=parse(copy);
+  if (!b || !validCopy(b.main,b.guide)) return;
+  // 一方が一致し、もう一方が消失・JSON破損した場合だけ復旧。両方消去は意図的な初期化と区別できない。
+  const key=guide===b.guide ? mainKey : main===b.main ? guideKey : null;
+  if (!key) return;
+  const bad=key===mainKey ? main : guide;
+  if (bad!==null && parse(bad)!==undefined) return;
+  if (bad!==null) localStorage.setItem(damaged,JSON.stringify({key,bad}));
+  if (get(mainKey)===main && get(guideKey)===guide && get(backup)===copy)
+    put(key,key===mainKey ? b.main : b.guide);
+}
+// 予備の作成で容量不足を招いたときは本体を優先する。
+function beginReturn(main,guide) {
+  if (main===loaded.get(mainKey) || guide===loaded.get(guideKey)) return null;
+  const text=JSON.stringify({main,guide,before:loaded.get(guideKey)});
+  try { localStorage.setItem(journal,text); return text; }
+  catch { return null; } // 空きがない端末でも従来の書き戻しは使える
+}
 export function prepareReturn(main) {
   if (!loaded.has(main) || protectedKeys.size || pending.size) return;
   try {
@@ -25,27 +88,33 @@ export function stageGuide(main,key,book,onSaved) {
   pending.delete(key); // 図鑑単独の再試行も次の本体保存にまとめる
   return true;
 }
-function put(key,text) {
-  try { localStorage.setItem(key,text); }
-  catch (e) {
-    if (e.name!=='QuotaExceededError' || localStorage.getItem(reserve)==null) throw e;
-    localStorage.removeItem(reserve);
-    localStorage.setItem(key,text);
+function put(key,text,tx=null) {
+  for (const extra of [reserve,backup,...(tx ? [journal] : []),null]) {
+    try { localStorage.setItem(key,text); return; }
+    catch (e) {
+      if (e.name!=='QuotaExceededError' || !extra) throw e;
+      if (extra===journal) discard(journal,tx);
+      else if (get(extra)!=null) localStorage.removeItem(extra);
+    }
   }
 }
 function writePair(key,text) {
   const old=loaded.get(key), guide=JSON.stringify(pair.book);
-  if (old!==text) put(key,text);
+  const tx=beginReturn(text,guide);
+  try { if (old!==text) put(key,text,tx); }
+  catch (err) { discard(journal,tx); throw err; }
   try {
-    if (loaded.get(pair.key)!==guide) put(pair.key,guide);
+    if (loaded.get(pair.key)!==guide) put(pair.key,guide,tx);
   } catch (err) {
     // 後半が失敗したら、他画面の更新を巻き戻さず直前の記録に戻す。
     if (old!==text && localStorage.getItem(key)===text) {
       if (old==null) localStorage.removeItem(key);
       else localStorage.setItem(key,old);
     }
+    discard(journal,tx);
     throw err;
   }
+  discard(journal,tx);
   loaded.set(key,text);
   loaded.set(pair.key,guide);
   pair.onSaved();
@@ -65,12 +134,16 @@ export function retryRecords() {
 export function readRecord(key) {
   if (pair && (key===pair.main || key===pair.key)) pair=null;
   let text;
-  try { text=localStorage.getItem(key) ?? null; }
+  try {
+    if (key===mainKey) recover();
+    text=get(key);
+  }
   catch (e) { unreadable.add(key); protectRecord(key); throw e; }
   unreadable.delete(key);
   protectedKeys.delete(key);
   pending.delete(key);
   loaded.set(key,text);
+  if (key===guideKey) snapshot();
   return text;
 }
 function current() {
@@ -97,10 +170,11 @@ export function writeRecord(key,data,retry) {
     const text=JSON.stringify(data);
     if (!current()) return false;
     // 同じ内容でも別画面との照合は省かない。未保存の変更を取り消した場合も下で通知を消す。
-    if (key===pair?.main) writePair(key,text);
+    if (key===pair?.main) { writePair(key,text); snapshot(); }
     else if (loaded.get(key)!==text) {
       put(key,text);
       loaded.set(key,text);
+      snapshot();
     }
   } catch {
     if (retry && !pending.has(key)) { pending.set(key,retry); report(); }
