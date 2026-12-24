@@ -108,6 +108,14 @@ def safe(pages):
         p.evaluate('q.safe()')
 
 
+def received_phase(pages,phase):
+    # 残った1人だけなら相手を待たない。再送や時計の早送りで直さず、受信だけを待つ。
+    assert pages[0].evaluate('__ctx.R.phase')==phase
+    for guest in pages[1:]:
+        guest.wait_for_function('value=>__ctx.R.phase===value',arg=phase,polling=30,timeout=2500)
+    assert same(pages,'__ctx.R.phase')==phase
+
+
 def warn(pages, k=None):
     if k is not None:
         for p in pages:
@@ -115,9 +123,7 @@ def warn(pages, k=None):
     pages[0].evaluate('k=>q.warn(k)',k)
     step(pages,4,3)
     # ホストが送った3択の到着だけを待つ。ゲーム内時計は止めたまま、受信側の状態は変更しない。
-    assert pages[0].evaluate('__ctx.R.phase')=='warn'
-    pages[1].wait_for_function("()=>__ctx.R.phase==='warn'", polling=30, timeout=2500)
-    assert same(pages,'__ctx.R.phase')=='warn'
+    received_phase(pages,'warn')
     safe(pages)
     step(pages,12,2)
     cards=same(pages,'__ctx.R.cands')
@@ -144,11 +150,11 @@ def resolve(pages, choices):
     first=pages[0]
     first.evaluate('__ctx.R.t=__ctx.R.warn')
     step(pages,3,2)
-    assert same(pages,'__ctx.R.phase')=='escape'
+    received_phase(pages,'escape')
     assert same(pages,'__ctx.R.pick') in choices
     first.evaluate('__ctx.R.t=__ctx.R.warn')
     step(pages,3,2)
-    assert same(pages,'__ctx.R.phase')=='fall'
+    received_phase(pages,'fall')
     chosen=same(pages,'__ctx.R.pick')
     assert chosen in choices,(chosen,choices)
     for _ in range(24):
