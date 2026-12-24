@@ -24,5 +24,5 @@ export const FEEL = {
   // 画面の ゆれ（会心と 重い 当たりだけ・cool 秒は あけて）
   shake: .05, shakeCool: .3,
   // ダメージの 数字（1回の 描画・同じ 敵への 数字は merge 秒 まとめる）。動き：横 side・上 jump の 速さで とび出して grav で 落ちる・spin で かたむく
-  num: { cap: [36, 14], life: .72, fade: .16, size: .52, crit: 1.4, small: .78, merge: .2, pop: .11, side: [.9, 1.7], jump: [3.4, 4.4], grav: 13, spin: .55 },
+  num: { cap: [36, 14], life: .72, fade: .16, size: .52, crit: 1.5, small: .78, merge: .2, pop: .11, side: [.9, 1.7], jump: [3.4, 4.4], grav: 13, spin: .55 },
 };
