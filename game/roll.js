@@ -17,6 +17,7 @@ import { BOSSES, BOSS_IDS } from './data/bosses.js';
 import { warnSide, collapseSide, rebuildSide, restoreSide, sideState, sideOf } from './field.js';
 import { clearFoes, fallSide, wave } from './enemies.js';
 import { fallDrops } from './drops.js';
+import { fallChips } from './bits.js';
 import { setDown } from './player.js';
 import { clearAdventure, spawnBoss, checkReso, placePortal, bossAlive, spawnChests } from './adventure.js';
 import { sfx } from './sound.js';
@@ -83,7 +84,7 @@ export function startEscape(pick, warn = Math.max(3, TUNE.escapeSec)) {
 export function collapse(pick, falling) {
   const R = ctx.R, P = ctx.P;
   if (pick) R.pick = pick;
-  collapseSide(R.side); fallSide(R.side, falling); fallDrops(R.side);
+  collapseSide(R.side); fallSide(R.side, falling); fallDrops(R.side); fallChips(R.side);
   if (!P.down && sideOf(P.pos.x, P.pos.z) === R.side) {
     if (!returning()) setDown('fall');
     else landSafe(P, R.side);
