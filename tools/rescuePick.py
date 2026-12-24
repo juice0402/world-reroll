@@ -32,6 +32,7 @@ def check(pg):
     assert '1 / 2種類' in pg.locator('.choosing [role=status]').inner_text()
     assert not pg.locator('.choosing p,.rsNotices').count()
     if '--shot' in sys.argv: pg.screenshot(path='/tmp/rescuepick.png')
+    pg.wait_for_timeout(450)   # 同じ 札を すぐ 押し直すと 連打の 守り（TUNE.mashGap）に 当たる＝速い 機械で 落ちた（12/24 自動の 点検）
     leaf.click()
     assert keep.is_disabled()
     pg.reload()
