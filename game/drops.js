@@ -92,7 +92,7 @@ export function spawnItem(x, z, it, rare = true, multiplier = 1) {
 export function fallDrops(i) { for (const d of L) if (!d.credited && sideOf(d.x, d.z) === i) d.fall = true; }
 
 export function updDrops(dt) {
-  const P = ctx.P; for (const group of groups) group.begin();
+  const P = ctx.P;
   for (let i = L.length - 1; i >= 0; i--) {
     const d = L[i]; d.t += dt;
     if (d.fall) { d.vy -= 22 * dt; d.y += d.vy * dt; if (d.y < -30) { L[i] = L[L.length - 1]; L.pop(); continue; } }
@@ -104,8 +104,27 @@ export function updDrops(dt) {
       if (d.vy !== 0 || d.y > .3) { d.vy -= 18 * dt; d.y += d.vy * dt; d.x += d.vx * dt; d.z += d.vz * dt; if (d.y <= .3 && d.vy < 0) { d.y = .3; d.vy = 0; } }
       if (!P.down && Math.hypot(P.pos.x - d.x, P.pos.z - d.z) < TUNE.magnet + ctx.B.S.magnet && d.t > .25) { attract(d, null); ctx.onGrab && ctx.onGrab(d); }
     }
+  }
+}
+
+// 影を落とさない素材だけ、追従・揺れ・画素合わせ後の視野で選ぶ。
+// 箱の全頂点・希少素材の拡大・光の最大サイズを含め、端に光だけ残る場合も描く。
+const radius = parts => Math.max(...parts.map(([w,h,d,x,y,z]) =>
+  Math.hypot(Math.abs(x)+w/2, Math.abs(y)+h/2, Math.abs(z)+d/2)));
+const normalR = Math.max(...Object.values(LOOT).map(radius));
+const rareR = Math.max(normalR*1.38, Math.hypot(.14,.57) + radius(LOOT.glint)*(.72+.36));
+export function drawDrops(cam) {
+  if (!groups) return;
+  for (const group of groups) group.begin();
+  const a = cam.matrixWorldInverse.elements;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const d = L[i], r = d.rare ? rareR : normalR;
     const rest = !d.fall && !d.mag && !d.vy, phase = ctx.t * 3 + d.vx * 5;
     const s = d.rare ? 1.38 : 1, y = d.y + (rest ? .12 + Math.sin(phase) * .055 : 0);
+    const u = a[0]*d.x + a[4]*y + a[8]*d.z + a[12];
+    if (u+r < cam.left || u-r > cam.right) continue;
+    const v = a[1]*d.x + a[5]*y + a[9]*d.z + a[13];
+    if (v+r < cam.bottom || v-r > cam.top) continue;
     const shape = SHAPE[d.it.id] || 'relic';
     sw[shape].put(d.x, y, d.z, phase * .36, s, s, s, d.pal, d.rare ? .13 + .1 * Math.sin(phase) : 0, .22, .31);
     if (rest && d.rare) {

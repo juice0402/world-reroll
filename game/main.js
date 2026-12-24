@@ -28,7 +28,7 @@ import { resumeWorld, exitSync } from './net/world.js';
 import { updMate, endMate, mateOf, openWorld } from './mate.js'; import { link } from './net/link.js';
 import { updRevive, waiting, clearRevive } from './revive.js';
 import { makeFoes, updFoes, drawFoes, clearFoes, wave, foeCount, foes, hitFoe, spawnFoe } from './enemies.js';
-import { makeDrops, updDrops, clearDrops, spawnDrop, drops, dropCount } from './drops.js';
+import { makeDrops, updDrops, drawDrops, clearDrops, spawnDrop, drops, dropCount } from './drops.js';
 import { makeCombat, updCombat, clearCombat, special } from './combat.js';
 import { initRoll, updRoll, addKill, fillGauge } from './roll.js';
 import { clearAdventure, updAdventure, onBigKill, portalAt } from './adventure.js';
@@ -189,7 +189,7 @@ function layout() {
   const north = margin / (cam.s * Math.sin(TUNE.camEl * Math.PI / 180));
   cam.setBounds(-F.W / 2 - 1.5, F.W / 2 + 1.5, -F.H / 2 - 1.5 - north, F.H / 2 + 40);
   walkView.fit();
-  if (ctx.P) { cam.follow(target(), 1); walkView.align(); }
+  if (ctx.P) { cam.follow(target(), 1); walkView.align(); drawDrops(stage.cam); }
   const compact = h < 540;
   stickRadius = compact ? Math.min(TUNE.stickR, Math.round(h*.15)) : TUNE.stickR;
   const bottom = compact ? Math.min(TUNE.stickY, 18) : TUNE.stickY;
@@ -310,7 +310,6 @@ mountTunePanel({
   ],
 });
 
-// 1こま
 function tick(dt) {
   if (exitSync.waiting(dt)) return;
   if ((!ctx.P.down || waiting()) && !ctx.practice) {   // waiting：ペアで たおれて 相手を 待つ 間も 世界は 進む（game/revive.js）
@@ -337,6 +336,7 @@ function tick(dt) {
   if (ctx.lite) ctx.shake = 0;   // エフェクト軽減（設定）：画面の ゆれ なし
   if (ctx.shake > 0) { ctx.shake = Math.max(0, ctx.shake - dt); const k = ctx.shake * .6 * (budget.busy ? C.shake : 1); walkView.align((Math.random() - .5) * k, (Math.random() - .5) * k); }
   else walkView.align();
+  drawDrops(stage.cam);
   // もやは 見ている 所の 少し 奥から（カメラは 動かず 映す 範囲だけ ずれるので、見ている 所の 深さに 合わせる）
   stage.hemi.intensity = 1.05 * TUNE.expo; stage.sun.intensity = 2.7 * TUNE.expo;
   fwd.copy(stage.cam.position).negate().normalize(); const d0 = focus.dot(fwd) - stage.cam.position.dot(fwd), fg = stage.scene.fog;

@@ -80,9 +80,9 @@ def run(b,url,args):
     def report(label):
         js("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))")
         row=js("sample()")
-        if session and label=='home':
+        if session and (label=='home' or label.startswith('minute ')):
             session.send('HeapProfiler.collectGarbage')
-            if args.effects and i in (1,args.runs):
+            if label=='home' and args.effects and i in (1,args.runs):
                 row['sampledEffects']=effect_count(session)
             row['domCounters']=session.send('Memory.getDOMCounters')
             row['heapMB']=round(session.send('Runtime.getHeapUsage')['usedSize']/1e6,2)
