@@ -236,7 +236,7 @@ export function dmgFoe(e, base, o) {
   // 吸収と吸命の小環は敵の残りHPまで。反響撃には一撃の威力をそのまま渡す。
   const dealt = Math.min(dmg, e.hp);
   const killed = hitFoe(e, dmg, o.kx || 0, o.kz || 0, o.origin === 'sp' ? 'sp' : 'atk', meta);
-  impact(e, o, isCrit, killed);
+  impact(e, o, isCrit, killed, dmg);
   if (isCrit) bit(e.x, .9, e.z, 0, 3, 0, 0xffe08a, .16, .3, 6);
   if (o.depth === 0 && S.leech > 0) healP(dealt * S.leech / 100, 0, o.origin);
   if (!o.noHit) {

@@ -8,9 +8,10 @@ import { warmFinales } from './crownDeath.js';
 import { warmAura } from './festivalAura.js';
 import { warmGround } from './ground.js';
 import { warmField } from './field.js';
+import { warmNums } from './dmgNum.js';
 
 export function warmRun(stage) {
-  warmFinales(); warmAura();
+  warmFinales(); warmAura(); warmNums();
   const r = stage.renderer;
   r.compile(stage.scene, stage.cam);
   for (const o of [warmPortal(), warmGround(), warmField()]) r.compile(o, stage.cam, stage.scene);   // 場面に 置く 前の 物は、場面の 光で 作る
