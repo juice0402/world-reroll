@@ -54,7 +54,7 @@ CHECK = """async () => {
   window.cards=offset=>{
     Object.assign(c.R,{phase:'warn',cands:offset===6?['grass','snow','desert']:BOSS_IDS.slice(offset,offset+3)});
     for(let i=0;i<50;i++)updHud(.02);
-    ok(document.getElementById('tip').classList.contains('off'),'tip');
+    ok(document.getElementById('tip').hidden,'tip');   // 案内は はじめての ソロの 歩きだしだけ＝3択の 札と かさならない
     for(const el of document.querySelectorAll('.sign')){
       const hint=el.lastElementChild;
       ok(hint.hidden===(offset===6),'hint reset');

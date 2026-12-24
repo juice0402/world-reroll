@@ -7,7 +7,7 @@ import { WORDS } from './data/words.js';
 import { sideDim } from './field.js';
 import { choose } from './roll.js';
 import { iconURL } from './icons.js';
-import { mountLock, updLock, resetLock } from './rollLock.js';
+import { mountLock, updLock, resetLock, canVote } from './rollLock.js';
 import { SEAL } from './data/tune.js';
 import { ctx } from './state.js';
 
@@ -61,7 +61,7 @@ export const signsMoving = () => S.some(s => !s.out && (Math.abs(s.vy) > 30 || M
 export function updSigns(dt,w,h) {
   if (!tm) return;
   dt = Math.min(dt, .05);
-  const R = ctx.R, show = R?.phase === 'warn' && !ctx.P.down, timed = show || R?.phase === 'escape';
+  const R = ctx.R, show = canVote(R), timed = show || R?.phase === 'escape';
   updLock(R,dt,w,h);
   if (!timed && !key && !$('signs').classList.contains('on')) return;
   const quiet = $('app').classList.contains('uiQuiet');
@@ -75,12 +75,14 @@ export function updSigns(dt,w,h) {
     const n = Math.max(0, Math.ceil(R.warn - R.t));
     // 矢印はペンギンから安全地帯へ向かうものだけ。選択と崩壊の時計を区別する。
     const side = R.side === 0 ? '左' : '右';
-    const text = side + (show ? 'が崩れる' : '側崩壊まで');
+    const learning = show && R.lesson?.choice;
+    const text = learning ? '次の世界を選ぼう' : side + (show ? 'が崩れる' : '側崩壊まで');
     if (label !== text) {
-      label = text; $('sgSide').textContent = text; $('sgVote').hidden = !show;
+      label = text; $('sgSide').textContent = text; $('sgVote').hidden = !show || !!learning;
+      tm.classList.toggle('learning',!!learning);
     }
-    const timer = n ? n + '秒' : '同期中';
-    const status=(show ? text+'、戦闘停止中・選択' : '退避、'+text)+timer;
+    const timer = learning ? '' : n ? n + '秒' : '同期中';
+    const status=learning ? text : (show ? text+'、戦闘停止中・選択' : '退避、'+text)+timer;
     if (status !== secs) {
       secs = status; $('sgSec').textContent = timer;
       tm.setAttribute('aria-label',status); tm.classList.toggle('hot', n <= 3);

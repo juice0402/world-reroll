@@ -9,7 +9,15 @@ function badge(id,body){
   return el;
 }
 export function mountMarks(){
-  mark=badge('partner','<i></i><b></b><em></em>');
+  // 小さい表示でも目とくちばしの間を空ける。方向矢印だけが回る。
+  mark=badge('partner',`<i></i><b><svg viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="#fff9e9" d="M2 24V11H4V8H6V6H10V7H14V6H18V8H20V11H22V24Z"/>
+    <path fill="#182b41" d="M6 11H9V15H6ZM15 11H18V15H15Z"/>
+    <path fill="#fff" d="M6 11H7V12H6ZM15 11H16V12H15Z"/>
+    <path fill="#ffbd42" d="M10 15H14V16H16V18H8V16H10Z"/>
+    <path fill="#dd7328" d="M10 18H14V19H10Z"/>
+    <path fill="#f8ae8c" d="M4 16H7V18H4ZM17 16H20V18H17Z"/>
+  </svg></b><em></em>`);
 }
 export function hideMarks(){ if(mark) mark.hidden=true; }
 function move(el,x,y){
