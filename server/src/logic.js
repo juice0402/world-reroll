@@ -26,6 +26,7 @@ export function cleanLook(look) {
 // done＝その 人が もう 終えた（ことわった）冒険の 番号：切れて いる 間に 終えた 知らせが 届かなくても、ここで 合う
 export function join(room, { key, ver, look, ready, done, home }, now) {
   if (typeof key !== 'string' || key.length < 16 || key.length > 64) return { err: 'key' };
+  if (room.closed) return { err: 'none' };
   let seat = room.seats.findIndex(s => s && s.key === key);
   if (seat < 0) {
     if (!room.seats.some(Boolean)) { room.host = 0; room.phase = 'lobby'; }   // だれも いない 部屋：次の 1人目が ホスト
@@ -59,6 +60,8 @@ export function drop(room, seat, now, leave = false) {
     if (other >= 0) room.host = other;
   }
   settle(room);
+  // 最後の明示退出で招待を終了。瞬断時は元の席へ戻れる。
+  if (leave && !room.seats.some(Boolean)) room.closed=true;
 }
 
 // 待つ 画面に いる・はなれた

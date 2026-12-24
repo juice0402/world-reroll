@@ -7,6 +7,28 @@ from playwright.sync_api import sync_playwright
 from shot import serve
 from soloField import launch
 
+def two_fingers(p):
+    points=p.evaluate("""()=>{
+      __step(90);
+      window.votes=[];
+      const orig=c.onPick;
+      c.onPick=id=>{votes.push(id);orig?.(id)};
+      return [...document.querySelectorAll('#signs .sign:enabled')].slice(0,2).map((el,id)=>{
+        const r=el.getBoundingClientRect();
+        return {id,x:r.x+r.width/2,y:r.y+r.height/2};
+      });
+    }""")
+    session=p.context.new_cdp_session(p)
+    try:
+        for t,contacts in [('touchStart',points[:1]),('touchStart',points),('touchEnd',[])]:
+            session.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':contacts})
+        assert p.evaluate('votes.length===1 && votes[0]===c.R.cands[0]'),p.evaluate('votes')
+        p.locator('#signs .sign:enabled').nth(1).tap(force=True)
+        p.wait_for_function('votes.length===2 && c.R.pick===c.R.cands[1]',timeout=5000)
+        print('OK 2本指で先の札に1票・次のタップで変更',flush=True)
+    finally:
+        session.detach()
+
 def run(br,url,interrupt,quota):
     cx=br.new_context(viewport={'width':390,'height':844},has_touch=True,timezone_id='Asia/Tokyo')
     errors=[]
@@ -52,6 +74,7 @@ def run(br,url,interrupt,quota):
         p.set_viewport_size({'width':390,'height':844})
         p.locator('#pGo').click()
         p.wait_for_function("!c.paused && document.querySelectorAll('#signs .sign:enabled').length===3")
+        if br.browser_type.name=='chromium':two_fingers(p)
         js("""()=>{
           const cards=[...document.querySelectorAll('#signs .sign:enabled')];
           for(let i=0;i<60;i++)cards[i%3].click();
@@ -82,9 +105,12 @@ def run(br,url,interrupt,quota):
       c.onReturn();
     }""",quota)
     p.wait_for_function("c.mode==='base' && game.SAVE.last.ok")
-    if not interrupt:assert p.locator('#saveRetry').count()==1,'再試行には #159 が必要'
-    assert js("read()[0].mats.leaf===50000")
-    if not interrupt:
+    if quota:
+        assert js("read()[0].mats.leaf===50007 && read()[1].returns===1")
+        assert not p.locator('#saveRetry').count()
+    elif not interrupt:assert p.locator('#saveRetry').count()==1,'再試行には #159 が必要'
+    if not quota:assert js("read()[0].mats.leaf===50000 && read()[1].returns===0")
+    if not interrupt and not quota:
         js("""()=>{
           Storage.prototype.setItem=orig;
           localStorage.removeItem('test-padding');
@@ -98,7 +124,7 @@ def run(br,url,interrupt,quota):
     print('素材・帰還回数・成功記録',result,flush=True)
     assert not errors,errors
     if interrupt:
-        assert result in ([50000,0,False],[50007,1,True]),'未保存のまま閉じたときの記録不一致'
+        assert result==([50007,1,True] if quota else [50000,0,False]),'未保存のまま閉じたときの記録不一致'
     else:
         assert result==[50007,1,True]
     cx.close()

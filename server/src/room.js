@@ -70,7 +70,7 @@ export class Room {
     if (m.t === 'hello') {
       if (at.seat !== -1) return;
       const r = join(R, m, now);
-      if (r.err) { this.send(ws, { t: 'err', err: r.err }); ws.close(4000 + ['key', 'ver', 'full'].indexOf(r.err), r.err); return; }
+      if (r.err) { this.send(ws, { t: 'err', err: r.err }); ws.close(4000 + ['key', 'ver', 'full', 'none'].indexOf(r.err), r.err); return; }
       for (const old of this.socks(r.seat)) if (old !== ws) { this.retire(old); try { old.close(4009, 'moved'); } catch {} }   // 同じ 席の 古い つなぎは 切る
       at.seat = r.seat; ws.serializeAttachment(at); this.rate.delete(ws);
       await this.save(); this.castRoom(); return;

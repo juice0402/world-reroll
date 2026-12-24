@@ -11,6 +11,7 @@
 
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | 曲の再読込・帰還保存・空室の招待・複数指の投票・検査安定化 | game/{bgmStore,browser,saveFix,guideRecord,build,signs,net/link}.js・server/src/{room,logic}.js・server/test・tools/{release*,bgmCheck,pairAudit,pairQr}・docs/WORK.md | gpt/release-fixes・PR #165・受けわたし：#159 と #164 込み。帰還の容量不足で再起動後も素材7個・帰還1回、本体／図鑑の拒否と再試行を1000回確認。再読込時の音源Blob再読込を廃止し、競合画面で曲取得を停止。旧QR終了はサーバーと画面の両方を反映。実機で複数指・中断復帰を要確認 | 12/24 |
 | GPT | ダウン時の投票・相棒の顔・名札追従 | game/{partyMark,signs,rollLock,rareShow}.js・game/style.css・tools/downHud*・docs/WORK.md | gpt/down-hud・PR #158・受けわたし：両席のダウン投票・変更と名札207姿勢OK。帰還同時入場の試験は投票待ちが1回タイムアウト、単独再試験OK。iPad mini実機の端・持ち替えと再接続中の投票を確認してね | 12/23 |
 | Claude | はじめて 出る ときの 止まりを へらす（シェーダーを 出撃の ときに 先に 作る・帰還の 門を 作り直さない） | game/{warm,adventure,crownDeath,festivalAura,main}.js・tools/warmCheck.py・docs/{MAP,WORK,review/NOW}.md | claude/first-warm | 12/23 15:40 |
 | GPT | 初回の背景分割・初描画・見出し演出 | game/{backdrop,base3d,uiMotion,ground}.js・tools/{firstFrames,uiMotion}.py・docs/WORK.md | gpt/first-frames・PR #163・受けわたし：背景分割・地形索引・隠れた見出しを改善。WebKit横とChromiumで途中出撃・縦横変更・連打防止後の帰還、56面の形状一致を確認。実機で初回のホーム待機・即出撃・初帰還を確認 | 12/24 |

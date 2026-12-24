@@ -82,7 +82,7 @@ test('切れる：冒険の とちゅうは 席が のこる・ロビーの ゲ�
 test('ホストが 出たら のこった 人が ホスト', () => {
   const r = newRoom('ABCDE', 0); join(r, { key: K(1), ver: 'a' }, 1); join(r, { key: K(2), ver: 'a' }, 2);
   drop(r, 0, 3, true); assert.equal(r.host, 1); assert.equal(r.seats[0], null);
-  drop(r, 1, 4, true); assert.equal(join(r, M(3), 5).seat, r.host);   // 2人とも 出た あとは、次の 1人目が ホスト
+  drop(r, 1, 4, true); assert.equal(join(r, M(3), 5).err, 'none');
 });
 test('だれも いない まま 30分で 古くなる', () => {
   const r = newRoom('ABCDE', 0); join(r, { key: K(1), ver: 'a' }, 1); assert.ok(!stale(r, 1e9));
