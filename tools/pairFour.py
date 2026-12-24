@@ -114,6 +114,9 @@ def warn(pages, k=None):
             p.evaluate('__ctx.R.roll=9')
     pages[0].evaluate('k=>q.warn(k)',k)
     step(pages,4,3)
+    # ホストが送った3択の到着だけを待つ。ゲーム内時計は止めたまま、受信側の状態は変更しない。
+    assert pages[0].evaluate('__ctx.R.phase')=='warn'
+    pages[1].wait_for_function("()=>__ctx.R.phase==='warn'", polling=30, timeout=2500)
     assert same(pages,'__ctx.R.phase')=='warn'
     safe(pages)
     step(pages,12,2)
