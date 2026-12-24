@@ -7,12 +7,17 @@ KEY = 'world-reroll.save.v1'
 SKILLS = ['shock','trail','mend','shell']
 
 def check(br,name,url):
-    page=br.new_page(viewport={'width':390,'height':844},has_touch=True)
     errors=[]
-    page.on('pageerror',lambda e:errors.append(str(e)))
-    page.set_default_timeout(90000)
-    page.goto(url)
-    page.wait_for_function('window.__boot')
+    def new_player():
+        # 武器ごとに保存領域を分ける。本体だけの削除は初期化ではなく復旧の対象。
+        page=br.new_page(viewport={'width':390,'height':844},has_touch=True)
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.set_default_timeout(90000)
+        page.goto(url)
+        page.wait_for_function('window.__boot')
+        page.wait_for_selector('#base[data-p=starter]')
+        return page
+    page=new_player()
     page.wait_for_timeout(800)
     assert page.locator('[data-a=tryWeapon]').count()==6
     for i,(w,h) in enumerate([(390,844),(320,568),(768,1024),(844,390)]):
@@ -40,9 +45,8 @@ def check(br,name,url):
     page.wait_for_selector('#base[data-p=starter]')
     for i,wid in enumerate(WEAPONS):
         if i:
-            page.evaluate("key=>localStorage.removeItem(key)",KEY)
-            page.reload()
-            page.wait_for_selector('#base[data-p=starter]')
+            page.close()
+            page=new_player()
         page.wait_for_timeout(600)
         page.locator(f'[data-a=tryWeapon][data-id="{wid}"]').tap()
         sk=SKILLS[i%4]
@@ -88,6 +92,13 @@ def check(br,name,url):
     page.locator('[data-a=pick][data-id=shortBow]').tap()
     page.locator('[data-a=equip][data-id=shortBow]').tap()
     assert page.evaluate('k=>JSON.parse(localStorage.getItem(k)).gear.weapon',KEY)=='shortBow'
+    # 本体だけを失った場合は装備を含めて自動復旧し、初回選択に戻らない。
+    equipped=page.evaluate('k=>JSON.parse(localStorage.getItem(k))',KEY)
+    page.evaluate('k=>localStorage.removeItem(k)',KEY)
+    page.reload()
+    page.wait_for_selector('#base[data-p=home]')
+    assert page.evaluate('k=>JSON.parse(localStorage.getItem(k))',KEY)==equipped
+    print(name,'recovery OK',flush=True)
     data['gear']['weapon']='roundShield'
     data['own']['roundShield']=1
     data['mats']={'leaf':56}

@@ -5,7 +5,7 @@ import { trophies } from './data/crown.js';
 import { KING, relics } from './data/legend.js';
 import { BOSS_IDS, RESO } from './data/bosses.js';
 import { KEY } from './build.js';
-import { prepareReturn, stageGuide, protectRecord, readRecord, writeRecord } from './saveFix.js';
+import { clearRecovery, prepareReturn, stageGuide, protectRecord, readRecord, writeRecord } from './saveFix.js';
 
 export const key = 'world-reroll.guide.v1';
 const demo = typeof location !== 'undefined' && new URLSearchParams(location.search).has('scene');
@@ -18,7 +18,7 @@ function write() {
   catch { transient=true; }
 }
 export const notSaved = () => transient;
-export function resetGuide() { if (!demo) localStorage.removeItem(key); }
+export function resetGuide() { if (!demo) { clearRecovery(); localStorage.removeItem(key); } }
 // 戦闘セーブの形式を変えず、図鑑の最長距離とは別に絶対ロールを記録する。
 export const catalogRoll = () => demo ? Infinity : count(book.roll);
 export function reachRoll(roll) {
