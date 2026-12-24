@@ -28,6 +28,7 @@
 ### 持ち場：GPT
 （GPT の 行は この 下に 足す）
 - 12/24 端末内の保存と中断復旧｜game/{saveFix,build,guideRecord,main,browserSave}.js・tools/localRecovery.mjs・docs/WORK.md｜gpt/local-recovery
+- 12/24 16:50 PR #171・受けわたし：初回選択の検査と本体欠落時の復旧を分けて確認｜tools/starterCheck.py・docs/WORK.md｜gpt/local-recovery
 
 ## しょーくんに聞くこと
 - PR #76：ROLL 50で回復特化が接近後に移動・必殺技なしで4/6撃破。回復型でも大技を何度も受けると倒れる程度を目標にする？
