@@ -91,6 +91,7 @@ async function quick() {
     { name: `1ファイル ${LIMIT}行まで`, fn: lines, once: true },
     { name: '先読みの 行（node tools/preload.mjs・ずれて いたら node tools/preload.mjs --write）', cmd: 'node tools/preload.mjs', once: true },
     { name: 'サーバーの 単体（cd server && npm test）', cmd: 'cd server && npm test' },
+    { name: 'マージの 係の 読み方（node tools/ci/merge.mjs --selftest）', cmd: 'node tools/ci/merge.mjs --selftest', once: true },
   ];
   const node = tools.map(f => ({ name: (/node:test/.test(readFileSync(join(ROOT, f), 'utf8')) ? 'node --test ' : 'node ') + f })).map(x => ({ ...x, cmd: x.name }));
   const a = await pool(first, 1, { timeout: QUICK_TIMEOUT }), b = await pool(node, 3, { timeout: QUICK_TIMEOUT });

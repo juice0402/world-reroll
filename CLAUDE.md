@@ -1,6 +1,8 @@
 # world-reroll（WORLD REROLL・仮）
 
-**作業の 前に docs/WORK.md を 読む・書く**（GPT との 共同の 作業場・code-rules の I。いまの リーダーと 持ち場を 見て、自分の 持ち場を 1行 書いてから 始める。枝は claude/…）
+**作業の 前に docs/WORK.md を 読む・書く**（GPT との 共同の 作業場・code-rules の I。いまの リーダーと 相手の 持ち場を 見て、「持ち場：Claude」の いちばん 下に 1行 足してから 始める。枝は claude/…・受けわたしは PR の 本文に）
+
+**マージ（12/24〜）**：PR を 出すと 自動の 点検（Actions・check.yml）が main と 合わせた 形で 回る。GPT の ふつうの PR は 印（本文の「自動マージ：する」）で マージの 係が 入れる＝Claude を 通さない。**大事な 所（docs/GUARD.md）を さわった GPT の PR は Claude が 見る** → よければ その PR の 本文に「大事な所：見た（Claude）」を 足す。Claude の PR は 今までどおり「ここでマージして」で 手で（点検が 緑なのを 見てから）か、同じ 印で。点検は 手元でも `node tools/ci/run.mjs quick｜screen --only <名前>`。.js を 足したら `node tools/preload.mjs --write`、新しい 画面の 点検は tools/checks.txt に 1行
 
 1〜2人の リアルタイム協力 ハクスラ（縦持ちの ボクセル・ペンギンの 冒険者）。左右に 分かれた フィールドの 片側だけが くずれて 作りかわる（ワールドリロール）。担当の チャットは【reroll】・記号は reroll。夜の 作業には 回さず、チャットで その場で 進める（12/15 しょーくん）。
 

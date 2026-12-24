@@ -101,12 +101,12 @@ jobs:
   report:
     name: まとめて 知らせる
     needs: [plan, quick, screen]
-    if: always() && needs.plan.result == 'success'
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "${{ needs.plan.outputs.merge }}", sparse-checkout: tools/ci }
+        with: { ref: "${{ needs.plan.outputs.merge }}", sparse-checkout: tools/ci, sparse-checkout-cone-mode: false }
       - uses: actions/download-artifact@v4
         with: { pattern: result-*, path: results }
       - run: node tools/ci/report.mjs
