@@ -77,7 +77,6 @@ function spaced(x, z, gap) {
   }
   return true;
 }
-
 function squad(i, n, far, elite, delay, preferWithin) {
   const P = ctx.P.pos, dim = sideDim(i), D = DIMS[dim], r = ctx.rnd;
   const valid = (x,z,limit = Infinity) => {
@@ -167,7 +166,9 @@ export function foesNear(x, z, r, fn) {
   for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) {
     for (let i = head[iz * gw + ix]; i >= 0; i = next[i]) {
       const e = L[i]; if (!e || e.hp <= 0 || e.drop > 0) continue;
-      const dd = Math.hypot(e.x - x, e.z - z); if (dd <= r + e.d.r && fn(e, dd)) return;
+      const dx = e.x - x, dz = e.z - z, reach = r + e.d.r;
+      if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
+      const dd = Math.hypot(dx, dz); if (dd <= reach && fn(e, dd)) return;
     }
   }
 }
@@ -300,15 +301,14 @@ function callMates(e, d, dt) {
 // ぶつからないように 少し はなす
 function spread(e, i) {
   if (e.d.act === 'idle') return;
-  foesNear(e.x, e.z, .9, o => {
+  foesNear(e.x, e.z, .9, (o, d) => {
     if (o === e) return false;
-    const dx = e.x - o.x, dz = e.z - o.z, d = Math.hypot(dx, dz), m = e.d.r + o.d.r;
+    const dx = e.x - o.x, dz = e.z - o.z, m = e.d.r + o.d.r;
     if (d > 0 && d < m) { const p = (m - d) * .5 / d; e.kx += dx * p * 3; e.kz += dz * p * 3; }
     else if (d === 0) e.kx += (i % 2 ? 1 : -1) * .3;
     return false;
   });
 }
-
 export function updFoes(dt) {
   const P = ctx.P, sight = TUNE.aggro + (TUNE.openingSight[ctx.R?.roll] ?? 0), G = ctx.puppet;   // G：ペアの 写しの 側（動きは ホストから 届く）
   if (returning()) {
