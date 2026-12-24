@@ -29,7 +29,10 @@ with sync_playwright() as p:
     # 部屋の 知らせで 描き直しても、入力中の コードと カーソルが のこる（pairPage.js の redraw）
     NOTICE = "window.__link.s.err=window.__link.s.err?'':'net';window.__link.onChange(window.__link.s)"
     b.click('#pcode'); b.keyboard.type('ab'); b.evaluate(NOTICE); b.keyboard.type('c')
-    assert b.evaluate("[document.getElementById('pcode').value,document.activeElement.id,!!document.querySelector('.perr')]") == ['abc', 'pcode', True]
+    assert b.evaluate("[document.getElementById('pcode').value,document.activeElement.id,!!document.querySelector('.perr')]") == ['ABC', 'pcode', True]
+    # コードの 欄は 英数字だけ：全角は 半角に・かなは 外す・5文字まで（pairPage.js の codeText・tidyCode）
+    b.fill('#pcode', ''); b.keyboard.insert_text('ｋｍ７いぬ'); b.keyboard.type('pq9'); assert b.input_value('#pcode') == 'KM7PQ'
+    assert b.get_attribute('#pcode', 'inputmode') == 'email'
     b.evaluate(NOTICE)
     # まちがった コード
     b.fill('#pcode', 'ZZ'); b.click('[data-a=pairJoin]'); assert b.locator('.proom').count() == 0
