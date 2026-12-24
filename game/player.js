@@ -121,7 +121,7 @@ export function updPlayer(dt) {
   // バリア（うすい 泡）
   P.bub.set(P.bar > .5 ? Math.min(1, P.bar / (P.max * BATTLE.shield)) : 0, ctx.t);
   // 必殺技が 使える：淡く 光る
-  P.spT = Math.max(0, P.spT - dt);
+  if (!ctx.R?.lesson?.waves) P.spT = Math.max(0, P.spT - dt);
   const ready = !returning() && P.spT <= 0 && !P.spW;
   updateCharge(P,ready);
   if (ready && !P.ready) sfx('ready');
