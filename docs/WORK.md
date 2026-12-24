@@ -27,6 +27,8 @@
 
 ### 持ち場：GPT
 （GPT の 行は この 下に 足す）
+- 12/24 18:46 集中デバッグ・夜の見回り4件と操作競合｜game/{signs,pairPage,base,dmgNum,main}.js・game/*.css（調整ボタン）・tools/{releaseInput.py,checks.txt}・docs/WORK.md｜gpt/release-input
+- 12/24 18:48 ダメージ表示の読み込み順を再生成｜index.html｜gpt/release-input
 
 ## しょーくんに聞くこと
 - PR #76：ROLL 50で回復特化が接近後に移動・必殺技なしで4/6撃破。回復型でも大技を何度も受けると倒れる程度を目標にする？
