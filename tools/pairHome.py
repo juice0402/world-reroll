@@ -1,4 +1,5 @@
 """ローカル版の2画面で帰還・再出撃を確認。python3 tools/pairHome.py [--webkit]"""
+from pairNav import to_pair
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -12,8 +13,7 @@ def open_player(browser, errors):
     page.wait_for_timeout(600)
     page.evaluate('__ctx.stage.renderer.setPixelRatio(.35); __tune.spawnPerSec=0; __tune.enemyDmg=0')
     assert not page.is_visible('#pairHome')
-    page.click('[data-a=nav][data-p=go]')
-    page.click('[data-a=nav][data-p=pair]')
+    to_pair(page)
     return page
 
 

@@ -1,0 +1,40 @@
+# マージの 係：マージの 印が ある PR を、自動の 点検が 緑で main と ぶつからなければ 入れる（code-rules の I・docs/GUARD.md）
+# ・いつも main の この ファイルと main の tools/ci/merge.mjs で 動く（PR の コードは 取らない・PR が この 係を 書きかえても 効かない）
+# ・この リポジトリの 枝からの PR だけ。docs/GUARD.md の 大事な 所を さわった PR は 入れない
+# ・入れたら 公開の 係（server.yml）を 自分で 呼ぶ（Actions の マージは 次の 係を 起こさない ため）
+name: マージの係
+on:
+  workflow_run:                  # 点検が 終わった
+    workflows: [点検]
+    types: [completed]
+  pull_request_target:           # 印が ついた（本文の 行・ラベル）
+    types: [edited, labeled, ready_for_review]
+  issue_comment:                 # 持ち主の「/merge」
+    types: [created]
+  push:                          # main が 進んだ（手の マージ）→ 待って いる PR を 点検し直す
+    branches: [main]
+  workflow_dispatch:
+concurrency: { group: merge, cancel-in-progress: false }
+permissions: { contents: write, pull-requests: write, issues: write, actions: write, statuses: read }
+jobs:
+  merge:
+    name: 入れて よい PR を 入れる
+    if: >-
+      github.event_name != 'issue_comment'
+      || (github.event.issue.pull_request && github.event.comment.author_association == 'OWNER' && startsWith(github.event.comment.body, '/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: |
+            tools/ci
+            docs/GUARD.md
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/ci/merge.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}

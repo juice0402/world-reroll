@@ -5,6 +5,7 @@
   4 ない 部屋の コード → ペアの ページに「見つからない」・形の ちがう コードは 何も しない
 先に 手元の サーバーを 動かす：cd server && npm i && npm run public && npm run dev
   python3 tools/pairQr.py [http://127.0.0.1:8799] [--webkit]"""
+from pairNav import to_pair
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -19,7 +20,7 @@ def page_of(br, errors, tag, url):
 
 def make_room(br, errors):
     a = page_of(br, errors, 'A', BASE + '/?dev=1')
-    a.click('[data-a=nav][data-p=go]'); a.click('[data-a=nav][data-p=pair]')
+    to_pair(a)
     a.click('[data-a=pairMake]'); a.wait_for_selector('.pbig')
     return a, a.inner_text('.pbig').strip()
 
