@@ -12,7 +12,7 @@ BASE = next((a for a in sys.argv[1:] if a.startswith('http')), 'http://127.0.0.1
 
 def page_of(br, errors, tag, url):
     cx = br.new_context(viewport={'width': 390, 'height': 844}, has_touch=True)
-    page = cx.new_page(); page.set_default_timeout(30000)
+    page = cx.new_page(); page.set_default_timeout(60000)
     page.on('pageerror', lambda e: errors.append(tag + ': ' + str(e)))
     page.goto(url); page.wait_for_function('window.__boot'); page.wait_for_timeout(500)
     return page
@@ -50,6 +50,7 @@ with sync_playwright() as p:
         a.wait_for_selector('[data-a=pairGo]:not(.off)'); a.click('[data-a=pairGo]')
         for pg in (a, b): pg.wait_for_function("window.__ctx.mode==='battle'&&window.__ctx.pair")
         for pg in (a, b): pg.evaluate("window.__endRun()")
+        for pg in (a, b): pg.context.close()   # もう 使わない ページは 閉じる（開いた ままだと、あとの ページが おそく なって 待ち時間を こえる ことが ある）
 
         print('  3 はじめての 人', flush=True)
         a, code = make_room(br, errors)
@@ -62,6 +63,7 @@ with sync_playwright() as p:
         assert 'room=' not in c.url
         a.wait_for_selector('[data-a=pairGo]:not(.off)')
         c.reload(); c.wait_for_function('window.__boot'); c.wait_for_selector('#base[data-p=home]')   # えらんだ 物は 残って いる（もう 武器えらびは 出ない）
+        c.context.close()
 
         a.evaluate('__link.leave()')
         a.wait_for_function('!__link.s.on')
