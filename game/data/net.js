@@ -3,11 +3,14 @@ const loc = typeof location === 'undefined' ? null : location;
 export const NET = {
   show: !!loc && /[?&]net=1/.test(loc.search),   // ?net=1：通信の 札を 出す（おくれ・ゆれ・往復）
   api: 'https://reroll-api.juice-juice-0402.workers.dev',   // 部屋の サーバー（試しの ページが 同じ 場所に あるときは そこを 使う）
-  ver: 'p21',          // 通信の 版：送る 中身や 戦いの 計算を 変えたら 上げる（ちがう 版どうしは 入れない）
+  ver: 'p22',          // 通信の 版：送る 中身や 戦いの 計算を 変えたら 上げる（ちがう 版どうしは 入れない）
   batchBytes: 12000,   // 部屋の LIMIT.passBytes まで。同じこまの便だけをまとめる
   idleRepeat: 1,       // 姿勢も位置も同じ間の再通知（秒）。相手をかくす lost より短く
   strideError: .015,   // 等速移動で1便だけ省ける予測との差（マス）
   strideSpeed: .06,    // そのときの速度差の上限（マス/秒）
+  turnAngle: .071,    // 緩い旋回の1周期あたりの向きの差（ラジアン）
+  turnSpeed: .43,     // 同じく速度ベクトルの差（マス/秒）
+  turnError: .026,    // 省く位置と予測との差の上限（マス）
   pingGap: 10,         // 相手から届き続けている時の往復確認（秒）。無通信の検出は従来どおり
   pingCheck: 2,       // 無受信を点検する間隔（秒）。相手を待つロビーでは応答があれば1回休む
   hz: 20,             // 歩行位置の基本周期（回/秒）。等速時は1便だけ省ける
