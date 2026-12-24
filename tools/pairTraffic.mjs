@@ -251,3 +251,30 @@ test('p19 位置便の全HP段階で26バイト、移動とダウンの情報を
     }
   }
 });
+
+test('p22 同じ便の中だけで番号を復元。連番・負の差・折り返し・間引き・欠落',()=>{
+  const make=ids=>packFoes({gen:3,run:7,ev:65535,count:ids.length},
+    ids.map((id,i)=>({...foe,id,x:i/3,z:-i/4,flags:i%256,mode:i%7,k:(i%8)/8,hp:i%2?.53:1})));
+  for(const [ids,kind] of [
+    [[254,255,256,257],7], [[65533,65534,65535],7],
+    [[201,73,200,199],6], [[1,5,9,13],6],
+    [[65534,65535,1,2],5], [[200,71,199,200],5]
+  ]){
+    const raw=make(ids),buf=compress(raw);
+    assert.equal(new Uint8Array(buf)[0],kind);
+    assert.deepEqual(decode(buf),[raw]);
+    for(let n=0;n<buf.byteLength;n++)assert.deepEqual(decode(buf.slice(0,n)),[]);
+    assert.deepEqual(decode(new Uint8Array([...new Uint8Array(buf),0]).buffer),[]);
+  }
+  const raw=make(Array.from({length:999},(_,i)=>i+1)), buf=compress(raw);
+  assert.deepEqual(decode(buf),[raw]);
+  assert.ok(buf.byteLength<raw.byteLength);
+  const overflow=new Uint8Array(compress(make([5,6,7])));
+  overflow[14]=overflow[15]=255;
+  const underflow=new Uint8Array(compress(make([4,2,1])));
+  underflow[14]=underflow[15]=0;
+  for(const broken of [overflow,underflow]){
+    assert.deepEqual(decode(broken.buffer),[]);
+    transmit([position(pos),broken.buffer],p=>assert.deepEqual(decode(p),[]));
+  }
+});

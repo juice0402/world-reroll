@@ -8,18 +8,35 @@ const encoder = new TextEncoder(), decoder = new TextDecoder();
 
 // pack.js の頭12バイトと1体12バイトを復元できる形で詰める。前の位置への依存は作らない。
 // 体力満タン・歩行・小さいフラグの組み合わせなら1体8バイト。縮まない便は元のまま。
-const SHORT = 5, HEAD = 12, ROW = 12;
+// p22：先頭の番号は必ず16ビット。以降は連番なら省略、近ければ符号付き1バイト。
+// 離れた番号が一つでもあれば従来の形式。便をまたぐ辞書や並べ替えは使わない。
+const SHORT = 5, DELTA = 6, SEQUENCE = 7, HEAD = 12, ROW = 12;
+const idAt = (src,i) => src[i] | (src[i+1] << 8);
+function idFormat(src) {
+  if (src.length <= HEAD + ROW) return SHORT;
+  let kind = SEQUENCE;
+  for (let i=HEAD+ROW; i<src.length; i+=ROW) {
+    const diff = idAt(src,i) - idAt(src,i-ROW);
+    if (diff < -128 || diff > 127) return SHORT;
+    if (diff !== 1) kind = DELTA;
+  }
+  return kind;
+}
 export function compress(b) {
   const src = new Uint8Array(b), n = (src.length - HEAD) / ROW;
   if (src[0] !== SNAP || !Number.isInteger(n) || n <= 0 || src.length > NET.batchBytes) return b;
   const dst = new Uint8Array(src.length);
   dst.set(src.subarray(0, HEAD));
-  dst[0] = SHORT; dst[HEAD] = n & 255; dst[HEAD+1] = n >> 8;
+  const kind = idFormat(src);
+  dst[0] = kind; dst[HEAD] = n & 255; dst[HEAD+1] = n >> 8;
   let j = HEAD + 2;
   for (let i = HEAD; i < src.length; i += ROW) {
     const full = src[i+7] === 255 && src[i+8] === 255, walk = !src[i+9] && !src[i+10], flags = src[i+11];
-    if (j + 8 + (full ? 0 : 2) + (walk ? 0 : 2) + (flags >= 32 ? 1 : 0) >= src.length) return b;
-    for (let k = 0; k < 7; k++) dst[j++] = src[i+k];
+    const compact = i !== HEAD && kind !== SHORT;
+    const base = compact ? (kind === DELTA ? 7 : 6) : 8;
+    if (j + base + (full ? 0 : 2) + (walk ? 0 : 2) + (flags >= 32 ? 1 : 0) >= src.length) return b;
+    if (compact && kind === DELTA) dst[j++] = idAt(src,i) - idAt(src,i-ROW);
+    for (let k = compact ? 2 : 0; k < 7; k++) dst[j++] = src[i+k];
     dst[j++] = (full ? 64 : 0) | (walk ? 128 : 0) | (flags >= 32 ? 32 : flags);
     if (!full) { dst[j++] = src[i+7]; dst[j++] = src[i+8]; }
     if (!walk) { dst[j++] = src[i+9]; dst[j++] = src[i+10]; }
@@ -30,12 +47,20 @@ export function compress(b) {
 
 function expand(src) {
   const n = src[HEAD] | (src[HEAD+1] << 8);
-  if (!n || HEAD + n * ROW > NET.batchBytes || HEAD + 2 + n * 8 > src.length) return null;
+  const kind = src[0], stride = kind === SHORT ? 8 : kind === DELTA ? 7 : 6;
+  if (!n || HEAD + n * ROW > NET.batchBytes || HEAD + 2 + 8 + (n-1)*stride > src.length) return null;
   const dst = new Uint8Array(HEAD + n * ROW);
   dst.set(src.subarray(0, HEAD)); dst[0] = SNAP;
   let j = HEAD + 2;
   for (let i = HEAD; i < dst.length; i += ROW) {
-    for (let k = 0; k < 7; k++) dst[i+k] = src[j++];
+    const compact = i !== HEAD && kind !== SHORT;
+    if (compact) {
+      const diff = kind === SEQUENCE ? 1 : (src[j++] << 24) >> 24;
+      const id = idAt(dst,i-ROW) + diff;
+      if (id < 0 || id > 65535) return null;
+      dst[i] = id & 255; dst[i+1] = id >> 8;
+    }
+    for (let k = compact ? 2 : 0; k < 7; k++) dst[i+k] = src[j++];
     const tag = src[j++];
     dst[i+7] = tag & 64 ? 255 : src[j++];
     dst[i+8] = tag & 64 ? 255 : src[j++];
@@ -135,7 +160,7 @@ export function transmit(parts, send) {
 // 同梱から切り出すコピーは、受け手が独立したバッファを使う生の敵・攻撃だけ。
 function readPart(b, offset = 0, size = b.byteLength) {
   const bytes = new Uint8Array(b, offset, size), kind = bytes[0];
-  if (kind === SHORT) return expand(bytes);
+  if (kind === SHORT || kind === DELTA || kind === SEQUENCE) return expand(bytes);
   if (kind === POSITION) return readPosition(new DataView(b, offset, size));
   if (kind === SNAP || kind === HITS) {
     if (kind === SNAP ? size < HEAD || (size-HEAD) % ROW : size !== 7 + bytes[1] * 8) return null;
