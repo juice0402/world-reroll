@@ -24,7 +24,6 @@
 
 ### 持ち場：Claude
 （Claude の 行は この 下に 足す）
-- 12/24 17:50 点検の 用意の 直し（ブラウザの 用意が おそい ときの やり直し・結果を のこせなかった 組を 別の 機械で）｜.github/workflows/check.yml・tools/ci/setup.sh・tools/ci/run.mjs｜claude/ci-setup
 
 ### 持ち場：GPT
 （GPT の 行は この 下に 足す）
