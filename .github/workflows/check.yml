@@ -3,6 +3,7 @@
 # ・落ちたら その場で 1回だけ 回し直す。2回 落ちた 物だけ、別の 機械で もう 1回（機械の 当たり外れで 落ちる 点検が ある ため）。それでも 落ちたら PR に 理由の コメント（tools/ci/report.mjs）
 # ・合わせた 形：ふだんは GitHub の 試しの マージ（merge_commit_sha）。main が 進んだ あと 作り直されて いない ときは、PR の 先頭に 同じ main を 自分で 合わせる（plan の 段と 各係の「main と 合わせる」）
 # ・結果は PR の 先頭の コミットに 印（点検）。マージの 係（merge.yml）が これを 見る
+# ・さいごに マージの 係を 起こす（wake の 係・係が 呼んだ 点検の ときだけ）
 # ・この リポジトリの 枝からの PR だけ（外の 人の PR では 動かない）
 name: 点検
 run-name: "点検 #${{ github.event.pull_request.number || inputs.pr }}"
@@ -187,3 +188,15 @@ jobs:
           BASE: ${{ needs.plan.outputs.base }}
           SHARDS: ${{ needs.plan.outputs.screens == 'true' && 8 || 0 }}
           DIR: results
+
+  wake:
+    # マージの 係が 呼んだ 点検（workflow_dispatch）が 終わっても、GitHub は 係を 起こさない（Actions の 合鍵で 始めた 回は、次の 係を 起こさない・#177 と #178 の 点検し直しで 見た）
+    # → 点検の さいごに 自分で 係を 呼ぶ（workflow_dispatch だけは 合鍵でも 起こせる）。PR の コードは 取らない・この 係だけ actions: write
+    name: マージの 係を 起こす
+    needs: [plan, report]
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: { actions: write }
+    steps:
+      - run: gh api -X POST "repos/$REPO/actions/workflows/merge.yml/dispatches" -f ref="${{ github.event.repository.default_branch }}"
