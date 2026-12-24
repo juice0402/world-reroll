@@ -24,7 +24,6 @@
 
 ### 持ち場：Claude
 （Claude の 行は この 下に 足す）
-- 12/24 13:10 自動の点検と自動のマージ（GPT もマージできる形に）｜.github/workflows/・tools/ci/・tools/checks.txt・docs/GUARD.md・AGENTS.md・CLAUDE.md・docs/WORK.md｜claude/ci-merge
 
 ### 持ち場：GPT
 （GPT の 行は この 下に 足す）
