@@ -16,7 +16,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = join(ROOT, 'tools', 'out', 'ci'), LOGS = join(OUT, 'logs');
 const PORT = 8799, HEALTH = `http://127.0.0.1:${PORT}/v1/health`;
 const LIMIT = 400, LIMIT_DIRS = ['game', 'engine', 'server/src'], CHECK_DIRS = ['game', 'engine', 'server/src', 'server/test', 'server/tools'];
-const TIMEOUT = 900, QUICK_TIMEOUT = 300;
+const TIMEOUT = 420, QUICK_TIMEOUT = 300;   // 1本の 時間切れ（秒）
 const args = process.argv.slice(2), mode = args[0] || 'all';
 const opt = k => { const i = args.indexOf(k); return i < 0 ? null : args[i + 1]; };
 const now = () => Date.now(), secs = t => Math.round((now() - t) / 100) / 10;
@@ -136,6 +136,11 @@ function save(group, items, t) {
     ...bad.map(x => `- × \`${x.name}\`（2回 落ちた${x.over ? '・時間切れ' : ''}）`), ...again.map(x => `- △ \`${x.name}\`（回し直しで OK）`), '',
     '<details><summary>かかった 秒</summary>', '', ...[...items].sort((a, b) => b.secs - a.secs).map(x => `- ${x.secs}秒 ${x.tries > 1 ? '（2回）' : ''}\`${x.name}\``), '', '</details>', ''].join('\n');
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+  if (process.env.GITHUB_ACTIONS) {   // Actions の 外からも API で 読める 形（注記）で、かかった 秒と 落ちた 物を のこす
+    const esc = x => x.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+    console.log(`::notice title=${file} ${Math.round(secs(t))}秒::` + esc(items.map(x => `${x.ok ? (x.tries > 1 ? '△' : '○') : '×'} ${x.secs} ${x.name}`).join('\n')));
+    for (const x of bad.slice(0, 9)) console.log(`::error title=× ${x.name}::` + esc(x.tail.slice(-3000)));
+  }
   console.log(`\n${group}：${items.length}本・OK ${items.length - bad.length}・回し直しで OK ${again.length}・落ちた ${bad.length}・${Math.round(secs(t))}秒`);
   return !bad.length;
 }

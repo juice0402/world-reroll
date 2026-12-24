@@ -1,5 +1,6 @@
 """ローカルWranglerで2人の合流・称号・出入りを点検。--webkit でWebKit。"""
 
+from pairNav import to_pair
 from playwright.sync_api import sync_playwright
 from shot import OUT
 import sys
@@ -11,7 +12,7 @@ def open_page(br, errors, tag):
     page = cx.new_page(); page.set_default_timeout(60000)
     page.on('pageerror', lambda e: errors.append(tag + ': ' + str(e)))
     page.goto(BASE + '/?dev=1&net=1'); page.wait_for_function('window.__boot'); page.wait_for_timeout(600)
-    page.click('[data-a=nav][data-p=go]'); page.click('[data-a=nav][data-p=pair]')
+    to_pair(page)
     return page
 
 def shot(p,name):

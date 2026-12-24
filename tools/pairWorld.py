@@ -1,6 +1,7 @@
 """ペアの 世界と 敵（#106）：2つの 画面で 出撃 → 同じ 敵・人数の 補正・ダメージ・たおした・状態・敵の 攻撃と 弾・3択の 投票・くずれる・そろえ直し・ボス・引きつぎ（切れた／終えた）。
 先に 手元の サーバーを 動かす：cd server && npm i && npm run public && npm run dev
   python3 tools/pairWorld.py [http://127.0.0.1:8799]"""
+from pairNav import to_pair
 import sys
 from playwright.sync_api import sync_playwright
 from shot import OUT
@@ -17,7 +18,7 @@ def open_page(br, errors, tag):
     page = cx.new_page(); page.set_default_timeout(60000)
     page.on('pageerror', lambda e: errors.append(tag + ': ' + str(e)))
     page.goto(BASE + '/?dev=1&net=1'); page.wait_for_function('window.__boot'); page.wait_for_timeout(600)
-    page.click('[data-a=nav][data-p=go]'); page.click('[data-a=nav][data-p=pair]')
+    to_pair(page)
     return page
 
 def step(pages, n=6, rounds=1, dt=.05):

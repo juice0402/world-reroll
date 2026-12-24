@@ -11,6 +11,11 @@ export const MARK = '<!-- reroll-check -->', CONTEXT = '点検';
 const RUN_URL = `https://github.com/${REPO}/actions/runs/${E.RUN_ID}`;
 
 export async function api(method, path, body) {
+  if (!E.GITHUB_ACTIONS) {   // 手元（Actions の 外）では gh に たのむ
+    const { execFileSync } = await import('node:child_process');
+    const t = execFileSync('gh', ['api', '-X', method, path, ...(body ? ['--input', '-'] : [])], { input: body ? JSON.stringify(body) : undefined, encoding: 'utf8', maxBuffer: 1 << 28 });
+    return t ? JSON.parse(t) : null;
+  }
   const r = await fetch('https://api.github.com/' + path, { method, headers: { authorization: 'Bearer ' + E.GH_TOKEN, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const t = await r.text();
   if (!r.ok) throw new Error(`${method} ${path} → ${r.status} ${t.slice(0, 300)}`);

@@ -87,10 +87,12 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: server/package-lock.json }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - name: ブラウザ（Chromium と WebKit）
+      - name: ブラウザ（Chromium と WebKit）と 日本語の 字
         run: |
           pip install -q playwright pillow numpy
           python -m playwright install --with-deps chromium webkit
+          sudo apt-get install -y -q fonts-noto-cjk >/dev/null   # 字の 幅で 折り返しを 見る 点検が ある（作業場と 同じ Noto Sans CJK に そろえる）
+          fc-match "sans-serif:lang=ja"
       - name: 部屋サーバーの 部品
         run: cd server && npm ci --no-audit --no-fund
       - run: node tools/ci/run.mjs screen --shard ${{ matrix.shard }}/6

@@ -6,6 +6,7 @@
   5 敵を 1体も 持たずに 引きついだら わかせ直す
 先に 手元の サーバーを 動かす：cd server && npm i && npm run public && npm run dev
   python3 tools/pairSolid.py [http://127.0.0.1:8799]"""
+from pairNav import to_pair
 import re, sys, time
 from playwright.sync_api import sync_playwright
 
@@ -20,7 +21,7 @@ def open_page(br, errors, tag):
     page = cx.new_page(); page.set_default_timeout(60000)
     page.on('pageerror', lambda e: errors.append(tag + ': ' + str(e)))
     page.goto(BASE + '/?dev=1&net=1'); page.wait_for_function('window.__boot'); page.wait_for_timeout(600)
-    page.click('[data-a=nav][data-p=go]'); page.click('[data-a=nav][data-p=pair]')
+    to_pair(page)
     return page
 
 def step(pages, n=6, rounds=1):
