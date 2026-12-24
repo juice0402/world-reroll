@@ -41,7 +41,7 @@ def check(page, port):
     page.locator('[data-a=opt][data-k=lite]').click()
     page.wait_for_selector('#app.uiQuiet')
     page.locator('.back').click()
-    page.wait_for_selector('.hb')
+    page.wait_for_selector('#base[data-p=home] .hb:visible')
     assert page.locator('.sweep,.uiFx').count() == 0
     assert not errors, errors
     print('OK home → gear → home → solo → pause → resume / OS・ゲーム内の軽減')

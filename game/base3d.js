@@ -9,7 +9,8 @@ import {garden,settle} from './garden.js';
 import { T, bx, batch, makeRnd } from '../engine/core.js';
 import { buildPenguin, dress } from './penguin.js';
 import { posePenguin } from './poses.js';
-import { backdrop } from './backdrop.js';
+import { ctx } from './state.js';
+import { backdrop, prepareBackdrop, stopBackdrop } from './backdrop.js';
 import { makeShops } from './shop3d.js';
 import { SHOP_LOOK } from './data/shops.js';
 import { mix } from './noise.js';
@@ -70,6 +71,37 @@ export function makeBase3d() {
   const visit=makeVisit(isl,pg); let pixels=0, roomEl;
   const shops = makeShops(scene);
   const gardenFrame = garden(isl);
+  let generation = 0, lastPage = '';
+  function planBackground(w, h, page, level) {
+    const id = generation;
+    let upload;
+    const schedule = () => requestAnimationFrame(() => {
+      if (id !== generation) return;
+      if (window.requestIdleCallback) window.requestIdleCallback(next);
+      else setTimeout(next, 0);
+    });
+    function next(deadline) {
+      if (id !== generation) return;
+      const el = ctx.stageEl;
+      if (document.hidden || ctx.mode !== 'base' ||
+          el.clientWidth !== w || el.clientHeight !== h) {
+        stopBackdrop();
+        return;
+      }
+      // 先にボタンが押されたら、次の bg が途中の絵を引き継ぐ。
+      if (document.getElementById('base').dataset.p !== page) return;
+      if (deadline && deadline.timeRemaining() <= 0) return schedule();
+      if (upload) {
+        ctx.stage.renderer.initTexture(upload);
+        return;
+      }
+      const part = prepareBackdrop(w, h, level);
+      if (part.done && !part.value) return; // すでに保存済み
+      upload = part.value; // 転送も生成と別のこまへ
+      schedule();
+    }
+    schedule();
+  }
   let active = false;   // ホームの ときだけ 朝の 島（石門・木・花・光の 粒・朝の 光と 遠景・指南書 45）
   // 雲：丸い かたまりを いくつか 重ねて 箱に する（上も 下も 段々・奥行き 5れつ）。不透明な 箱を まとめて 描く（すきとおった 板を 重ねない＝虹色や ちらつきを さける）
   // 光は 当てないので、上の 面は 白・胴は うすい 青白・下は 青灰と 色で 立体に 見せる
@@ -105,7 +137,20 @@ export function makeBase3d() {
   return {
     scene, cam, pg,
     // うしろの 景色（画面の 大きさと ぼかし）
-    bg(w, h, level) { active = document.getElementById('app').classList.contains('athome'); if (active) level = 'morning'; const k = w + 'x' + h + level; if (k !== bgKey) { bgKey = k; scene.background = backdrop(w, h, level); } },
+    bg(w, h, level) {
+      const page = document.getElementById('base').dataset.p;
+      active = page === 'home';
+      if (active) level = 'morning';
+      const k = w + 'x' + h + level;
+      if (k === bgKey && page === lastPage) return;
+      generation++;
+      if (k !== bgKey) scene.background = backdrop(w, h, level);
+      else stopBackdrop();
+      bgKey = k; lastPage = page;
+      if (active) planBackground(w, h, page, 'soft');
+      // 初回装備から直接出撃すると、帰還時に初めて朝の島を見る。
+      if (page === 'res') planBackground(w, h, page, 'morning');
+    },
     // 画面の 大きさと、置く 所（cy：上からの 点・hh：高さ・cw：はば）・m：'pen' ペンギン／'shop:〇〇' お店／'none'
     view(w, h, cy, hh, cw, m = 'pen') {
       mode = m; const shop = m.startsWith('shop:');
