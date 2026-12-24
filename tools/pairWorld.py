@@ -89,15 +89,23 @@ with sync_playwright() as p:
 
         print('  3 ゲストが たおす', flush=True)
         # 3 ゲストが たおす：ホストでも 消える・2人とも 落とし物・ホストの ゲージが 進む
+        # ゲストのとどめはホスト確認後に計上される。前の撃破を次の基準に混ぜない。
+        damage=[pg.evaluate('__ctx.B.S.atk') for pg in AB]
+        for pg in AB: pg.evaluate("__ctx.B.S.atk=0")
+        before=b.evaluate('[__ctx.kills,__ctx.REP.kills]')
         g0, k0 = a.evaluate("window.__ctx.R.gauge"), a.evaluate("window.__ctx.kills")
         b.evaluate("(i)=>{const e=window.__ctx.foesList.find(e=>e.id===i);window.__hit(e,e.hp+5,1,0,'atk',{depth:0})}", tid[0])
         until(AB, a, "(i)=>!window.__ctx.foesList.some(e=>e.id===i&&e.hp>0)", 'ホストで たおれる', arg=tid[0])
         assert a.evaluate("window.__ctx.kills") == k0 + 1 and a.evaluate("window.__ctx.R.gauge") > g0
         # ホストが たおす：ゲストでも 消える（経験は 2人とも・自分の「たおした」効果は 出ない）
-        kb, rb = b.evaluate("window.__ctx.kills"), b.evaluate("window.__ctx.REP.kills")
+        until(AB,b,"i=>!__ctx.foesList.some(e=>e.id===i&&e.hp>0)",'ゲストの撃破確定',arg=tid[0])
+        kb,rb=b.evaluate('[__ctx.kills,__ctx.REP.kills]')
+        assert [kb,rb]==[before[0]+1,before[1]+1],(before,kb,rb)
         hid = a.evaluate(f"()=>{{const e={ALIVE}.find(e=>!e.d.loot&&e.drop<=0);window.__hit(e,e.hp+5,0,1,'atk',{{depth:0}});return e.id}}")
         until(AB, b, "(i)=>!window.__ctx.foesList.some(e=>e.id===i&&e.hp>0)", 'ゲストで たおれる', arg=hid)
-        assert b.evaluate("window.__ctx.kills") == kb + 1 and b.evaluate("window.__ctx.REP.kills") == rb
+        after=b.evaluate('[__ctx.kills,__ctx.REP.kills]')
+        assert after==[kb+1,rb],(kb,rb,after)
+        for pg,atk in zip(AB,damage): pg.evaluate('value=>{__ctx.B.S.atk=value}',atk)
         same_ids(a, b, AB, 'たおした あと')
 
         print('  4 状態', flush=True)
