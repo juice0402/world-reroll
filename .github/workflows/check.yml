@@ -88,11 +88,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - name: ブラウザ（Chromium と WebKit）と 日本語の 字
-        run: |
-          pip install -q playwright pillow numpy
-          python -m playwright install --with-deps chromium webkit
-          sudo apt-get install -y -q fonts-noto-cjk >/dev/null   # 字の 幅で 折り返しを 見る 点検が ある（作業場と 同じ Noto Sans CJK に そろえる）
-          fc-match "sans-serif:lang=ja"
+        timeout-minutes: 18
+        run: bash tools/ci/setup.sh
       - name: 部屋サーバーの 部品
         run: cd server && npm ci --no-audit --no-fund
       - run: node tools/ci/run.mjs screen --shard ${{ matrix.shard }}/8 --budget 28
@@ -101,9 +98,9 @@ jobs:
         with: { name: "result-screen-${{ matrix.shard }}", path: tools/out/ci/, retention-days: 7 }
 
   again:
-    name: 2回 落ちた 物を 別の 機械で
+    name: 落ちた 物を 別の 機械で
     needs: [plan, screen]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.screen.result == 'failure' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.screens == 'true' && needs.screen.result != 'success' }}   # 落ちた 物と、結果を のこせなかった 組（用意で 止まった・機械ごと 止められた）
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -114,15 +111,13 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - name: ブラウザ（Chromium と WebKit）と 日本語の 字
-        run: |
-          pip install -q playwright pillow numpy
-          python -m playwright install --with-deps chromium webkit
-          sudo apt-get install -y -q fonts-noto-cjk >/dev/null
+        timeout-minutes: 18
+        run: bash tools/ci/setup.sh
       - name: 部屋サーバーの 部品
         run: cd server && npm ci --no-audit --no-fund
       - uses: actions/download-artifact@v4
         with: { pattern: result-screen-*, path: results }
-      - run: node tools/ci/run.mjs screen --failed results
+      - run: node tools/ci/run.mjs screen --failed results --shards 8 --budget 28
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: result-again, path: tools/out/ci/, retention-days: 7 }
