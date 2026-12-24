@@ -1,0 +1,106 @@
+# 自動の 点検（.github/workflows/check.yml）と `node tools/ci/run.mjs screen` が 回す、画面と 部屋の 点検
+# 形：<めやすの 秒> <コマンド>（1行に 1本・# の 行は 読まない）
+# ・新しい 点検の 道具を 作ったら、ここに 1行 足す（足すだけなら ふつうの PR）。行を 消す・書きかえる PR は「大事な 所」あつかい（docs/GUARD.md）
+# ・手元の 部屋サーバー（8799）は 回す 道具が 自分で 立てて 止める。落ちたら 1回だけ 回し直す
+# ・めやすの 秒は、機械を 何組かに 分ける ときの 重さ（Actions で はかった 数・だいたいで よい）
+
+# ── ソロ（画面）
+60 python3 tools/festivalCheck.py
+60 python3 tools/festivalBudget.py
+60 python3 tools/festivalGlow.py
+60 python3 tools/treasureCheck.py
+60 python3 tools/chestCheck.py
+60 python3 tools/starterCheck.py
+60 python3 tools/reportCheck.py
+60 python3 tools/rescuePick.py
+60 python3 tools/shopcheck.py
+60 python3 tools/shopRoute.py
+60 python3 tools/shopTouch.py
+60 python3 tools/shopKit.py
+60 python3 tools/guideCheck.py
+60 python3 tools/foerig.py
+60 python3 tools/foetest.py
+60 python3 tools/voxelAudit.py
+60 python3 tools/iosLayout.py
+60 python3 tools/iosShop.py
+60 python3 tools/iosFlow.py --chrome
+60 python3 tools/bossTrialCheck.py
+60 python3 tools/legendCheck.py
+60 python3 tools/rareCheck.py
+60 python3 tools/atmosCheck.py
+60 python3 tools/atmosAudit.py
+60 python3 tools/quickPlay.py
+60 python3 tools/motionCheck.py
+60 python3 tools/perf.py start horde
+60 python3 tools/bgmCheck.py
+60 python3 tools/releaseCheck.py --chrome
+60 python3 tools/releaseSoak.py
+60 python3 tools/treeTouch.py
+60 python3 tools/treeBattle.py
+60 python3 tools/treeValues.py
+60 python3 tools/comboLoad.py
+60 python3 tools/iconFlow.py
+60 python3 tools/iconFlow.py --final
+60 python3 tools/iconMenu.py
+60 python3 tools/warmCheck.py
+60 python3 tools/firstFrames.py
+60 python3 tools/deepCheck.py
+60 python3 tools/downHud.py
+60 python3 tools/saveReturn.py
+60 python3 tools/tutorialCheck.py
+60 python3 tools/feelCheck.py
+60 python3 tools/integrationCheck.py
+
+# ── ペア（2画面・手元の 部屋サーバー）
+60 node server/tools/roomTest.mjs
+60 node --test tools/pairAudit.mjs
+60 python3 tools/pairLoot.py
+60 python3 tools/pairWorld.py
+60 python3 tools/pairCheck.py
+60 python3 tools/pairAudit.py
+60 python3 tools/pairSyncAudit.py
+60 python3 tools/pairConverge.py --light
+60 python3 tools/pairLatency.py
+60 python3 tools/pairFourMotion.py --strict
+60 python3 tools/pairFour.py --strict --light
+60 python3 tools/pairResume.py --light
+60 python3 tools/pairResume.py --freeze
+60 python3 tools/pairHit.py --light
+60 python3 tools/pairHitDelay.py
+60 python3 tools/pairSolid.py
+60 python3 tools/pairEdge.py
+60 python3 tools/pairEdge.py --stress
+60 python3 tools/pairEndurance.py
+60 python3 tools/pairEndurance.py --handoff
+60 python3 tools/pairEndurance.py --repeat
+60 python3 tools/pairRace.py
+60 python3 tools/pairTraffic.py
+60 python3 tools/treasurePair.py
+60 python3 tools/pairChest.py
+60 python3 tools/pairLock.py
+60 python3 tools/rollBreak.py
+60 python3 tools/rollLock.py
+60 python3 tools/escapeGuide.py --pair
+60 python3 tools/browserPlay.py --pair
+60 python3 tools/releaseCheckPair.py
+60 python3 tools/pairFestival.py
+60 python3 tools/pairRevive.py
+60 python3 tools/pairReviveEdge.py
+60 python3 tools/pairQr.py
+60 python3 tools/pairHome.py
+60 python3 tools/roomEdges.py
+60 python3 tools/pairIsland.py
+60 python3 tools/pairPortal.py
+60 python3 tools/pairLinks.py
+60 python3 tools/pairReturn.py
+60 python3 tools/downHud.py --pair
+60 python3 tools/tutorialPair.py
+60 python3 tools/finalPair.py
+
+# ── node の 点検で 回さない 物（tools/*.mjs の うち・ページの 中で 読む 部品や 作る 道具）
+skip tools/slim-three.mjs
+skip tools/preload.mjs
+skip tools/treeValues.mjs
+skip tools/comboLoad.mjs
+skip tools/foeFaces.mjs
+skip tools/pairAudit.mjs

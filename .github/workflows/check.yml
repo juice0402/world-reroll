@@ -1,0 +1,117 @@
+# 自動の 点検：PR ごとに「いまの main と 合わせた 形」で、node・サーバー・部屋・画面の 点検を 回す（code-rules の I・docs/WORK.md）
+# ・回す 物：tools/ci/run.mjs（quick＝文法・400行・先読み・tools/*.mjs・サーバーの 単体／screen＝tools/checks.txt を 6組に 分けて）
+# ・落ちたら 1回だけ 回し直す。2回 落ちたら PR に 理由の コメント（tools/ci/report.mjs）
+# ・結果は PR の 先頭の コミットに 印（点検）。マージの 係（merge.yml）が これを 見る
+# ・この リポジトリの 枝からの PR だけ（外の 人の PR では 動かない）
+name: 点検
+run-name: "点検 #${{ github.event.pull_request.number || inputs.pr }}"
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr: { description: 'PR の 番号（いまの main と 合わせ直して 点検する）', required: true }
+concurrency:
+  group: check-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+permissions: { contents: read, pull-requests: write, statuses: write, actions: read }
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: ${{ github.repository }}
+  PR: ${{ github.event.pull_request.number || inputs.pr }}
+  RUN_ID: ${{ github.run_id }}
+  SHARDS: 6
+jobs:
+  plan:
+    name: 合わせた 形を 決める
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      merge: ${{ steps.plan.outputs.merge }}
+      head: ${{ steps.plan.outputs.head }}
+      base: ${{ steps.plan.outputs.base }}
+      screens: ${{ steps.plan.outputs.screens }}
+    steps:
+      - id: plan
+        run: |
+          set -euo pipefail
+          say() { gh api "repos/$REPO/statuses/$HEAD" -f state="$1" -f context=点検 -f description="$2" -f target_url="https://github.com/$REPO/actions/runs/$RUN_ID" >/dev/null; }
+          OK=
+          for i in $(seq 1 24); do
+            J=$(gh api "repos/$REPO/pulls/$PR")
+            HEAD=$(jq -r .head.sha <<<"$J"); REF=$(jq -r .base.ref <<<"$J"); M=$(jq -r .mergeable <<<"$J"); MS=$(jq -r .merge_commit_sha <<<"$J")
+            [ "$(jq -r .state <<<"$J")" = open ] || { echo "PR は 開いて いない"; exit 1; }
+            [ "$(jq -r .head.repo.full_name <<<"$J")" = "$REPO" ] || { echo "外の 枝の PR は 点検しない"; exit 1; }
+            BASE=$(gh api "repos/$REPO/git/ref/heads/$REF" --jq .object.sha)
+            if [ "$M" = false ]; then say failure "main と ぶつかって いる main:$BASE"; echo "main と ぶつかって いる"; exit 1; fi
+            if [ "$M" = true ] && [ "$(gh api "repos/$REPO/commits/$MS" --jq '[.parents[].sha]|join(" ")')" = "$BASE $HEAD" ]; then OK=1; break; fi
+            sleep 5   # GitHub が 合わせた 形を 作り直すのを 待つ
+          done
+          [ -n "$OK" ] || { say error "合わせた 形を 作れなかった（もう一度 回す）"; exit 1; }
+          # 文書だけの PR は 画面を とばす
+          FILES=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')
+          if grep -qvE '^docs/|\.md$' <<<"$FILES"; then S=true; else S=false; fi
+          say pending "点検中 main:$BASE"
+          { echo "merge=$MS"; echo "head=$HEAD"; echo "base=$BASE"; echo "screens=$S"; } >> "$GITHUB_OUTPUT"
+          echo "PR #$PR：先頭 $HEAD ＋ main $BASE → $MS（画面 $S）" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  quick:
+    name: node・サーバー
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ needs.plan.outputs.merge }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/ci/run.mjs quick
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: result-quick, path: tools/out/ci/, retention-days: 7 }
+
+  screen:
+    name: 画面と 部屋 ${{ matrix.shard }}/6
+    needs: plan
+    if: needs.plan.outputs.screens == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { shard: [1, 2, 3, 4, 5, 6] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ needs.plan.outputs.merge }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: server/package-lock.json }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: ブラウザ（Chromium と WebKit）
+        run: |
+          pip install -q playwright pillow numpy
+          python -m playwright install --with-deps chromium webkit
+      - name: 部屋サーバーの 部品
+        run: cd server && npm ci --no-audit --no-fund
+      - run: node tools/ci/run.mjs screen --shard ${{ matrix.shard }}/6
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "result-screen-${{ matrix.shard }}", path: tools/out/ci/, retention-days: 7 }
+
+  report:
+    name: まとめて 知らせる
+    needs: [plan, quick, screen]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ needs.plan.outputs.merge }}", sparse-checkout: tools/ci }
+      - uses: actions/download-artifact@v4
+        with: { pattern: result-*, path: results }
+      - run: node tools/ci/report.mjs
+        env:
+          HEAD: ${{ needs.plan.outputs.head }}
+          BASE: ${{ needs.plan.outputs.base }}
+          SHARDS: ${{ needs.plan.outputs.screens == 'true' && 6 || 0 }}
+          DIR: results
