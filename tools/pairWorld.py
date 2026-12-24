@@ -3,8 +3,9 @@
   python3 tools/pairWorld.py [http://127.0.0.1:8799] [--webkit] [--light]"""
 from pairNav import to_pair
 from pairSyncAudit import cut, restore
+import json
 import sys
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, sync_playwright
 from shot import OUT
 
 BASE = next((x for x in sys.argv[1:] if x.startswith('http')), 'http://127.0.0.1:8799')
@@ -46,12 +47,34 @@ def same_ids(a, b, pages, what):
         step(pages)
     raise AssertionError(f'敵の 番号が そろわない（{what}）：\n A {a.evaluate(IDS)}\n B {b.evaluate(IDS)}\n {a.evaluate(DUMP)}\n {b.evaluate(DUMP)}')
 
-def disconnect(pg, other):
+def disconnect_state(pg, label):
+    # CIの末尾14行・各300字にも両画面を残す。片方が閉じていても他方を調べる。
+    try:
+        link, dump = pg.evaluate("""() => {
+          const l = window.__link, m = l?.mate();
+          const link = {online:navigator.onLine, on:l?.s.on, you:l?.s.you,
+            session:l?.session, run:l?.s.run, err:l?.s.err,
+            mate:m ? {on:m.on, run:m.run, ready:m.ready} : null};
+          try { return [link, (""" + DUMP + """)()]; }
+          catch (e) { return [link, String(e)]; }
+        }""")
+        lines = [f'{label} link={json.dumps(link, ensure_ascii=False)}']
+        lines.extend(f'{label} DUMP={dump[i:i+270]}' for i in range(0, len(dump), 270))
+        return '\n'.join(lines)
+    except Exception as e:
+        return f'{label} 診断失敗 {type(e).__name__}: {str(e)[:150]}'
+
+def disconnect(pg, other, stage):
     if '--webkit' in sys.argv:
         return cut(pg, other)  # WebKitのoffline設定だけではローカルのWebSocketが再接続する
     pg.context.set_offline(True)
-    pg.evaluate("window.__link.kick()")
-    other.wait_for_function("!__link.mate()?.on",timeout=10000)
+    session = pg.evaluate("() => {const n = __link.session; __link.kick(); return n}")
+    try:
+        other.wait_for_function("!__link.mate()?.on", timeout=10000)
+    except PlaywrightTimeoutError as e:
+        waiting = disconnect_state(other, '待機側')
+        offline = disconnect_state(pg, '切断側')
+        raise AssertionError(f'disconnect {stage} 切断直前session={session}: {e}\n{waiting}\n{offline}') from None
 
 def reconnect(pg, other):
     if '--webkit' in sys.argv:
@@ -181,7 +204,7 @@ with sync_playwright() as p:
         until(AB, b, "(i)=>window.__ctx.foesList.some(e=>e.id===i&&e.hp>0)", '見うしなった 敵が もどる', arg=lost)
         same_ids(a, b, AB, '見うしなった あと')
         # 7b つなぎ直し：ゲストの つなぎを 切って もどす → 受けそこねた 敵も そろう
-        disconnect(b,a)
+        disconnect(b, a, '7b ゲストB切断')
         a.evaluate("window.__wave(0,5);window.__wave(1,5)"); step((a,), 6, 4)
         reconnect(b,a)
         same_ids(a, b, AB, 'つなぎ直した あと')
@@ -211,7 +234,7 @@ with sync_playwright() as p:
         print('  9 引きつぎ', flush=True)
         # 9 引きつぎ（切れた）：ホストの つなぎが 切れて 何も 届かない → ゲストが 計算を 引きつぐ。ホストは もどって 来たら 写しに なり、同じ 敵・同じ 島に そろう
         net = b.evaluate("[...document.querySelectorAll('#app>div')].map(e=>e.textContent).filter(t=>t.includes('おくれ')).join()")
-        safe(AB); disconnect(a,b)
+        safe(AB); disconnect(a, b, '9 ホストA切断')
         until((b,), b, "!window.__ctx.puppet", 'ゲストが 引きつぐ（切れた）', tries=60)
         b.evaluate("window.__wave(0,4);window.__wave(1,4)"); step(AB, 6, 4)   # はなれて いる 間に 2人の 世界は ずれる
         reconnect(a,b)
