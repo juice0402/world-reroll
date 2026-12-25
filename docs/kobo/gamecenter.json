@@ -1,0 +1,223 @@
+{
+  "leaderboard": {
+    "id": "reroll_best",
+    "name": {
+      "ja": "到達ロール",
+      "en-US": "Highest Roll"
+    },
+    "suffix": {
+      "ja": "ロール",
+      "en-US": " rolls"
+    }
+  },
+  "achievements": [
+    {
+      "id": "reroll_first",
+      "points": 10,
+      "hidden": false,
+      "image": "achievements/reroll_first.png",
+      "ja": {
+        "name": "はじめの一撃",
+        "before": "敵を1体たおす",
+        "after": "敵を1体たおした"
+      },
+      "en-US": {
+        "name": "First Strike",
+        "before": "Defeat 1 enemy",
+        "after": "Defeated an enemy"
+      }
+    },
+    {
+      "id": "reroll_ten",
+      "points": 10,
+      "hidden": false,
+      "image": "achievements/reroll_ten.png",
+      "ja": {
+        "name": "十人前",
+        "before": "一度の冒険で10体たおす",
+        "after": "一度の冒険で10体たおした"
+      },
+      "en-US": {
+        "name": "Tenfold",
+        "before": "Defeat 10 enemies in one adventure",
+        "after": "Defeated 10 enemies in one adventure"
+      }
+    },
+    {
+      "id": "reroll_boss",
+      "points": 25,
+      "hidden": false,
+      "image": "achievements/reroll_boss.png",
+      "ja": {
+        "name": "はじめての界主",
+        "before": "ボスを1体たおす",
+        "after": "ボスを1体たおした"
+      },
+      "en-US": {
+        "name": "First World Lord",
+        "before": "Defeat a boss",
+        "after": "Defeated a boss"
+      }
+    },
+    {
+      "id": "reroll_home",
+      "points": 25,
+      "hidden": false,
+      "image": "achievements/reroll_home.png",
+      "ja": {
+        "name": "ただいま",
+        "before": "帰還の地からはじめて帰還する",
+        "after": "帰還の地から帰還した"
+      },
+      "en-US": {
+        "name": "Home Again",
+        "before": "Return through the portal for the first time",
+        "after": "Returned through the portal"
+      }
+    },
+    {
+      "id": "reroll_pair",
+      "points": 50,
+      "hidden": false,
+      "image": "achievements/reroll_pair.png",
+      "ja": {
+        "name": "ふたりの冒険",
+        "before": "ふたりで出撃して帰還する",
+        "after": "ふたりで出撃して帰還した"
+      },
+      "en-US": {
+        "name": "Adventure for Two",
+        "before": "Set out as a pair and return",
+        "after": "Set out as a pair and returned"
+      }
+    },
+    {
+      "id": "reroll_home5",
+      "points": 50,
+      "hidden": false,
+      "image": "achievements/reroll_home5.png",
+      "ja": {
+        "name": "ただいまの達人",
+        "before": "5回帰還する",
+        "after": "5回帰還した"
+      },
+      "en-US": {
+        "name": "Homecoming Pro",
+        "before": "Return 5 times",
+        "after": "Returned 5 times"
+      }
+    },
+    {
+      "id": "reroll_crowd",
+      "points": 50,
+      "hidden": false,
+      "image": "achievements/reroll_crowd.png",
+      "ja": {
+        "name": "一羽当千",
+        "before": "敵を累計1000体たおす",
+        "after": "敵を累計1000体たおした"
+      },
+      "en-US": {
+        "name": "One Bird Army",
+        "before": "Defeat 1000 enemies in total",
+        "after": "Defeated 1000 enemies in total"
+      }
+    },
+    {
+      "id": "reroll_deep",
+      "points": 100,
+      "hidden": false,
+      "image": "achievements/reroll_deep.png",
+      "ja": {
+        "name": "境界を渡る者",
+        "before": "一度の冒険で20ロール進む",
+        "after": "一度の冒険で20ロール進んだ"
+      },
+      "en-US": {
+        "name": "Border Crosser",
+        "before": "Advance 20 rolls in one adventure",
+        "after": "Advanced 20 rolls in one adventure"
+      }
+    },
+    {
+      "id": "reroll_roll30",
+      "points": 100,
+      "hidden": false,
+      "image": "achievements/reroll_roll30.png",
+      "ja": {
+        "name": "ロール30",
+        "before": "ロール30に到達する",
+        "after": "ロール30に到達した"
+      },
+      "en-US": {
+        "name": "Roll 30",
+        "before": "Reach roll 30",
+        "after": "Reached roll 30"
+      }
+    },
+    {
+      "id": "reroll_roll50",
+      "points": 100,
+      "hidden": false,
+      "image": "achievements/reroll_roll50.png",
+      "ja": {
+        "name": "ロール50",
+        "before": "ロール50に到達する",
+        "after": "ロール50に到達した"
+      },
+      "en-US": {
+        "name": "Roll 50",
+        "before": "Reach roll 50",
+        "after": "Reached roll 50"
+      }
+    },
+    {
+      "id": "reroll_echo",
+      "points": 50,
+      "hidden": true,
+      "image": "achievements/reroll_echo.png",
+      "ja": {
+        "name": "世界を重ねる者",
+        "before": "共鳴の中ボスを3種類たおす",
+        "after": "共鳴の中ボスを3種類たおした"
+      },
+      "en-US": {
+        "name": "World Weaver",
+        "before": "Defeat 3 kinds of resonance mini-bosses",
+        "after": "Defeated 3 kinds of resonance mini-bosses"
+      }
+    },
+    {
+      "id": "reroll_lords",
+      "points": 100,
+      "hidden": true,
+      "image": "achievements/reroll_lords.png",
+      "ja": {
+        "name": "六界の覇者",
+        "before": "ボスを全種類たおす",
+        "after": "ボスを全種類たおした"
+      },
+      "en-US": {
+        "name": "Lord of Six Worlds",
+        "before": "Defeat every kind of boss",
+        "after": "Defeated every kind of boss"
+      }
+    },
+    {
+      "id": "reroll_rare",
+      "points": 50,
+      "hidden": true,
+      "image": "achievements/reroll_rare.png",
+      "ja": {
+        "name": "幻獣を追う者",
+        "before": "希少種を3種類たおす",
+        "after": "希少種を3種類たおした"
+      },
+      "en-US": {
+        "name": "Rare Hunter",
+        "before": "Defeat 3 kinds of rare creatures",
+        "after": "Defeated 3 kinds of rare creatures"
+      }
+    }
+  ]
+}
