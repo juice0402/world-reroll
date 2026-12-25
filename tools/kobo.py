@@ -3,6 +3,7 @@
 
 使い方:  python3 tools/kobo.py            → docs/kobo/cover.png・shot1.png〜shot3.png
          python3 tools/kobo.py --back     → 「ゲーム工房にもどる」が 出るかを 見る（tools/out/kobo-back.png・出なければ 終了コード 1）
+         python3 tools/kobo.py --icon     → docs/kobo/icon.png（1024・字なし・すきとおりなし。絵は tools/browserIcon.py と 同じ）
 決めた こと（しょーくん 12/25）：表紙＝ホームの ペンギンと 浮き島（ボタンは かくす・ロゴは のこす）
 いる物:  Python の playwright（chromium）。場面は ?scene=（game/scenes.js）
 """
@@ -26,14 +27,26 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-async def main(back):
+async def main(back, icon=False):
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = f'http://127.0.0.1:{srv.server_address[1]}/index.html?scene='
     ok = True
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-        if back:
+        if icon:
+            import io
+            from PIL import Image
+            from browserIcon import RENDER
+            KOBO.mkdir(parents=True, exist_ok=True)
+            pg = await b.new_page()
+            await pg.route('**/icon-test', lambda r: r.fulfill(content_type='text/html', body='<!doctype html><title>icon</title>'))
+            await pg.goto(url.replace('index.html?scene=', 'icon-test')); await pg.evaluate(RENDER)
+            async with pg.expect_download(timeout=8000) as dl:
+                await pg.evaluate('draw(1024)')
+            raw = pathlib.Path(await (await dl.value).path()).read_bytes()
+            Image.open(io.BytesIO(raw)).convert('RGB').save(KOBO / 'icon.png'); print('docs/kobo/icon.png')
+        elif back:
             out = ROOT / 'tools' / 'out'; out.mkdir(parents=True, exist_ok=True)
             for home, want in (('/kobo/penguin-reroll', 1), ('', 0), ('//evil.example', 0)):
                 cx = await b.new_context(viewport={'width': 390, 'height': 844})
@@ -64,4 +77,5 @@ async def main(back):
 
 
 if __name__ == '__main__':
-    sys.exit(asyncio.run(main('--back' in sys.argv)))
+    sys.path.insert(0, str(ROOT / 'tools'))
+    sys.exit(asyncio.run(main('--back' in sys.argv, '--icon' in sys.argv)))

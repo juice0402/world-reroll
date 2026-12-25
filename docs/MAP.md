@@ -2,7 +2,7 @@
 
 出口は index.html＋assets/（code-rules.md の D）。ビルドはなし（ES モジュールを そのまま 読む）。向きは game → engine だけ。
 
-**工房・アプリに 出す 版（12/25〜）**：main は その まま（ビルドなし）。出す 版だけ `node tools/bundle/build.mjs` が game/ と engine/ を 1本に まとめて ちぢめ、枝 **release**（木は index.html＋assets/ だけ）に 係（.github/workflows/bundle.yml）が 置く。工房の 取りこみと アプリは release の タグ（v1.0 など）から 取る＝extra は "assets" だけ。くわしくは 下の tools/bundle/
+**工房・アプリに 出す 版（12/25〜）**：main は その まま（ビルドなし）。出す 版だけ `node tools/bundle/build.mjs` が game/ と engine/ を 1本に まとめて ちぢめ、枝 **release**（木は index.html＋assets/ と、main の RELEASES.md の 写し＝工房の 取りこみが お知らせの 文を タグの コミットから 読む）に 係（.github/workflows/bundle.yml）が 置く。工房の 取りこみと アプリは release の タグ（v1.0 など）から 取る＝extra は "assets" だけ。くわしくは 下の tools/bundle/
 
 ## 出口と外の部品
 - **点検と マージの しくみ（12/24〜・code-rules の I）**：.github/workflows/check.yml（自動の 点検＝PR ごとに main と 合わせた 形で 回す）・merge.yml（マージの 係＝印の ある PR を 緑なら 入れて server.yml を 呼ぶ）・mark.yml（PR の 本文・ラベルが 変わったら マージの 係を 起こすだけ）・tools/ci/run.mjs（点検を 回す 道具・手元も 同じ：`node tools/ci/run.mjs quick｜screen [--only 名前]｜all`）・tools/ci/setup.sh（Actions の 用意＝ブラウザと 日本語の 字・おそければ やり直す）・tools/ci/report.mjs（結果を PR に 知らせる）・tools/ci/merge.mjs（入れて よいかの 判断・`--dry`・`--selftest`）・tools/checks.txt（画面と 部屋の 点検の ならび＝新しい 道具は 1行 足す）・docs/GUARD.md（大事な 所の 道＝さわった PR は 自動では 入らない）・docs/WORK-old.md（12/24 までの 作業板の 記録・ふだんは 読まない）
@@ -150,7 +150,7 @@
 - look.mjs：見た目の 点検（node tools/look.mjs：石門が めりこまない・お店の 舞台は 1つだけ 見える・金づちが 金床に 当たる）
 - shopcheck.py：お店の 点検（python3 tools/shopcheck.py・--try <お店> で 表を かえずに 46 の 画面で）。ズームが 鍛冶屋と 同じ・舞台の すきまから うしろが すけない（うしろを 赤紫に）・タブと 一覧と 素材の すきまと はしの そろい・半分 のぞく 品なし・最後の 品も 見える・はみ出し・解放の 字・展示・5段の 並び・連打で 1回・離れたら 使わない。決まりの 本は docs/SHOPS.md
 - shot.py：場面の スクショを ならべる（python3 tools/shot.py start choose …）→ tools/out/shots.png
-- kobo.py：ゲーム工房に 出す 絵を 本物の 画面から 作る（python3 tools/kobo.py → docs/kobo/cover.png 800x1200・shot1〜3.png 480x720）。`--back` で「ゲーム工房にもどる」が 出る・出ないを 見る。版を 出す 合図は RELEASES.md（いちばん 上の 版の タグを 係が 枝 release に つける）
+- kobo.py：ゲーム工房に 出す 絵を 本物の 画面から 作る（python3 tools/kobo.py → docs/kobo/cover.png 800x1200・shot1〜3.png 480x720）。`--icon` で docs/kobo/icon.png（1024・字なし・絵は browserIcon.py と 同じ）。`--back` で「ゲーム工房にもどる」が 出る・出ないを 見る。版を 出す 合図は RELEASES.md（いちばん 上の 版の タグを 係が 枝 release に つける）
 - uiAudit.py：UI の 見た目を 数で 点検（はみ出し・切れた 字・思わぬ 改行・中心の ずれ・行の ずれ。場面 × 4つの 画面の 大きさ・--shots で tools/out/ui/ に 2倍の スクショ・--click で 板を 開く）。mid と wrap は 目で 見て 決める（アイコンつきの 札は ひっかかりやすい）
 - voxelAudit.py：ボクセルの アイコンの つきぬけ 点検（品ごとの 部品 IVAR・VARIANT が もとの 形を ぬりかえて 反対がわにも 出ている 所。わざとの 物は 道具の 中の OK の 表・直すときは 線を 短くするか b.soft = 1〔game/volume.js＝もとの こまを ぬりかえない〕）
 - wearSheet.py：こぺんに 防具・武器を 1つずつ 着せて 大きく ならべる（python3 tools/wearSheet.py armor|weapon [--pose idle|atk|run|guard] [--only id,id]・id の 頭に @ で 武器の 側から）→ tools/out/wear_*.png。めりこみ・浮いた 飾りを 目で 見る

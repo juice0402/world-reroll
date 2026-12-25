@@ -1,14 +1,16 @@
 #!/bin/bash
-# まとめた 版を release の 枝に 置く（その 枝の 木は 出した フォルダの 中身だけ＝index.html＋assets/）
+# まとめた 版を release の 枝に 置く（その 枝の 木は 出した フォルダの 中身＝index.html＋assets/ と、main の RELEASES.md の 写し）
 # 使い方：bash tools/bundle/push.sh <出した フォルダ> <main の コミット> [--dry]
 # ・中身が 前と 同じなら 何も 足さない
 # ・RELEASES.md の いちばん 上の 版（例：## v1.0）の タグが まだ なければ、release の コミットに タグを つける
 #   （工房の 取りこみと アプリは、この タグの コミットから index.html と assets/ を 取る）
+#   工房の 取りこみは お知らせの 文を「タグの コミットの RELEASES.md」から 読むので、RELEASES.md も 木に 写す（司令塔 12/25）
 # ・--dry：コミットは 作るが、どこにも 送らない（手元で ためす とき）
 set -euo pipefail
 OUT=$(cd "$1" && pwd); SHA=$2; DRY=${3:-}; BR=release
 REPO=$(git rev-parse --show-toplevel); GD=$(git rev-parse --absolute-git-dir)
 [ -f "$OUT/index.html" ] && [ -d "$OUT/assets" ] || { echo "× $OUT に index.html と assets/ が ない"; exit 1; }
+[ -f "$REPO/RELEASES.md" ] && cp "$REPO/RELEASES.md" "$OUT/RELEASES.md"
 
 git fetch -q --depth=1 origin "+refs/heads/$BR:refs/remotes/origin/$BR" 2>/dev/null || true
 PARENT=$(git rev-parse -q --verify "refs/remotes/origin/$BR^{commit}" || true)
