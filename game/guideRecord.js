@@ -11,7 +11,7 @@ export const key = 'world-reroll.guide.v1';
 const demo = typeof location !== 'undefined' && new URLSearchParams(location.search).has('scene');
 const count = n => Number.isSafeInteger(n) && n>0 ? n : 0;
 const book = {foes:{},mats:{},returns:0,distance:0,best:0,equipped:'',fresh:[]};
-let run = {}, recent = [], transient = false;
+let run = {}, recent = [], transient = false, paired = false;
 function write() {
   if (demo) return;
   try { transient=!writeRecord(key,book,write); }
@@ -44,6 +44,7 @@ export function loadGuide(save) {
   book.returns = Math.max(count(data?.returns),save.last?.ok ? 1 : 0);
   book.distance = Math.max(count(data?.distance),count(save.last?.went));
   book.best = count(data?.best);
+  book.pairs = count(data?.pairs);
   book.roll = Math.max(count(data?.roll),book.distance,count(save.unlock),count(save.last?.roll));
   const ready = titles().filter(t=>t.open);
   book.equipped = ready.find(t=>t.id===data?.equipped)?.id || '';
@@ -71,6 +72,9 @@ export function recordFoe(id) {
   if (id===KING) { book.foes[id]=(book.foes[id]||0)+1; write(); }
   run[id]=(run[id]||0)+1;
 }
+// ふたりで 出撃した 冒険か（mate.js の openWorld から・帰還できたら book.pairs を 1つ ふやす＝Game Center の 実績）
+export const notePair = on => { paired = !!on; };
+export const pairReturns = () => count(book.pairs);
 export function beginGuideRun() { run={}; recent=[]; if (!demo) prepareReturn(KEY); }
 export function finishGuideRun(bag,ok,went) {
   const before = titles().filter(t=>!t.open);
@@ -82,6 +86,8 @@ export function finishGuideRun(bag,ok,went) {
   }
   for (const {id} of GUIDE.mats) book.mats[id]+=count(bag[id]);
   if (ok) book.returns++;
+  if (ok && paired) book.pairs = count(book.pairs)+1;
+  paired = false;
   book.best=Math.max(book.best,kills);
   book.distance=Math.max(book.distance,count(went));
   recent=titles().filter(t=>t.open && before.some(b=>b.id===t.id));

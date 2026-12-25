@@ -1,7 +1,7 @@
 import { materials } from './shopKit.js';
 import { REWARD } from './data/tune.js';
 import { pairedResult, roomStatus } from './pairPage.js';
-import { browserRows, koboRow } from './browser.js';
+import { browserRows, koboRow, gcRow } from './browser.js';
 import { shopNews } from './report.js';
 // 拠点の ページ：ホーム・出撃・開始難易度・設定・冒険の あと（ほかは pagegear.js・pageshop.js）。動きは base.js
 // 設定は 一時停止の 中でも 同じ 中身を 使う（inPause）
@@ -74,7 +74,7 @@ export function setPage(inPause) {
     <div class="sec"><b>${U.ctrlT}</b><div class="srow"><span>${U.stickA}</span>${slider('oa', oa, .15, 1, .05)}</div>
       <div class="srow"><span>${U.lite}<small>${U.liteSub}</small></span><button type="button" class="sw2${lite ? ' on' : ''}" data-a="opt" data-k="lite" data-v="${lite ? 0 : 1}" aria-pressed="${lite}"><i></i></button></div>
       <div class="srow"><span>${U.num}<small>${U.numSub}</small></span><button type="button" class="sw2${num ? ' on' : ''}" data-a="opt" data-k="num" data-v="${num ? 0 : 1}" aria-pressed="${num}"><i></i></button></div></div>
-    ${browserRows(inPause)}
+    ${browserRows(inPause)}${gcRow(inPause)}
     <div class="sec"><b>${U.charT}</b><div class="sw">${Object.keys(PENGUIN.bodies).map(id => `<button type="button" data-a="body" data-id="${id}" class="${SAVE.body === id ? 'on' : ''}"><i style="background:${hx(PENGUIN.bodies[id])}"></i><span>${esc(WORDS.body[id])}</span></button>`).join('')}</div></div>
     <button type="button" class="gold" data-a="${inPause ? 'pback' : 'back'}">${U.back}</button>${koboRow(inPause)}
   </div>`;

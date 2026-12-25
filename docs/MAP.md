@@ -10,6 +10,7 @@
 - index.html：遊ぶ人が 開く ページ（場所と 名前は 変えない）。game/style.css・game/boot.js・game/main.js を 読む
 - assets/app.webmanifest・reroll-*.png はホーム画面起動用。game/browser.js・browser.css が全画面とタッチ、browserSave.js が初回の引き継ぎ。実機での手順は docs/browser.md。「ゲーム工房にもどる」（設定のいちばん下）も browser.js の koboRow＝index.html に window.KOBO_HOME='/kobo/<作品>'（/ で始まる道だけ）がある時だけ出る（工房の取りこみが置く・アプリでは出ない）。
 - appShell.js：アプリの 包み（ios-kobo）との 橋。inApp（kobo:// か APP_HAPTIC が ある）・WEB_HOME（工房の 遊ぶ 画面の 住所）・inviteBase（招待の QR の 住所＝アプリの 中では WEB_HOME・pairPage.js の inviteUrl）・**STORE_URL（App Store の 住所・空の 間は 何も しない）** と storeCard（iPhone・iPad の ブラウザで ?room= つきで 開いた 人に、部屋の コードと「App Store でひらく」「このままブラウザで遊ぶ」の 札・見た目は browser.css の #storeCard）・askReview（APP_REVIEW＝帰還できた 結果の 画面で・base.js の showBase）。アプリでは「引き継ぎ」（読みこみ）だけ 出る＝browser.js の importButton（書き出しの browserRows は web() の ときだけ＝アプリでは 出ない）
+- gamecenter.js：Game Center（包みの APP_SCORE・APP_ACHIEVE）。ランキング reroll_best＝到達ロール（guideRecord.js の catalogRoll）・実績 13こ（ACHIEVEMENTS＝id と 取れたかの 式・数は 称号と 同じ titles() と、ふたりで 帰還した 回数 pairReturns〔mate.js の openWorld → notePair → finishGuideRun で book.pairs〕）。syncGameCenter＝取って ある 分を ぜんぶ 送り直す（base.js の showBase の たび・'app-gamecenter'）。設定の「ランキング」「実績」は APP_GAMECENTER===true の ときだけ（browser.js の gcRow）。お店の 表は docs/kobo/gamecenter.json（id は 出した あと 変えない）・バッジは `python3 tools/badges.py` → docs/kobo/achievements/<id>.png（ゲームの アイコンから・1024）
 - assets/three.<中身の印>.js：three.js r187 の 使っている 部品だけを 縮めた 1ファイル。tools/slim-three.mjs が 作る・手で 直さない・読まない。engine/core.js だけが import する・three.LICENSE
 
 ## engine/（ボクセルエンジン。ぺたぺたアイランド penguin-island の engine/ を 12/15 に 写した〔main 96e0480〕）
