@@ -1,0 +1,223 @@
+{
+  "date": "2026-12-25",
+  "privacy": {
+    "ja": {
+      "intro": "ペンギンリロールは、ひとりで遊ぶときは外に何も送りません。ふたりで遊ぶ（部屋を作る・部屋に入る）ときだけ、次の情報を部屋のサーバーに送ります。名前・メールアドレス・住所・電話番号は集めません。アカウントもチャットもありません。広告とトラッキングはありません。",
+      "sections": [
+        {
+          "h": "サーバーに送るもの",
+          "li": [
+            "部屋のコード（英数字5文字）",
+            "端末が作るでたらめな合鍵（切れたあと同じ席にもどるため。あなたがだれかは分かりません）",
+            "ゲームの版（同じ版どうしだけで遊ぶため）",
+            "ペンギンの見た目（装備・体の色・称号）",
+            "準備ができたかどうかと、冒険の番号",
+            "IP アドレス（同じ回線から部屋を作る回数を制限するため）",
+            "冒険中の便り（位置・敵や世界のようす）。サーバーは中を読まず、保存もせず、相手に通すだけです"
+          ]
+        },
+        {
+          "h": "使いみち",
+          "p": [
+            "ふたりを同じ部屋につなぐこと、切れたときに同じ席にもどすこと、部屋の作りすぎを防ぐことだけに使います。ほかの目的には使いません。法律で求められたときを除いて、ほかの人や会社に渡しません。"
+          ]
+        },
+        {
+          "h": "相手に見えるもの",
+          "p": [
+            "同じ部屋に入った相手には、あなたのペンギンの見た目（装備・体の色・称号）と、冒険中の動きが見えます。部屋に入れるのは、部屋のコードか招待の QR を知っている人だけです。"
+          ]
+        },
+        {
+          "h": "保存する場所",
+          "p": [
+            "Cloudflare（Workers と Durable Objects）に保存します。"
+          ]
+        },
+        {
+          "h": "保存する期間と消し方",
+          "li": [
+            "部屋の中身（コード・合鍵・版・見た目・準備と冒険の番号）：だれもいなくなってから30分で自動で消えます",
+            "部屋を作った時刻の表（IP アドレスごと）：さいごに部屋を作ってから24時間で自動で消えます",
+            "冒険中の便り：保存しません"
+          ],
+          "p": [
+            "冒険の記録（装備・素材・スキル・図鑑）はサーバーに送りません。この端末だけに保存します。"
+          ]
+        },
+        {
+          "h": "ブラウザ版について",
+          "p": [
+            "あそびトークのゲーム工房で遊ぶときの、サイトそのもの（アクセス解析・ログインして使うセーブなど）の扱いは、あそびトークのプライバシーポリシーに従います。"
+          ]
+        },
+        {
+          "h": "子どもの利用",
+          "p": [
+            "名前や連絡先など、個人を特定する情報は集めません。小さな子どもは、おうちの人といっしょに使ってください。部屋のコードは、いっしょに遊ぶ人にだけ伝えてください。"
+          ]
+        }
+      ]
+    },
+    "en": {
+      "intro": "Penguin Reroll sends nothing off your device when you play alone. Only when you play as a pair (create a room or join one) does it send the information below to our room server. We do not collect your name, email address, postal address or phone number. There are no accounts and no chat. There are no ads and no tracking.",
+      "sections": [
+        {
+          "h": "What is sent to the server",
+          "li": [
+            "The room code (5 letters and digits)",
+            "A random key made by your device (so you can return to the same seat after a disconnect; it does not tell us who you are)",
+            "The game version (so only matching versions play together)",
+            "Your penguin's look (gear, body color and title)",
+            "Whether you are ready, and the adventure number",
+            "IP address (to limit how many rooms can be created from the same connection)",
+            "Messages during an adventure (positions and the state of enemies and the world). The server does not read or store them; it only passes them to your partner"
+          ]
+        },
+        {
+          "h": "How we use it",
+          "p": [
+            "Only to connect two players to the same room, to put you back in the same seat after a disconnect, and to prevent too many rooms being created. We do not use it for anything else. We do not give it to other people or companies unless the law requires it."
+          ]
+        },
+        {
+          "h": "What your partner can see",
+          "p": [
+            "The player in the same room can see your penguin's look (gear, body color and title) and how you move during the adventure. Only people who know the room code or the invite QR can enter a room."
+          ]
+        },
+        {
+          "h": "Where it is stored",
+          "p": [
+            "On Cloudflare (Workers and Durable Objects)."
+          ]
+        },
+        {
+          "h": "How long it is kept and how it is deleted",
+          "li": [
+            "Room contents (code, key, version, look, ready state and adventure number): deleted automatically 30 minutes after everyone has left",
+            "The list of times rooms were created (per IP address): deleted automatically 24 hours after the last room was created",
+            "Messages during an adventure: not stored"
+          ],
+          "p": [
+            "Your adventure progress (gear, materials, skills and the guide) is not sent to the server. It is saved only on this device."
+          ]
+        },
+        {
+          "h": "Browser version",
+          "p": [
+            "When you play at the asobi-talk Game Workshop, how the site itself handles data (such as access analytics and the save used when signed in) follows the asobi-talk privacy policy."
+          ]
+        },
+        {
+          "h": "Children",
+          "p": [
+            "We do not collect information that identifies a person, such as names or contact details. Young children should use the game together with a parent or guardian. Share the room code only with the person you are playing with."
+          ]
+        }
+      ]
+    }
+  },
+  "terms": {
+    "ja": {
+      "intro": "この利用規約は、ペンギンリロールのふたりで遊ぶ機能（部屋を作る・部屋に入る）を使うすべての人に適用されます。部屋を作るか、部屋に入ると、同意したことになります。ひとりで遊ぶときは、サーバーにつなぎません。",
+      "sections": [
+        {
+          "h": "部屋について",
+          "p": [
+            "部屋は2人までです。部屋のコードか招待の QR を知っている人が入れます。コードは、いっしょに遊ぶ人にだけ伝えてください。"
+          ]
+        },
+        {
+          "h": "してはいけないこと",
+          "li": [
+            "改造したゲームや自動の操作でふたりの冒険をすること",
+            "部屋をたくさん作ること",
+            "サーバーに負担をかけること・攻撃すること",
+            "知らない人の部屋に、コードを当てずっぽうで入ろうとすること"
+          ]
+        },
+        {
+          "h": "部屋を作れる回数",
+          "p": [
+            "同じ回線から作れる部屋の数には上限があります（めやす：10分に20回・1日に200回）。上限になると、しばらく部屋を作れません。ひとりでは遊べます。"
+          ]
+        },
+        {
+          "h": "サービスの変更と終了",
+          "p": [
+            "ふたりで遊ぶ機能は、予告なしに内容を変えたり、休んだり、終わったりすることがあります。部屋につながらないときも、ひとりでは遊べます。冒険の記録は端末にあるので、消えません。"
+          ]
+        },
+        {
+          "h": "責任の範囲",
+          "p": [
+            "ふたりで遊ぶ機能は無料です。運営は、故意または重大な過失がある場合を除き、使ったことで起きた損害について責任を負いません。"
+          ]
+        },
+        {
+          "h": "規約の変更",
+          "p": [
+            "この規約は変わることがあります。変えたときは、このページでお知らせします。"
+          ]
+        },
+        {
+          "h": "準拠法",
+          "p": [
+            "この規約は日本の法律に従います。"
+          ]
+        }
+      ]
+    },
+    "en": {
+      "intro": "These terms apply to everyone who uses pair play (creating or joining a room) in Penguin Reroll. You agree to them by creating a room or joining one. When you play alone, the game does not connect to the server.",
+      "sections": [
+        {
+          "h": "Rooms",
+          "p": [
+            "A room holds up to two players. Anyone who knows the room code or the invite QR can enter. Share the code only with the person you are playing with."
+          ]
+        },
+        {
+          "h": "What you must not do",
+          "li": [
+            "Play pair adventures with a modified game or automated play",
+            "Create many rooms",
+            "Put load on or attack the server",
+            "Try to enter a stranger's room by guessing codes"
+          ]
+        },
+        {
+          "h": "How many rooms you can create",
+          "p": [
+            "There is a limit on how many rooms can be created from the same connection (about 20 in 10 minutes and 200 in a day). When you reach it, you cannot create rooms for a while. You can still play alone."
+          ]
+        },
+        {
+          "h": "Changes and ending the service",
+          "p": [
+            "Pair play may change, pause or end without notice. You can still play alone when rooms are unavailable. Your adventure progress is on your device, so it is not lost."
+          ]
+        },
+        {
+          "h": "Limitation of liability",
+          "p": [
+            "Pair play is free. Except in cases of intent or gross negligence, we are not responsible for damages arising from its use."
+          ]
+        },
+        {
+          "h": "Changes to these terms",
+          "p": [
+            "These terms may change. When they do, we will announce it on this page."
+          ]
+        },
+        {
+          "h": "Governing law",
+          "p": [
+            "These terms are governed by the laws of Japan."
+          ]
+        }
+      ]
+    }
+  }
+}
