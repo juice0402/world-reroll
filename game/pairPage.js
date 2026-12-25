@@ -11,14 +11,17 @@ import { U, UI, $, esc, render, toast, nav } from './base.js';
 import { qrSvg } from './qr.js';
 import { note } from './hud.js';
 import { mountPress, later } from './pressGuard.js';
+import { inApp, inviteBase, storeCard } from './appShell.js';
 
 const myLook = () => ({ gear: SAVE.gear, body: SAVE.body, title: equipped() || '' });
 const ERR = () => ({ none: U.pErrNone, full: U.pErrFull, ver: U.pErrVer, net: U.pErrNet, key: U.pErrNet, moved: U.pErrMoved, many: U.pErrMany });
 let go = null, hadMate = false, mateIn = false;
 // 招待：部屋の コードを のせた この ページの 住所（QR に して 見せる）。?room=コード で 開いたら、拠点が 出た ところで ペアの ページへ 行って 入る（1回だけ）
 const web = typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
-const inviteUrl = code => location.origin + location.pathname + '?room=' + code;
+const inviteUrl = code => inviteBase() + '?room=' + code;   // アプリの 中では 工房の 遊ぶ 画面の 住所（appShell.js）
+const showQr = web || inApp();
 let invite = web ? (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '') : '', qr = ['', ''];
+if (invite.length === 5) storeCard(invite);   // iPhone・iPad の ブラウザ：アプリの ページへの 札（住所が 入るまでは 出ない）
 const qrOf = code => (qr[0] === code ? qr : qr = [code, qrSvg(inviteUrl(code))])[1];
 export const invited = () => invite.length === 5;
 function joinInvite() {
@@ -128,8 +131,8 @@ export function pairPage() {
     <div class="arrival${both?' together':''}" role="status"><i></i>${!s.on?U.pRe:both?'合流したよ！':mate?'相手の再接続を待っています':'仲間を待っています'}<em>${both?2:1} / 2</em></div>
     <div class="card proom">
       <div><small>${U.pCode}</small><b class="pbig" aria-label="${[...s.code].join(' ')}">${esc(s.code)}</b>
-      ${!mate && web ? `<small class="pqrn">${U.pQr}</small>` : ''}</div>
-      ${!mate && web ? `<div class="pqr">${qrOf(s.code)}</div>` : ''}</div>
+      ${!mate && showQr ? `<small class="pqrn">${U.pQr}</small>` : ''}</div>
+      ${!mate && showQr ? `<div class="pqr">${qrOf(s.code)}</div>` : ''}</div>
     <p class="pnote" aria-live="polite">${!both ? '' : busy ? U.pMateBusy : host ? `${U.starting} ROLL ${String(st).padStart(2, '0')}` : U.pWaitHost}</p>
     ${host ? `<button type="button" class="gold go${ready ? '' : ' off'}" data-a="pairGo"><span>${U.go2}</span>${GY.arrow}</button>` : ''}
     <button type="button" class="glass pleave" data-a="pairLeave">${U.pLeave}</button></div>`;

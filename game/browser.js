@@ -2,6 +2,7 @@
 import { ctx } from './state.js';
 import { stopTrackLoads } from './bgmStore.js';
 import { watchRecords, retryRecords } from './saveFix.js';
+import { inApp } from './appShell.js';
 
 const $ = id => document.getElementById(id);
 const web = () => typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
@@ -18,6 +19,8 @@ let install, switching = false;
 // ゲーム工房の ページだけ：工房の 取りこみが index.html に window.KOBO_HOME='/kobo/<作品>' を 置くと「ゲーム工房にもどる」が 出る（アプリ・ほかの 所では 出ない）
 const koboHome = () => typeof window !== 'undefined' && typeof window.KOBO_HOME === 'string' && /^\/(?!\/)/.test(window.KOBO_HOME) ? window.KOBO_HOME : '';
 export const koboRow = paused => !paused && koboHome() ? '<div class="webTools">'+button('kobo','ゲーム工房にもどる')+'</div>' : '';
+// Game Center の 画面（アプリで サインインできた ときだけ）
+export const gcRow = paused => !paused && typeof window !== 'undefined' && window.APP_GAMECENTER === true ? '<div class="webTools">'+button('rank','ランキング')+button('achv','実績')+'</div>' : '';
 const fullLabel = () => full() ? shrink+'全画面を終了' : expand+'全画面にする';
 
 export function browserRows(paused) {
@@ -26,7 +29,8 @@ export function browserRows(paused) {
   const home = paused ? '' : button('home',add+(installed()?'セーブの保存':'ホームに追加'));
   return screen || home ? '<div class="webTools">'+screen+home+'<small hidden role="status"></small></div>' : '';
 }
-export const importButton = () => web() && !new URLSearchParams(location.search).has('scene')
+// アプリでは 読みこみ（引き継ぎ）だけ 出す：書き出し（設定の「セーブの保存」＝browserRows）は web() の ときだけ＝アプリでは 出ない（しょーくん 12/25）
+export const importButton = () => (web() || inApp()) && !new URLSearchParams(location.search).has('scene')
   ? button('import','引き継ぎ') : '';
 
 function refresh() {
@@ -159,6 +163,8 @@ function panel(read) {
 
 export function browserTap(b) {
   if (b.dataset.web==='screen') return toggle(b);
+  if (b.dataset.web==='rank') return void window.APP_RANKING?.();
+  if (b.dataset.web==='achv') return void window.APP_ACHIEVEMENTS?.();
   if (b.dataset.web==='kobo') { if (koboHome()) location.href = koboHome(); return; }
   if (ctx.mode==='base' && !document.querySelector('#sheet:not([hidden])')) panel(b.dataset.web==='import');
 }

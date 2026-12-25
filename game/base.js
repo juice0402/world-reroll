@@ -35,6 +35,7 @@ import { pairPage, pairTap, invited } from './pairPage.js';
 import { gearPage, chgPage, detPage, cusPage } from './pagegear.js';
 import { shopPage } from './pageshop.js';
 import { ATELIER, forgeAt, forging, leaveAtelier, matInfo, itemInfo } from './atelier.js';
+import { askReview } from './appShell.js'; import { syncGameCenter } from './gamecenter.js';
 
 export const $ = id => document.getElementById(id), U = WORDS.ui;
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -67,7 +68,7 @@ function onRange(e) {
   SAVE.opt = Object.assign({}, SAVE.opt, { [t.dataset.k]: +t.value }); save(); t.style.setProperty('--p', ((t.value - t.min) / (t.max - t.min) * 100).toFixed(0) + '%');
   O.onOpt && O.onOpt(true);
 }
-export function showBase(p) { if (p) { UI.page = p; hist = []; UI.reward=!!(p==='res' && SAVE.pend && !recordOf(SAVE.last) && Object.values(SAVE.pend.bag).some(n=>n>0)); UI.rsel=[]; UI.rArm=0; } $('base').hidden = false; calm(); render(); }
+export function showBase(p) { if (p) { UI.page = p; hist = []; if (p === 'res' && SAVE.last?.ok) askReview(); syncGameCenter(); UI.reward=!!(p==='res' && SAVE.pend && !recordOf(SAVE.last) && Object.values(SAVE.pend.bag).some(n=>n>0)); UI.rsel=[]; UI.rArm=0; } $('base').hidden = false; calm(); render(); }
 export function hideBase() { leaveAtelier(); lastPage = ''; leaveBase(); $('base').hidden = true; closeSheet(); }
 
 // どの 枠か：weapon armor acc0 acc1 skill0〜2 special hole0〜7

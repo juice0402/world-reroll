@@ -4,6 +4,8 @@
 使い方:  python3 tools/kobo.py            → docs/kobo/cover.png・shot1.png〜shot3.png
          python3 tools/kobo.py --back     → 「ゲーム工房にもどる」が 出るかを 見る（tools/out/kobo-back.png・出なければ 終了コード 1）
          python3 tools/kobo.py --icon     → docs/kobo/icon.png（1024・字なし・すきとおりなし。絵は tools/browserIcon.py と 同じ）
+         python3 tools/kobo.py --store    → App Store の スクショの 場面（#shot=名前・game/shots.js）を アプリの 包みと 同じ 開き方で 撮って ならべる
+                                            （tools/out/store-iphone.png 440x956・store-ipad.png 1032x1376。`--store <フォルダ>` で まとめた 版も 撮れる）
 決めた こと（しょーくん 12/25）：表紙＝ホームの ペンギンと 浮き島（ボタンは かくす・ロゴは のこす）
 いる物:  Python の playwright（chromium）。場面は ?scene=（game/scenes.js）
 """
@@ -25,6 +27,35 @@ SHOTS = [
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
+
+
+STORE = ['battle', 'choose', 'fall', 'boss', 'home', 'gear']   # game/shots.js の SHOTS と 同じ ならび
+SIZES = {'iphone': (440, 956), 'ipad': (1032, 1376)}
+
+
+async def store(root):
+    """アプリの 包み（ios-kobo の shots.py）と 同じ 道：ページを 開く → location.hash='shot=名前' → 待つ → 撮る"""
+    from PIL import Image
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(root)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    out = ROOT / 'tools' / 'out'; out.mkdir(parents=True, exist_ok=True); errs = []
+    async with async_playwright() as p:
+        b = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+        for kind, (w, h) in SIZES.items():
+            ims = []
+            for name in STORE:
+                cx = await b.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True, locale='ja')
+                pg = await cx.new_page(); pg.on('pageerror', lambda e, n=name: errs.append(f'{kind} {n}: {e}'))
+                await pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/index.html'); await pg.wait_for_timeout(400)
+                await pg.evaluate(f"location.hash='shot={name}'"); await pg.wait_for_timeout(6000)
+                f = out / f'store-{kind}-{name}.png'; await pg.screenshot(path=str(f)); ims.append(Image.open(f)); await cx.close()
+            sheet = Image.new('RGB', (sum(i.width for i in ims) + 10 * (len(ims) - 1), h), 'white'); x = 0
+            for i in ims:
+                sheet.paste(i, (x, 0)); x += i.width + 10
+            sheet.save(out / f'store-{kind}.png'); print(f'tools/out/store-{kind}.png', ' '.join(STORE))
+        await b.close()
+    srv.shutdown(); print('\n'.join(errs[:10]) if errs else 'エラーなし')
+    return 1 if errs else 0
 
 
 async def main(back, icon=False):
@@ -78,4 +109,7 @@ async def main(back, icon=False):
 
 if __name__ == '__main__':
     sys.path.insert(0, str(ROOT / 'tools'))
+    if '--store' in sys.argv:
+        i = sys.argv.index('--store'); d = sys.argv[i + 1] if len(sys.argv) > i + 1 else ''
+        sys.exit(asyncio.run(store(pathlib.Path(d).resolve() if d else ROOT)))
     sys.exit(asyncio.run(main('--back' in sys.argv, '--icon' in sys.argv)))

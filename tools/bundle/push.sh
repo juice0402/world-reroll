@@ -1,5 +1,5 @@
 #!/bin/bash
-# まとめた 版を release の 枝に 置く（その 枝の 木は 出した フォルダの 中身＝index.html＋assets/ と、main の RELEASES.md の 写し）
+# まとめた 版を release の 枝に 置く（その 枝の 木は 出した フォルダの 中身＝index.html＋assets/ と、main の RELEASES.md・docs/kobo/ の 写し）
 # 使い方：bash tools/bundle/push.sh <出した フォルダ> <main の コミット> [--dry]
 # ・中身が 前と 同じなら 何も 足さない
 # ・RELEASES.md の いちばん 上の 版（例：## v1.0）の タグが まだ なければ、release の コミットに タグを つける
@@ -11,6 +11,8 @@ OUT=$(cd "$1" && pwd); SHA=$2; DRY=${3:-}; BR=release
 REPO=$(git rev-parse --show-toplevel); GD=$(git rev-parse --absolute-git-dir)
 [ -f "$OUT/index.html" ] && [ -d "$OUT/assets" ] || { echo "× $OUT に index.html と assets/ が ない"; exit 1; }
 [ -f "$REPO/RELEASES.md" ] && cp "$REPO/RELEASES.md" "$OUT/RELEASES.md"
+# アプリの 包み（ios-kobo）は 同じ コミットの docs/kobo/（online.json・gamecenter.json・実績の 絵）も 読むので、木に 写す（12/25【ios】）
+if [ -d "$REPO/docs/kobo" ]; then rm -rf "$OUT/docs/kobo"; mkdir -p "$OUT/docs"; cp -R "$REPO/docs/kobo" "$OUT/docs/kobo"; fi
 
 git fetch -q --depth=1 origin "+refs/heads/$BR:refs/remotes/origin/$BR" 2>/dev/null || true
 PARENT=$(git rev-parse -q --verify "refs/remotes/origin/$BR^{commit}" || true)

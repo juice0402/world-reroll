@@ -9,6 +9,7 @@ import { createSender, createTrack } from './net/smooth.js';
 import { openWorld as open, closeWorld, tickWorld, worldStat } from './net/world.js';
 import { buildPenguin, dress } from './penguin.js';
 import { posePenguin } from './poses.js';
+import { notePair } from './guideRecord.js';
 
 const track = createTrack(NET), samplePos = {}, clock = () => performance.now() / 1000;
 let receiving = -1, sending = -1;
@@ -45,7 +46,7 @@ ctx.formationMate=()=>{
   return peer?.on && peer.run===link.cur() && track.age(clock())<NET.lost ? M : null;
 };
 export function openWorld() {
-  resetLife(); M.rise=0;
+  resetLife(); M.rise=0; notePair(ctx.pair);
   M.on = M.down = false; seen = 0; track.reset();
   receiving = sending = link.session;
   sendPos = ctx.pair ? createSender(NET) : null;

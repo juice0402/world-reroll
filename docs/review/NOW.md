@@ -1,21 +1,19 @@
 # いま見てほしいこと（Claude が PR を出すたびに書きかえる）
 
-- 版：工房の v1.0（main bfd2f3c〔#190 まで〕＋ この PR・通信の 版は 変えない）
-- PR：工房に 出す v1.0（claude/kobo-v1）
-- スクショ：docs/kobo/（表紙 cover.png・画面の 絵 shot1〜3.png）
+- 版：v1.1 の あと（main 30aaf15 ＋ この PR・通信の 版は 変えない・RELEASES.md は 足さない）
+- PR：#193 アプリの 準備（claude/app-kobo）
+- スクショ：`python3 tools/kobo.py --store` → tools/out/store-iphone.png・store-ipad.png（リポジトリには 置かない）
 
 ## 今回やったこと
-しょーくん 12/25「全部おすすめでいいよー」＝作品の 記号 penguin-reroll・「ゲーム工房にもどる」は 設定の いちばん下・表紙は ホームの ペンギンと 浮き島。
-- **RELEASES.md**（v1.0）：main に 入ると、まとめる 係が タグ v1.0 を 枝 release の コミットに つける
-- **「ゲーム工房にもどる」**：game/browser.js の koboRow。index.html に window.KOBO_HOME='/kobo/penguin-reroll' が ある 時だけ、設定（拠点から 開いた とき）の「もどる」の 下に 出る。一時停止の 中の 設定・アプリ・ほかの 所では 出ない
-- **部屋に つながらない ときの 文**（連絡 B5）：「いまは部屋につながらないよ。ソロなら遊べるよ」（game/data/words.js の pErrNet・字だけ）
-- **工房の 絵**：tools/kobo.py が 本物の 画面から 作る
-- **release の 木に RELEASES.md も 写す**（tools/bundle/push.sh・司令塔 12/25：工房の 取りこみは お知らせの 文を タグの コミットの RELEASES.md から 読む）・アイコン docs/kobo/icon.png（1024）
+App Store に 出す 準備（しょーくん 12/25「全部OKだよ！」＝スクショ 6枚・お店への 札・Game Center の 表）。遊び方は 同じ。
+- **スクショの 場面**：`#shot=battle｜choose｜fall｜boss｜home｜gear`（game/shots.js）。game/boot.js が 自動の ためし（navigator.webdriver）の ときだけ 動かす。保存しない・サーバーに つながない・毎回 同じ 絵
+- **アプリの 橋** game/appShell.js：アプリでは「引き継ぎ」（読みこみ）だけ・招待の QR は 工房の 住所・iPhone と iPad の ブラウザで ?room= つきで 開いた 人への 札（App Store の 住所が 空の 間は 出ない）・帰還の 結果で レビューの お願い
+- **Game Center** game/gamecenter.js：ランキング（到達ロール）と 実績 13こ（数え方は 称号と 同じ）。docs/kobo/gamecenter.json・バッジ docs/kobo/achievements/（tools/badges.py）
+- **docs/kobo/online.json**：ふたりで 遊ぶ ときの 利用規約と プライバシー
 
-## 確かめた こと
-- `python3 tools/kobo.py --back`：KOBO_HOME あり → ボタン 1こ・押すと その 道へ／なし・`//` で 始まる 値 → 0こ
-- quick・まとめた 版（tools/bundle/build.mjs → check.py）
+## 見てほしいこと
+- 実績の 名前と 条件（docs/kobo/gamecenter.json）が ゲームの 言葉と 合って いるか
+- お店への 札の 文（game/appShell.js の storeCard）
 
-## 見てほしいこと・質問
-1. 設定の いちばん下の「ゲーム工房にもどる」は、まちがえて 押しにくいか（金の「もどる」の すぐ 下）
-2. 部屋に つながらない ときの 文は、電波が ない ときにも サーバーが 止まって いる ときにも 合うか
+## 大事な所
+- game/guideRecord.js：図鑑の 記録に pairs（ふたりで 帰還した 回数）を 1つ 足した。ない 記録は 0 として 読む・引き継ぎの ファイルの 形は 変えて いない
