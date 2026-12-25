@@ -9,7 +9,7 @@ const btn = (a, o, name) => `<button type="button" class="glass" data-a="${a}" d
           ${iconImg(o.id)}<b>${name}</b><small>${o.style}</small></button>`;
 
 export function starterPage() {
-  return `<div class="firstBrand">WORLD REROLL</div>
+  return `<div class="firstBrand">ペンギンリロール</div>
     <div id="st3d" data-m="pen" class="firstStage"></div>
     <div class="firstPanel">
       <div class="firstStep" data-s="weapon">

@@ -18,7 +18,7 @@ import { U, UI, esc, MAT_IDS } from './base.js';
 import { allowed, difficulty, interval, unlocked } from './difficulty.js';
 
 const LOGO = `<svg viewBox="0 0 40 24" aria-hidden="true"><ellipse cx="20" cy="14" rx="17" ry="5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M13 7l7-4 7 4v8l-7 4-7-4z" fill="currentColor" opacity=".92"/><path d="M13 7l7 4 7-4M20 11v8" fill="none" stroke="#2a3446" stroke-width="1.2"/></svg>`;
-export const logo = big => `<div class="logo${big ? ' big' : ''}">${LOGO}<span>WORLD REROLL</span><i></i></div>`;
+export const logo = big => `<div class="logo${big ? ' big' : ''}">${LOGO}<span>ペンギンリロール</span><i></i></div>`;
 
 // ホーム：ロゴ・浮き島の ペンギン・装備／スキルツリー・出撃（設定は 右上の 小さな 歯車）
 export function homePage() {
