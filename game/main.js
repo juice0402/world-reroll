@@ -379,7 +379,7 @@ function frame(now) {
 
 new ResizeObserver(layout).observe(stageEl);
 ctx.useBuild = b => { applyBuild(b); startRun(); };
-const BASE_SCENES = { home: 'home', base: 'gear', tree: 'tree', sheet: 'gear', stats: 'gear', go: 'go', set: 'set', chg: 'chg', det: 'det', cus: 'cus', diff: 'diff', res: 'res', smith: 'shop', scholar: 'shop', jeweler: 'shop', master: 'shop' };
+const BASE_SCENES = { home: 'home', base: 'gear', tree: 'tree', sheet: 'gear', stats: 'gear', go: 'go', set: 'set', chg: 'chg', det: 'det', cus: 'cus', diff: 'diff', res: 'res', smith: 'shop', scholar: 'shop', jeweler: 'shop', master: 'shop', shot_home: 'home', shot_gear: 'gear' };
 // 普通の起動では見本・撮影用のモジュールを取りに行かない。
 async function boot() {
   let gallery, scenes;

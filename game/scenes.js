@@ -19,6 +19,7 @@ import { spawnChests } from './adventure.js';
 import { ICON_OF } from './data/iconmodels.js';
 import { iconImg } from './icons.js';
 import { nameOf } from './data/words.js';
+import { applyShot } from './shots.js';
 
 // icons：品の アイコンを 名前つきで ならべる 見本（&p=0,1,2… ページ・1ページ 40こ・&only=id,id で しぼる）。武器・防具・ツリーの 点は のぞく
 function iconSheet() {
@@ -31,6 +32,7 @@ function iconSheet() {
 }
 
 export function applyScene(name, step, toBase) {
+  if (name.startsWith('shot_')) return applyShot(name.slice(5), step, toBase);   // App Store の スクショの 場面（shots.js）
   if (toBase) {
     SAVE.mats = { leaf: 34, sand: 22, frost: 9, gleaf: 1 }; applyBuild(name === 'tree' ? 'mage' : 'plain');
     if (name === 'tree') { delete SAVE.tree.o2; }
