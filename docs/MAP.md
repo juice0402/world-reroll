@@ -8,7 +8,7 @@
 - **点検と マージの しくみ（12/24〜・code-rules の I）**：.github/workflows/check.yml（自動の 点検＝PR ごとに main と 合わせた 形で 回す）・merge.yml（マージの 係＝印の ある PR を 緑なら 入れて server.yml を 呼ぶ）・mark.yml（PR の 本文・ラベルが 変わったら マージの 係を 起こすだけ）・tools/ci/run.mjs（点検を 回す 道具・手元も 同じ：`node tools/ci/run.mjs quick｜screen [--only 名前]｜all`）・tools/ci/setup.sh（Actions の 用意＝ブラウザと 日本語の 字・おそければ やり直す）・tools/ci/report.mjs（結果を PR に 知らせる）・tools/ci/merge.mjs（入れて よいかの 判断・`--dry`・`--selftest`）・tools/checks.txt（画面と 部屋の 点検の ならび＝新しい 道具は 1行 足す）・docs/GUARD.md（大事な 所の 道＝さわった PR は 自動では 入らない）・docs/WORK-old.md（12/24 までの 作業板の 記録・ふだんは 読まない）
 - AGENTS.md：GPT（Codex）が 自動で 読む 決まり・docs/WORK.md：Claude と GPT の 作業板（いまの リーダー・役わり・決まり。作業の 前に 読む・PR ごとには 書かない＝持ち場と 受けわたしは 開いて いる PR の 一覧で 見る）
 - index.html：遊ぶ人が 開く ページ（場所と 名前は 変えない）。game/style.css・game/boot.js・game/main.js を 読む
-- assets/app.webmanifest・reroll-*.png はホーム画面起動用。game/browser.js・browser.css が全画面とタッチ、browserSave.js が初回の引き継ぎ。実機での手順は docs/browser.md。
+- assets/app.webmanifest・reroll-*.png はホーム画面起動用。game/browser.js・browser.css が全画面とタッチ、browserSave.js が初回の引き継ぎ。実機での手順は docs/browser.md。「ゲーム工房にもどる」（設定のいちばん下）も browser.js の koboRow＝index.html に window.KOBO_HOME='/kobo/<作品>'（/ で始まる道だけ）がある時だけ出る（工房の取りこみが置く・アプリでは出ない）。
 - assets/three.<中身の印>.js：three.js r187 の 使っている 部品だけを 縮めた 1ファイル。tools/slim-three.mjs が 作る・手で 直さない・読まない。engine/core.js だけが import する・three.LICENSE
 
 ## engine/（ボクセルエンジン。ぺたぺたアイランド penguin-island の engine/ を 12/15 に 写した〔main 96e0480〕）
@@ -150,6 +150,7 @@
 - look.mjs：見た目の 点検（node tools/look.mjs：石門が めりこまない・お店の 舞台は 1つだけ 見える・金づちが 金床に 当たる）
 - shopcheck.py：お店の 点検（python3 tools/shopcheck.py・--try <お店> で 表を かえずに 46 の 画面で）。ズームが 鍛冶屋と 同じ・舞台の すきまから うしろが すけない（うしろを 赤紫に）・タブと 一覧と 素材の すきまと はしの そろい・半分 のぞく 品なし・最後の 品も 見える・はみ出し・解放の 字・展示・5段の 並び・連打で 1回・離れたら 使わない。決まりの 本は docs/SHOPS.md
 - shot.py：場面の スクショを ならべる（python3 tools/shot.py start choose …）→ tools/out/shots.png
+- kobo.py：ゲーム工房に 出す 絵を 本物の 画面から 作る（python3 tools/kobo.py → docs/kobo/cover.png 800x1200・shot1〜3.png 480x720）。`--back` で「ゲーム工房にもどる」が 出る・出ないを 見る。版を 出す 合図は RELEASES.md（いちばん 上の 版の タグを 係が 枝 release に つける）
 - uiAudit.py：UI の 見た目を 数で 点検（はみ出し・切れた 字・思わぬ 改行・中心の ずれ・行の ずれ。場面 × 4つの 画面の 大きさ・--shots で tools/out/ui/ に 2倍の スクショ・--click で 板を 開く）。mid と wrap は 目で 見て 決める（アイコンつきの 札は ひっかかりやすい）
 - voxelAudit.py：ボクセルの アイコンの つきぬけ 点検（品ごとの 部品 IVAR・VARIANT が もとの 形を ぬりかえて 反対がわにも 出ている 所。わざとの 物は 道具の 中の OK の 表・直すときは 線を 短くするか b.soft = 1〔game/volume.js＝もとの こまを ぬりかえない〕）
 - wearSheet.py：こぺんに 防具・武器を 1つずつ 着せて 大きく ならべる（python3 tools/wearSheet.py armor|weapon [--pose idle|atk|run|guard] [--only id,id]・id の 頭に @ で 武器の 側から）→ tools/out/wear_*.png。めりこみ・浮いた 飾りを 目で 見る

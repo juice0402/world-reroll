@@ -15,6 +15,9 @@ const shrink = icon('M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5');
 const add = icon('M12 15V3m-4 4 4-4 4 4M7 11H4v10h16V11h-3');
 const button = (what, html) => '<button type="button" class="glass" data-a="browser" data-web="'+what+'">'+html+'</button>';
 let install, switching = false;
+// ゲーム工房の ページだけ：工房の 取りこみが index.html に window.KOBO_HOME='/kobo/<作品>' を 置くと「ゲーム工房にもどる」が 出る（アプリ・ほかの 所では 出ない）
+const koboHome = () => typeof window !== 'undefined' && typeof window.KOBO_HOME === 'string' && /^\/(?!\/)/.test(window.KOBO_HOME) ? window.KOBO_HOME : '';
+export const koboRow = paused => !paused && koboHome() ? '<div class="webTools">'+button('kobo','ゲーム工房にもどる')+'</div>' : '';
 const fullLabel = () => full() ? shrink+'全画面を終了' : expand+'全画面にする';
 
 export function browserRows(paused) {
@@ -156,5 +159,6 @@ function panel(read) {
 
 export function browserTap(b) {
   if (b.dataset.web==='screen') return toggle(b);
+  if (b.dataset.web==='kobo') { if (koboHome()) location.href = koboHome(); return; }
   if (ctx.mode==='base' && !document.querySelector('#sheet:not([hidden])')) panel(b.dataset.web==='import');
 }
