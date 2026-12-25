@@ -112,8 +112,14 @@ def test(pg,url):
       return __SAVE.mats.leaf===n+7 && __SAVE.last.ok;
     }""")
     n=js('__SAVE.mats.leaf')
+    # WebKit は遷移開始から pagehide までに新しい取得を拒むことがある。
+    # 帰還直後にアプリを離れてから再起動し、保存とホーム曲の両方を確認する。
+    if '--chrome' not in sys.argv:
+        js("window.dispatchEvent(new Event('pagehide'))")
     load()
     assert js('__SAVE.mats.leaf')==n and js('!__SAVE.pend')
+    if '--chrome' not in sys.argv:
+        pg.wait_for_function("__bgm().want==='home-asa' && __bgm().held.includes('home-asa')", timeout=30000)
     print('終了連打・救済再読込・帰還報酬 OK',flush=True)
     assert js("""async()=>{
       const {fillGauge,choose,updRoll}=await import('./game/roll.js');
