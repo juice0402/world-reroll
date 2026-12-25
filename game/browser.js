@@ -2,6 +2,7 @@
 import { ctx } from './state.js';
 import { stopTrackLoads } from './bgmStore.js';
 import { watchRecords, retryRecords } from './saveFix.js';
+import { inApp } from './appShell.js';
 
 const $ = id => document.getElementById(id);
 const web = () => typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
@@ -26,7 +27,8 @@ export function browserRows(paused) {
   const home = paused ? '' : button('home',add+(installed()?'セーブの保存':'ホームに追加'));
   return screen || home ? '<div class="webTools">'+screen+home+'<small hidden role="status"></small></div>' : '';
 }
-export const importButton = () => web() && !new URLSearchParams(location.search).has('scene')
+// アプリでは 読みこみ（引き継ぎ）だけ 出す：書き出し（設定の「セーブの保存」＝browserRows）は web() の ときだけ＝アプリでは 出ない（しょーくん 12/25）
+export const importButton = () => (web() || inApp()) && !new URLSearchParams(location.search).has('scene')
   ? button('import','引き継ぎ') : '';
 
 function refresh() {

@@ -9,6 +9,7 @@
 - AGENTS.md：GPT（Codex）が 自動で 読む 決まり・docs/WORK.md：Claude と GPT の 作業板（いまの リーダー・役わり・決まり。作業の 前に 読む・PR ごとには 書かない＝持ち場と 受けわたしは 開いて いる PR の 一覧で 見る）
 - index.html：遊ぶ人が 開く ページ（場所と 名前は 変えない）。game/style.css・game/boot.js・game/main.js を 読む
 - assets/app.webmanifest・reroll-*.png はホーム画面起動用。game/browser.js・browser.css が全画面とタッチ、browserSave.js が初回の引き継ぎ。実機での手順は docs/browser.md。「ゲーム工房にもどる」（設定のいちばん下）も browser.js の koboRow＝index.html に window.KOBO_HOME='/kobo/<作品>'（/ で始まる道だけ）がある時だけ出る（工房の取りこみが置く・アプリでは出ない）。
+- appShell.js：アプリの 包み（ios-kobo）との 橋。inApp（kobo:// か APP_HAPTIC が ある）・WEB_HOME（工房の 遊ぶ 画面の 住所）・inviteBase（招待の QR の 住所＝アプリの 中では WEB_HOME・pairPage.js の inviteUrl）・**STORE_URL（App Store の 住所・空の 間は 何も しない）** と storeCard（iPhone・iPad の ブラウザで ?room= つきで 開いた 人に、部屋の コードと「App Store でひらく」「このままブラウザで遊ぶ」の 札・見た目は browser.css の #storeCard）・askReview（APP_REVIEW＝帰還できた 結果の 画面で・base.js の showBase）。アプリでは「引き継ぎ」（読みこみ）だけ 出る＝browser.js の importButton（書き出しの browserRows は web() の ときだけ＝アプリでは 出ない）
 - assets/three.<中身の印>.js：three.js r187 の 使っている 部品だけを 縮めた 1ファイル。tools/slim-three.mjs が 作る・手で 直さない・読まない。engine/core.js だけが import する・three.LICENSE
 
 ## engine/（ボクセルエンジン。ぺたぺたアイランド penguin-island の engine/ を 12/15 に 写した〔main 96e0480〕）
@@ -104,6 +105,7 @@
 - escapeGuide.js：崩れる側の赤い縁、危険な人だけに金の退避矢印。判定は落下と同じ sideOf。最初に渡った時だけ足元が光り、軽減時は矢印を静止して光を省く。色と時間は data/tune.js の ESCAPE。python3 tools/escapeGuide.py（--shots で撮影、--pair でローカルの部屋も点検）。
 - hud.js：左上の「ROLL 07」と 細い 金の ゲージ（右上は 一時停止・main.js）・カード（signs.js）・下の 帯 note(字, アイコン)・退避案内（escapeGuide.js）・方向の ガイド（長押しの ときだけ・画面の はしに・360度なら おしている 向きに 1つ・8方向なら 8つ）・頭の 上の 小さな 体力（へったときだけ）・めずらしい 素材の 1行・たおれた・?dev=1 の こまの 速さ。帰還の 門が 画面の 外なら はしに 金の 矢印（portalArrow・札／ボスの 名前／ヒントの 下 topEdge・札が はずむ あいだは 出さない signsMoving・キャラが 札の うらでも 画面の 中）・はじめの ヒントは 上（3択の 間は かくす）
 - scenes.js：?scene= の 場面（w_左_右 その 世界で はじめる〔例 w_volcano_forest・w_crystal_gold・w_slime_star〕・拠点 home base go diff set chg det cus tree res smith scholar jeweler master・戦闘 pause hurt・fx エフェクト〔バリア・回復・燃える・毒の もや・こげ跡〕・pose foe gear は 見本の ページ・drop signs〔札〕・拠点 base sheet stats tree go・ビルドで 戦う b_plain b_shield b_mage b_summon b_amber・start walk choose danger fall build horde staff drops dead）。icons は 品の アイコンの 見本（&p=0〜4 ページ・&s=画素・&only=id,id）
+- shots.js：App Store の スクショの 場面（battle 群れとの 戦い〔ふたり〕・choose 3択・fall 片側が くずれる・boss ボス〔ふたり〕・home 拠点・gear 装備）。入り口は `#shot=名前`＝game/boot.js が **自動の ためし（navigator.webdriver）の ときだけ** ?scene=shot_名前 に 開きなおす（人が さわる アプリ・ブラウザでは 何も しない）。?scene= の しくみに のる＝セーブを 読まず 書かない・部屋サーバーに つながない。毎回 同じ 絵に する しかけ（boot.js）＝乱数を 決まった ならびに・作りものの 時計（動きだしてから 12こまで 止める）・CSS と el.animate の 動きは すぐ 終わりの 形に／戦いの 場面は 決まった こま数 進めて ctx.paused。ふたりの 絵の 相手は 形だけ（mate()・通信なし）。拠点の 場面は main.js の BASE_SCENES に shot_home・shot_gear。撮る＝`python3 tools/kobo.py --store`（まとめた 版は `--store tools/out/bundle`）。包み（ios-kobo）の 台本は `location.hash='shot=battle'`・待ち 6秒くらい
 - sky.js：島の 下を 流れる 雲
 - sound.js：コードの 短い 音・曲の 入口（createAudio に 曲の 表を 渡す・soundOpt＝設定を 音に うつす）
 - bgm.js：通常18曲を冒険ごとに混ぜ、10ロール単位で再生。界主決定後に専用曲を準備、裏ボスは体力で前半・後半を切替。共鳴中ボス・突発イベントと結果の曲も別枠。battleOf(R, practice, { bigs, fest })・曲の表は data/bgm.js、保存は bgmStore.js。読めない曲は個別に再取得。点検 tools/bgmTable.mjs・bgmCheck.py・integrationCheck.py。
@@ -150,7 +152,7 @@
 - look.mjs：見た目の 点検（node tools/look.mjs：石門が めりこまない・お店の 舞台は 1つだけ 見える・金づちが 金床に 当たる）
 - shopcheck.py：お店の 点検（python3 tools/shopcheck.py・--try <お店> で 表を かえずに 46 の 画面で）。ズームが 鍛冶屋と 同じ・舞台の すきまから うしろが すけない（うしろを 赤紫に）・タブと 一覧と 素材の すきまと はしの そろい・半分 のぞく 品なし・最後の 品も 見える・はみ出し・解放の 字・展示・5段の 並び・連打で 1回・離れたら 使わない。決まりの 本は docs/SHOPS.md
 - shot.py：場面の スクショを ならべる（python3 tools/shot.py start choose …）→ tools/out/shots.png
-- kobo.py：ゲーム工房に 出す 絵を 本物の 画面から 作る（python3 tools/kobo.py → docs/kobo/cover.png 800x1200・shot1〜3.png 480x720）。`--icon` で docs/kobo/icon.png（1024・字なし・絵は browserIcon.py と 同じ）。`--back` で「ゲーム工房にもどる」が 出る・出ないを 見る。版を 出す 合図は RELEASES.md（いちばん 上の 版の タグを 係が 枝 release に つける）
+- kobo.py：ゲーム工房に 出す 絵を 本物の 画面から 作る（python3 tools/kobo.py → docs/kobo/cover.png 800x1200・shot1〜3.png 480x720）。`--icon` で docs/kobo/icon.png（1024・字なし・絵は browserIcon.py と 同じ）。`--back` で「ゲーム工房にもどる」が 出る・出ないを 見る。版を 出す 合図は RELEASES.md（いちばん 上の 版の タグを 係が 枝 release に つける） `--store` で App Store の スクショの 場面 6つを 包みと 同じ 開き方で 撮る（tools/out/store-iphone.png・store-ipad.png）。docs/kobo/online.json＝ふたりで 遊ぶ ときの 利用規約と プライバシー（包みの pages.py が 読む・形は ios-kobo の README）。tools/bundle/push.sh が docs/kobo/ を release の 木に 写す
 - uiAudit.py：UI の 見た目を 数で 点検（はみ出し・切れた 字・思わぬ 改行・中心の ずれ・行の ずれ。場面 × 4つの 画面の 大きさ・--shots で tools/out/ui/ に 2倍の スクショ・--click で 板を 開く）。mid と wrap は 目で 見て 決める（アイコンつきの 札は ひっかかりやすい）
 - voxelAudit.py：ボクセルの アイコンの つきぬけ 点検（品ごとの 部品 IVAR・VARIANT が もとの 形を ぬりかえて 反対がわにも 出ている 所。わざとの 物は 道具の 中の OK の 表・直すときは 線を 短くするか b.soft = 1〔game/volume.js＝もとの こまを ぬりかえない〕）
 - wearSheet.py：こぺんに 防具・武器を 1つずつ 着せて 大きく ならべる（python3 tools/wearSheet.py armor|weapon [--pose idle|atk|run|guard] [--only id,id]・id の 頭に @ で 武器の 側から）→ tools/out/wear_*.png。めりこみ・浮いた 飾りを 目で 見る
