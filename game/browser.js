@@ -129,7 +129,7 @@ function panel(read) {
   const box=document.createElement('dialog');
   box.id='browserDialog'; box.setAttribute('aria-labelledby','webHeading');
   const title = read?'セーブの引き継ぎ':installed()?'セーブの保存':'ホーム画面に追加';
-  const help = read ? '前の端末やブラウザの設定で書き出した、WORLD REROLL のファイルを選んでください。' : instructions();
+  const help = read ? '前の端末やブラウザの設定で書き出した、セーブのファイルを選んでください。' : instructions();
   box.innerHTML='<header>'+add+'<b id="webHeading">'+title+'</b></header><p>'+help+'</p>'+
     (read?'':'<div class="webHelp"><b>今の冒険を引き継ぐには</b><p>保存先が分かれることがあります。先にセーブを書き出し、新しい画面の武器選びで「引き継ぎ」を押してください。自動では同期されません。</p></div>')+
     '<section role="status"></section><div class="webActions"></div><button type="button" class="glass" data-web-close>閉じる</button>';

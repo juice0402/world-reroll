@@ -75,7 +75,7 @@ export function ceremony(r,title,logo) {
     .filter(([n])=>n).map(([n,k])=>k+' × '+n):[];
   const subtitle=record?.high ? `最高到達記録 更新　ROLL ${r.roll}` : highlights.length ? highlights.join('　') : r.went ? '今回の冒険　＋'+r.went+' ロール' : '';
   return `<div class="rtop${r.ok?' ok':''}">
-    <div class="rsKicker">${logo} WORLD REROLL</div>
+    <div class="rsKicker">${logo} ペンギンリロール</div>
     <div class="rsHeadline"><div aria-hidden="true">${wing}</div><b>${title}</b><div aria-hidden="true">${wing}</div></div>
     <i class="dl"></i>${subtitle?'<div class="rsFeat">'+subtitle+'</div>':''}
     </div><div id="st3d" data-m="pen" class="rst"><div class="rsSparks" aria-hidden="true">${sparks}</div></div>`;
