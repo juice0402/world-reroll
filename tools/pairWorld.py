@@ -103,6 +103,15 @@ def reconnect(pg, other):
     pg.evaluate("dispatchEvent(new Event('online'))")
     pg.wait_for_function("window.__link.s.on",timeout=20000)
 
+def wait_room(pg, other, condition, stage, run):
+    # 部屋の通知は描画と独立。フレーム待ちにせず、時間切れなら両席を残す。
+    try:
+        pg.wait_for_function(condition, arg=run, polling=100, timeout=15000)
+    except PlaywrightTimeoutError:
+        raise AssertionError(f'{stage} run={run} 15秒で通知なし\n'
+                             + disconnect_state(pg, '待機側') + '\n'
+                             + disconnect_state(other, '相手側')) from None
+
 def start(br, errors):
     a, b = open_page(br, errors, 'A'), open_page(br, errors, 'B')
     a.click('[data-a=pairMake]'); a.wait_for_selector('.pbig'); code = a.inner_text('.pbig').strip()
@@ -130,6 +139,15 @@ with sync_playwright() as p:
         assert n0 >= 8, n0
         assert a.evaluate("window.__ctx.crowd") == 1.6
         step(AB, 6, 6)
+        # 初期描画が重い機械では、この間に無受信で進行役が交代することがある。
+        # 軽量試験でも描画・通信は続け、実際に両側が交代したときだけ以降の役を入れ替える。
+        if '--light' in sys.argv and a.evaluate('!!__ctx.puppet'):
+            assert b.evaluate('!__ctx.puppet'), '両方とも写しになった'
+            print('初期同期中に進行役が交代', flush=True)
+            a,b=b,a
+            AB=(a,b)
+            same_ids(a,b,AB,'初期の引きつぎ後')
+            assert a.evaluate('__ctx.crowd===1.6 && !__ctx.puppet')
         # 人数の 補正を 外して 同じ ロールで わかせると、同じ 種類の 敵の HP は 1/1.6
         ratio = a.evaluate(f"""()=>{{const c=window.__ctx,old={{}};for(const e of {ALIVE})if(e.pk&&!e.d.loot)old[e.k]=e.max;
           const seen=new Set(c.foesList);c.crowd=1;window.__wave(0,8);window.__wave(1,8);window.__step(2);c.crowd=1.6;
@@ -219,10 +237,23 @@ with sync_playwright() as p:
 
         print('  7 そろえ直し', flush=True)
         # 7 写しが 敵を 見うしなう：まとめに 知らない 敵が つづく → そろえ直しで もどる
-        lost = b.evaluate(f"()=>{{const e={ALIVE}.find(e=>!e.d.loot&&e.drop<=0);e.hp=0;e.dead=-1;return e.id}}")
-        step(AB, 2, 2); assert b.evaluate("(i)=>!window.__ctx.foesList.some(e=>e.id===i)", lost)
-        until(AB, b, "(i)=>window.__ctx.foesList.some(e=>e.id===i&&e.hp>0)", '見うしなった 敵が もどる', arg=lost)
-        same_ids(a, b, AB, '見うしなった あと')
+        # 復元を待つ間に対象を倒さない。両側の攻撃力はこの段が終われば戻す。
+        power = [pg.evaluate('()=>{const s=__ctx.B.S,v=s.atk;s.atk=0;return v}') for pg in AB]
+        try:
+            candidates = a.evaluate(f"()=>{ALIVE}.filter(e=>e.pk&&!e.d.loot&&e.drop<=0).sort((x,y)=>y.hp-x.hp).map(e=>e.id)")
+            lost = b.evaluate(f"""ids=>{{
+              const live=new Map({ALIVE}.filter(x=>x.drop<=0).map(x=>[x.id,x]));
+              const e=live.get(ids.find(i=>live.has(i)));
+              if(!e)throw Error('両画面で生きている敵がいない');
+              e.hp=0;e.dead=-1;__step(1);
+              if(__ctx.foesList.some(x=>x.id===e.id))throw Error('敵が消えていない '+e.id);
+              return e.id;
+            }}""", candidates)
+            until(AB, b, "(i)=>window.__ctx.foesList.some(e=>e.id===i&&e.hp>0)", f'見うしなった 敵 {lost} が もどる', arg=lost)
+            assert a.evaluate(f"i=>{ALIVE}.some(e=>e.id===i)", lost), ('復元対象が進行役から消えた',lost)
+            same_ids(a, b, AB, '見うしなった あと')
+        finally:
+            for pg, atk in zip(AB,power): pg.evaluate('v=>{__ctx.B.S.atk=v}',atk)
         # 7b つなぎ直し：ゲストの つなぎを 切って もどす → 受けそこねた 敵も そろう
         disconnect(b, a, '7b ゲストB切断')
         a.evaluate("window.__wave(0,5);window.__wave(1,5)"); step((a,), 6, 4)
@@ -256,6 +287,8 @@ with sync_playwright() as p:
         net = b.evaluate("[...document.querySelectorAll('#app>div')].map(e=>e.textContent).filter(t=>t.includes('おくれ')).join()")
         safe(AB)
         assert b.evaluate('!!__ctx.puppet'), '切断前にゲストが計算側になった'
+        run = a.evaluate('__link.cur()')
+        assert run > 0 and b.evaluate('__link.cur()') == run
         disconnect(a, b, '9 ホストA切断', abrupt=True)
         b.evaluate("window.__wave(0,4);window.__wave(1,4)"); step(AB, 6, 4)   # はなれて いる 間に 2人の 世界は ずれる
         reconnect(a,b)
@@ -266,9 +299,14 @@ with sync_playwright() as p:
         assert world2[0] == world2[1], world2
 
         # 10 引きつぎ（終えた）：計算して いる 人が 冒険を 終える → もう 1人が すぐ 引きつぐ（敵は その まま 動き、ロールも 進む・次の ロールから 1人ぶん）
+        print('  10 終了と引きつぎ', flush=True)
+        joined = "r => __link.s.on && __link.cur()===r && __link.mate()?.on && __link.mate().run===r"
+        wait_room(a, b, joined, '10 A復帰', run)
+        wait_room(b, a, joined, '10 B復帰', run)
         safe(AB); na = a.evaluate(f"{ALIVE}.length")
         b.evaluate("window.__endRun()")
-        a.wait_for_function("window.__link.mate().run===0", timeout=15000)
+        assert b.evaluate("__ctx.mode==='base' && __link.cur()===0"), '10 B終了失敗'
+        wait_room(a, b, "r => __link.s.on && __link.cur()===r && __link.mate()?.run===0", '10 B終了→A', run)
         until((a,), a, "!window.__ctx.puppet", '終えた あとを 引きつぐ')
         assert a.evaluate(f"{ALIVE}.length") >= na - 1 and a.evaluate("window.__ctx.crowd") == 1.6
         r0 = a.evaluate("window.__ctx.R.roll")
@@ -280,7 +318,8 @@ with sync_playwright() as p:
         assert a.evaluate(f"()=>{ALIVE}.map(e=>e.id+':'+e.x.toFixed(1)).join()") != m0, '引きついだ 敵が 動かない'
         a.screenshot(path=str(OUT / 'world-4-takeover.png'))
         a.evaluate("window.__endRun()")
-        for pg in AB: pg.wait_for_function("window.__link.s.phase==='lobby'", timeout=15000)
+        for pg, other in ((a,b),(b,a)):
+            wait_room(pg, other, "() => __link.s.phase==='lobby'", '10 ロビー復帰', run)
         assert not errors, errors
         print('OK ペアの 世界と 敵：はじめの 敵', n0, '・島', world[0], '・ボス', boss[0], '・', net.split('・', 5)[-1]); br.close()
     except Exception:

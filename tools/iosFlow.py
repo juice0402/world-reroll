@@ -45,7 +45,10 @@ def test(pg,url):
       point('pointerdown');if(!c.hold.vec().m)return false;
       point('lostpointercapture');if(c.hold.vec().m)return false;
       point('pointerdown');window.dispatchEvent(new Event('pagehide'));
-      return c.paused&&!c.hold.vec().m;
+      // 裏に回る直前のタップが遅れて届いても復帰前に解除しない。
+      if(!c.paused || c.hold.vec().m)return false;
+      pGo.click();
+      return c.paused;
     }""")
     t=js('__ctx.t')
     js("window.dispatchEvent(new Event('pageshow'))")
@@ -109,8 +112,11 @@ def test(pg,url):
       return __SAVE.mats.leaf===n+7 && __SAVE.last.ok;
     }""")
     n=js('__SAVE.mats.leaf')
+    # 帰還直後にそのまま読み直し、実際の離脱通知と再起動後の保存・ホーム曲を確認。
     load()
     assert js('__SAVE.mats.leaf')==n and js('!__SAVE.pend')
+    if '--chrome' not in sys.argv:
+        pg.wait_for_function("__bgm().want==='home-asa' && __bgm().held.includes('home-asa')", timeout=30000)
     print('終了連打・救済再読込・帰還報酬 OK',flush=True)
     assert js("""async()=>{
       const {fillGauge,choose,updRoll}=await import('./game/roll.js');

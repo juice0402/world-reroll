@@ -30,9 +30,17 @@ with sync_playwright() as p:
  if pg.evaluate('!!ext'):
   pg.evaluate("ext.loseContext()")
   pg.wait_for_function('__ctx.paused',timeout=15000)
+  # 画面だけ先に復帰。描画が戻るまで再開タップを受け付けない。
+  assert pg.evaluate('''()=>{
+    window.dispatchEvent(new Event('pagehide'));
+    window.dispatchEvent(new Event('pageshow'));
+    pGo.click();
+    return __ctx.paused;
+  }''')
   pg.wait_for_timeout(600)
   pg.evaluate('ext.restoreContext()')
   pg.wait_for_function('!__ctx.stage.renderer.getContext().isContextLost()',timeout=20000)
+  assert pg.evaluate('__ctx.paused')
   pg.evaluate('window.oldT=__ctx.t;pGo.click()')
   pg.wait_for_function('__ctx.t>oldT',timeout=30000)
   print('restored',flush=True)

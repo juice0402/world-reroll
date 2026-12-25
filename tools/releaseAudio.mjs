@@ -27,3 +27,21 @@ await assert.rejects(getBytes('boss'),{name:'AbortError'});
 events.dispatchEvent(new Event('pageshow'));
 assert.deepEqual([...new Uint8Array(await getBytes('boss'))],[3,2,3]);
 console.log('OK 音源を一度だけ取得・再生と保存を分離・破損から復旧・画面復帰');
+
+// WebKit の再読込開始と pagehide の間、キャッシュ待ちの取得を通信に進めない。
+const turn = () => new Promise(resolve => setTimeout(resolve, 5));
+const pending = getBytes('pending');
+events.dispatchEvent(new Event('beforeunload'));
+await assert.rejects(pending, { name:'AbortError' });
+await assert.rejects(getBytes('between'), { name:'AbortError' });
+assert.equal(n, 3);
+events.dispatchEvent(new Event('pagehide'));
+await turn();
+await assert.rejects(getBytes('away'), { name:'AbortError' });
+events.dispatchEvent(new Event('pageshow'));
+assert.equal((await getBytes('back')).byteLength, 3);
+// 遷移が取り消されて pagehide が届かなければ読み込みを再開する。
+events.dispatchEvent(new Event('beforeunload'));
+await turn();
+assert.equal((await getBytes('cancelled')).byteLength, 3);
+console.log('OK 読み直し開始・画面を離れたまま・復帰・遷移の取消');

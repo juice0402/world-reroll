@@ -277,7 +277,7 @@ $('pauseBtn').addEventListener('click', () => { sfx('tap'); setPause(true); });
 $('pause').addEventListener('click', e => {
   pDrawn = false;
   const id = e.target.closest('button') && e.target.closest('button').id;
-  if (id === 'pGo') { sfx('tap'); resumeWorld(); setPause(false); }
+  if (id === 'pGo' && !suspended()) { sfx('tap'); resumeWorld(); setPause(false); }
   else if (id === 'pSet') { sfx('tap'); pauseView('set'); }
   // 終える 確認：前の 押下から 少し あけた 2度目で 決める（連打では 決まらない・base.js の arm2）
   else if (id === 'pQuit') { if (ctx.practice) return exitPractice(); const r = arm2(QA, 'q'); if (r === 'go') endRun(); else if (r === 'arm') { sfx('warn'); const b = $('pQuit'); b.textContent = U.quitAsk; b.classList.add('arm'); } }

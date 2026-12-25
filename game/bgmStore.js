@@ -6,7 +6,18 @@ import { BGM } from './data/bgm.js';
 let stop = new AbortController();
 export function stopTrackLoads() { stop.abort(); }
 if (typeof addEventListener === 'function') {
-  addEventListener('pagehide', stopTrackLoads);
+  // WebKit では pagehide より先に旧ページの通信が拒まれる。
+  // 遷移を取り消したときだけ、同じページで次の取得を許す。
+  let leaving = null;
+  addEventListener('beforeunload', () => {
+    if (stop.signal.aborted) return;
+    const current = leaving = stop;
+    stopTrackLoads();
+    setTimeout(() => {
+      if (leaving === current && stop === current) stop = new AbortController();
+    }, 0);
+  });
+  addEventListener('pagehide', () => { leaving = null; stopTrackLoads(); });
   addEventListener('pageshow', () => { if (stop.signal.aborted) stop = new AbortController(); });
 }
 
