@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ペンギンリロール</title>
+<!-- 日本向けの 名前は「ペンギンリロール」。開発名と 海外向けの 名前の 候補は WORLD REROLL（server/tools/roomTest.mjs が この 字で 試しの ページを 見分ける） -->
+<meta name="theme-color" content="#222231">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ペンギンリロール">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="assets/app.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/reroll-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/reroll-192.png">
+<!-- 自動で 作る ファイル・手で 直さない（node tools/bundle/build.mjs・元は main bfd2f3c の index.html と game/・engine/） -->
+<meta name="reroll-build" content="bfd2f3c7524f38be8d582abc9c728508d9baa3fc">
+<link rel="stylesheet" href="assets/app.90b47f98.css">
+<link rel="modulepreload" href="assets/app.ad60a696.js">
+<link rel="modulepreload" href="assets/three.887e3381.js">
+</head>
+<body>
+<div id="app">
+  <div id="stage"></div>
+  <div id="vig" aria-hidden="true"></div>
+  <div id="danger" hidden aria-hidden="true"></div>
+  <div id="guide" aria-hidden="true"></div>
+  <div id="stick" aria-hidden="true"><i></i></div>
+  <div id="signs"></div>
+  <div id="training" hidden>
+    <div class="strawHits" aria-hidden="true"></div>
+    <button type="button" class="glass" data-test="group"></button>
+    <button type="button" class="glass" data-test="reset">リセット</button>
+    <button type="button" class="glass" data-test="exit">装備に戻る</button>
+  </div>
+  <header id="hud">
+    <div id="gauge"><span id="rollN">00 / 10</span><span class="bar"><i id="gFill"></i><em id="gDot"></em></span><span id="bagN" hidden></span></div>
+  </header>
+  <div id="hpb" hidden aria-hidden="true"><i></i></div>
+  <div id="safeGlow" hidden aria-hidden="true"></div>
+  <div id="flee" hidden><b></b><span aria-hidden="true"><i></i><i></i><i></i></span></div>
+  <div id="note" role="status"></div>
+  <div id="tip" hidden></div>
+  <button type="button" id="tgtBtn" aria-label="ねらいを かえる"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg><b></b></button>
+  <button type="button" id="tuneBtn">調整</button>
+  <div id="devInfo" hidden></div>
+  <button type="button" id="pauseBtn" aria-label="一時停止"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  <div id="pause" hidden><div class="pbox" id="pbox"></div></div>
+  <div id="base" hidden>
+    <header class="bh"><button type="button" class="glass back" data-a="back" aria-label="もどる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><i class="vl"></i><b id="bTitle"></b><span id="bX"></span></header>
+    <main id="bpage"></main>
+    <div id="sheet" hidden><div class="sbox"><div class="shead"><b id="sTitle"></b><button type="button" class="glass" data-a="close">とじる</button></div><div id="sList"></div></div></div>
+    <div id="btoast" role="status"></div>
+  </div>
+  <div id="burst" aria-hidden="true"></div>
+  <div id="gal" hidden><div class="cells"></div><nav class="glass"><button type="button" class="sub">もどる</button></nav></div>
+  <div id="loading">よみこみ中…</div>
+</div>
+<script src="assets/boot.5679f7b6.js"></script>
+<script type="module" src="assets/app.ad60a696.js"></script>
+</body>
+</html>
