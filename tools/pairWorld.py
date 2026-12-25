@@ -139,6 +139,15 @@ with sync_playwright() as p:
         assert n0 >= 8, n0
         assert a.evaluate("window.__ctx.crowd") == 1.6
         step(AB, 6, 6)
+        # 初期描画が重い機械では、この間に無受信で進行役が交代することがある。
+        # 軽量試験でも描画・通信は続け、実際に両側が交代したときだけ以降の役を入れ替える。
+        if '--light' in sys.argv and a.evaluate('!!__ctx.puppet'):
+            assert b.evaluate('!__ctx.puppet'), '両方とも写しになった'
+            print('初期同期中に進行役が交代', flush=True)
+            a,b=b,a
+            AB=(a,b)
+            same_ids(a,b,AB,'初期の引きつぎ後')
+            assert a.evaluate('__ctx.crowd===1.6 && !__ctx.puppet')
         # 人数の 補正を 外して 同じ ロールで わかせると、同じ 種類の 敵の HP は 1/1.6
         ratio = a.evaluate(f"""()=>{{const c=window.__ctx,old={{}};for(const e of {ALIVE})if(e.pk&&!e.d.loot)old[e.k]=e.max;
           const seen=new Set(c.foesList);c.crowd=1;window.__wave(0,8);window.__wave(1,8);window.__step(2);c.crowd=1.6;
@@ -228,10 +237,23 @@ with sync_playwright() as p:
 
         print('  7 そろえ直し', flush=True)
         # 7 写しが 敵を 見うしなう：まとめに 知らない 敵が つづく → そろえ直しで もどる
-        lost = b.evaluate(f"()=>{{const e={ALIVE}.find(e=>!e.d.loot&&e.drop<=0);e.hp=0;e.dead=-1;return e.id}}")
-        step(AB, 2, 2); assert b.evaluate("(i)=>!window.__ctx.foesList.some(e=>e.id===i)", lost)
-        until(AB, b, "(i)=>window.__ctx.foesList.some(e=>e.id===i&&e.hp>0)", '見うしなった 敵が もどる', arg=lost)
-        same_ids(a, b, AB, '見うしなった あと')
+        # 復元を待つ間に対象を倒さない。両側の攻撃力はこの段が終われば戻す。
+        power = [pg.evaluate('()=>{const s=__ctx.B.S,v=s.atk;s.atk=0;return v}') for pg in AB]
+        try:
+            candidates = a.evaluate(f"()=>{ALIVE}.filter(e=>e.pk&&!e.d.loot&&e.drop<=0).sort((x,y)=>y.hp-x.hp).map(e=>e.id)")
+            lost = b.evaluate(f"""ids=>{{
+              const live=new Map({ALIVE}.filter(x=>x.drop<=0).map(x=>[x.id,x]));
+              const e=live.get(ids.find(i=>live.has(i)));
+              if(!e)throw Error('両画面で生きている敵がいない');
+              e.hp=0;e.dead=-1;__step(1);
+              if(__ctx.foesList.some(x=>x.id===e.id))throw Error('敵が消えていない '+e.id);
+              return e.id;
+            }}""", candidates)
+            until(AB, b, "(i)=>window.__ctx.foesList.some(e=>e.id===i&&e.hp>0)", f'見うしなった 敵 {lost} が もどる', arg=lost)
+            assert a.evaluate(f"i=>{ALIVE}.some(e=>e.id===i)", lost), ('復元対象が進行役から消えた',lost)
+            same_ids(a, b, AB, '見うしなった あと')
+        finally:
+            for pg, atk in zip(AB,power): pg.evaluate('v=>{__ctx.B.S.atk=v}',atk)
         # 7b つなぎ直し：ゲストの つなぎを 切って もどす → 受けそこねた 敵も そろう
         disconnect(b, a, '7b ゲストB切断')
         a.evaluate("window.__wave(0,5);window.__wave(1,5)"); step((a,), 6, 4)
