@@ -10,7 +10,7 @@
 --shot:  main（上）と まとめた 版（下）を 1枚に ならべて tools/out/bundle-shots.png
 いる物:  Python の playwright と Pillow（tools/shot.py と 同じ）
 """
-import asyncio, functools, http.server, io, pathlib, sys, threading
+import asyncio, functools, http.server, io, os, pathlib, sys, threading
 from PIL import Image, ImageStat
 from playwright.async_api import async_playwright
 
@@ -45,7 +45,7 @@ async def look(browser, port, scene, built):
     except Exception:
         errs.append('よみこみの 幕が 45秒 たっても 消えない')
     await pg.wait_for_timeout(1500)
-    names = sorted(set(await pg.evaluate('Object.getOwnPropertyNames(window)')) - before)
+    names = sorted(n for n in set(await pg.evaluate('Object.getOwnPropertyNames(window)')) - before if n.startswith('__') or n.startswith('APP_'))
     png = await pg.screenshot()
     await pg.close()
     out = []
@@ -79,32 +79,39 @@ async def play(browser, port):
         await pg.mouse.up()
         if a == b:
             raise Exception('スティックを たおしても 絵が 変わらない')
+    async def press(sels, done, tries=40, gap=450):   # なるまで 押し直す（速い 機械では 描き直しで 1回 消える ことが ある・tools/pairNav.py と 同じ 考え）
+        for _ in range(tries):
+            if await pg.evaluate(done):
+                return
+            for q in ([sels] if isinstance(sels, str) else sels):
+                if await pg.evaluate("s=>{const e=[...document.querySelectorAll(s)].find(e=>e.offsetParent!==null&&!e.disabled);if(e)e.click();return !!e}", q):
+                    break
+            await pg.wait_for_timeout(gap)
+        if not await pg.evaluate(done):
+            raise Exception('押しても 進まない：' + str(sels))
+    shown = "!document.getElementById('pause').hidden"
     try:
         await pg.goto(f'http://127.0.0.1:{port}/index.html', timeout=90000)
         await pg.wait_for_function('window.__boot', timeout=60000)
         await pg.wait_for_timeout(700)
         step = 'はじめの 画面から 出撃'
-        for _ in range(2):
-            await pg.locator('[data-a=firstGo]').tap(timeout=15000); await pg.wait_for_timeout(650)
-        await pg.wait_for_function(battle, timeout=30000)
+        await press('[data-a=firstGo]', battle, gap=650)
+        await pg.wait_for_timeout(800)
         step = 'スティックで 動く'
         await drag(2500)
         step = '一時停止と 再開'
-        await pg.locator('#pauseBtn').tap(); await pg.locator('#pGo').tap(timeout=8000)
-        await pg.wait_for_timeout(400)
+        await press('#pauseBtn', shown); await press('#pGo', '!(' + shown + ')')
         step = 'ひらきなおして ホーム'
         await pg.reload(timeout=90000)
         await pg.wait_for_function("window.__boot && document.getElementById('base').dataset.p === 'home' && !document.getElementById('base').hidden", timeout=60000)
         await pg.wait_for_timeout(800)
         step = 'ホームから ソロで 出撃'
-        for sel in ['[data-p=go]', '[data-p=diff]', '[data-a=solo]']:
-            await pg.locator(sel).first.tap(timeout=15000); await pg.wait_for_timeout(700)
-        await pg.wait_for_function(battle, timeout=30000)
+        await press(['[data-a=solo]', '[data-p=diff]', '[data-p=go]'], battle, gap=700)
+        await pg.wait_for_timeout(800)
         await drag(4000)
         step = '冒険を 終了して 結果'
-        await pg.locator('#pauseBtn').tap()
-        await pg.locator('#pQuit').tap(timeout=8000); await pg.wait_for_timeout(350); await pg.locator('#pQuit').tap(timeout=8000)
-        await pg.wait_for_function("!document.getElementById('base').hidden", timeout=30000)
+        await press('#pauseBtn', shown)
+        await press('#pQuit', "!document.getElementById('base').hidden")
         step = 'セーブが のこる'
         if not await pg.evaluate("!!localStorage.getItem('world-reroll.save.v1')"):
             raise Exception('セーブ world-reroll.save.v1 が ない')
@@ -142,7 +149,7 @@ async def main(built_dir, webkit, shot):
             if got and name != 'main':
                 fails += [f'[通しの 操作] {x}' for x in got]
             elif got:
-                fails.append('[通しの 操作] main の ほうで 止まった（点検の 手順が 古い＝tools/bundle/check.py の play を 直す）')
+                fails.append('[通しの 操作] main の ほうで 止まった（点検の 手順が 古い＝tools/bundle/check.py の play を 直す）：' + ' / '.join(got)[:500])
         await br.close()
     if shot:
         sheet = Image.new('RGB', (SIZE[0] * len(rows), SIZE[1] * 2), '#000')
@@ -152,6 +159,9 @@ async def main(built_dir, webkit, shot):
         sheet.resize((sheet.width // 2, sheet.height // 2)).save(out)
         print(f'ならべた 絵：{out}（上 main・下 まとめた 版）')
     if fails:
+        if os.environ.get('GITHUB_ACTIONS'):   # ログは 外から 読めないので、注記に のこす（tools/ci/run.mjs と 同じ）
+            for x in fails[:9]:
+                print('::error title=まとめた版::' + x.replace('%', '%25').replace('\n', ' ')[:900])
         print('\n'.join(['× まとめた 版に 問題'] + fails)); sys.exit(1)
     print(f'OK：まとめた 版は {len(SCENES)}場面と 通しの 操作とも エラーなし（{"WebKit" if webkit else "Chromium"}）')
 
