@@ -2,6 +2,8 @@
 
 出口は index.html＋assets/（code-rules.md の D）。ビルドはなし（ES モジュールを そのまま 読む）。向きは game → engine だけ。
 
+**工房・アプリに 出す 版（12/25〜）**：main は その まま（ビルドなし）。出す 版だけ `node tools/bundle/build.mjs` が game/ と engine/ を 1本に まとめて ちぢめ、枝 **release**（木は index.html＋assets/ だけ）に 係（.github/workflows/bundle.yml）が 置く。工房の 取りこみと アプリは release の タグ（v1.0 など）から 取る＝extra は "assets" だけ。くわしくは 下の tools/bundle/
+
 ## 出口と外の部品
 - **点検と マージの しくみ（12/24〜・code-rules の I）**：.github/workflows/check.yml（自動の 点検＝PR ごとに main と 合わせた 形で 回す）・merge.yml（マージの 係＝印の ある PR を 緑なら 入れて server.yml を 呼ぶ）・mark.yml（PR の 本文・ラベルが 変わったら マージの 係を 起こすだけ）・tools/ci/run.mjs（点検を 回す 道具・手元も 同じ：`node tools/ci/run.mjs quick｜screen [--only 名前]｜all`）・tools/ci/setup.sh（Actions の 用意＝ブラウザと 日本語の 字・おそければ やり直す）・tools/ci/report.mjs（結果を PR に 知らせる）・tools/ci/merge.mjs（入れて よいかの 判断・`--dry`・`--selftest`）・tools/checks.txt（画面と 部屋の 点検の ならび＝新しい 道具は 1行 足す）・docs/GUARD.md（大事な 所の 道＝さわった PR は 自動では 入らない）・docs/WORK-old.md（12/24 までの 作業板の 記録・ふだんは 読まない）
 - AGENTS.md：GPT（Codex）が 自動で 読む 決まり・docs/WORK.md：Claude と GPT の 作業板（いまの リーダー・役わり・決まり。作業の 前に 読む・PR ごとには 書かない＝持ち場と 受けわたしは 開いて いる PR の 一覧で 見る）
@@ -153,6 +155,7 @@
 - wearSheet.py：こぺんに 防具・武器を 1つずつ 着せて 大きく ならべる（python3 tools/wearSheet.py armor|weapon [--pose idle|atk|run|guard] [--only id,id]・id の 頭に @ で 武器の 側から）→ tools/out/wear_*.png。めりこみ・浮いた 飾りを 目で 見る
 - preload.mjs：読みこみの 先読み（index.html の modulepreload の 行＝game/main.js から たどれる モジュール ぜんぶ。.js を 足した・消した・import を 変えたら `node tools/preload.mjs --write`。書かずに 回すと 点検だけ）
 - perf.py：重さ（描く回数・三角・1こまの 計算）
+- bundle/（出す 版を 作る・12/25）：build.mjs＝index.html の スタイル 14本 → assets/app.<印>.css・game/main.js から たどれる モジュール ぜんぶ → assets/app.<印>.js（three は 外の まま・esbuild・`cd tools && npm i` が 先）・boot.js → assets/boot.<印>.js・のこりの assets/ は 写すだけ。出力は tools/out/bundle（手で 直さない）。**まとめると 場所が assets/ に なる**＝import.meta.url から たどって よいのは game/ 直下の ファイルからの「../assets/…」だけ（ほかは 道具が 止める）・スタイルに url( と @import は 書かない（止める）／check.py＝main と まとめた 版を ならべて 開く（5場面の エラー・game/ を 読みに 行かない・窓口の 名前が 同じ・本物の 操作で 出撃 → 終了 → セーブ。`--webkit`・`--shot` で ならべた 絵）。いまある 画面の 点検は ページから game/ の モジュールを 読むので まとめた 版には 使えない／push.sh＝枝 release に 置く（中身が 同じなら 足さない）・RELEASES.md の いちばん 上の 版の タグが なければ release の コミットに つける（**タグを main に つける 係は 入れない**）。係 bundle.yml は 公開の 係の あと・RELEASES.md が 変わった とき・手で（`gh api -X POST repos/juice0402/world-reroll/actions/workflows/bundle.yml/dispatches -f ref=main`）・道具を さわった PR では 作って 確かめるだけ
 - slim-three.mjs：three.js を 小さく（新しい T.〇〇 を 使ったら cd tools && npm i && node slim-three.mjs）
 
 ## 上に ない ファイル（12/18 総デバッグで 足した 一覧・ファイルの 先頭の ひとこと そのまま。くわしくは ファイルの 先頭）
