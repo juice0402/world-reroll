@@ -1,0 +1,52 @@
+# 工房・アプリに 出す 版を 作る：game/ と engine/ を 1本に まとめて ちぢめ、開いて 確かめてから release の 枝に 置く
+# ・main が 変わる たび（公開の 係「サーバーを出す」が 終わった あと・RELEASES.md が 変わった とき）と、手で 呼んだ とき
+# ・まとめる 道具（tools/bundle/）を さわった PR では、作って 確かめる だけ（どこにも 置かない）
+# ・手で 呼ぶ：gh api -X POST repos/juice0402/world-reroll/actions/workflows/bundle.yml/dispatches -f ref=main
+name: まとめた版を作る
+on:
+  workflow_run:
+    workflows: ['サーバーを出す']
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['RELEASES.md', 'tools/bundle/**', '.github/workflows/bundle.yml']
+  pull_request:
+    paths: ['tools/bundle/**', '.github/workflows/bundle.yml']
+  workflow_dispatch:
+concurrency: { group: "bundle-${{ github.event_name == 'pull_request' && github.ref || 'main' }}", cancel-in-progress: false }
+permissions: { contents: write }
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: まとめる 部品（esbuild）
+        run: cd tools && npm i --no-audit --no-fund
+      - name: まとめる
+        run: node tools/bundle/build.mjs --ref "$(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - id: pw
+        name: 点検の 部品（pip）
+        timeout-minutes: 6
+        run: bash tools/ci/setup.sh pip
+      - uses: actions/cache@v4
+        timeout-minutes: 3
+        continue-on-error: true
+        with: { path: ~/.cache/ms-playwright, key: "pw-${{ runner.os }}-${{ steps.pw.outputs.pw }}" }
+      - name: ブラウザ（Chromium と WebKit）と 日本語の 字
+        timeout-minutes: 15
+        run: bash tools/ci/setup.sh
+      - name: 開いて 確かめる（Chromium）
+        timeout-minutes: 8
+        run: python3 tools/bundle/check.py | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
+      - name: 開いて 確かめる（WebKit）
+        timeout-minutes: 8
+        run: python3 tools/bundle/check.py --webkit | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
+      - name: release の 枝に 置く
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: bash tools/bundle/push.sh tools/out/bundle "$(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
