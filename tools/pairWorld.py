@@ -103,6 +103,15 @@ def reconnect(pg, other):
     pg.evaluate("dispatchEvent(new Event('online'))")
     pg.wait_for_function("window.__link.s.on",timeout=20000)
 
+def wait_room(pg, other, condition, stage, run):
+    # 部屋の通知は描画と独立。フレーム待ちにせず、時間切れなら両席を残す。
+    try:
+        pg.wait_for_function(condition, arg=run, polling=100, timeout=15000)
+    except PlaywrightTimeoutError:
+        raise AssertionError(f'{stage} run={run} 15秒で通知なし\n'
+                             + disconnect_state(pg, '待機側') + '\n'
+                             + disconnect_state(other, '相手側')) from None
+
 def start(br, errors):
     a, b = open_page(br, errors, 'A'), open_page(br, errors, 'B')
     a.click('[data-a=pairMake]'); a.wait_for_selector('.pbig'); code = a.inner_text('.pbig').strip()
@@ -256,6 +265,8 @@ with sync_playwright() as p:
         net = b.evaluate("[...document.querySelectorAll('#app>div')].map(e=>e.textContent).filter(t=>t.includes('おくれ')).join()")
         safe(AB)
         assert b.evaluate('!!__ctx.puppet'), '切断前にゲストが計算側になった'
+        run = a.evaluate('__link.cur()')
+        assert run > 0 and b.evaluate('__link.cur()') == run
         disconnect(a, b, '9 ホストA切断', abrupt=True)
         b.evaluate("window.__wave(0,4);window.__wave(1,4)"); step(AB, 6, 4)   # はなれて いる 間に 2人の 世界は ずれる
         reconnect(a,b)
@@ -266,9 +277,14 @@ with sync_playwright() as p:
         assert world2[0] == world2[1], world2
 
         # 10 引きつぎ（終えた）：計算して いる 人が 冒険を 終える → もう 1人が すぐ 引きつぐ（敵は その まま 動き、ロールも 進む・次の ロールから 1人ぶん）
+        print('  10 終了と引きつぎ', flush=True)
+        joined = "r => __link.s.on && __link.cur()===r && __link.mate()?.on && __link.mate().run===r"
+        wait_room(a, b, joined, '10 A復帰', run)
+        wait_room(b, a, joined, '10 B復帰', run)
         safe(AB); na = a.evaluate(f"{ALIVE}.length")
         b.evaluate("window.__endRun()")
-        a.wait_for_function("window.__link.mate().run===0", timeout=15000)
+        assert b.evaluate("__ctx.mode==='base' && __link.cur()===0"), '10 B終了失敗'
+        wait_room(a, b, "r => __link.s.on && __link.cur()===r && __link.mate()?.run===0", '10 B終了→A', run)
         until((a,), a, "!window.__ctx.puppet", '終えた あとを 引きつぐ')
         assert a.evaluate(f"{ALIVE}.length") >= na - 1 and a.evaluate("window.__ctx.crowd") == 1.6
         r0 = a.evaluate("window.__ctx.R.roll")
@@ -280,7 +296,8 @@ with sync_playwright() as p:
         assert a.evaluate(f"()=>{ALIVE}.map(e=>e.id+':'+e.x.toFixed(1)).join()") != m0, '引きついだ 敵が 動かない'
         a.screenshot(path=str(OUT / 'world-4-takeover.png'))
         a.evaluate("window.__endRun()")
-        for pg in AB: pg.wait_for_function("window.__link.s.phase==='lobby'", timeout=15000)
+        for pg, other in ((a,b),(b,a)):
+            wait_room(pg, other, "() => __link.s.phase==='lobby'", '10 ロビー復帰', run)
         assert not errors, errors
         print('OK ペアの 世界と 敵：はじめの 敵', n0, '・島', world[0], '・ボス', boss[0], '・', net.split('・', 5)[-1]); br.close()
     except Exception:
